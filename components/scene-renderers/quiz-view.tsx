@@ -10,7 +10,8 @@ import {
 } from '@openmaic/renderer/quiz';
 
 import { SpeechButton } from '@/components/audio/speech-button';
-import { useState, useMemo, useCallback, useEffect, useRef } from 'react';
+import { emitQuizReviewed } from '@/lib/classroom/quiz-reviewed';
+import { memo, useState, useMemo, useCallback, useEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { PieChart, CheckCircle2, RotateCcw, Loader2 } from 'lucide-react';
 import { cn } from '@/lib/utils';
@@ -253,6 +254,7 @@ function NativeQuizView({ questions, sceneId, stageId }: QuizViewProps) {
       if (cancelled) return;
       setResults(ordered);
       setPhase('reviewing');
+      emitQuizReviewed(sceneId);
     })();
 
     return () => {

@@ -6,7 +6,7 @@
   root.classList.add('academic-form');
   if (window.zhibanCoursePage) {
     const main = document.querySelector('main');
-    if (main) {
+    if (main && !main.contains(root)) {
       const container = document.createElement('div');
       container.className = 'course-panel';
       main.before(container);
@@ -207,11 +207,14 @@
         `已发布权重版本 ${data.ruleVersion}；缺成绩保持待齐。总评须显式发布，后续变更只标记需重算。`,
       ),
     );
-    root.append(
+    const views = el('div');
+    views.className = 'grades-actions';
+    views.append(
       button('查看总评', () => navigate(null, 'TOTALS')),
       button('查看成绩申诉', () => navigate(null, 'APPEALS')),
       button('刷新总评与申诉', () => navigate(member, view)),
     );
+    root.append(views);
     if (teacher && view === 'TOTALS' && !member) {
       const config = el('section');
       config.append(el('h3', '教学班总评权重'));
@@ -264,7 +267,9 @@
         );
         config.append(r);
       });
-      config.append(
+      const actions = el('div');
+      actions.className = 'grades-actions';
+      actions.append(
         button(
           '添加总评活动',
           () => {
@@ -293,13 +298,17 @@
           return send({ type: 'PUBLISH_WEIGHTS', revision: data.revision });
         }),
       );
+      config.append(actions);
       root.append(config, el('h3', '选择在班学生预览并发布总评'));
+      const students = el('div');
+      students.className = 'grades-actions';
       for (const row of data.rows)
-        root.append(
+        students.append(
           button('总评 · ' + (row.name ?? row.membership_id), () =>
             navigate(row.membership_id, 'TOTALS'),
           ),
         );
+      root.append(students);
     } else if (view === 'APPEALS') {
       root.append(el('h3', teacher ? '教学班成绩申诉' : '我的成绩申诉'));
       for (const appeal of data.rows) {

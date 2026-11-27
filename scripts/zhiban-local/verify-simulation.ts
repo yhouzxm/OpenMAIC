@@ -139,11 +139,19 @@ export async function verifySimulation(input: Input) {
     await tp.getByRole('button', { name: '按教案开始课堂', exact: true }).click();
     await expect(tp.getByRole('button', { name: '派发下一环节', exact: true })).toBeVisible();
     let v = await state();
-    const opened = await send(flow, student, {
-      type: 'OPEN_LAB',
-      classroomId: classroom.id,
-      dispatchId: v.dispatches[0].dispatch_id,
-    });
+    const dispatchId = v.dispatches[0].dispatch_id;
+    await sp.goto(url('student') + '#classroom-' + classroom.id);
+    const [entry] = await Promise.all([
+      sp.waitForResponse((r) => {
+        const request = r.request();
+        if (!r.url().endsWith(flow) || request.method() !== 'POST') return false;
+        const command = request.postDataJSON();
+        return command.type === 'OPEN_LAB' && command.dispatchId === dispatchId;
+      }),
+      sp.getByRole('button', { name: '进入／继续本次实验', exact: true }).click(),
+    ]);
+    assert.equal(entry.status(), 200);
+    const opened = await entry.json();
     const notebook = () => read(flow + '?notebook=' + opened.id, student);
     let n = (await notebook()).notebook;
     const runCommand = (n: QueryResultRow, voltage = 12) => ({
@@ -305,7 +313,20 @@ export async function verifySimulation(input: Input) {
     });
     await sp.reload();
     await expect(sp.getByText(/成绩 90.00\/100.00/)).toBeVisible();
-    await tp.goto(url('teacher') + '#notebook-' + opened.id);
+    const listed = await read(flow);
+    const submitted = listed.rows.find((row: QueryResultRow) => row.id === opened.id);
+    assert.ok(submitted);
+    assert.equal(submitted.attempt_id, opened.attemptId);
+    assert.equal(submitted.submission_id, n.submission_id);
+    await tp.reload();
+    const history = tp.locator('.flow-panel').filter({
+      has: tp.getByRole('heading', { name: '教学班实验报告', exact: true }),
+    });
+    await history
+      .locator('article')
+      .filter({ hasText: submitted.title })
+      .getByRole('button', { name: '查看实验数据', exact: true })
+      .click();
     await expect(tp.getByLabel('第1行 电流', { exact: true })).toBeDisabled();
     await tp.getByText('模拟来源与每次输入', { exact: true }).click();
     await expect(tp.getByText(/输入：/).first()).toBeVisible();
@@ -390,7 +411,9 @@ export async function verifySimulation(input: Input) {
         'append-only grants and exact expected profile drift rejection',
       ],
       classroomId: classroom.id,
+      dispatchId,
       notebookId: opened.id,
+      submissionId: originalReport.submission_id,
       rcNotebookId: rc.id,
       physicalMeasurements: false,
       nativeMaintenanceExecuted: false,

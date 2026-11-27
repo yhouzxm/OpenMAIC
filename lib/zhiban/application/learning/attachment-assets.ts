@@ -9,6 +9,7 @@ export interface SubmissionFileClearance {
   check(attachment: SubmissionAttachment): Promise<FileClearanceEvidence | null>;
   /** Separate teacher archive profile; does not enlarge formal submission limits. */
   checkArchive?(attachment: SubmissionAttachment): Promise<FileClearanceEvidence | null>;
+  archiveScanBusy?(): boolean;
 }
 export interface SubmissionFileAssetPort {
   read(tenant: string, submission: string, file?: string): Promise<Record<string, unknown>[]>;

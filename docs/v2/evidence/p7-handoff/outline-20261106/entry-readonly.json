@@ -1,0 +1,25 @@
+{
+  "evidenceOrigin": "LOCAL",
+  "githubActions": false,
+  "status": "PASS",
+  "scope": "P7_OUTLINE_REPLACEMENT_AND_RESTORE_READ_ONLY_ENTRY",
+  "recordedAt": "2026-11-06T06:25:25.655Z",
+  "baselineHead": "01e19cc543388b96d64661341c858ac51c9f3923",
+  "officialVersion": "1.3.0",
+  "officialPin": "c0f296aa36096ec3d1e1e2b94a7a48e20075e0a1",
+  "entry": "https://127.0.0.1:3461/zhiban",
+  "runtime": {
+    "status": "RUNNING_LOCAL_PERSISTENT",
+    "sourceMatches": true,
+    "sourceDriftCount": 0
+  },
+  "publicationNo": 4,
+  "checks": [
+    "Teacher replacement selector and confirmation gate",
+    "Teacher version list, current snapshot and restore reason field",
+    "390px teacher history panel has no horizontal overflow",
+    "Student work history link and teacher-only history denial",
+    "Saved draft, published version and student directory unchanged"
+  ],
+  "writeJourneyRepeated": false
+}

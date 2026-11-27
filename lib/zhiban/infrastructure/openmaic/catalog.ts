@@ -1,11 +1,39 @@
+import { version as sourceVersion } from '@/package.json';
+import { version as storageVersion } from '@/packages/@openmaic/storage/package.json';
+import { version as dslVersion } from '@/packages/@openmaic/dsl/package.json';
+import { version as rendererVersion } from '@/packages/@openmaic/renderer/package.json';
 import type { BridgePgClient } from './transactions';
 import { check, hash } from './validation';
-export const official = Object.freeze({
+export const official130 = Object.freeze({
   sha: 'c0f296aa36096ec3d1e1e2b94a7a48e20075e0a1',
   storage: '0.38.1',
   dsl: '0.12.0',
   renderer: '0.2.0',
 });
+export const official141 = Object.freeze({
+  sha: '5c3531cef7f8c8e61a0cacf261a410b3e1f44f3b',
+  storage: '0.39.3',
+  dsl: '0.13.0',
+  renderer: '0.2.0',
+});
+export const official = Object.freeze({
+  sha: '98a57ebedc3e311e669de17366adb1c20129b7cc',
+  storage: '0.39.4',
+  dsl: '0.13.0',
+  renderer: '0.2.4',
+});
+/** The installed host must never start newer SDKs against an older provider receipt. */
+export function assertReviewedHostSource() {
+  if (
+    sourceVersion !== '1.5.0' ||
+    storageVersion !== official.storage ||
+    dslVersion !== official.dsl ||
+    rendererVersion !== official.renderer
+  )
+    throw Error(
+      `OpenMAIC ${sourceVersion} requires its own Zhiban provider profile and migration rehearsal`,
+    );
+}
 export async function catalogFingerprint(
   client: BridgePgClient,
   schema: 'public' | 'zhiban_bridge',

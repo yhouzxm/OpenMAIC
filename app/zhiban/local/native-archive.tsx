@@ -1,6 +1,7 @@
 /** Stable native exporters over one fixed course archive; no native editor/global learner store writes. */
 import React, { useState, useEffect } from 'react';
 import { CourseVideo } from './course-video';
+import { chapterAuthoringContext } from './chapter-authoring-context';
 import { createRoot } from 'react-dom/client';
 import JSZip from 'jszip';
 import { saveAs } from 'file-saver';
@@ -28,7 +29,8 @@ else if (q.has('resource') && q.has('publication')) {
   source.set('resource', q.get('resource')!);
   source.set('publication', q.get('publication')!);
 }
-const course = `/zhiban/content?tenant=${tenant}&offering=${offering}`;
+const chapter = chapterAuthoringContext(q);
+const course = chapter?.back ?? `/zhiban/content?tenant=${tenant}&offering=${offering}`;
 let csrf: Promise<string> | undefined;
 async function api(path: string, init: RequestInit = {}) {
   const h = new Headers(init.headers);
@@ -54,23 +56,29 @@ async function api(path: string, init: RequestInit = {}) {
     try {
       code = (await r.json()).error?.code ?? '';
     } catch {}
-    throw Error(
-      (
-        {
-          ARCHIVE_NOT_CLEARED: '可信扫描未通过或繁忙，请保留文件稍后重试。',
-          ARCHIVE_SCANNER_REQUIRED: '尚未配置可信归档扫描器。',
-          ARCHIVE_MISSING_ASSET: '归档缺少引用资产，请完整重新导出。',
-          ARCHIVE_CHANGED: '文件已变化，请重新核对。',
-          ARCHIVE_TOO_LARGE: '文件超过受控归档限额。',
-          INVALID_ARCHIVE: '归档结构、路径或格式无效。',
-          FORBIDDEN: '当前任教资格已变化，请返回课程。',
-          RENDER_UNAVAILABLE: '渲染服务未连接或不兼容，请检查服务后重试。',
-          RENDER_BUSY: '渲染队列繁忙，请稍后重试。',
-          RENDER_FAILED: '视频渲染失败，请检查服务诊断或下载工程。',
-          VIDEO_EXPIRED: '任务已过期或渲染服务已重启，请重新生成。',
-          VIDEO_NOT_READY: '视频尚未完成，请稍后查看进度。',
-        } as Record<string, string>
-      )[code] ?? `操作未完成（${code || r.status}），请核对课程资格或文件。`,
+    throw Object.assign(
+      Error(
+        (
+          {
+            ARCHIVE_BUSY: '导入服务正在处理其他文件，请稍后重试。',
+            ARCHIVE_NOT_CLEARED: '文件未通过可信扫描，请核对文件后重试。',
+            INVALID_PPTX: '请使用有效的 .pptx 文件，最多 8 MiB、80 页。',
+            ARCHIVE_SCANNER_REQUIRED: '尚未配置可信归档扫描器。',
+            ARCHIVE_MISSING_ASSET: '归档缺少引用资产，请完整重新导出。',
+            ARCHIVE_CHANGED: '文件已变化，请重新核对。',
+            ARCHIVE_TOO_LARGE: '文件超过受控归档限额。',
+            CONFLICT: '课件已变化，请重新核对后保存到章节。',
+            INVALID_ARCHIVE: '归档结构、路径或格式无效。',
+            FORBIDDEN: '当前任教资格已变化，请返回课程。',
+            RENDER_UNAVAILABLE: '渲染服务未连接或不兼容，请检查服务后重试。',
+            RENDER_BUSY: '渲染队列繁忙，请稍后重试。',
+            RENDER_FAILED: '视频渲染失败，请检查服务诊断或下载工程。',
+            VIDEO_EXPIRED: '任务已过期或渲染服务已重启，请重新生成。',
+            VIDEO_NOT_READY: '视频尚未完成，请稍后查看进度。',
+          } as Record<string, string>
+        )[code] ?? `操作未完成（${code || r.status}），请核对课程资格或文件。`,
+      ),
+      { code, status: r.status },
     );
   }
   return r;
@@ -158,7 +166,11 @@ function Root() {
     void api('')
       .then(() => {
         setReady(true);
-        setNotice('恢复创建新的本人课程编辑副本；须另行核对、采用与发布。');
+        setNotice(
+          chapter
+            ? '核对并导入 PPTX 后，可将课件保存到当前章节。'
+            : '恢复创建新的本人课程编辑副本；须另行核对、采用与发布。',
+        );
       })
       .catch((e) => setNotice(e.message));
   }, []);
@@ -290,12 +302,14 @@ function Root() {
     );
   };
   const kind = file?.name.toLowerCase().endsWith('.pptx') ? 'pptx' : 'maic';
+  const pptxFilename: Record<string, string> =
+    file && kind === 'pptx' ? { 'x-zhiban-archive-filename': encodeURIComponent(file.name) } : {};
   const inspect = async () => {
     if (!file) return;
     setCopy('');
     const result = await api('/archive/inspect?kind=' + kind, {
       method: 'POST',
-      headers: { 'content-type': 'application/zip' },
+      headers: { 'content-type': 'application/zip', ...pptxFilename },
       body: file,
     });
     const value = await result.json();
@@ -304,28 +318,62 @@ function Root() {
   };
   const restore = async () => {
     if (!file || !preview) return;
-    const r = await api('/archive/restore?kind=' + kind, {
-      method: 'POST',
-      headers: {
-        'content-type': 'application/zip',
-        'x-zhiban-archive-digest': preview.digest,
-        'x-zhiban-command': command,
-      },
-      body: file,
-    });
+    const upload = () =>
+      api('/archive/restore?kind=' + kind, {
+        method: 'POST',
+        headers: {
+          'content-type': 'application/zip',
+          'x-zhiban-archive-digest': preview.digest,
+          'x-zhiban-command': command,
+          ...pptxFilename,
+        },
+        body: file,
+      });
+    setNotice('正在扫描并导入课件，请保持本页打开。');
+    let r: Response;
+    for (let retries = 0; ; retries++) {
+      try {
+        r = await upload();
+        break;
+      } catch (error) {
+        const refusal = error as { code?: string; status?: number };
+        if (refusal.code !== 'ARCHIVE_BUSY' || refusal.status !== 503 || retries === 6) throw error;
+        setNotice('扫描器正在处理其他文件，将自动重试。');
+        await new Promise((resolve) => setTimeout(resolve, 8000));
+        setNotice('正在扫描并导入课件，请保持本页打开。');
+      }
+    }
     const value = await r.json();
     setCopy(value.stageId);
     setNotice(
-      value.alreadyExists
-        ? '已找到同次恢复的编辑副本，请打开核对；未覆盖其他课件。'
-        : '恢复完成，请在原生工作台核对，再采用为课程草稿并显式发布。',
+      chapter
+        ? '已导入。请选择「保存到当前章节」；发布本章后学生才可查看。'
+        : value.alreadyExists
+          ? '已找到同次恢复的编辑副本，请打开核对；未覆盖其他课件。'
+          : '恢复完成，请在原生工作台核对，再采用为课程草稿并显式发布。',
     );
+  };
+  const saveToChapter = async () => {
+    if (!chapter || chapter.isPbl || !copy || kind !== 'pptx') return;
+    setNotice('正在核对并保存课件到当前章节…');
+    const snapshot = (type: 'PREVIEW' | 'ADOPT', sourceDigest?: string) =>
+      api('/snapshot', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ type, stageId: copy, sourceDigest }),
+      });
+    const { sourceDigest, scenes } = await (await snapshot('PREVIEW')).json();
+    if (!scenes?.length || scenes.some((scene: { type: string }) => scene.type !== 'slide'))
+      throw Error('当前副本不是纯幻灯片课件，请在编辑器核对并选取要采用的场景。');
+    const { id } = await (await snapshot('ADOPT', sourceDigest)).json();
+    if (typeof id !== 'string') throw Error('课件保存结果未确认，请重试。');
+    location.assign(chapter.attach(id));
   };
   return (
     <>
       <header>
-        <a href={course}>← 返回课程</a>
-        <h1>完整课件 · 归档与恢复</h1>
+        <a href={course}>{chapter ? '← 返回原章节' : '← 返回课程'}</a>
+        <h1>{chapter ? '上传 PPTX 课件' : '完整课件 · 归档与恢复'}</h1>
       </header>
       <main>
         <p className="status" role="status">
@@ -333,54 +381,57 @@ function Root() {
         </p>
         {ready && (
           <>
-            <section className="card">
-              <h2>固定课件导出</h2>
-              <p className="muted">导出课件设计和资源，不包含学生记录、成绩或私人 AI 对话。</p>
-              {source.size ? (
-                <>
-                  <button disabled={busy} onClick={() => void act(load)}>
-                    读取本次课件
-                  </button>
-                  {loaded && (
-                    <p>
-                      <strong>{loaded.document.stage.name}</strong> ·{' '}
-                      {loaded.document.scenes.length} 场景
-                    </p>
-                  )}
-                  <div className="actions">
-                    {[
-                      ['maic', '原生归档 .maic.zip'],
-                      ['pptx', 'PowerPoint'],
-                      ['resources', 'PPTX＋互动资源包'],
-                      ['html', '完整离线 HTML'],
-                      ['md', 'Markdown 讲稿'],
-                      ['docx', 'Word 讲稿'],
-                    ].map(([id, label]) => (
-                      <button
-                        key={id}
-                        disabled={busy}
-                        onClick={() => void act(() => exportFile(id))}
-                      >
-                        {label}
-                      </button>
-                    ))}
-                  </div>
-                </>
-              ) : (
-                <p>从已发布课件或原生工作台选择「归档与恢复」，即可导出指定课件。</p>
-              )}
-            </section>
+            {!chapter && (
+              <section className="card">
+                <h2>固定课件导出</h2>
+                <p className="muted">导出课件设计和资源，不包含学生记录、成绩或私人 AI 对话。</p>
+                {source.size ? (
+                  <>
+                    <button disabled={busy} onClick={() => void act(load)}>
+                      读取本次课件
+                    </button>
+                    {loaded && (
+                      <p>
+                        <strong>{loaded.document.stage.name}</strong> ·{' '}
+                        {loaded.document.scenes.length} 场景
+                      </p>
+                    )}
+                    <div className="actions">
+                      {[
+                        ['maic', '原生归档 .maic.zip'],
+                        ['pptx', 'PowerPoint'],
+                        ['resources', 'PPTX＋互动资源包'],
+                        ['html', '完整离线 HTML'],
+                        ['md', 'Markdown 讲稿'],
+                        ['docx', 'Word 讲稿'],
+                      ].map(([id, label]) => (
+                        <button
+                          key={id}
+                          disabled={busy}
+                          onClick={() => void act(() => exportFile(id))}
+                        >
+                          {label}
+                        </button>
+                      ))}
+                    </div>
+                  </>
+                ) : (
+                  <p>从已发布课件或原生工作台选择「归档与恢复」，即可导出指定课件。</p>
+                )}
+              </section>
+            )}
             {source.size > 0 && <CourseVideo api={api} source={source} load={loadSource} />}
             <section className="card">
-              <h2>恢复为新的编辑副本</h2>
+              <h2>{chapter ? '选择课件文件' : '恢复为新的编辑副本'}</h2>
               <p>
-                支持原生 .maic.zip 完整设计与资产；PPTX 可恢复为幻灯片，占位页无法还原在线测验、PBL
-                项目或 AI 对话。
+                {chapter
+                  ? '支持 .pptx，最多 8 MiB／80 页。旧版 .ppt 请先另存为 .pptx。导入后可在原生工作台编辑。'
+                  : '支持原生 .maic.zip 完整设计与资产。PPTX 可恢复为幻灯片，占位页无法还原在线测验、PBL 项目或 AI 对话。'}
               </p>
               <input
-                aria-label="选择课件归档"
+                aria-label={chapter ? '选择 PPTX 文件' : '选择课件归档'}
                 type="file"
-                accept=".zip,.pptx"
+                accept={chapter ? '.pptx' : '.zip,.pptx'}
                 disabled={busy}
                 onChange={(e) => {
                   setFile(e.target.files?.[0] ?? null);
@@ -391,14 +442,14 @@ function Root() {
               />
               <div className="actions">
                 <button disabled={busy || !file} onClick={() => void act(inspect)}>
-                  核对归档
+                  {chapter ? '核对文件' : '核对归档'}
                 </button>
                 <button
                   className="primary"
                   disabled={busy || !preview || !preview.scannerAvailable}
                   onClick={() => void act(restore)}
                 >
-                  恢复为新编辑副本
+                  {chapter ? '扫描并导入课件' : '恢复为新编辑副本'}
                 </button>
               </div>
               {preview && (
@@ -420,12 +471,23 @@ function Root() {
                 </>
               )}
               {copy && (
-                <a
-                  className="link"
-                  href={`/zhiban/native-workbench?tenant=${tenant}&offering=${offering}&course=${copy}`}
-                >
-                  打开恢复课件 → 核对／采用／发布
-                </a>
+                <div className="actions">
+                  {chapter && !chapter.isPbl && kind === 'pptx' && (
+                    <button
+                      className="primary"
+                      disabled={busy}
+                      onClick={() => void act(saveToChapter)}
+                    >
+                      保存到当前章节
+                    </button>
+                  )}
+                  <a
+                    className="link"
+                    href={`/zhiban/native-workbench?tenant=${tenant}&offering=${offering}&course=${copy}${chapter?.suffix ?? ''}`}
+                  >
+                    {chapter ? '打开课件编辑器' : '打开恢复课件 → 核对／采用／发布'}
+                  </a>
+                </div>
               )}
               <p className="muted">
                 压缩文件最多 64 MiB，展开最多 128 MiB、512 项；PPTX 按原生转换器限 8 MiB／80

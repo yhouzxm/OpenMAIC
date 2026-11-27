@@ -9,6 +9,7 @@
   };
   window.zhibanDiscussion = {
     async render(tenant, offering, root) {
+      const paginations = new Map();
       const base = `/api/zhiban/learning/${tenant}/offerings/${offering.id}/discussions`;
       let dead = false,
         busy = false,
@@ -241,18 +242,12 @@
       function pager(parent, name, page, cursors, next, change) {
         const nav = el('nav', undefined, 'course-pagination');
         nav.setAttribute('aria-label', name + '分页');
-        nav.append(
-          button('上一页' + name, () => change(page - 1), page === 0),
-          el('span', `第 ${page + 1} 页`),
-          button(
-            '下一页' + name,
-            () => {
-              cursors[page + 1] = next;
-              return change(page + 1);
-            },
-            !next,
-          ),
-        );
+        if (!paginations.has(name)) paginations.set(name, window.zhibanPagination.create());
+        paginations.get(name).render(nav, {
+          key: JSON.stringify([name === '主题' ? null : selected, state, limit]), page: page + 1, knownPages: cursors.length, hasNext: !!next, size: limit,
+          move: (target) => { if (busy || pending) return false; if (target > page + 1 && !cursors[target - 1]) cursors[target - 1] = next; return change(target - 1); },
+          resize: async (value) => { if (!leave() || busy || pending) return; clear(); limit = value; topicCursors = [null]; postCursors = [null]; eventCursors = [null]; topicPage = postPage = eventPage = 0; await readLatest(); },
+        });
         parent.append(nav);
       }
       async function select(id) {

@@ -1,0 +1,692 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>教师课程工作区 · 交互设计原型</title>
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        font:
+          14px/1.6 system-ui,
+          'Microsoft YaHei',
+          sans-serif;
+        color: #243447;
+        background: #f1f4fa;
+      }
+      button,
+      select,
+      input {
+        font: inherit;
+      }
+      button,
+      select {
+        cursor: pointer;
+      }
+      button {
+        background: white;
+        border: 1px solid #dce2e9;
+        border-radius: 4px;
+        padding: 7px 14px;
+        color: inherit;
+      }
+      button:hover {
+        background: #edf5ff;
+      }
+      button:focus-visible,
+      select:focus-visible,
+      summary:focus-visible,
+      input:focus-visible {
+        outline: 3px solid #71b4ff;
+        outline-offset: 2px;
+      }
+      .primary {
+        background: #176bdc;
+        color: #fff;
+        border-color: #176bdc;
+      }
+      .primary:hover {
+        background: #125bbd;
+      }
+      [hidden] {
+        display: none !important;
+      }
+      .top {
+        height: 56px;
+        background: #176bdc;
+        color: white;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 0 30px;
+      }
+      .brand {
+        font-size: 21px;
+        font-weight: 700;
+      }
+      .top button {
+        color: white;
+        background: transparent;
+        border-color: #ffffff70;
+      }
+      .top-actions,
+      .actions {
+        display: flex;
+        gap: 10px;
+        align-items: center;
+      }
+      .hamburger {
+        display: none;
+        font-size: 22px;
+        padding: 0 9px;
+      }
+      .hero {
+        background: white;
+        min-height: 90px;
+        border-bottom: 1px solid #e2e7ef;
+        display: flex;
+        align-items: center;
+        gap: 22px;
+        padding: 16px 26px;
+      }
+      .back {
+        border: 0;
+        border-right: 1px solid #ddd;
+        border-radius: 0;
+        padding-left: 0;
+      }
+      .heading {
+        flex: 1;
+        min-width: 0;
+      }
+      h1 {
+        font-size: 20px;
+        margin: 0 0 3px;
+      }
+      p {
+        margin: 0;
+        color: #7a899b;
+      }
+      .badge {
+        font-size: 12px;
+        font-weight: 400;
+        padding: 3px 9px;
+        background: #edf5ff;
+        color: #176bdc;
+        border-radius: 20px;
+        margin-left: 10px;
+        white-space: nowrap;
+      }
+      .shell {
+        display: grid;
+        grid-template-columns: 232px minmax(0, 1fr);
+        min-height: calc(100vh - 146px);
+      }
+      nav {
+        background: white;
+        padding: 14px 10px;
+        border-right: 1px solid #e2e7ef;
+      }
+      nav .group {
+        padding: 8px 16px 4px;
+        color: #8c99aa;
+        font-size: 11px;
+      }
+      nav button {
+        width: 100%;
+        text-align: left;
+        border: 0;
+        border-radius: 0;
+        padding: 12px 16px;
+        margin: 2px 0;
+        border-left: 3px solid transparent;
+      }
+      nav button[aria-current] {
+        background: #e9f4ff;
+        color: #176bdc;
+        border-left-color: #176bdc;
+        font-weight: 600;
+      }
+      main {
+        padding: 22px;
+        min-width: 0;
+      }
+      .panel {
+        background: white;
+        padding: 20px;
+        min-height: 65vh;
+      }
+      .tools {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        margin-bottom: 18px;
+      }
+      .filters {
+        display: flex;
+        gap: 12px;
+        align-items: center;
+        flex-wrap: wrap;
+      }
+      .filters select {
+        border: 1px solid #dce2e9;
+        background: white;
+        padding: 6px;
+      }
+      .chapter {
+        margin: 12px 0;
+      }
+      .chapter summary {
+        padding: 16px 18px;
+        background: #f5f5f8;
+        border-radius: 4px;
+        cursor: pointer;
+        font-weight: 600;
+        list-style: none;
+        display: flex;
+        align-items: center;
+        gap: 16px;
+      }
+      .chapter summary:before {
+        content: '›';
+        font-size: 19px;
+        color: #758397;
+      }
+      .chapter[open] summary:before {
+        transform: rotate(90deg);
+      }
+      .count {
+        margin-left: auto;
+        color: #8c99aa;
+        font-size: 12px;
+        font-weight: 400;
+      }
+      .units {
+        padding: 0 18px;
+      }
+      .unit {
+        display: flex;
+        align-items: center;
+        gap: 16px;
+        min-height: 54px;
+        border-bottom: 1px dashed #e3e7ed;
+        padding: 10px 12px;
+      }
+      .num {
+        color: #94a1b3;
+      }
+      .unit-title {
+        flex: 1;
+      }
+      .unit button {
+        border: 0;
+        padding: 3px 5px;
+      }
+      .tag {
+        border: 1px solid #e4e8ed;
+        border-radius: 20px;
+        padding: 0 9px;
+        font-size: 12px;
+        color: #76869a;
+        white-space: nowrap;
+      }
+      .required {
+        color: #176bdc;
+        font-size: 12px;
+      }
+      .edit-only {
+        display: none;
+      }
+      .editing .edit-only {
+        display: inline-flex;
+      }
+      .editing .chapter summary input {
+        background: white;
+        border: 1px solid #dce2e9;
+        border-radius: 4px;
+        padding: 5px;
+        min-width: 0;
+        flex: 1;
+      }
+      .notice {
+        padding: 12px 16px;
+        margin-bottom: 16px;
+        background: #edf5ff;
+        border-left: 3px solid #176bdc;
+        color: #355a85;
+      }
+      .footer {
+        margin-top: 16px;
+        display: flex;
+        justify-content: flex-end;
+        gap: 10px;
+        flex-wrap: wrap;
+      }
+      .prototype {
+        font-size: 12px;
+        color: #7b899a;
+        margin-top: 16px;
+      }
+      .preview-banner {
+        background: #e5f2ff;
+        padding: 12px 24px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+      }
+      .toast {
+        padding: 12px 16px;
+        background: #eef7f2;
+        color: #326648;
+        margin-bottom: 16px;
+      }
+      .empty {
+        padding: 50px;
+        text-align: center;
+      }
+      .section-title {
+        font-size: 22px;
+        margin-top: 0;
+      }
+      .section-grid {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 16px;
+      }
+      .section-card {
+        border: 1px solid #e3e7ed;
+        padding: 20px;
+      }
+      .section-card h3 {
+        margin: 0 0 8px;
+      }
+      @media (min-width: 769px) {
+        nav {
+          position: sticky;
+          top: 0;
+          height: calc(100vh - 146px);
+          overflow: auto;
+        }
+      }
+      @media (max-width: 768px) {
+        .top {
+          padding: 0 16px;
+        }
+        .top .name {
+          display: none;
+        }
+        .hamburger {
+          display: block;
+        }
+        .hero {
+          padding: 16px;
+          gap: 12px;
+          flex-wrap: wrap;
+        }
+        .hero .actions {
+          width: 100%;
+          justify-content: flex-end;
+        }
+        .hero h1 {
+          font-size: 18px;
+        }
+        .heading .badge {
+          display: inline-block;
+          margin-left: 4px;
+        }
+        .shell {
+          display: block;
+        }
+        nav {
+          display: none;
+          border-bottom: 1px solid #e2e7ef;
+        }
+        .nav-open nav {
+          display: grid;
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+        .group {
+          grid-column: 1/-1;
+        }
+        main {
+          padding: 14px;
+        }
+        .panel {
+          padding: 14px;
+        }
+        .tools {
+          align-items: flex-start;
+          flex-direction: column;
+        }
+        .filters {
+          gap: 8px;
+        }
+        .unit {
+          flex-wrap: wrap;
+          gap: 8px;
+        }
+        .unit-title {
+          flex-basis: 70%;
+        }
+        .chapter summary {
+          gap: 10px;
+          padding: 12px;
+        }
+        .count {
+          white-space: nowrap;
+        }
+        .section-grid {
+          grid-template-columns: 1fr;
+        }
+        .preview-banner {
+          flex-wrap: wrap;
+        }
+        .brand {
+          font-size: 18px;
+        }
+        .editing .chapter summary {
+          flex-wrap: wrap;
+        }
+        .editing .chapter summary input {
+          flex-basis: 70%;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <header class="top">
+      <div class="brand">◎ 智伴·创学</div>
+      <div class="top-actions">
+        <span class="name">陈老师</span><button id="logout">退出</button
+        ><button
+          class="hamburger"
+          id="menu"
+          aria-label="课程菜单"
+          aria-expanded="false"
+          aria-controls="nav"
+        >
+          ☰
+        </button>
+      </div>
+    </header>
+    <div id="mobile-nav-slot"></div>
+    <div class="preview-banner" id="preview-banner" hidden>
+      <span>教师预览 · 当前发布版（设计样例）</span
+      ><button id="leave-preview">返回教师工作区</button>
+    </div>
+    <header class="hero">
+      <button class="back" id="back">← 返回</button>
+      <div class="heading">
+        <h1>
+          计算机应用基础<span class="badge">已发布</span
+          ><span class="badge" id="role">主持教师</span>
+        </h1>
+        <p>课程代码：00815　学期：2026 秋季</p>
+      </div>
+      <div class="actions" id="hero-actions">
+        <button id="preview">学生视角预览</button
+        ><button class="primary" id="edit">编辑课程</button>
+      </div>
+    </header>
+    <div class="shell">
+      <nav id="nav" aria-label="课程导航"></nav>
+      <main>
+        <div class="toast" role="status" id="status" hidden></div>
+        <div class="notice" id="edit-notice" hidden>正在编辑草稿 · 学生仍查看当前发布版</div>
+        <section class="panel">
+          <div id="outline">
+            <div class="tools">
+              <button id="expand">全部展开</button>
+              <div class="filters">
+                <label
+                  >类型：<select id="type">
+                    <option value="all">全部</option>
+                    <option>讲义</option>
+                    <option>课件</option>
+                    <option>测验</option>
+                  </select></label
+                ><label><input type="checkbox" id="assessment" /> 仅看考核任务</label>
+              </div>
+            </div>
+            <div id="chapters"></div>
+            <div class="footer" id="edit-footer" hidden>
+              <button id="cancel">退出编辑</button><button id="save">保存草稿</button
+              ><button class="primary" id="publish">检查并发布</button>
+            </div>
+          </div>
+          <div id="other" hidden></div>
+        </section>
+        <p class="prototype">
+          交互设计原型 ·
+          示例课程与身份，不连接真实数据。可体验目录展开、筛选、编辑状态、预览及移动菜单。
+        </p>
+      </main>
+    </div>
+    <script>
+      const $ = (id) => document.getElementById(id);
+      const groups = [
+        ['备课', '章节', '课程资源', 'AI 备课'],
+        ['教学', '课堂与互动', '考核任务', '课程讨论'],
+        ['成员', '课程教师', '选课学生'],
+        ['评价', '学生成绩', '教学分析', '学习支持'],
+        ['管理', '课程设置'],
+      ];
+      const descriptions = {
+        课程资源: ['资料与解析', '原生课件与资产', '资源版本与发布', '导出与归档'],
+        'AI 备课': ['生成备课草稿', '采用与编辑', '审核与发布'],
+        课堂与互动: ['课堂会话', '教案与实验', 'PBL 项目', '共享结果'],
+        考核任务: ['活动与测验', '题目与整卷复用', '时间与尝试规则'],
+        课程讨论: ['课程主题', '师生回复与管理'],
+        课程教师: ['任教名单', '职责与范围'],
+        选课学生: ['学生名册', '受限搜索与分页'],
+        学生成绩: ['待评分', '成绩簿', '总评与申诉', 'AI 评分管理'],
+        教学分析: ['学习进度', '课堂结果', '六维证据与 EMA', '校内证书'],
+        学习支持: ['待跟进名单', '风险审阅', '补救与纠错'],
+        课程设置: ['课程基本资料', '教学设置'],
+      };
+      let editing = false,
+        previewing = false;
+      function status(t) {
+        $('status').hidden = false;
+        $('status').textContent = t;
+      }
+      function closeMenu(focus = false) {
+        document.body.classList.remove('nav-open');
+        $('menu').setAttribute('aria-expanded', 'false');
+        if (focus) $('menu').focus();
+      }
+      function selectSection(name) {
+        if (editing && !confirm('放弃当前原型中的未保存修改？')) return;
+        setEdit(false);
+        for (const b of $('nav').querySelectorAll('button')) {
+          b.removeAttribute('aria-current');
+          if (b.textContent === name) b.setAttribute('aria-current', 'page');
+        }
+        $('outline').hidden = name !== '章节';
+        $('other').hidden = name === '章节';
+        $('edit').hidden = name !== '章节';
+        $('other').replaceChildren();
+        if (name !== '章节') {
+          const h = document.createElement('h2');
+          h.className = 'section-title';
+          h.textContent = name;
+          $('other').append(h);
+          const grid = document.createElement('div');
+          grid.className = 'section-grid';
+          for (const label of descriptions[name] || []) {
+            const card = document.createElement('article');
+            card.className = 'section-card';
+            const title = document.createElement('h3');
+            title.textContent = label;
+            const p = document.createElement('p');
+            p.textContent = '布局分区示意 · 实施时接入已有功能';
+            card.append(title, p);
+            grid.append(card);
+          }
+          $('other').append(grid);
+        }
+        closeMenu();
+      }
+      for (const [group, ...names] of groups) {
+        const label = document.createElement('div');
+        label.className = 'group';
+        label.textContent = group;
+        $('nav').append(label);
+        for (const name of names) {
+          const b = document.createElement('button');
+          b.textContent = name;
+          if (name === '章节') b.setAttribute('aria-current', 'page');
+          b.onclick = () => selectSection(name);
+          $('nav').append(b);
+        }
+      }
+      const chapters = [
+        [
+          '课程导学',
+          [
+            ['课程介绍与学习指南', '讲义'],
+            ['课程考核说明', '讲义'],
+          ],
+        ],
+        [
+          '第1章　计算机基础知识',
+          [
+            ['计算机与信息技术基础', '课件'],
+            ['计算机的发展', '讲义'],
+            ['本章知识检测', '测验'],
+          ],
+        ],
+        [
+          '第2章　操作系统及其应用',
+          [
+            ['操作系统基础', '课件'],
+            ['文件管理练习', '测验'],
+          ],
+        ],
+        ['第3章　计算机网络应用基础', [['网络与信息安全', '讲义']]],
+        ['第4章　文字处理系统', [['文档排版基础', '课件']]],
+        ['第5章　电子表格系统', [['数据整理与图表', '课件']]],
+        ['第6章　演示文稿系统', [['演示文稿设计', '课件']]],
+      ];
+      function draw() {
+        const expanded = [...$('chapters').children]
+          .filter((x) => x.open)
+          .map((x) => x.dataset.index);
+        $('chapters').replaceChildren();
+        chapters.forEach(([title, units], i) => {
+          const shown = units.filter(
+            ([, type]) =>
+              ($('type').value === 'all' || type === $('type').value) &&
+              (!$('assessment').checked || type === '测验'),
+          );
+          if (!shown.length) return;
+          const d = document.createElement('details');
+          d.className = 'chapter';
+          d.dataset.index = i;
+          d.open = expanded.includes(String(i));
+          const s = document.createElement('summary');
+          const name = document.createElement(editing ? 'input' : 'span');
+          if (editing) {
+            name.value = title;
+            name.setAttribute('aria-label', '章节名称');
+            name.onclick = (e) => e.stopPropagation();
+            name.oninput = () => (chapters[i][0] = name.value);
+          } else name.textContent = title;
+          const count = document.createElement('span');
+          count.className = 'count';
+          count.textContent = shown.length + ' 项内容';
+          s.append(name, count);
+          d.append(s);
+          const wrap = document.createElement('div');
+          wrap.className = 'units';
+          shown.forEach(([label, type], j) => {
+            const row = document.createElement('div');
+            row.className = 'unit';
+            for (const [txt, cls] of [
+              [j + 1, 'num'],
+              [label, 'unit-title'],
+              [type, 'tag'],
+            ]) {
+              const part = document.createElement('span');
+              part.className = cls;
+              part.textContent = txt;
+              row.append(part);
+            }
+            if (editing) {
+              const b = document.createElement('button');
+              b.textContent = '编辑内容';
+              b.onclick = () =>
+                status('正式接线将打开已有内容编辑器，并返回当前章节。原型未写入数据。');
+              row.append(b);
+            }
+            wrap.append(row);
+          });
+          d.append(wrap);
+          $('chapters').append(d);
+        });
+      }
+      function setEdit(on) {
+        editing = on;
+        document.body.classList.toggle('editing', on);
+        $('edit-notice').hidden = !on;
+        $('edit-footer').hidden = !on;
+        $('edit').textContent = on ? '退出编辑' : '编辑课程';
+        draw();
+      }
+      $('edit').onclick = () => setEdit(!editing);
+      $('cancel').onclick = () => {
+        if (confirm('退出编辑？本原型不保存修改。')) {
+          setEdit(false);
+          status('已退出设计原型编辑。样例改动仅在本页临时显示，刷新即复原。');
+        }
+      };
+      $('save').onclick = () => status('原型演示：保存后仍需独立发布。当前没有保存到系统。');
+      $('publish').onclick = () =>
+        status('原型演示：发布前将核对引用版本、权限与目录冲突。当前没有执行发布。');
+      $('type').onchange = draw;
+      $('assessment').onchange = draw;
+      $('expand').onclick = () => {
+        const list = [...$('chapters').children],
+          open = list.some((x) => !x.open);
+        list.forEach((x) => (x.open = open));
+        $('expand').textContent = open ? '全部收起' : '全部展开';
+      };
+      function preview(on) {
+        if (on && editing) {
+          status('请先退出编辑；发布版预览与草稿预览分开。');
+          return;
+        }
+        previewing = on;
+        $('preview-banner').hidden = !on;
+        $('hero-actions').hidden = on;
+        $('role').textContent = on ? '教师预览' : '主持教师';
+        closeMenu();
+      }
+      $('preview').onclick = () => preview(true);
+      $('leave-preview').onclick = () => preview(false);
+      $('menu').onclick = () => {
+        $('menu').setAttribute('aria-expanded', String(document.body.classList.toggle('nav-open')));
+      };
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') closeMenu(true);
+      });
+      const mq = matchMedia('(max-width:768px)');
+      function breakpoint() {
+        closeMenu();
+        if (mq.matches) $('mobile-nav-slot').append($('nav'));
+        else document.querySelector('.shell').prepend($('nav'));
+      }
+      mq.addEventListener('change', breakpoint);
+      breakpoint();
+      $('back').onclick = () =>
+        status('正式页面将返回同一门户的“我的课程”，保留列表上下文。本原型没有连接门户。');
+      $('logout').onclick = () => status('这是设计样例，没有登录会话可退出。');
+      draw();
+    </script>
+  </body>
+</html>

@@ -7,6 +7,8 @@ const entry = {
   production: 'scripts/zhiban-deploy/production-cli.ts',
   'verify-authoring': 'scripts/zhiban-deploy/verify-installed-authoring.ts',
   'verify-first-admin': 'scripts/zhiban-deploy/verify-first-admin.ts',
+  'upgrade-openmaic-150-pg16': 'scripts/zhiban-local/upgrade-openmaic-150-pg16.mts',
+  'upgrade-openmaic-150': 'scripts/zhiban-deploy/upgrade-openmaic-150-copy.mts',
 }[process.argv[2]];
 if (!entry) throw Error('Use verify-authoring');
 const root = fs.mkdtempSync(path.join(process.cwd(), '.zhiban-production-run-'));
@@ -21,6 +23,8 @@ try {
     packages: 'external',
     logLevel: 'silent',
     alias: {
+      // This bundle runs in Node outside the Next server-component compiler.
+      'server-only': path.resolve('node_modules/server-only/empty.js'),
       '@openmaic/dsl/schema/scene.schema.json': path.resolve(
         'packages/@openmaic/dsl/dist/schema/scene.schema.json',
       ),

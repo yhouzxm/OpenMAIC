@@ -1,4 +1,4 @@
-import { INTERACTIVE_FRAME_CSP } from './interactive';
+import { interactiveHtml, INTERACTIVE_FRAME_CSP } from './interactive';
 import { publishedPlayerDocument, attemptRuntimeDocument, PUBLISHED_PLAYER_CSP } from './player';
 import { Deadline, admittedOperation } from '../openmaic/transactions';
 import { observeOperation } from '../identity/composition/refusals';
@@ -6,6 +6,7 @@ import type { IdentityAuthentication } from '../identity/composition/authenticat
 import { academicSessionAuthentication } from '../academic/session-authentication';
 import {
   body,
+  bodyText,
   cookie,
   headers,
   response,
@@ -15,6 +16,18 @@ import {
 } from '../identity/http/protocol';
 import { ContentService, type ContentContext } from './service';
 import { id, revision, requireContent, ContentError } from './model';
+function interactiveFrame(html: string) {
+  return new Response(html, {
+    headers: {
+      'Content-Type': 'text/html; charset=utf-8',
+      'Cache-Control': 'private, no-store',
+      'Content-Security-Policy': INTERACTIVE_FRAME_CSP,
+      'Referrer-Policy': 'no-referrer',
+      'X-Content-Type-Options': 'nosniff',
+      'Cross-Origin-Resource-Policy': 'same-origin',
+    },
+  });
+}
 export function contentHttp(
   service: ContentService,
   security: IdentityAuthentication,
@@ -44,25 +57,44 @@ export function contentHttp(
       const frameRead = match[4] === 'frame' && !match[5] && request.method === 'GET';
       const upload = match[4] === 'assets' && !match[5] && request.method === 'POST';
       const protocolHeaders = new Headers(request.headers);
+      const referer = protocolHeaders.get('referer');
+      const sameOriginReferer =
+        !!referer && URL.canParse(referer) && new URL(referer).origin === origin;
+      const previewForm =
+        request.method === 'POST' && !ai && !match[3] && url.search === '?preview=interactive';
+      if (previewForm) {
+        requireContent(request.headers.get('content-type') === 'application/x-www-form-urlencoded');
+        requireContent(sameOriginReferer, 'FORBIDDEN', 403);
+        protocolHeaders.set('x-zhiban-request', 'identity-v1');
+        protocolHeaders.set('content-type', 'application/json');
+      }
+      // Browsers omit Fetch Metadata on non-trustworthy HTTP origins.
+      const httpBrowserRead = (mediaType: string) =>
+        origin.startsWith('http://') &&
+        !protocolHeaders.has('sec-fetch-site') &&
+        !protocolHeaders.has('sec-fetch-mode') &&
+        !protocolHeaders.has('sec-fetch-dest') &&
+        sameOriginReferer &&
+        (protocolHeaders.get('accept') ?? '').includes(mediaType);
       if ((playerRead || recordsRead) && !protocolHeaders.has('x-zhiban-request')) {
         requireContent(
-          ['same-origin', 'none'].includes(protocolHeaders.get('sec-fetch-site') ?? '') &&
+          (['same-origin', 'none'].includes(protocolHeaders.get('sec-fetch-site') ?? '') &&
             protocolHeaders.get('sec-fetch-dest') === 'document' &&
-            protocolHeaders.get('sec-fetch-mode') === 'navigate',
+            protocolHeaders.get('sec-fetch-mode') === 'navigate') ||
+            (playerRead && httpBrowserRead('text/html')),
           'FORBIDDEN',
           403,
         );
-        const referer = protocolHeaders.get('referer');
-        requireContent(!referer || new URL(referer).origin === origin, 'FORBIDDEN', 403);
+        requireContent(!referer || sameOriginReferer, 'FORBIDDEN', 403);
         protocolHeaders.set('x-zhiban-request', 'identity-v1');
       }
       if (frameRead && !protocolHeaders.has('x-zhiban-request')) {
         requireContent(
-          protocolHeaders.get('sec-fetch-site') === 'same-origin' &&
+          (protocolHeaders.get('sec-fetch-site') === 'same-origin' &&
             protocolHeaders.get('sec-fetch-dest') === 'iframe' &&
             protocolHeaders.get('sec-fetch-mode') === 'navigate' &&
-            !!protocolHeaders.get('referer') &&
-            new URL(protocolHeaders.get('referer')!).origin === origin,
+            sameOriginReferer) ||
+            httpBrowserRead('text/html'),
           'FORBIDDEN',
           403,
         );
@@ -70,13 +102,13 @@ export function contentHttp(
       }
       if (assetRead && !protocolHeaders.has('x-zhiban-request')) {
         requireContent(
-          protocolHeaders.get('sec-fetch-site') === 'same-origin' &&
-            protocolHeaders.get('sec-fetch-dest') === 'image',
+          (protocolHeaders.get('sec-fetch-site') === 'same-origin' &&
+            protocolHeaders.get('sec-fetch-dest') === 'image') ||
+            httpBrowserRead('image/'),
           'FORBIDDEN',
           403,
         );
-        const referer = protocolHeaders.get('referer');
-        requireContent(referer && new URL(referer).origin === origin, 'FORBIDDEN', 403);
+        requireContent(sameOriginReferer, 'FORBIDDEN', 403);
         protocolHeaders.set('x-zhiban-request', 'identity-v1');
       }
       if (upload) {
@@ -135,6 +167,33 @@ export function contentHttp(
           throw refusal ?? error;
         }
       };
+      if (previewForm) {
+        requireContent(service.interactiveEnabled, 'FORBIDDEN', 403);
+        const fields = new URLSearchParams(await bodyText(request, 262144, 3000));
+        const csrf = fields.get('csrf');
+        requireContent(
+          fields.size === 2 && fields.has('html') && csrf && /^[A-Za-z0-9_-]{43}$/.test(csrf),
+          'FORBIDDEN',
+          403,
+        );
+        try {
+          await security.assertUnsafe(handle, origin, csrf);
+        } catch {
+          throw new ContentError('FORBIDDEN', 403);
+        }
+        return await run((ctx) =>
+          service.authoring(ctx, async () => {
+            try {
+              return interactiveFrame(interactiveHtml(fields.get('html')));
+            } catch (error) {
+              if (!(error instanceof ContentError)) throw error;
+              return interactiveFrame(
+                '<!doctype html><meta charset="utf-8"><p>当前 HTML 无法预览。请检查内容是否为空、超过 64 KiB，或包含外链等不支持的元素。</p>',
+              );
+            }
+          }),
+        );
+      }
       if (match[4] === 'records') {
         requireContent(recordsRead && !url.search && !ai, 'INVALID_INPUT', 400);
         await run((ctx) => service.attemptRuntimeAccess(ctx, id(match[3])));
@@ -225,40 +284,48 @@ export function contentHttp(
       }
       if (match[4] === 'player' || match[4] === 'frame') {
         requireContent(playerRead || frameRead, 'METHOD_NOT_ALLOWED', 405);
+        const draftFrame = frameRead && url.searchParams.has('revision');
         requireContent(
-          url.searchParams.has('publication') &&
-            (url.searchParams.size === 1 ||
-              (playerRead &&
-                url.searchParams.size === 2 &&
-                (url.searchParams.has('dispatch') || url.searchParams.has('classroom')))),
+          draftFrame
+            ? url.searchParams.size === 1
+            : url.searchParams.has('publication') &&
+                (url.searchParams.size === 1 ||
+                  (playerRead &&
+                    url.searchParams.size === 2 &&
+                    (url.searchParams.has('dispatch') || url.searchParams.has('classroom')))),
         );
-        const publication = id(url.searchParams.get('publication'));
+        const draftRevision = draftFrame ? revision(url.searchParams.get('revision')) : undefined;
+        const publication = draftFrame ? undefined : id(url.searchParams.get('publication'));
         const preview = await run((ctx) =>
-          service.preview(ctx, id(match[3]), 'published', undefined, publication),
-        );
-        requireContent(
-          'publicationId' in preview &&
-            typeof preview.publicationId === 'string' &&
-            'publicationNo' in preview &&
-            typeof preview.publicationNo === 'number',
+          service.preview(
+            ctx,
+            id(match[3]),
+            draftFrame ? 'draft' : 'published',
+            undefined,
+            publication,
+          ),
         );
         if (frameRead) {
+          if (draftFrame)
+            requireContent(
+              'revision' in preview && preview.revision === draftRevision,
+              'CONFLICT',
+              409,
+            );
           requireContent(
             'html' in preview && typeof preview.html === 'string',
             'INVALID_STATE',
             409,
           );
-          return new Response(preview.html, {
-            headers: {
-              'Content-Type': 'text/html; charset=utf-8',
-              'Cache-Control': 'private, no-store',
-              'Content-Security-Policy': INTERACTIVE_FRAME_CSP,
-              'Referrer-Policy': 'no-referrer',
-              'X-Content-Type-Options': 'nosniff',
-              'Cross-Origin-Resource-Policy': 'same-origin',
-            },
-          });
+          return interactiveFrame(preview.html);
         }
+        requireContent(
+          publication &&
+            'publicationId' in preview &&
+            typeof preview.publicationId === 'string' &&
+            'publicationNo' in preview &&
+            typeof preview.publicationNo === 'number',
+        );
         const joint = url.searchParams.has('dispatch')
           ? await run((ctx) =>
               service.jointEntry(

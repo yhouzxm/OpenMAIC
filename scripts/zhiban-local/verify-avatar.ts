@@ -85,9 +85,9 @@ export async function verifyAvatar(
     page = await context.newPage();
   try {
     await page.goto(origin + '/zhiban');
-    await page.getByLabel('账号 ID 或 @登录标识', { exact: true }).fill(student.uid);
+    await page.getByLabel('账号', { exact: true }).fill(student.uid);
     await page.getByLabel('密码', { exact: true }).fill(student.password);
-    await page.getByRole('button', { name: '登录并进入', exact: true }).click();
+    await page.getByRole('button', { name: '登录', exact: true }).click();
     await expect(page.getByRole('button', { name: '退出登录', exact: true })).toBeVisible();
     await page.goto(origin + `/zhiban/profile?tenant=${tenant}`);
     await expect(page.getByRole('img', { name: /的头像/ })).toBeVisible();
@@ -119,9 +119,9 @@ export async function verifyAvatar(
     directoryPage = await directoryContext.newPage();
   try {
     await directoryPage.goto(origin + '/zhiban');
-    await directoryPage.getByLabel('账号 ID 或 @登录标识', { exact: true }).fill(manager.uid);
+    await directoryPage.getByLabel('账号', { exact: true }).fill(manager.uid);
     await directoryPage.getByLabel('密码', { exact: true }).fill(manager.password);
-    await directoryPage.getByRole('button', { name: '登录并进入', exact: true }).click();
+    await directoryPage.getByRole('button', { name: '登录', exact: true }).click();
     await expect(
       directoryPage.getByRole('button', { name: '退出登录', exact: true }),
     ).toBeVisible();

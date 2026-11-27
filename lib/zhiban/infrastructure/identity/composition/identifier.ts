@@ -6,3 +6,15 @@ export function canonicalLoginIdentifier(input: unknown): string | null {
     ? id
     : null;
 }
+
+export function institutionAdminLogin(input: unknown): string | null {
+  if (typeof input !== 'string' || input.length > 128) return null;
+  const login = input.trim();
+  return /^[A-Za-z0-9][A-Za-z0-9._-]{0,31}$/.test(login) ? login : null;
+}
+
+export function accountLoginName(input: unknown): string | null {
+  if (typeof input !== 'string' || input.length > 128) return null;
+  const login = input.trim();
+  return /^[A-Za-z0-9][A-Za-z0-9._-]{0,62}$/.test(login) ? login : null;
+}

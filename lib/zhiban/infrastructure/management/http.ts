@@ -53,12 +53,15 @@ export function createManagementHttp(
               'cursor',
               ...(kind === 'offerings'
                 ? ['source']
-                : kind === 'enrollments' || kind === 'assignments'
+            : kind === 'classes' ? ['admission', 'center', 'branch', 'college', 'major']
+                : kind === 'enrollments'
+                  ? ['offering', 'member', 'admission', 'studentType', 'major']
+                : kind === 'assignments'
                   ? ['offering', 'member']
                   : kind === 'class-members'
                     ? ['classId', 'member']
                     : kind === 'teachers'
-                      ? ['offering', 'classId']
+                      ? ['offering', 'classId', 'employeeNo', 'teacherName', 'localSchool']
                       : kind === 'owner-candidates'
                         ? ['purpose', 'courseId']
                         : kind === 'history'

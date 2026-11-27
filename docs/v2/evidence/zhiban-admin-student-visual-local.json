@@ -1,0 +1,76 @@
+{
+  "evidenceOrigin": "LOCAL",
+  "githubActions": false,
+  "origin": "https://127.0.0.1:3461",
+  "checks": [
+    "admin-services five widths; embedded menu and Escape",
+    "student-global-grades five widths; embedded menu and Escape",
+    "student-course-grades five widths; embedded menu and Escape",
+    "student current/history/total switch without business writes",
+    "student-course-directory five widths; embedded menu and Escape",
+    "student-resources five widths; embedded menu and Escape",
+    "student-learning-center five widths; embedded menu and Escape",
+    "student-coursework five widths; embedded menu and Escape",
+    "student-profile five widths; embedded menu and Escape",
+    "student-support five widths; embedded menu and Escape",
+    "student-tools five widths; embedded menu and Escape",
+    "student-attainment five widths; embedded menu and Escape",
+    "student administrator entry remains denied",
+    "student mobile navigation returns to courses and auto collapses"
+  ],
+  "pageErrors": [],
+  "passed": true,
+  "finalSpacingRecheck": {
+    "evidenceOrigin": "LOCAL",
+    "githubActions": false,
+    "origin": "https://127.0.0.1:3461",
+    "checks": [
+      "admin-onboarding five widths; embedded menu and Escape",
+      "admin-attainment five widths; embedded menu and Escape"
+    ],
+    "pageErrors": [],
+    "passed": true
+  },
+  "earlierAdministratorCoverage": [
+    "课程",
+    "学期",
+    "行政班",
+    "教学班",
+    "操作历史",
+    "学生目录及查询",
+    "成员账户目录",
+    "普通账户开通",
+    "教务批量导入",
+    "服务与运行中心",
+    "管理员个人资料",
+    "校内证书与跨班学分"
+  ],
+  "evidenceScope": "REAL_LOCAL_PERSISTENT_PG16_ADMIN_STUDENT_BROWSER_NO_MOCK",
+  "coverageBoundary": "Administrator pages checked first; service center, onboarding and attainment rechecked after shared-style fixes. Final student journey is independent. No model/provider invocation or business write.",
+  "sourceHashes": {
+    "app/zhiban/local/admin-shell.js": "4412bdc722c57c534469542a006a42a18479854c07609c641fe5a75dc1720d29",
+    "app/zhiban/local/admin-services.html": "305c2ae40f95e416a635297246161953ab12a62c9c1e0ce1b60cacb943c308f2",
+    "app/zhiban/local/admin-services.tsx": "f21e632a84680d24be4290d8fc6545a968d8618e91a713ec0c3994ffdaf36141",
+    "app/zhiban/local/progress.js": "5487b9e4f7ba209f4a586243bbca7d32222ec9a0f9073bc9953332c3fd023e2f",
+    "app/zhiban/local/course-page.js": "cf9751641ee04c4fa13207a61f7d2b7947b627fd77464182dc5a5537217109a5",
+    "app/zhiban/local/workspace.js": "44b8113b18e2a46b84b760649130b98b72669e78d118fce36198b67af9277e4e",
+    "app/zhiban/local/workspace.css": "63be852c185f0f5967087f21d6ae30ea8551af51451cec9c2c377ed8cc3503cf"
+  },
+  "snapshotBeforeFinalRebind": {
+    "path": "/home/zxm/.local/share/zhiban-130-persistent/snapshots/2026-11-05T21-41-12.874Z-331ceebb",
+    "manifestHash": "67bee4e319ebb2be5ab0ae8e9f293517d946f0124f402c5d093c4a0a1b64fab0"
+  },
+  "screenshotsDirectory": "/home/zxm/.local/state/zhiban-ui-review-20261106",
+  "validation": {
+    "typescriptNoEmit": "PASS_4096_MIB",
+    "targetedEslint": "PASS",
+    "diffCheck": "PASS",
+    "ci": "NOT_RUN"
+  },
+  "finalRebind": {
+    "status": "RUNNING_LOCAL_PERSISTENT",
+    "origin": "https://127.0.0.1:3461",
+    "contentStatus": "VERIFIED",
+    "bindingsHash": "4b4e7500eb4b7e96d674ee96f4f736bbf03283d6e17e5dd3e595424a74eaa385"
+  }
+}

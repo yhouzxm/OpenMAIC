@@ -168,3 +168,219 @@
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
+
+/* Course analytics uses a flat panel with compact totals and a separate report. */
+body[data-course-surface='analytics'] #analytics {
+  min-width: 0;
+  --analytics-blue: #1768d5;
+  --analytics-line: #dbe3ed;
+}
+.analytics-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px;
+  border-bottom: 1px solid var(--analytics-line);
+  margin-bottom: 20px;
+}
+.analytics-tabs button {
+  color: #334155;
+  background: #fff;
+  border: 1px solid transparent;
+  border-top-width: 2px;
+  padding: 10px 14px;
+  margin: 0 0 -1px;
+  font: inherit;
+  font-size: 14px;
+  cursor: pointer;
+}
+.analytics-tabs button:hover {
+  color: var(--analytics-blue);
+}
+.analytics-tabs button[aria-current] {
+  color: var(--analytics-blue);
+  border-color: var(--analytics-line);
+  border-top-color: var(--analytics-blue);
+  border-bottom-color: #fff;
+}
+.analytics-overview-cards {
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 10px;
+  margin: 0 0 20px;
+}
+.analytics-overview-cards .analytics-metric {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  min-height: 72px;
+  padding: 10px 14px;
+  background: #f4f5f7;
+}
+.analytics-overview-cards .analytics-metric strong,
+.analytics-overview-cards .analytics-metric div > span {
+  display: block;
+}
+.analytics-overview-cards .analytics-metric strong {
+  color: #17283d;
+  font-size: 22px;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.25;
+}
+.analytics-overview-cards .analytics-metric div > span {
+  margin-top: 3px;
+  font-size: 12px;
+}
+.analytics-metric .analytics-metric-icon {
+  display: grid;
+  flex: none;
+  width: 44px;
+  height: 44px;
+  place-items: center;
+  border-radius: 50%;
+  color: #fff;
+  background: #2369d9;
+}
+.analytics-metric-icon.gold {
+  background: #a56505;
+}
+.analytics-metric-icon.red {
+  background: #d43740;
+}
+.analytics-metric-icon.cyan {
+  background: #087d96;
+}
+.analytics-symbol {
+  width: 22px;
+  height: 22px;
+}
+.analytics-report {
+  border-top: 1px solid var(--analytics-line);
+  padding-top: 16px;
+}
+.analytics-report-controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 20px;
+  align-items: end;
+  margin: 12px 0 18px;
+}
+#analytics .analytics-report label {
+  min-width: 0;
+  max-width: min(100%, 440px);
+}
+#analytics .analytics-report :is(input, select) {
+  min-width: min(200px, 100%);
+  width: 100%;
+}
+.analytics-report-controls p {
+  font-size: 13px;
+  margin: 0 0 4px;
+}
+.analytics-distribution {
+  display: grid;
+  gap: 10px;
+  max-width: 740px;
+  margin: 0;
+}
+.analytics-distribution > div {
+  display: grid;
+  grid-template-columns: minmax(0, 10em) minmax(0, 1fr);
+  gap: 12px;
+  align-items: center;
+  padding: 12px;
+  background: #f4f6f9;
+  font-size: 14px;
+}
+.analytics-distribution dd {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  margin: 0;
+}
+.analytics-distribution meter {
+  flex: 1;
+  min-width: 0;
+  height: 12px;
+}
+.analytics-distribution meter::-webkit-meter-optimum-value {
+  background: var(--analytics-blue);
+}
+.analytics-distribution dd span {
+  flex: none;
+}
+.analytics-method {
+  margin-top: 16px;
+  font-size: 13px;
+}
+.analytics-method summary {
+  color: #465873;
+  cursor: pointer;
+}
+.analytics-report .analytics-table {
+  border-radius: 0;
+  border-color: var(--analytics-line);
+}
+.analytics-report .analytics-table th {
+  background: #f0f2f5;
+}
+@media (max-width: 1150px) {
+  .analytics-overview-cards {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+@media (max-width: 650px) {
+  .analytics-tabs button {
+    padding-inline: 8px;
+    min-height: 44px;
+  }
+  .analytics-overview-cards {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .analytics-overview-cards .analytics-metric {
+    padding-inline: 8px;
+    gap: 8px;
+  }
+  .analytics-metric .analytics-metric-icon {
+    width: 32px;
+    height: 32px;
+  }
+  .analytics-symbol {
+    width: 18px;
+    height: 18px;
+  }
+  #analytics label,
+  #analytics :is(input, select) {
+    min-width: 0;
+    max-width: 100%;
+  }
+  .analytics-distribution > div {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+}
+
+/* These controls share the portal shell without inheriting its rounded action buttons. */
+body.portal #analytics.course-surface {
+  align-self: start;
+  margin: 20px;
+  padding: 20px;
+  background: #fff;
+}
+#analytics .analytics-tabs button {
+  border-radius: 0;
+}
+#analytics .analytics-tabs button:not([aria-current]) {
+  border-color: transparent;
+}
+#analytics .analytics-report .analytics-heading h2 {
+  color: var(--analytics-blue);
+  font-size: 16px;
+  margin: 0;
+}
+@media (max-width: 650px) {
+  body.portal #analytics.course-surface {
+    margin: 12px;
+    padding: 14px;
+  }
+}

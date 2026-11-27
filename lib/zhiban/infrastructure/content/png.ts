@@ -7,7 +7,7 @@ import {
   boundedJson,
   type AssetExpectations,
 } from '../openmaic/content';
-import { ContentError, requireContent } from './model';
+import { ContentError, lectureRefs, requireContent } from './model';
 export const pngPolicy = 'content-png-v1';
 export const maxPngBytes = 4194304;
 const signature = Buffer.from('89504e470d0a1a0a', 'hex');
@@ -123,7 +123,12 @@ export function validatePngDocument(
   const probe = JSON.parse(JSON.stringify(document)) as MaicDocument;
   for (const scene of probe.scenes) {
     requireContent(scene.content.type === 'slide');
-    for (const e of scene.content.canvas.elements)
+    const elements = scene.content.canvas.elements;
+    lectureRefs(
+      elements.map((e) => (e.type === 'text' ? e.content : undefined)),
+      new Set(elements.filter((e) => e.type === 'image').map((e) => e.id)),
+    );
+    for (const e of elements)
       if (e.type === 'text') {
         requireContent(
           typeof e.content === 'string' &&

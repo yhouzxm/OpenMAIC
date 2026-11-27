@@ -69,6 +69,9 @@
 .roster-table td:nth-child(2) {
   font: 12px monospace;
 }
+#imports .roster-table td {
+  font: inherit;
+}
 @media (max-width: 700px) {
   #roster {
     padding: 24px 16px;

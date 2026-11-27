@@ -29,6 +29,21 @@
       return;
     }
   }
+  const lectureReturn = (() => {
+    if (location.pathname !== '/zhiban') return null;
+    const query = new URLSearchParams(location.search);
+    if ([...query.keys()].sort().join(',') !== 'offering,space') return null;
+    const uuid = '[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}';
+    const identity = new RegExp('^' + uuid + '$');
+    const tenant = query.get('space'),
+      offering = query.get('offering');
+    if (!identity.test(tenant ?? '') || !identity.test(offering ?? '')) return null;
+    const target = new RegExp(
+      '^#lecture-' + uuid + '-' + uuid + '-p([1-9][0-9]?)(?:-h([1-9][0-9]{0,3}))?$',
+    ).exec(location.hash);
+    if (!target || Number(target[1]) > 32 || Number(target[2]) > 2000) return null;
+    return '/zhiban/content?' + new URLSearchParams({ tenant, offering }) + location.hash;
+  })();
   let generation = 0;
   let renderedContext = null;
   const contextKey = (identity, spaces) =>
@@ -87,35 +102,128 @@
     parent.append(element);
     return element;
   }
+  function remindInitialPassword() {
+    const reminder = node('div', undefined, 'notice initial-password-reminder');
+    reminder.setAttribute('role', 'status');
+    const dialog = node('dialog', undefined, 'card initial-password-dialog');
+    const title = node('h2', '修改初始密码');
+    title.id = 'initial-password-title';
+    dialog.setAttribute('aria-labelledby', title.id);
+    const form = node('form');
+    const field = (label, autocomplete) => {
+      const wrapper = node('label', label);
+      const input = node('input');
+      input.type = 'password';
+      input.required = true;
+      input.maxLength = 1024;
+      input.autocomplete = autocomplete;
+      wrapper.append(input);
+      form.append(wrapper);
+      return input;
+    };
+    const old = field('当前密码', 'current-password');
+    const fresh = field('新密码（至少 8 个字符）', 'new-password');
+    const confirmation = field('确认新密码', 'new-password');
+    const feedback = node('p');
+    feedback.setAttribute('role', 'alert');
+    const submit = node('button', '修改并重新登录', 'button primary');
+    submit.type = 'submit';
+    const cancel = button('取消', () => dialog.close(), 'button secondary');
+    form.append(feedback, submit, cancel);
+    dialog.append(title, form);
+    dialog.addEventListener('close', () => {
+      form.reset();
+      feedback.textContent = '';
+    });
+    dialog.addEventListener('cancel', (event) => {
+      if (submit.disabled) event.preventDefault();
+    });
+    form.onsubmit = async (event) => {
+      event.preventDefault();
+      if (submit.disabled) return;
+      if ([...fresh.value].length < 8 || fresh.value !== confirmation.value) {
+        feedback.textContent = '新密码至少 8 个字符，两次输入须一致。';
+        return;
+      }
+      submit.disabled = cancel.disabled = true;
+      try {
+        const { credentialRevision } = await api('password');
+        const { csrfToken } = await api('csrf');
+        await api('password', { password: old.value, newPassword: fresh.value,
+          expectedCredentialRevision: credentialRevision }, csrfToken);
+        form.reset();
+        channel?.postMessage('session-changed');
+        location.assign('/zhiban');
+      } catch {
+        form.reset();
+        feedback.textContent = '修改未确认。请核对当前密码和新密码要求，或重新登录确认。';
+      } finally {
+        submit.disabled = cancel.disabled = false;
+      }
+    };
+    const dismiss = () => { reminder.remove(); dialog.remove(); };
+    reminder.append(
+      node('span', '你正在使用初始密码，建议尽快修改。'),
+      button('现在修改', () => dialog.showModal(), 'button primary'),
+      button('稍后', dismiss, 'button secondary'),
+    );
+    root.before(reminder, dialog);
+  }
+  async function isPlatformAdmin() {
+    const response = await (window.zhibanMemberPresentation?.read || fetch)('/api/zhiban/platform', {
+      headers: { 'x-zhiban-request': 'identity-v1' },
+      credentials: 'same-origin',
+      cache: 'no-store',
+      signal: AbortSignal.timeout(10000),
+    });
+    return response.ok && (await response.json()).platformAdmin === true;
+  }
   function login(notice) {
+    document.querySelector('.initial-password-reminder')?.remove();
+    document.querySelector('.initial-password-dialog')?.remove();
     document
       .querySelectorAll('.topbar .header-account,.topbar .header-exit')
       .forEach((item) => item.remove());
     const top = document.querySelector('.topbar');
-    if (top) delete top.dataset.accountLoading;
+    if (top) {
+      delete top.dataset.accountLoading;
+      const brand = top.querySelector('.brand');
+      brand.textContent = '智伴·创学';
+      brand.href = '/zhiban';
+    }
     document.querySelectorAll('.topbar .nav-toggle').forEach((toggle) => toggle.remove());
     document.querySelector('.topbar-actions')?.remove();
+    document.querySelector('.header-account-menu')?.remove();
+    document.querySelector('.header-account')?.remove();
+    const topbar = document.querySelector('.topbar');
+    if (topbar) delete topbar.dataset.accountLoading;
     document.body.classList.remove('admin-portal');
     document.body.dataset.screen = 'login';
     root.replaceChildren();
     const layout = node('section', undefined, 'login-layout');
     const card = node('section', undefined, 'card login-card');
+    const icon = window.zhibanMemberPresentation?.icon;
+    const emblem = node('div', undefined, 'login-emblem');
+    if (icon) emblem.append(icon('cap', 'login-cap'));
     card.append(
-      node('div', '学', 'login-emblem'),
+      emblem,
       node('h1', '智伴·创学'),
-      node('p', '登录后进入教学与学习工作台', 'muted'),
+      node('p', '登录账号与权限管理平台', 'muted'),
     );
     if (notice) message(card, notice);
     const form = node('form');
-    const idLabel = node('label', '账号 ID 或 @登录标识');
+    const idLabel = node('label', '账号');
     const id = node('input');
     id.name = 'userId';
     id.id = 'userId';
     id.type = 'text';
     id.required = true;
     id.autocomplete = 'username';
-    id.placeholder = '请输入账号 ID 或已确认的 @登录标识';
+    id.placeholder = '学号、手机号、工号或管理员账号';
     idLabel.htmlFor = id.id;
+    const accountField = node('div', undefined, 'login-account-field');
+    if (icon) accountField.append(icon('account', 'login-account-icon'));
+    accountField.append(id);
     const passwordLabel = node('label', '密码');
     const password = node('input');
     password.name = 'password';
@@ -161,24 +269,24 @@
       visibility.replaceChildren(svg);
     }
     setPasswordVisible(false);
-    passwordField.append(password, visibility);
-    const submit = node('button', '登录并进入');
+    const lock = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    lock.setAttribute('class', 'password-lock');
+    lock.setAttribute('viewBox', '0 0 24 24');
+    lock.setAttribute('aria-hidden', 'true');
+    lock.setAttribute('fill', 'none');
+    lock.setAttribute('stroke', 'currentColor');
+    lock.setAttribute('stroke-width', '1.8');
+    const lockShape = document.createElementNS(lock.namespaceURI, 'path');
+    lockShape.setAttribute(
+      'd',
+      'M8 10V7a4 4 0 0 1 8 0v3 M6 10h12a1 1 0 0 1 1 1v8a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1v-8a1 1 0 0 1 1-1Z M12 14v2',
+    );
+    lock.append(lockShape);
+    passwordField.append(lock, password, visibility);
+    const submit = node('button', '登录');
     submit.type = 'submit';
     submit.className = 'button primary';
-    const help = node('p', undefined, 'form-help');
-    const environment = document.documentElement.dataset.zhibanEnvironment;
-    if (environment === 'local' || environment === 'test') {
-      help.append(
-        document.createTextNode(
-          environment === 'local' ? '请使用本地体验账号登录。' : '请使用分配的测试账号登录。',
-        ),
-        document.createElement('br'),
-      );
-    }
-    const firstSetup = node('a', '首次登录，设置密码');
-    firstSetup.href = '/zhiban/activate-account';
-    help.append(firstSetup);
-    form.append(idLabel, id, passwordLabel, passwordField, submit, help);
+    form.append(idLabel, accountField, passwordLabel, passwordField, submit);
     card.append(form);
     form.onsubmit = async (event) => {
       event.preventDefault();
@@ -190,10 +298,16 @@
       submit.textContent = '正在登录…';
       card.querySelectorAll('.notice').forEach((element) => element.remove());
       try {
+        const initialPassword = /^Ouchn@[0-9]{8}$/.test(password.value);
         await api('login', { userId: id.value.trim(), password: password.value });
         password.value = '';
         channel?.postMessage('session-changed');
+        if (await isPlatformAdmin().catch(() => false)) {
+          location.replace('/zhiban/platform');
+          return;
+        }
         await refresh();
+        if (initialPassword && document.body.dataset.screen !== 'login') remindInitialPassword();
       } catch (error) {
         password.value = '';
         message(
@@ -208,7 +322,7 @@
         pending = false;
         submit.disabled = false;
         visibility.disabled = false;
-        submit.textContent = '登录并进入';
+        submit.textContent = '登录';
       }
     };
     layout.append(card);
@@ -244,7 +358,7 @@
     const title = node('div');
     title.append(
       node('p', 'MY WORKSPACE', 'eyebrow'),
-      node('h1', current ? current.displayName : '你的工作台'),
+      node('h1', current ? '工作台' : '你的工作台'),
     );
     header.append(title);
     const top = document.querySelector('.topbar');
@@ -253,21 +367,15 @@
     topActions.append(button('退出', logout, 'button secondary'));
     top.append(topActions);
     root.append(header);
-    void (window.zhibanMemberPresentation?.read || fetch)('/api/zhiban/platform', {
-      headers: { 'x-zhiban-request': 'identity-v1' },
-      credentials: 'same-origin',
-      cache: 'no-store',
-    })
-      .then(async (r) => {
-        if (r.ok && (await r.json()).platformAdmin && header.isConnected) {
+    void isPlatformAdmin()
+      .then((platformAdmin) => {
+        if (platformAdmin && header.isConnected) {
           const a = node('a', '平台管理', 'button secondary');
           a.href = '/zhiban/platform';
           header.append(a);
         }
       })
       .catch(() => {});
-    const account = node('p', `已登录 · ${identity.userId}`, 'account');
-    root.append(account);
     if (query && !current) message(root, '该空间当前不可访问。请选择你已加入的空间。');
     if (spaces.length === 0) {
       const empty = node('section', undefined, 'card empty');
@@ -293,7 +401,7 @@
       );
       item.setAttribute('aria-pressed', String(current?.tenantId === space.tenantId));
       item.append(
-        node('span', space.displayName, 'space-name'),
+        node('span', current ? '' : space.displayName, 'space-name'),
         node('span', space.tenantCode, 'space-code'),
       );
       switcher.append(item);
@@ -320,7 +428,6 @@
     // Move space/account controls into the sidebar without changing session authority.
     const switcherHeading = root.querySelector('.section-title');
     if (switcherHeading) switcherHeading.remove();
-    account.remove();
     const profileLink = node('a', undefined, 'sidebar-profile');
     const avatar = node('span', undefined, 'sidebar-avatar');
     avatar.setAttribute('aria-hidden', 'true');
@@ -331,12 +438,12 @@
     avatarPath.setAttribute('d', 'M20 21a8 8 0 0 0-16 0M12 13a5 5 0 1 0 0-10 5 5 0 0 0 0 10Z');
     avatarIcon.append(avatarPath);
     avatar.append(avatarIcon);
-    const profileName = node('span', identity.userId, 'sidebar-profile-name');
+    const profileName = node('span', '个人资料', 'sidebar-profile-name');
     profileLink.append(avatar, profileName);
-    const unit = node('p', current.displayName, 'sidebar-unit');
+    const unit = node('p', '', 'sidebar-unit');
+    unit.hidden = true;
     sidebar.append(profileLink, unit);
-    if (spaces.length > 1) sidebar.append(switcher);
-    else switcher.remove();
+    switcher.remove();
     const nav = node('nav', undefined, 'role-nav');
     nav.setAttribute('aria-label', '工作台导航');
     sidebar.insertBefore(node('p', '正在确认角色…', 'role-title'), unit);
@@ -375,6 +482,13 @@
             ? 'STUDENT'
             : 'MEMBER';
       document.body.dataset.role = role;
+      title.querySelector('h1').textContent = current.displayName;
+      unit.hidden = role === 'ADMIN';
+      unit.textContent = role === 'ADMIN' ? '' : current.displayName;
+      switcher.querySelectorAll('.space-name').forEach((name, index) => {
+        name.hidden = role === 'ADMIN';
+        name.textContent = role === 'ADMIN' ? '' : spaces[index].displayName;
+      });
       profileLink.href = `${role === 'STUDENT' ? '/zhiban/student/settings' : role === 'TEACHER' ? '/zhiban/teacher/profile' : '/zhiban/profile'}?tenant=${encodeURIComponent(current.tenantId)}`;
       void fetch(`/api/zhiban/profile/${encodeURIComponent(current.tenantId)}/me`, {
         headers: { 'x-zhiban-request': 'identity-v1' },
@@ -384,7 +498,8 @@
         .then(async (response) => {
           if (!response.ok || !profileLink.isConnected) return;
           const profile = await response.json();
-          profileName.textContent = profile.displayName || profile.formalName || identity.userId;
+          if (role !== 'ADMIN' || profileName.textContent === '个人资料')
+            profileName.textContent = profile.displayName || profile.formalName || '个人资料';
           if (profile.avatar?.png) {
             const image = node('img');
             image.src = `data:image/png;base64,${profile.avatar.png}`;
@@ -394,12 +509,21 @@
         })
         .catch(() => {});
       const names = { ADMIN: '机构管理员', TEACHER: '教师', STUDENT: '学生', MEMBER: '空间成员' };
-      sidebar.querySelector('.role-title').textContent = roles.length
+      const roleTitle = sidebar.querySelector('.role-title');
+      roleTitle.hidden = role === 'ADMIN';
+      if (role === 'ADMIN') {
+        unit.hidden = false;
+        unit.textContent = current.displayName;
+      }
+      roleTitle.textContent = roles.length
         ? roles.map((r) => names[r]).join(' / ')
         : names.MEMBER;
       nav.replaceChildren();
       if (role === 'ADMIN' && window.zhibanAdminShell) {
         document.body.classList.add('admin-portal');
+        void window.zhibanAdminShell.adminIdentity(current.tenantId).then(({ name }) => {
+          if (name && profileLink.isConnected) profileName.textContent = name;
+        });
         document.querySelector('.topbar .brand').textContent = '智伴·创学管理后台';
         window.zhibanAdminShell.navigation(nav, current.tenantId);
         academic.addEventListener('management-context', (e) =>
@@ -414,7 +538,7 @@
       }
       const entries =
         role === 'ADMIN'
-          ? ['教学管理', '用户管理', '学籍管理', '权限管理']
+          ? ['教务管理', '用户管理', '学籍管理', '权限管理']
           : role === 'TEACHER'
             ? ['我的课程', '学生成绩', '学习分析', 'AI 备课', '风险预警']
             : ['我的课程', '测评与成绩', '学习档案', '学习支持', 'AI 学习辅导'];
@@ -447,7 +571,7 @@
         } else if (role === 'TEACHER' && label === 'AI 备课') {
           item.href = `/zhiban/teacher/agents?space=${current.tenantId}`;
         } else if (role === 'ADMIN' && label === '用户管理') {
-          item.href = `/zhiban/directory?tenant=${encodeURIComponent(current.tenantId)}`;
+          item.href = `/zhiban/admin/accounts?tenant=${encodeURIComponent(current.tenantId)}`;
         } else {
           // Course tools remain on their authorized course rows until their global pages migrate.
           const hint = ['学生成绩', '学习分析', '测评与成绩', '学习档案', '学籍管理'].includes(
@@ -471,6 +595,11 @@
     if (!preserveLearning) root.replaceChildren(node('div', '正在加载你的工作台…', 'loading'));
     try {
       const identity = await api('me');
+      if (version !== generation) return;
+      if (lectureReturn) {
+        location.replace(lectureReturn);
+        return;
+      }
       const spaces = [];
       let cursor = null;
       do {
@@ -491,6 +620,29 @@
           return;
         }
         history.replaceState(null, '', '/zhiban' + query);
+      }
+
+      // A saved preference is only a hint: current memberships always come from the server.
+      if (spaces.length) {
+        const url = new URL(location.href);
+        const key = 'zhiban-space:' + identity.userId;
+        let saved;
+        try { saved = localStorage.getItem(key); } catch {}
+        const requested = url.searchParams.get('space');
+        const current = spaces.find((space) => space.tenantId === requested)
+          || spaces.find((space) => space.tenantId === saved)
+          || spaces[0];
+        if (requested !== current.tenantId) {
+          url.searchParams.set('space', current.tenantId);
+          history.replaceState(null, '', url);
+          const top = document.querySelector('.topbar');
+          if (top) {
+            delete top.dataset.accountLoading;
+            top.querySelector('.header-account-menu')?.remove();
+            top.querySelector('.header-account')?.remove();
+          }
+        }
+        try { localStorage.setItem(key, current.tenantId); } catch {}
       }
 
       let unchanged = preserveLearning && contextKey(identity, spaces) === renderedContext;

@@ -45,6 +45,25 @@ const mimeOK = (m: string) =>
   /^(image\/(png|jpeg|webp|gif|svg\+xml)|audio\/[a-z0-9.+-]+|video\/[a-z0-9.+-]+|application\/octet-stream)$/.test(
     m,
   );
+function pptxTitle(encodedFilename: string | null): string {
+  let title = '';
+  if (encodedFilename) {
+    requireContent(encodedFilename.length <= 4096);
+    try {
+      title = decodeURIComponent(encodedFilename);
+    } catch {
+      throw new ContentError('INVALID_INPUT', 400);
+    }
+    title = (title.split(/[\\/]/).pop() ?? '')
+      .replace(/\.pptx$/i, '')
+      .replace(/\p{Cc}/gu, '')
+      .trim()
+      .slice(0, 120)
+      .replace(/\p{Cs}$/u, '')
+      .trimEnd();
+  }
+  return title || 'PowerPoint 编辑副本';
+}
 export class NativeArchiveService {
   readonly snapshots: AuthoringSnapshots;
   private active = 0;
@@ -325,13 +344,13 @@ export class NativeArchiveService {
     );
     return { document, assets, digest: hashRaw(bytes), kind: 'maic' };
   }
-  async inspect(x: ContentContext, bytes: Buffer, kind: string) {
+  async inspect(x: ContentContext, bytes: Buffer, kind: string, filename: string | null = null) {
     await this.content.authoring(x, async () => {});
     const parsed = await this.parse(bytes, kind);
     return this.content.authoring(x, async () => ({
       digest: parsed.digest,
       kind,
-      title: parsed.document?.stage.name ?? 'PowerPoint 编辑副本',
+      title: parsed.document?.stage.name ?? pptxTitle(filename),
       scenes: parsed.document?.scenes.map((s) => ({ type: s.type, title: s.title })) ?? [],
       assets: parsed.assets.length,
       compressedBytes: bytes.length,
@@ -347,6 +366,7 @@ export class NativeArchiveService {
     expected: string,
     command: string,
     signal: AbortSignal,
+    filename: string | null = null,
   ) {
     requireContent(this.active < 2, 'ARCHIVE_BUSY', 503);
     this.active++;
@@ -354,6 +374,7 @@ export class NativeArchiveService {
       await this.content.authoring(x, async () => {});
       const parsed = await this.parse(bytes, kind);
       requireContent(parsed.digest === expected, 'ARCHIVE_CHANGED', 409);
+      const importedTitle = parsed.kind === 'pptx' ? pptxTitle(filename) : '';
       requireContent(
         this.clearance?.mode === 'TRUSTED_SCANNER' && this.clearance.checkArchive,
         'ARCHIVE_SCANNER_REQUIRED',
@@ -375,6 +396,7 @@ export class NativeArchiveService {
         const store = await getOwnerScopedDocumentStore(owner);
         if (await authorized(() => store.loadDocument(stage)))
           return { stageId: stage, alreadyExists: true, digest: parsed.digest, published: false };
+        requireContent(!this.clearance.archiveScanBusy?.(), 'ARCHIVE_BUSY', 503);
         const clear = await this.clearance.checkArchive({
           name: kind === 'pptx' ? 'course.pptx' : 'course.maic.zip',
           mime:
@@ -411,7 +433,7 @@ export class NativeArchiveService {
           document = {
             stage: {
               id: stage,
-              name: 'PowerPoint 编辑副本',
+              name: importedTitle,
               createdAt: Date.now(),
               updatedAt: Date.now(),
             },

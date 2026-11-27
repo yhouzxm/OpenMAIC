@@ -135,7 +135,7 @@ async function main() {
   try {
     const page = await browser.newPage();
     await page.goto(m.origin + '/zhiban');
-    assert.equal(await page.getByLabel('账号 ID 或 @登录标识').count(), 1);
+    assert.equal(await page.getByLabel('账号').count(), 1);
     await page.close();
   } finally {
     await browser.close();

@@ -133,7 +133,7 @@ async function main() {
   try {
     const page = await browser.newPage();
     await page.goto(m.origin + '/zhiban');
-    assert.ok(await page.getByLabel('账号 ID 或 @登录标识').count());
+    assert.ok(await page.getByLabel('账号').count());
     checks.push('Browser trusted HTTPS login page renders');
   } finally {
     await browser.close();

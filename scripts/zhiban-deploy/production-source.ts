@@ -7,7 +7,7 @@ import { Pool } from 'pg';
 import { installFreshBusinessSchema } from '@/lib/zhiban/infrastructure/production/business-schema';
 import { installAuthoringSchema } from '@/lib/zhiban/infrastructure/production/authoring-schema';
 import { provisionNative } from '@/lib/zhiban/infrastructure/openmaic/provision';
-import { official } from '@/lib/zhiban/infrastructure/openmaic/catalog';
+import { assertReviewedHostSource, official } from '@/lib/zhiban/infrastructure/openmaic/catalog';
 import { teacherRelationshipPublicProfile } from '@/lib/zhiban/infrastructure/teaching/postgres/relationships';
 import {
   databaseProfile,
@@ -31,7 +31,7 @@ export async function ownedCluster(
     master: Pool;
   }) => Promise<void>,
   policy = { owner: 'postgres', grantor: 'postgres' },
-  tls?: { certificate: string; key: string },
+  tls?: { certificate: string; key: string; port?: number },
 ) {
   for (const name of Object.values(policy))
     check(
@@ -48,13 +48,14 @@ export async function ownedCluster(
   const root = await mkdtemp(join(tmpdir(), 'zhiban-production-source-')),
     socket = join(root, 'socket'),
     data = join(root, 'data');
+  const port = tls?.port ?? 56553;
   const pools: Pool[] = [];
   let started = false;
   const run = (n: string, a: string[]) => execFileSync(join(bin, n), a, { stdio: 'pipe' });
   const pool = (user: string, database: string) => {
     const p = new Pool({
       host: socket,
-      port: 56553,
+      port,
       user,
       database,
       max: 2,
@@ -83,7 +84,7 @@ export async function ownedCluster(
       '-l',
       join(root, 'pg.log'),
       '-o',
-      `-p 56553 -k ${socket} -c listen_addresses=${tls ? '127.0.0.1' : "''"}${tls ? ` -c ssl=on -c ssl_cert_file=${tls.certificate} -c ssl_key_file=${tls.key}` : ''}`,
+      `-p ${port} -k ${socket} -c listen_addresses=${tls ? '127.0.0.1' : "''"}${tls ? ` -c ssl=on -c ssl_cert_file=${tls.certificate} -c ssl_key_file=${tls.key}` : ''}`,
       '-w',
       'start',
     ]);
@@ -104,7 +105,7 @@ export async function ownedCluster(
           '-h',
           socket,
           '-p',
-          '56553',
+          String(port),
           '-U',
           policy.grantor,
           '-d',
@@ -221,6 +222,7 @@ export async function buildProductionSourceProfile(
   owner = 'postgres',
   grantor = 'postgres',
 ) {
+  assertReviewedHostSource();
   let profile: SourceProfile | undefined;
   await ownedCluster(
     async (x) => {
@@ -245,7 +247,7 @@ export async function buildProductionSourceProfile(
         c.release(true);
       }
       profile = {
-        kind: 'ZHIBAN_FRESH_SOURCE_PROFILE_V1',
+        kind: 'ZHIBAN_OPENMAIC_150_SOURCE_PROFILE_V1',
         major: 18,
         provider: official,
         databaseOwner: owner,

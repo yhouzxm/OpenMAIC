@@ -16,7 +16,7 @@ export class MembershipCommands {
   execute(
     handle: AuthenticatedRequestHandle,
     request: MembershipCommandRequest,
-    password: string,
+    password: string | null,
     transport: AuthenticationTransport,
   ) {
     return this.mutations.execute(handle, request, password, transport);
@@ -24,7 +24,7 @@ export class MembershipCommands {
   invite(
     handle: AuthenticatedRequestHandle,
     request: PendingMembershipRequest,
-    password: string,
+    password: string | null,
     transport: AuthenticationTransport,
   ) {
     return this.admissions.invite(handle, request, password, transport);

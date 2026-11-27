@@ -253,8 +253,8 @@ export async function verifyFollowups(input: Input) {
   assert.ok(page.url().includes('#followup-grading-' + waiting.id + '-' + student.member));
   await page.getByRole('link', { name: '返回待跟进名单', exact: true }).click();
   await expect(page.getByRole('heading', { name: '教师待跟进名单', exact: true })).toBeVisible();
-  await page.getByRole('button', { name: '活动统计', exact: true }).click();
-  await expect(page.getByRole('region', { name: '统计汇总', exact: true })).toBeVisible();
+  await page.getByRole('button', { name: '课件活动', exact: true }).click();
+  await expect(page.getByRole('heading', { name: '课件活动', exact: true })).toBeVisible();
   await context.close();
   // Current roster and teacher authorization changes must affect subsequent reads immediately.
   const enrollment = (

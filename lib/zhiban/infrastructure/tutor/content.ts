@@ -1,3 +1,4 @@
+import { readLecturePage } from '@/lib/zhiban/domain/content/lecture';
 import { courseSourceTools } from './course-tools';
 import { AuthoringSnapshots } from '../authoring/snapshot';
 import { getServerPersistenceProvider } from '@/lib/persistence/server-provider';
@@ -86,15 +87,17 @@ export function tutorContent(service: ContentService): TutorContent {
       } catch (e) {
         if (!(e instanceof ContentError && e.status === 404)) throw e;
         text = p.slides
-          .map((s: { elements: unknown[] }) =>
-            s.elements
-              .flatMap((e) =>
-                typeof (e as { text?: unknown }).text === 'string'
-                  ? [(e as { text: string }).text]
-                  : [],
-              )
-              .join('\n'),
-          )
+          .map((s) => {
+            const texts = s.elements.map((element) => element.text);
+            const rich = readLecturePage(texts);
+            if (rich)
+              texts.splice(
+                rich.start,
+                rich.end - rich.start,
+                rich.doc.textBetween(0, rich.doc.content.size, '\n'),
+              );
+            return texts.filter(Boolean).join('\n');
+          })
           .filter(Boolean)
           .join('\n\n');
       }

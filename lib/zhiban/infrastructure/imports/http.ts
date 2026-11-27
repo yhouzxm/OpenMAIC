@@ -85,6 +85,10 @@ export function createImportsHttp(
       requireAcademic(input !== null && typeof input === 'object' && !Array.isArray(input));
       const value = input as Record<string, unknown>;
       const keys = Object.keys(value).sort().join(',');
+      if (!batch && value.type === 'LOOKUP_REGISTRATION_CLASSES')
+        return response(id, 200, await service.registrationMappings(context, value));
+      if (!batch && (value.type === 'PREVIEW_REGISTRATIONS' || value.type === 'COMMIT_REGISTRATIONS'))
+        return response(id, 200, await service.registrations(context, value, request.signal, space.tenantCode));
       if (!batch && value.type === 'PREVIEW' && keys === 'csv,kind,type')
         return response(
           id,

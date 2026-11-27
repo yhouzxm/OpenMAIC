@@ -6,9 +6,16 @@
     <title>智伴 · 服务与运行中心</title>
     <link rel="stylesheet" href="/zhiban/native-theme.css" />
     <link rel="stylesheet" href="/zhiban/admin-services.css" />
+    <link rel="stylesheet" href="/zhiban/style.css" />
+    <link rel="stylesheet" href="/zhiban/management.css" />
+    <link rel="stylesheet" href="/zhiban/workspace.css" />
+    <script defer src="/zhiban/admin-shell.js"></script>
     <script defer src="/zhiban/admin-services.js"></script>
   </head>
-  <body>
-    <div id="admin-services-root"></div>
+  <body data-admin-page="services">
+    <header class="topbar">
+      <a class="brand" href="/zhiban">智伴·创学管理后台</a><span class="local">服务与运行中心</span>
+    </header>
+    <main id="admin-services-shell"><div id="admin-services-root"></div></main>
   </body>
 </html>

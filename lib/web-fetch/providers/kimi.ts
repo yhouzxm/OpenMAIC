@@ -38,6 +38,8 @@ function isTransportError(error: unknown): boolean {
 export const kimi: Extract<WebFetchProvider, { hosted: true }> = {
   ...WEB_FETCH_CATALOG.kimi,
   hosted: true,
+  requiresApiKey: true,
+  credentialPresets: ['kimi', 'kimi-coding-plan', 'kimi-intl'],
   acceptsWorkspaceBaseUrl: (baseUrl) =>
     [
       'https://api.moonshot.cn/v1',

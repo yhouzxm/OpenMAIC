@@ -1,4 +1,4 @@
-/** Independent source-only v1.3.0 PG16/PG18 reference builder. Never accepts a target DSN or existing data directory. */
+/** Independent source-only v1.4.1 PG16/PG18 reference builder. Never accepts a target DSN or existing data directory. */
 /* eslint-disable @typescript-eslint/no-explicit-any -- versioned JSON catalog and module profile adapters */
 import { mkdtemp, mkdir, readFile, readdir, writeFile, rm } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
@@ -64,7 +64,7 @@ async function constructReference() {
   const sourceMajor = imported ? 16 : localPgMajor;
   const sourceBin = imported ? '/usr/lib/postgresql/16/bin' : localPgBin;
   const inputPath = imported ? (p: string) => p : versionedContentPath;
-  const root = await mkdtemp(join(tmpdir(), 'zhiban-openmaic-130-reference-')),
+  const root = await mkdtemp(join(tmpdir(), 'zhiban-openmaic-141-reference-')),
     socket = join(root, 'socket'),
     data = join(root, 'data'),
     port = 56558;
@@ -252,7 +252,7 @@ async function constructReference() {
     let native = await provisionNative(
       pool(nativeDb, 'zhiban_openmaic_migrator'),
       nativeDb,
-      'OPENMAIC_130_REFERENCE_CONSTRUCTION_ONLY',
+      'OPENMAIC_141_REFERENCE_CONSTRUCTION_ONLY',
     );
     if (imported) {
       // Independent source-only lineage: create PG16 from pinned source, then logically restore
@@ -386,6 +386,7 @@ async function constructReference() {
       'lib/zhiban/infrastructure/openmaic/schema-state.ts',
       'lib/zhiban/infrastructure/teaching/postgres/relationships.ts',
       'pnpm-lock.yaml',
+      'docs/v2/candidates/openmaic-141/quiz-extension-source.json',
       'packages/@openmaic/storage/package.json',
       'packages/@openmaic/dsl/package.json',
     ])
@@ -455,7 +456,7 @@ async function constructReference() {
       Object.entries(sourceHashes).sort(([a], [b]) => a.localeCompare(b)),
     );
     const reference = {
-      kind: 'OPENMAIC_130_SOURCE_BUILT_REFERENCE_V1',
+      kind: 'OPENMAIC_141_SOURCE_BUILT_REFERENCE_V1',
       major: localPgMajor,
       pgVersion: version,
       sourceLineage: imported
@@ -491,31 +492,31 @@ async function constructReference() {
   }
 }
 
-export async function buildOpenmaic130Reference(verify = false) {
+export async function buildOpenmaic141Reference(verify = false) {
   if (process.env.GITHUB_ACTIONS === 'true' && !verify)
     throw Error('Cloud may verify approved references, not mint new pins');
   const reference = await constructReference();
   const bytes = JSON.stringify(reference, null, 2) + '\n';
-  const dir = 'docs/v2/candidates/openmaic-130';
+  const dir = 'docs/v2/candidates/openmaic-141';
   const suffix = localPgMajor === 18 && pg18Lineage === 'PG16_IMPORTED_V1' ? '-imported' : '';
   const path = `${dir}/reference-pg${localPgMajor}${suffix}.json`;
   const pin = `${dir}/pin-pg${localPgMajor}${suffix}.json`;
   if (verify) {
     if ((await readFile(path, 'utf8')) !== bytes)
-      throw Error('Independent v1.3.0 reference differs');
+      throw Error('Independent v1.4.1 reference differs');
     const expectedPin = JSON.parse(await readFile(pin, 'utf8'));
     if (
-      expectedPin.kind !== 'OPENMAIC_130_REFERENCE_PIN_V1' ||
+      expectedPin.kind !== 'OPENMAIC_141_REFERENCE_PIN_V1' ||
       expectedPin.sha256 !== hashPgInput(bytes)
     )
-      throw Error('Independent v1.3.0 reference pin differs');
+      throw Error('Independent v1.4.1 reference pin differs');
   } else {
     await mkdir(dir, { recursive: true });
     await writeFile(path, bytes);
     await writeFile(
       pin,
       JSON.stringify(
-        { kind: 'OPENMAIC_130_REFERENCE_PIN_V1', sha256: hashPgInput(bytes) },
+        { kind: 'OPENMAIC_141_REFERENCE_PIN_V1', sha256: hashPgInput(bytes) },
         null,
         2,
       ) + '\n',
@@ -526,8 +527,8 @@ export async function buildOpenmaic130Reference(verify = false) {
       status: 'PASS',
       scope:
         localPgMajor === 18 && pg18Lineage === 'PG16_IMPORTED_V1'
-          ? 'OPENMAIC_130_SOURCE_ONLY_PG16_IMPORTED_REFERENCE'
-          : 'OPENMAIC_130_FRESH_OWNED_REFERENCE',
+          ? 'OPENMAIC_141_SOURCE_ONLY_PG16_IMPORTED_REFERENCE'
+          : 'OPENMAIC_141_FRESH_OWNED_REFERENCE',
       major: localPgMajor,
       constructionOnly: true,
       targetRead: false,
@@ -535,7 +536,7 @@ export async function buildOpenmaic130Reference(verify = false) {
     }),
   );
 }
-void buildOpenmaic130Reference(process.argv.includes('--verify')).catch((e) => {
+void buildOpenmaic141Reference(process.argv.includes('--verify')).catch((e) => {
   console.error(e);
   process.exitCode = 1;
 });

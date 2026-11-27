@@ -1,12 +1,18 @@
 import { createHmac, randomBytes } from 'node:crypto';
 import type { AcademicContext, AcademicStore } from '../academic/service';
-import { academicId, requireAcademic } from '../../domain/academic/model';
-import { accountRequestCommand } from '../../domain/onboarding/model';
+import { academicAdmin, academicId, requireAcademic } from '../../domain/academic/model';
+import {
+  accountImportRows,
+  accountRequestCommand,
+  exact,
+  excelSubjectPrefix,
+} from '../../domain/onboarding/model';
 export class AccountRequestService {
   private readonly key = randomBytes(32);
   constructor(
     private readonly store: AcademicStore,
     private readonly enabled = false,
+    private readonly legacyCreationEnabled = true,
   ) {}
   async read(x: AcademicContext, input: Record<string, string>) {
     requireAcademic(this.enabled, 'UNAVAILABLE');
@@ -42,9 +48,27 @@ export class AccountRequestService {
     requireAcademic(this.enabled, 'UNAVAILABLE');
     requireAcademic(/^[A-Za-z0-9_-]{16,80}$/.test(key));
     const c = accountRequestCommand(value);
+    if (c.type === 'REQUEST_ACCOUNT') requireAcademic(this.legacyCreationEnabled, 'CONFLICT');
+    requireAcademic(
+      c.type !== 'REQUEST_ACCOUNT' || !c.subjectReference.startsWith(excelSubjectPrefix),
+    );
     return this.store.run(x, null, (a, t) => {
       requireAcademic(t.onboarding, 'UNAVAILABLE');
       return t.onboarding.execute(a, c, key);
+    });
+  }
+
+  importRequests(x: AcademicContext, value: unknown, organization: string) {
+    requireAcademic(this.enabled, 'UNAVAILABLE');
+    exact(value, ['type', 'rows']);
+    requireAcademic(value.type === 'PREVIEW_IMPORT' || value.type === 'COMMIT_IMPORT');
+    const commit = value.type === 'COMMIT_IMPORT';
+    if (commit) requireAcademic(this.legacyCreationEnabled, 'CONFLICT');
+    const rows = accountImportRows(value.rows, organization);
+    return this.store.run(x, null, async (actor, tx) => {
+      requireAcademic(academicAdmin(actor), 'FORBIDDEN');
+      requireAcademic(tx.onboarding, 'UNAVAILABLE');
+      return tx.onboarding.importRequests(actor, rows, commit);
     });
   }
 }

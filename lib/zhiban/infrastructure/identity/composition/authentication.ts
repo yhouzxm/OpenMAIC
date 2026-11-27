@@ -1,4 +1,5 @@
 import { instant, membershipId, tenantId, userId } from '@/lib/zhiban/domain/identity';
+import { isTenantCode } from '@/lib/zhiban/domain/identity/tenant';
 import type {
   AuthenticatedRequestHandle,
   OwnAuthenticationPort,
@@ -34,7 +35,7 @@ import {
 import type { TransactionPool } from '../postgres/transactions';
 import { verifierMaterial } from '../credentials/verifier-material';
 import { sanitizedCredentialError } from '../credentials/credential-errors';
-import { canonicalLoginIdentifier } from './identifier';
+import { canonicalLoginIdentifier, accountLoginName } from './identifier';
 import { IdentityIds } from './ids';
 import { SharedAdmission, type TransportFacts } from './admission';
 import { audit, changed, now, ref, run, reject, type Client } from './support';
@@ -83,6 +84,10 @@ export class IdentityAuthentication implements OwnAuthenticationPort {
       ids,
     );
   }
+  hashInitialPassword(password: string) {
+    return this.hashing.hash(password);
+  }
+
   async login(
     identifier: unknown,
     secret: string,
@@ -94,12 +99,33 @@ export class IdentityAuthentication implements OwnAuthenticationPort {
     | typeof rejected
   > {
     ref(requestId);
-    const locator = canonicalLoginIdentifier(identifier);
+    let locator = canonicalLoginIdentifier(identifier);
+    const login = locator === null ? accountLoginName(identifier) : null;
     // Invalid bounded input shares the verifier's genuine invalid-locator dummy path.
-    if (!(await this.admission.reserve('LOGIN', transport, locator ?? 'invalid')))
+    if (!(await this.admission.reserve('LOGIN', transport, locator ?? login ?? 'invalid')))
       refuse('ADMISSION_DENIED', 'UNAVAILABLE');
     let issued: Awaited<ReturnType<SessionAuthenticator['issue']>>;
     try {
+      if (login) {
+        locator = await run(this.pool, async (client) => {
+          const available = await client.query(
+            "SELECT to_regprocedure('zhiban_account_opening.account_login(text)') IS NOT NULL AS directory, to_regprocedure('zhiban_account_opening.institution_admin_login(text)') IS NOT NULL AS ready",
+          );
+          if (available.rows[0].directory) {
+            const result = await client.query<{ id: string | null }>(
+              'SELECT zhiban_account_opening.account_login($1) AS id',
+              [login],
+            );
+            return result.rows[0].id;
+          }
+          if (!available.rows[0].ready) return null;
+          const result = await client.query<{ id: string | null }>(
+            'SELECT zhiban_account_opening.institution_admin_login($1) AS id',
+            [login],
+          );
+          return result.rows[0].id;
+        });
+      }
       issued = await this.authenticator.issue(
         { identifier: locator ?? '', secret },
         instant(Date.now()),
@@ -351,8 +377,7 @@ export class IdentityAuthentication implements OwnAuthenticationPort {
         result.rows.map((row) => {
           integrity(
             Object.keys(row).length === 4 &&
-              typeof row.tenant_code === 'string' &&
-              /^[a-z][a-z0-9_-]{0,63}$(?![\s\S])/.test(row.tenant_code) &&
+              isTenantCode(row.tenant_code) &&
               typeof row.tenant_display_name === 'string' &&
               row.tenant_display_name.trim().length > 0,
           );

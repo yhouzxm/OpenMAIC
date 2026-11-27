@@ -1,9 +1,11 @@
 import React, { useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
+import { chapterAuthoringContext } from './chapter-authoring-context';
 const q = new URLSearchParams(location.search),
   tenant = q.get('tenant'),
   offering = q.get('offering'),
   resource = q.get('resource');
+const chapter = chapterAuthoringContext(q);
 const base = `/api/zhiban/authoring/${tenant}/offerings/${offering}`,
   content = `/api/zhiban/content/${tenant}/offerings/${offering}`;
 async function call(url: string, body?: unknown, key?: string) {
@@ -78,7 +80,9 @@ function App() {
       <h1>完整原生课件审核与发布</h1>
       <p role="status">{notice}</p>
       <p>
-        <a href={`/zhiban/content?tenant=${tenant}&offering=${offering}`}>返回课程内容</a>
+        <a href={chapter?.back ?? `/zhiban/content?tenant=${tenant}&offering=${offering}`}>
+          {chapter ? '返回原章节' : '返回课程内容'}
+        </a>
       </p>
       {data && (
         <>
@@ -120,7 +124,7 @@ function App() {
             {data.stageId && (
               <a
                 className="button secondary"
-                href={`/zhiban/native-workbench?tenant=${tenant}&offering=${offering}&course=${encodeURIComponent(data.stageId)}`}
+                href={`/zhiban/native-workbench?tenant=${tenant}&offering=${offering}&course=${encodeURIComponent(data.stageId)}${chapter?.suffix ?? ''}`}
               >
                 继续编辑原生源课件
               </a>
@@ -147,14 +151,42 @@ function App() {
           >
             读取最新状态
           </button>
+          {chapter &&
+            resource &&
+            !busy &&
+            entry &&
+            !entry.quarantined &&
+            (entry.state === 'DRAFT' || entry.state === 'PUBLISHED') &&
+            (!chapter.isPbl ||
+              (data.scenes.length > 0 && data.scenes.every((scene) => scene.type === 'pbl'))) && (
+              <p>
+                <a className="button primary" href={chapter.attach(resource)}>
+                  保存到当前章节
+                </a>
+              </p>
+            )}
           {entry?.state === 'PUBLISHED' && entry.publication && (
-            <p>
-              <a
-                href={`/zhiban/native-published?tenant=${tenant}&offering=${offering}&resource=${resource}&publication=${entry.publication.id}`}
-              >
-                打开固定发布版本 →
-              </a>
-            </p>
+            <>
+              {chapter?.isPbl &&
+                data.scenes.length > 0 &&
+                data.scenes.every((scene) => scene.type === 'pbl') && (
+                  <p>
+                    <a
+                      className="button secondary"
+                      href={`/zhiban/native-classroom?tenant=${tenant}&offering=${offering}&resource=${resource}&publication=${entry.publication.id}`}
+                    >
+                      设置本次发布的自主 PBL
+                    </a>
+                  </p>
+                )}
+              <p>
+                <a
+                  href={`/zhiban/native-published?tenant=${tenant}&offering=${offering}&resource=${resource}&publication=${entry.publication.id}`}
+                >
+                  打开固定发布版本 →
+                </a>
+              </p>
+            </>
           )}
           <p>
             编辑原生源不会改变已发布内容。修订请重新采用为独立课程草稿；播放、自测与PBL展示不自动计入正式成绩。

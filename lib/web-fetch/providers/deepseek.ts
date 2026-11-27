@@ -28,6 +28,8 @@ function isTransportError(error: unknown): boolean {
 export const deepseek: Extract<WebFetchProvider, { hosted: true }> = {
   ...WEB_FETCH_CATALOG.deepseek,
   hosted: true,
+  requiresApiKey: true,
+  credentialPresets: ['deepseek', 'deepseek-token-plan'],
   // This only permits workspace overrides; deployment bases are always preserved.
   acceptsWorkspaceBaseUrl: (baseUrl) =>
     ['https://api.deepseek.com', 'https://api.deepseek.com/v1'].includes(

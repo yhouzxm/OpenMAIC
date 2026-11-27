@@ -217,5 +217,6 @@ export async function loadClamAv(
     mode: 'TRUSTED_SCANNER',
     check: (file) => checked(file),
     checkArchive: (file) => checked(file, true),
+    archiveScanBusy: () => busy,
   };
 }

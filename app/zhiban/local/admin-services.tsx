@@ -135,7 +135,7 @@ function Center() {
   const reload = useCallback(async () => {
     const state = await client.load({ fresh: true });
     setView(state.view);
-    if (state.view) setNotice('当前空间配置；部署级配置和锁定项保持只读。');
+    if (state.view) setNotice('');
     else setNotice(state.phase === 'error' ? (state.error ?? '无访问权限') : '服务中心不可用');
   }, []);
   useEffect(() => {
@@ -187,85 +187,103 @@ function Center() {
   }
   const usage = useCallback(() => wire('/usage?month=' + month), [month]);
   return (
-    <>
-      <header className="service-top">
-        <strong>智伴·创学管理后台</strong>
-        <a href={`/zhiban/management?tenant=${tenant}`}>返回教务管理</a>
-      </header>
-      <main className="service-main">
-        <h1>服务与运行中心</h1>
-        <p className="service-notice" role="status">
-          {notice}
-        </p>
-        <nav className="service-tabs" aria-label="服务中心导航">
-          {Object.entries({
-            status: '服务状态',
-            providers: '服务配置',
-            models: '教学模型分配',
-            usage: 'AI 用量',
-            history: '变更记录',
-          }).map(([id, title]) => (
-            <button key={id} aria-pressed={id === section} onClick={() => setSection(id)}>
-              {title}
-            </button>
-          ))}
-        </nav>
-        <div className="service-panel">
-          {view && (
-            <div className="service-note">
-              设置仅作用于当前空间的原生备课、课堂与多模态宿主。已有个人选择保留；部署锁定优先。保存后请检查连接。密钥仅写入服务端。语言模型连接检查会发送一条短测试请求，可能产生少量用量。
-            </div>
-          )}
-          {!view ? (
-            <button onClick={() => void reload()}>重新核对</button>
-          ) : (
-            <>
-              {section === 'status' && (
-                <>
+    <section className="service-main">
+      <h1>服务与运行中心</h1>
+      <p className="service-notice" role="status">
+        {notice}
+      </p>
+      <nav className="admin-section-tabs" aria-label="服务中心导航">
+        {Object.entries({
+          status: '服务状态',
+          providers: '服务配置',
+          models: '教学模型分配',
+          usage: 'AI 用量',
+          history: '变更记录',
+        }).map(([id, title]) => (
+          <button key={id} aria-pressed={id === section} onClick={() => setSection(id)}>
+            {title}
+          </button>
+        ))}
+      </nav>
+      <div className="service-content">
+        {view && (section === 'providers' || section === 'models') && (
+          <div className="service-note">
+            设置仅作用于当前空间的原生备课、课堂与多模态宿主。已有个人选择保留；部署锁定优先。保存后请检查连接。密钥仅写入服务端。语言模型连接检查会发送一条短测试请求，可能产生少量用量。
+          </div>
+        )}
+        {!view ? (
+          <button onClick={() => void reload()}>重新核对</button>
+        ) : (
+          <>
+            {section === 'status' && (
+              <>
+                <section className="admin-panel">
                   <h2>配置状态</h2>
                   <p>
                     配置版本：{view.revision ?? '尚未保存空间设置'}
                     。此处只检查配置，未自动访问服务商。
                   </p>
-                  <div className="service-status">
-                    {Object.entries(names).map(([id, name]) => {
-                      const slot = view.slots.find((s) => s.slot === id);
-                      const state = slot?.effective.status;
-                      return (
-                        <article className="service-card" key={id}>
-                          <h3>{name}</h3>
-                          <p>
-                            {state === 'assigned'
-                              ? '已配置 · 待检查'
-                              : state === 'disabled'
-                                ? '已关闭'
-                                : '未配置或配置无效'}
-                          </p>
-                          <p>{slot?.locked ? '主机锁定' : '可按原生策略配置'}</p>
-                          <button
-                            onClick={() => {
-                              setTab(
-                                id === 'llm'
-                                  ? 'providers'
-                                  : id === 'document'
-                                    ? 'pdf'
-                                    : (id as ServiceTab),
-                              );
-                              setSection('providers');
-                            }}
-                          >
-                            查看配置
-                          </button>
-                        </article>
-                      );
-                    })}
+                  <div className="admin-table-scroll service-status-table">
+                    <table className="admin-data-table">
+                      <thead>
+                        <tr>
+                          <th scope="col">服务</th>
+                          <th scope="col">配置状态</th>
+                          <th scope="col">管理方式</th>
+                          <th scope="col">操作</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {Object.entries(names).map(([id, name]) => {
+                          const slot = view.slots.find((s) => s.slot === id);
+                          const state = slot?.effective.status;
+                          return (
+                            <tr key={id}>
+                              <th scope="row">{name}</th>
+                              <td>
+                                <span
+                                  className={
+                                    state === 'assigned' ? 'admin-status is-active' : 'admin-status'
+                                  }
+                                >
+                                  {state === 'assigned'
+                                    ? '已配置 · 待检查'
+                                    : state === 'disabled'
+                                      ? '已关闭'
+                                      : '未配置或配置无效'}
+                                </span>
+                              </td>
+                              <td>{slot?.locked ? '主机锁定' : '空间可配置'}</td>
+                              <td>
+                                <button
+                                  onClick={() => {
+                                    setTab(
+                                      id === 'llm'
+                                        ? 'providers'
+                                        : id === 'document'
+                                          ? 'pdf'
+                                          : (id as ServiceTab),
+                                    );
+                                    setSection('providers');
+                                  }}
+                                >
+                                  查看配置
+                                </button>
+                              </td>
+                            </tr>
+                          );
+                        })}
+                      </tbody>
+                    </table>
                   </div>
+                </section>
+                <section className="admin-panel">
                   <h2>连接检查</h2>
                   <p>
                     只检查已保存的提供者。语言模型发送短请求；TTS 合成固定短句；ASR
                     发送一秒静音样本，可能产生少量用量。通过只证明该次连接，实际效果以生成或识别结果为准。
                   </p>
-                  <div className="service-tabs">
+                  <div className="service-check-fields">
                     <label>
                       服务类型{' '}
                       <select
@@ -321,6 +339,7 @@ function Center() {
                       />
                     </label>
                     <button
+                      className="primary"
                       disabled={checking || !probeProvider || (probeKind === 'llm' && !probeModel)}
                       onClick={() => void check()}
                     >
@@ -330,9 +349,11 @@ function Center() {
                   <p>
                     私有网络和需密钥对的服务由主机配置；完整音频试听／录音识别请在教师多模态页面使用。
                   </p>
-                </>
-              )}
-              {(section === 'providers' || section === 'models') && (
+                </section>
+              </>
+            )}
+            {(section === 'providers' || section === 'models') && (
+              <section className="service-panel admin-panel">
                 <ServerSettingsGate client={client}>
                   {(v, apply) =>
                     section === 'providers' ? (
@@ -346,65 +367,68 @@ function Center() {
                     )
                   }
                 </ServerSettingsGate>
-              )}
-              {section === 'usage' && (
-                <>
-                  <h2>本空间 AI 用量</h2>
-                  <label>
-                    月份{' '}
-                    <input type="month" value={month} onChange={(e) => setMonth(e.target.value)} />
-                  </label>
-                  <p>
-                    只统计带可信空间归属的记录；历史未归属记录及其他空间记录不展示。次数与消耗量不等于费用或正式学习结果。
-                  </p>
-                  <UsageDashboard key={month} fetchUsage={usage} />
-                </>
-              )}
-              {section === 'history' && (
-                <>
-                  <h2>配置与连接检查记录</h2>
-                  <button onClick={() => void history()}>刷新最新记录</button>
-                  <div className="service-scroll">
-                    <table>
-                      <thead>
-                        <tr>
-                          <th>时间</th>
-                          <th>操作</th>
-                          <th>操作者（成员标识）</th>
-                          <th>版本</th>
-                          <th>内容</th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {events.map((e) => (
-                          <tr key={e.id}>
-                            <td>{new Date(e.created_at).toLocaleString('zh-CN')}</td>
-                            <td>
-                              {e.event_kind === 'CONFIG_CHANGED'
-                                ? '配置变更'
-                                : e.event_kind === 'CHECK_FINISHED'
-                                  ? '连接检查结果'
-                                  : '检查中／结果待查证'}
-                            </td>
-                            <td>{e.actor_id}</td>
-                            <td>{e.revision ?? '部署默认'}</td>
-                            <td>
+              </section>
+            )}
+            {section === 'usage' && (
+              <section className="admin-panel">
+                <h2>本空间 AI 用量</h2>
+                <label>
+                  月份{' '}
+                  <input type="month" value={month} onChange={(e) => setMonth(e.target.value)} />
+                </label>
+                <p>
+                  只统计带可信空间归属的记录；历史未归属记录及其他空间记录不展示。次数与消耗量不等于费用或正式学习结果。
+                </p>
+                <UsageDashboard key={month} fetchUsage={usage} />
+              </section>
+            )}
+            {section === 'history' && (
+              <section className="admin-panel">
+                <h2>配置与连接检查记录</h2>
+                <button onClick={() => void history()}>刷新最新记录</button>
+                <div className="service-scroll">
+                  <table>
+                    <thead>
+                      <tr>
+                        <th>时间</th>
+                        <th>操作</th>
+                        <th>操作者（成员标识）</th>
+                        <th>版本</th>
+                        <th>内容</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {events.map((e) => (
+                        <tr key={e.id}>
+                          <td>{new Date(e.created_at).toLocaleString('zh-CN')}</td>
+                          <td>
+                            {e.event_kind === 'CONFIG_CHANGED'
+                              ? '配置变更'
+                              : e.event_kind === 'CHECK_FINISHED'
+                                ? '连接检查结果'
+                                : '检查中／结果待查证'}
+                          </td>
+                          <td>{e.actor_id}</td>
+                          <td>{e.revision ?? '部署默认'}</td>
+                          <td>
+                            <details>
+                              <summary>查看内容</summary>
                               <pre>{JSON.stringify(e.summary, null, 2)}</pre>
-                            </td>
-                          </tr>
-                        ))}
-                      </tbody>
-                    </table>
-                  </div>
-                  {!events.length && <p>当前空间暂无记录。</p>}
-                  {next && <button onClick={() => void history(next)}>更早记录</button>}
-                </>
-              )}
-            </>
-          )}
-        </div>
-      </main>
-    </>
+                            </details>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+                {!events.length && <p>当前空间暂无记录。</p>}
+                {next && <button onClick={() => void history(next)}>更早记录</button>}
+              </section>
+            )}
+          </>
+        )}
+      </div>
+    </section>
   );
 }
 createRoot(document.getElementById('admin-services-root')!).render(

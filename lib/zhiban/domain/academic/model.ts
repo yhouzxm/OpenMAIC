@@ -17,6 +17,7 @@ export class AcademicError extends Error {
       | 'PROGRESS_BLOCKED'
       | 'COURSE_RESULT_REQUIRED'
       | 'INVALID_STATE'
+      | 'IN_USE'
       | 'UNAVAILABLE',
   ) {
     super(code);
@@ -126,15 +127,24 @@ export const academicPolicy = Object.freeze({
 export type AcademicCommand = {
   type:
     | 'CREATE_TERM'
+    | 'EDIT_TERM'
+    | 'SET_TERM_ACTIVE'
+    | 'DELETE_TERM'
     | 'CREATE_COURSE'
     | 'EDIT_COURSE'
     | 'PUBLISH_COURSE'
     | 'ARCHIVE_COURSE'
+    | 'DELETE_COURSE'
     | 'CREATE_CLASS'
+    | 'EDIT_CLASS'
+    | 'SET_CLASS_ACTIVE'
+    | 'DELETE_CLASS'
     | 'CLASS_MEMBER'
     | 'CLASS_HEAD_TEACHER'
     | 'CREATE_OFFERING'
     | 'UPDATE_OFFERING'
+    | 'NORMALIZE_IMPORTED_OFFERING'
+    | 'DELETE_OFFERING'
     | 'PREPARE_TEACHER'
     | 'ASSIGN_TEACHER'
     | 'END_TEACHER'
@@ -145,15 +155,24 @@ export type AcademicCommand = {
 };
 const fields: Record<AcademicCommand['type'], string[]> = {
   CREATE_TERM: ['code', 'name', 'startsOn', 'endsOn'],
+  EDIT_TERM: ['id', 'revision', 'name', 'startsOn', 'endsOn'],
+  SET_TERM_ACTIVE: ['id', 'revision', 'active'],
+  DELETE_TERM: ['id', 'revision'],
   CREATE_COURSE: ['code', 'name', 'description', 'ownerMembershipId'],
   EDIT_COURSE: ['id', 'revision', 'name', 'description', 'ownerMembershipId'],
   PUBLISH_COURSE: ['id', 'revision'],
   ARCHIVE_COURSE: ['id', 'revision'],
+  DELETE_COURSE: ['id', 'revision'],
   CREATE_CLASS: ['code', 'name'],
+  EDIT_CLASS: ['id', 'revision', 'name'],
+  SET_CLASS_ACTIVE: ['id', 'revision', 'active'],
+  DELETE_CLASS: ['id', 'revision'],
   CLASS_MEMBER: ['classId', 'membershipId', 'active', 'revision'],
   CLASS_HEAD_TEACHER: ['id', 'revision', 'membershipId'],
   CREATE_OFFERING: ['courseId', 'termId', 'classId', 'code', 'name', 'capacity'],
   UPDATE_OFFERING: ['id', 'revision', 'name', 'capacity', 'status'],
+  NORMALIZE_IMPORTED_OFFERING: ['id', 'revision', 'name', 'code'],
+  DELETE_OFFERING: ['id', 'revision'],
   PREPARE_TEACHER: ['offeringId', 'membershipId', 'revision'],
   ASSIGN_TEACHER: ['offeringId', 'membershipId', 'revision'],
   END_TEACHER: ['id', 'revision'],
@@ -195,7 +214,7 @@ export function academicCommand(input: unknown): AcademicCommand {
     else if (key === 'active') requireAcademic(typeof item === 'boolean');
     else if (key === 'status') requireAcademic(item === 'OPEN' || item === 'CLOSED');
   }
-  if (value.type === 'CREATE_TERM')
+  if (value.type === 'CREATE_TERM' || value.type === 'EDIT_TERM')
     requireAcademic(String(result.startsOn) <= String(result.endsOn));
   return Object.freeze(
     Object.fromEntries(Object.entries(result).sort(([a], [b]) => a.localeCompare(b))),

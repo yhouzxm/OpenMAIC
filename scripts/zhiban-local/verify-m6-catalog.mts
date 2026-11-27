@@ -1,13 +1,7 @@
 import { interactiveVendorAsset } from './interactive-assets';
 import { verifyPg18Boundaries } from '../zhiban-deploy/verify-pg18-boundaries';
 import { presentUiHtml, uiEnvironment } from './ui-presentation';
-import {
-  localPgMajor,
-  localPgBin,
-  pg18Origin,
-  pg18Reference,
-  executionEvidence,
-} from './pg-version';
+import { localPgMajor, localPgBin, pg18Reference, executionEvidence } from './pg-version';
 import { verifyCourseResults } from './verify-course-results';
 import { CourseResultsService } from '../../lib/zhiban/infrastructure/course-results/service';
 import { courseResultsHttp } from '../../lib/zhiban/infrastructure/course-results/http';
@@ -83,7 +77,12 @@ import { createAccountSetupHttp } from '../../lib/zhiban/infrastructure/onboardi
 import { OrdinaryCredentials } from '../../lib/zhiban/infrastructure/onboarding/credentials';
 import { loadOnboarding } from './onboarding';
 import { verifyOnboarding } from './verify-onboarding';
+import { AccountOpening } from '../../lib/zhiban/infrastructure/account-opening/service';
+import { platformHttp } from '../../lib/zhiban/infrastructure/production/platform-http';
+import { accountOpeningHttp } from '../../lib/zhiban/infrastructure/account-opening/http';
 const onboardingFocus = process.argv.includes('--onboarding-focus');
+const onboardingBatchOnly = onboardingFocus && process.argv.includes('--onboarding-batch-only');
+const accountOpeningFocus = onboardingBatchOnly && process.argv.includes('--account-opening-focus');
 import { TutorService } from '../../lib/zhiban/application/tutor/service';
 import { createTutorHttp } from '../../lib/zhiban/infrastructure/tutor/http';
 import { nativeTutorEngine } from '../../lib/zhiban/infrastructure/tutor/native';
@@ -295,6 +294,16 @@ import { createLearningHttp } from '../../lib/zhiban/infrastructure/learning/htt
 import { createAssessmentHttp } from '../../lib/zhiban/infrastructure/assessment/http';
 const hash = (b: string | Buffer) => createHash('sha256').update(b).digest('hex');
 const unifiedTrial = process.argv.includes('--unified-trial');
+const shadow141 = process.argv.includes('--v141-shadow');
+if (
+  shadow141 &&
+  (localPgMajor !== 16 ||
+    !unifiedTrial ||
+    !process.argv.includes('--serve') ||
+    (process.argv.includes('--resume') &&
+      (!process.argv.includes('--persistent') || !process.env.ZHIBAN_LOCAL_STATE)))
+)
+  throw Error('PG16 side-by-side launch requires an isolated unified trial');
 if (directedFocus && (!unifiedTrial || process.argv.includes('--serve')))
   throw Error('Lesson fixture verification is non-serving LOCAL only');
 if (teacherScope && !unifiedTrial)
@@ -369,7 +378,7 @@ const serve = process.argv.includes('--serve'),
                                         : accountStatusFocus
                                           ? 'zhiban-account-status'
                                           : onboardingFocus
-                                            ? 'zhiban-onboarding'
+                                            ? accountOpeningFocus ? 'zhiban-account-opening' : onboardingBatchOnly ? 'zhiban-onboarding-batch' : 'zhiban-onboarding'
                                             : tutorFocus
                                               ? 'zhiban-tutor'
                                               : learnerFocus
@@ -435,8 +444,9 @@ const serve = process.argv.includes('--serve'),
                                                                                                         : adminWorkspace
                                                                                                           ? 'm6-admin-workspace'
                                                                                                           : 'm6-catalog',
-  httpsPort =
-    localPgMajor === 18
+  httpsPort = shadow141
+    ? 3477
+    : localPgMajor === 18
       ? 3478
       : classroomAiFocus ||
           authoringFocus ||
@@ -542,10 +552,10 @@ const owned =
     (await mkdtemp(join(tmpdir(), (unifiedTrial ? 'zhiban-trial-content' : evidenceName) + '-'))),
   data = join(owned, 'data'),
   socket = join(owned, 'socket');
-if (serviceCenterFocus) {
+if (serviceCenterFocus || onboardingBatchOnly) {
   if (restored || persistent)
-    throw Error('Service-center verification requires a fresh disposable environment');
-  const fixture = join(owned, 'service-center-fixture.json');
+    throw Error('Directed verification requires a fresh disposable environment');
+  const fixture = join(owned, 'empty-model-config.json');
   await writeFile(
     fixture,
     JSON.stringify({
@@ -625,7 +635,7 @@ async function main() {
         if (
           c.kind !== 'LOCAL_SYNTHETIC_MEMBER_CONTROL' ||
           c.authority.root !== owned ||
-          c.composition.origin !== (localPgMajor === 18 ? pg18Origin : 'https://127.0.0.1:3461')
+          c.composition.origin !== `https://127.0.0.1:${httpsPort}`
         )
           throw Error('Restored control binding rejected');
         return c;
@@ -854,6 +864,21 @@ async function main() {
           certificateHash: hash(await privateFile('localhost.crt')),
         })
       : null;
+  if (accountOpeningFocus) {
+    const dir = resolve('lib/zhiban/infrastructure/account-opening/postgres/migrations');
+    for (const file of (await readdir(dir)).filter((name) => name.endsWith('.sql')).sort()) {
+      const path = join(dir, file);
+      const sql = await readFile(path, 'utf8');
+      sourceHashes[path] = hash(sql);
+      await admin.query('BEGIN');
+      await admin.query('SET LOCAL ROLE zhiban_identity_owner');
+      await admin.query(sql);
+      await admin.query('INSERT INTO zhiban_account_opening.schema_migrations VALUES($1,$2)', [
+        file.slice(0, 4), hash(sql),
+      ]);
+      await admin.query('COMMIT');
+    }
+  }
   startup.enter('IDENTITY_COMPOSITION');
   const now = Date.now();
   const bridge = pool('zhiban_bridge_runtime');
@@ -882,12 +907,12 @@ async function main() {
         environment_ref: admission.environment,
         created_at: String(now),
         window_ms: '60000',
-        global_limit: accountStatusFocus || loginIdentifiersFocus ? '1000' : '100',
-        ip_limit: initial ? null : accountStatusFocus || loginIdentifiersFocus ? '300' : '30',
-        locator_limit: initial ? null : accountStatusFocus || loginIdentifiersFocus ? '200' : '15',
-        pair_limit: initial ? null : accountStatusFocus || loginIdentifiersFocus ? '200' : '15',
+        global_limit: accountStatusFocus || loginIdentifiersFocus || onboardingBatchOnly ? '1000' : '100',
+        ip_limit: initial ? null : accountStatusFocus || loginIdentifiersFocus || onboardingBatchOnly ? '300' : '30',
+        locator_limit: initial ? null : accountStatusFocus || loginIdentifiersFocus || onboardingBatchOnly ? '200' : '15',
+        pair_limit: initial ? null : accountStatusFocus || loginIdentifiersFocus || onboardingBatchOnly ? '200' : '15',
         user_limit:
-          purpose === 'LOGIN' ? null : accountStatusFocus || loginIdentifiersFocus ? '200' : '15',
+          purpose === 'LOGIN' ? null : accountStatusFocus || loginIdentifiersFocus || onboardingBatchOnly ? '200' : '15',
         max_buckets: '1000',
       };
       const digest = admissionPolicyDigest(policy);
@@ -1238,12 +1263,21 @@ async function main() {
   const materialEnabled = unifiedTrial && (await loadMaterial(businessPool));
   if (unifiedTrial) assert.equal(materialEnabled, true);
   const scanner =
-    trustedFiles && (localPgMajor === 16 || Boolean(process.env.ZHIBAN_SCANNER_PROFILE))
+    !onboardingBatchOnly && trustedFiles &&
+      (localPgMajor === 16 || Boolean(process.env.ZHIBAN_SCANNER_PROFILE))
       ? await loadClamAv(
           process.env.ZHIBAN_SCANNER_PROFILE ?? '',
           process.env.ZHIBAN_SCANNER_PROFILE_SHA256 ?? '',
         ).catch((error) => {
-          if ((!serve && !loginIdentifiersFocus && !importsFocus && !avatarFocus) || !unifiedTrial)
+          if (
+            (!serve &&
+              !loginIdentifiersFocus &&
+              !memberFocus &&
+              !importsFocus &&
+              !avatarFocus &&
+              !simulationFocus) ||
+            !unifiedTrial
+          )
             throw error;
           console.log(
             'LOCAL scanner unavailable: new attachment/material uploads remain closed; account and ordinary teaching pages continue. Existing scanner pins were not changed.',
@@ -1302,11 +1336,17 @@ async function main() {
   );
   const onboardingEnabled = unifiedTrial && (await loadOnboarding(businessPool));
   const httpAccountRequests = createAccountRequestHttp(
-    new AccountRequestService(store, onboardingEnabled),
+    new AccountRequestService(store, onboardingEnabled, !accountOpeningFocus),
     composition.security,
     origin,
   );
   const ordinaryCredentials = new OrdinaryCredentials(auth, hasher, onboardingEnabled);
+  const httpPlatform = accountOpeningFocus ? platformHttp(composition, control, origin) : null;
+  const httpAccountOpening = accountOpeningHttp(
+    accountOpeningFocus ? new AccountOpening(control, composition.security, admission.hmacKey, businessPool) : null,
+    composition.security,
+    origin,
+  );
   const httpAccountSetup = createAccountSetupHttp(ordinaryCredentials, origin);
   let tutorHost: TutorService | null = null;
   let httpTutor: ((request: Request) => Promise<Response>) | null = null;
@@ -1778,6 +1818,7 @@ async function main() {
         '/zhiban/admin/import/students': ['imports.html', 'text/html'],
         '/zhiban/admin/import/registrations': ['imports.html', 'text/html'],
         '/zhiban/imports.js': ['imports.js', 'text/javascript'],
+        '/zhiban/imports-sheetjs.js': ['imports-sheetjs.js', 'text/javascript'],
         '/zhiban/roster': ['roster.html', 'text/html'],
         '/zhiban/roster.js': ['roster.js', 'text/javascript'],
         '/zhiban/roster.css': ['roster.css', 'text/css'],
@@ -1786,6 +1827,11 @@ async function main() {
         '/zhiban/login-identifiers.js': ['login-identifiers.js', 'text/javascript'],
         '/zhiban/admin/onboarding': ['onboarding.html', 'text/html'],
         '/zhiban/onboarding.js': ['onboarding.js', 'text/javascript'],
+        ...(accountOpeningFocus ? {
+          '/zhiban/platform': ['platform.html', 'text/html'],
+          '/zhiban/platform.js': ['platform.js', 'text/javascript'],
+        } : {}),
+        '/zhiban/account-opening.js': ['account-opening.js', 'text/javascript'],
         '/zhiban/onboarding.css': ['onboarding.css', 'text/css'],
         '/zhiban/activate-account': ['account-setup.html', 'text/html'],
         '/zhiban/account-setup.js': ['account-setup.js', 'text/javascript'],
@@ -2011,6 +2057,10 @@ async function main() {
                                           ? await httpDirectory(request)
                                           : url.pathname.startsWith('/api/zhiban/roster/')
                                             ? await httpRoster(request)
+                                            : httpPlatform && url.pathname.startsWith('/api/zhiban/platform')
+                                              ? await httpPlatform(request)
+                                              : url.pathname.startsWith('/api/zhiban/account-opening/')
+                                                ? await httpAccountOpening(request)
                                             : url.pathname === '/api/zhiban/onboarding/claim'
                                               ? await httpAccountSetup(
                                                   request,
@@ -2149,9 +2199,11 @@ async function main() {
       restoredFrom: restored.snapshot,
     };
     await writeFile(
-      localPgMajor === 18
-        ? 'docs/v2/evidence/zhiban-pg18-demo-local.json'
-        : 'docs/v2/evidence/zhiban-trial-content-demo-local.json',
+      shadow141
+        ? join(owned, 'v141-demo-local.json')
+        : localPgMajor === 18
+          ? 'docs/v2/evidence/zhiban-pg18-demo-local.json'
+          : 'docs/v2/evidence/zhiban-trial-content-demo-local.json',
       JSON.stringify(persistentMetadata, null, 2) + '\n',
     );
     startup.ready();
@@ -2276,7 +2328,8 @@ async function main() {
       tenant: t,
       origin,
       record,
-      verifyExistingTeaching: !serve && !teacherScope && !directedFocus && !gradebookExportFocus,
+      verifyExistingTeaching:
+        !serve && !memberFocus && !teacherScope && !directedFocus && !gradebookExportFocus,
       contentEnabled: trialContent,
     });
     if (!unifiedTrial && gradebook && !attachments && !gradebookExportFocus)
@@ -3992,7 +4045,9 @@ async function main() {
       { mode: 0o600, flag: 'wx' },
     );
     await writeFile(
-      `docs/v2/evidence/${evidenceName}-demo-local.json`,
+      shadow141
+        ? join(owned, 'v141-demo-local.json')
+        : `docs/v2/evidence/${evidenceName}-demo-local.json`,
       JSON.stringify(
         {
           ...executionEvidence(),
@@ -4129,7 +4184,7 @@ async function main() {
                                               : accountStatusFocus
                                                 ? 'CONTROLLED_GLOBAL_ACCOUNT_DISABLE_RESTORE_AND_TENANT_DIRECTORY_ONLY'
                                                 : onboardingFocus
-                                                  ? 'ORDINARY_ACCOUNT_CONTROL_CREATE_RECIPIENT_FIRST_PASSWORD_AND_LOGIN_ONLY'
+                                                  ? accountOpeningFocus ? 'LOCAL_ACCOUNT_OPENING_DELEGATION_APPROVAL_AND_BULK_REPLAY' : 'ORDINARY_ACCOUNT_CONTROL_CREATE_RECIPIENT_FIRST_PASSWORD_AND_LOGIN_ONLY'
                                                   : tutorFocus
                                                     ? 'COURSE_TUTOR_NATIVE_AGENT_AUTHORIZATION_AND_GOVERNANCE_ONLY'
                                                     : learnerFocus
@@ -4185,7 +4240,12 @@ async function main() {
         { mode: 0o600, flag: 'wx' },
       );
     persistentMetadata = JSON.parse(
-      await readFile(`docs/v2/evidence/${evidenceName}-demo-local.json`, 'utf8'),
+      await readFile(
+        shadow141
+          ? join(owned, 'v141-demo-local.json')
+          : `docs/v2/evidence/${evidenceName}-demo-local.json`,
+        'utf8',
+      ),
     );
     console.log(`LOCAL M6 catalog ready: ${origin}/zhiban; accounts file: ${accountsPath}`);
     await new Promise<void>((done) => {
@@ -4259,7 +4319,7 @@ try {
   if (!failure) await rm(owned, { recursive: true });
   await writeFile(
     serve
-      ? `docs/v2/evidence/${evidenceName}-demo-close-local.json`
+      ? `docs/v2/evidence/${shadow141 ? 'zhiban-v141-shadow' : evidenceName}-demo-close-local.json`
       : `docs/v2/evidence/${evidenceName}-local.json`,
     JSON.stringify(
       {
@@ -4305,7 +4365,7 @@ try {
                                           : accountStatusFocus
                                             ? 'CONTROLLED_GLOBAL_ACCOUNT_DISABLE_RESTORE_AND_TENANT_DIRECTORY_ONLY'
                                             : onboardingFocus
-                                              ? 'ORDINARY_ACCOUNT_CONTROL_CREATE_RECIPIENT_FIRST_PASSWORD_AND_LOGIN_ONLY'
+                                              ? accountOpeningFocus ? 'LOCAL_ACCOUNT_OPENING_DELEGATION_APPROVAL_AND_BULK_REPLAY' : 'ORDINARY_ACCOUNT_CONTROL_CREATE_RECIPIENT_FIRST_PASSWORD_AND_LOGIN_ONLY'
                                               : tutorFocus
                                                 ? 'COURSE_TUTOR_NATIVE_AGENT_AUTHORIZATION_AND_GOVERNANCE_ONLY'
                                                 : learnerFocus

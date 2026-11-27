@@ -44,6 +44,7 @@ export async function audit(
   client: Client,
   type:
     | 'USER_CREATED'
+    | 'USER_DISABLED'
     | 'SYSTEM_ADMIN_GRANT_GRANTED'
     | 'CREDENTIAL_CREATED'
     | 'CREDENTIAL_REPLACED'

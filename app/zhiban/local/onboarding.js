@@ -38,9 +38,34 @@
       'account-notice',
     ),
   );
+  const importLink = el('a', '批量导入用户数据', 'button');
+  importLink.href = `/zhiban/admin/import?tenant=${tenant}&kind=users`;
+  root.append(importLink);
   const alert = el('p');
   alert.setAttribute('role', 'alert');
   root.append(alert);
+  const legacy = new URLSearchParams(location.search).get('legacy') === '1';
+  let access;
+  if (!legacy) {
+    try { access = await window.zhibanAccountOpening.request(tenant); }
+    catch (error) {
+      if (error.status !== 503) {
+        alert.textContent = error.message;
+        root.setAttribute('aria-busy', 'false');
+        return;
+      }
+    }
+  }
+  if (access) {
+    root.querySelector('.account-notice').textContent = access.mode === 'DIRECT'
+      ? '当前机构已开放直接开户。' : '提交后由系统管理员审批。';
+    const history = el('a', '查看旧开户申请', 'button');
+    history.href = '/zhiban/admin/onboarding?tenant=' + encodeURIComponent(tenant) + '&legacy=1';
+    root.append(history);
+    window.zhibanAccountOpening.panel(root, tenant, access);
+    root.setAttribute('aria-busy', 'false');
+    return;
+  }
   const form = el('section', undefined, 'account-card'),
     name = el('input'),
     ref = el('input'),
@@ -74,7 +99,8 @@
     label('拟加入身份', role),
     create,
   );
-  root.append(form);
+  if (!legacy) root.append(form);
+  else { root.querySelector('.account-notice').textContent = ''; importLink.remove(); }
   const list = el('section'),
     pager = el('div'),
     prev = button('上一页', async () => {
@@ -89,7 +115,23 @@
     }),
     reload = button('刷新申请状态', () => act(refresh));
   pager.append(prev, next, reload);
-  root.append(list, pager);
+  const exportSelection = button('下载本页所选平台核验清单', () => {
+    const requestIds = [...list.querySelectorAll('input[data-platform-selection]:checked')]
+      .map((item) => item.value);
+    if (!requestIds.length) return;
+    const blob = new Blob([JSON.stringify({
+      kind: 'ZHIBAN_ACCOUNT_IMPORT_SELECTION_V1', tenantId: tenant, requestIds,
+    }, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const link = el('a');
+    link.href = url;
+    link.download = '开户申请平台核验.json';
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  });
+  exportSelection.hidden = true;
+  exportSelection.disabled = true;
+  root.append(exportSelection, list, pager);
   async function request(payload = null) {
     const headers = { 'x-zhiban-request': 'identity-v1' },
       signal = AbortSignal.timeout(12000);
@@ -142,6 +184,7 @@
       if (e.blocked) {
         blocked = true;
         list.replaceChildren();
+        exportSelection.hidden = true;
         form.hidden = true;
       }
     } finally {
@@ -152,17 +195,32 @@
   async function refresh() {
     const data = await request();
     list.replaceChildren();
+    exportSelection.hidden = true;
+    exportSelection.disabled = true;
     const states = {
       REQUESTED: '等待平台独立核验',
       WITHDRAWN: '申请已撤回',
       APPROVED: '平台已批准，开户／交付准备中',
-      READY: '密码设置凭证已交付，等待本人设置',
-      CLAIMED: '本人已设置密码，可使用原登录入口',
+      READY: '密码设置凭证已签发，等待本人设置',
+      CLAIMED: '密码已设置，可使用原登录入口',
       REVOKED: '未使用的密码设置凭证已撤销',
       EXPIRED: '密码设置凭证已过期，需平台重新授权交付',
     };
     for (const r of data.rows) {
       const item = el('article', undefined, 'account-card');
+      if (r.subject_reference.startsWith('EXCEL_LOGIN:') &&
+          ['REQUESTED', 'APPROVED', 'READY'].includes(r.state)) {
+        const pick = el('input');
+        pick.type = 'checkbox';
+        pick.value = r.id;
+        pick.dataset.platformSelection = '';
+        pick.onchange = () => {
+          exportSelection.disabled = !list.querySelector('input[data-platform-selection]:checked');
+        };
+        item.append(el('label', undefined, 'account-platform-selection'));
+        item.lastElementChild.append(pick, document.createTextNode('纳入平台核验清单'));
+        exportSelection.hidden = false;
+      }
       item.append(
         el('h2', r.name),
         el('p', states[r.state] ?? r.state, 'account-status'),

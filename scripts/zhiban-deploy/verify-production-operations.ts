@@ -504,9 +504,9 @@ export async function verifyProductionOperations(input: {
         '/zhiban?space=' +
         new URL(input.student.progress).searchParams.get('tenant'),
     );
-    await page.getByLabel('账号 ID 或 @登录标识', { exact: true }).fill(input.student.userId);
+    await page.getByLabel('账号', { exact: true }).fill(input.student.userId);
     await page.getByLabel('密码', { exact: true }).fill(input.student.password);
-    await page.getByRole('button', { name: '登录并进入', exact: true }).click();
+    await page.getByRole('button', { name: '登录', exact: true }).click();
     await expect(page.getByRole('link', { name: '进入课程工作区', exact: true })).toBeVisible();
     await page.goto(input.student.progress.replace(c.origin, targetConfig.origin));
     await expect(

@@ -70,7 +70,7 @@ const names = [
 const string = (value: unknown) => String(value);
 const equalRevision = (row: Row, revision: unknown) =>
   requireAcademic(row.revision === revision, 'CONFLICT');
-class AcademicPgTransaction implements AcademicTransaction {
+export class AcademicPgTransaction implements AcademicTransaction {
   readonly pbl: PblPgTransaction;
   readonly flow: FlowPgTransaction;
   readonly finalgrade: FinalgradePgTransaction;
@@ -119,6 +119,7 @@ class AcademicPgTransaction implements AcademicTransaction {
       client,
       (m) => this.active(m),
       (m) => this.eligible(m, 'STUDENT'),
+      (m) => this.eligible(m, 'TEACHER'),
     );
     this.onboarding = new OnboardingPgTransaction(client);
     this.tutor = new TutorPgTransaction(client);
@@ -269,7 +270,7 @@ class AcademicPgTransaction implements AcademicTransaction {
     );
   }
   async update(
-    table: 'courses' | 'classes' | 'offerings' | 'assignments' | 'enrollments' | 'class_members',
+    table: 'courses' | 'terms' | 'classes' | 'offerings' | 'assignments' | 'enrollments' | 'class_members',
     row: Row,
     fields: Row,
   ) {
@@ -481,6 +482,21 @@ class AcademicPgTransaction implements AcademicTransaction {
     }
     let before: Row | null = null;
     switch (command.type) {
+      case 'DELETE_TERM':
+      case 'DELETE_COURSE':
+      case 'DELETE_CLASS':
+      case 'DELETE_OFFERING': {
+        const table = {
+          DELETE_TERM: 'terms',
+          DELETE_COURSE: 'courses',
+          DELETE_CLASS: 'classes',
+          DELETE_OFFERING: 'offerings',
+        }[command.type] as 'terms' | 'courses' | 'classes' | 'offerings';
+        const row = (before = await this.one(table, command.id, true));
+        equalRevision(row, command.revision);
+        await this.client.query(`DELETE FROM zhiban_academic.${table} WHERE tenant_id=$1 AND id=$2`, [actor.tenantId, row.id]);
+        break;
+      }
       case 'CREATE_TERM':
         await this.client.query(
           'INSERT INTO zhiban_academic.terms(tenant_id,id,code,name,starts_on,ends_on) VALUES($1,$2,$3,$4,$5,$6)',
@@ -493,6 +509,23 @@ class AcademicPgTransaction implements AcademicTransaction {
           [actor.tenantId, v7(), command.code, command.name],
         );
         break;
+      case 'EDIT_TERM':
+      case 'SET_TERM_ACTIVE': {
+        const row = (before = await this.one('terms', command.id, true));
+        equalRevision(row, command.revision);
+        await this.update('terms', row, command.type === 'EDIT_TERM'
+          ? { name: command.name, starts_on: command.startsOn, ends_on: command.endsOn }
+          : { active: command.active });
+        break;
+      }
+      case 'EDIT_CLASS':
+      case 'SET_CLASS_ACTIVE': {
+        const row = (before = await this.one('classes', command.id, true));
+        equalRevision(row, command.revision);
+        await this.update('classes', row, command.type === 'EDIT_CLASS'
+          ? { name: command.name } : { active: command.active });
+        break;
+      }
       case 'CREATE_COURSE':
         if (command.ownerMembershipId !== null) await this.active(command.ownerMembershipId);
         await this.client.query(
@@ -554,7 +587,8 @@ class AcademicPgTransaction implements AcademicTransaction {
         break;
       }
       case 'CLASS_MEMBER': {
-        await this.one('classes', command.classId, true);
+        const targetClass = await this.one('classes', command.classId, true);
+        if (command.active) requireAcademic(targetClass.active === true, 'INVALID_STATE');
         if (command.active) await this.eligible(command.membershipId, 'STUDENT');
         const rows = await this.rows(
           'SELECT * FROM zhiban_academic.class_members WHERE tenant_id=$1 AND class_id=$2 AND membership_id=$3 FOR UPDATE',
@@ -576,8 +610,12 @@ class AcademicPgTransaction implements AcademicTransaction {
       case 'CREATE_OFFERING': {
         const course = await this.one('courses', command.courseId, true);
         requireAcademic(course.status === 'PUBLISHED', 'INVALID_STATE');
-        await this.one('terms', command.termId);
-        if (command.classId !== null) await this.one('classes', command.classId);
+        const term = await this.one('terms', command.termId, true);
+        requireAcademic(term.active === true, 'INVALID_STATE');
+        if (command.classId !== null) {
+          const targetClass = await this.one('classes', command.classId, true);
+          requireAcademic(targetClass.active === true, 'INVALID_STATE');
+        }
         await this.client.query(
           "INSERT INTO zhiban_academic.offerings(tenant_id,id,course_id,course_version,term_id,class_id,code,name,capacity,status) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,'OPEN')",
           [
@@ -592,6 +630,14 @@ class AcademicPgTransaction implements AcademicTransaction {
             command.capacity,
           ],
         );
+        break;
+      }
+      case 'NORMALIZE_IMPORTED_OFFERING': {
+        requireAcademic(academicAdmin(actor), 'FORBIDDEN');
+        const row = (before = await this.offering(command.id));
+        equalRevision(row, command.revision);
+        requireAcademic(/^reg_[0-9a-f]{32}$/.test(String(row.code)), 'INVALID_STATE');
+        await this.update('offerings', row, { name: command.name, code: command.code });
         break;
       }
       case 'UPDATE_OFFERING': {
@@ -739,8 +785,9 @@ export class PostgresAcademicStore implements AcademicStore {
     context: AcademicContext,
     member: string,
     work: (actor: AcademicActor, transaction: AcademicTransaction) => Promise<T>,
+    additionalMembers: string[] = [],
   ) {
-    return this.runGuarded(context, null, work, undefined, member);
+    return this.runGuarded(context, null, work, undefined, [member, ...additionalMembers]);
   }
   runForPbl<T>(
     context: AcademicContext,
@@ -763,7 +810,7 @@ export class PostgresAcademicStore implements AcademicStore {
       | { offering: string; caseId: string }
       | { offering: string; conceptId: string }
       | { offering: string; learnerId: string; dispute: boolean },
-    relatedMember?: string,
+    relatedMember?: string | string[],
     pbl?: { offering: string; groupId: string | null; proposedMembers: string[] },
   ): Promise<T> {
     const started = performance.now();
@@ -788,7 +835,7 @@ export class PostgresAcademicStore implements AcademicStore {
       await business.query('BEGIN');
       await business.query("SELECT set_config('app.tenant_id',$1,true)", [context.tenantId]);
       // Discover immutable participant IDs before taking Identity locks. No business authorization is inferred here.
-      let related: string[] = relatedMember ? [relatedMember] : [];
+      let related: string[] = Array.isArray(relatedMember) ? [...relatedMember] : relatedMember ? [relatedMember] : [];
       // Discovery supplies only participant IDs to the existing Identity lock protocol.
       // The PBL transaction rechecks the locked group, exact enrollment and current role.
       if (pbl) {
@@ -951,6 +998,7 @@ export class PostgresAcademicStore implements AcademicStore {
       const code = (error as { code?: string }).code;
       if (code === '23505' || code === '40001' || code === '40P01')
         throw new AcademicError('CONFLICT');
+      if (code === '23503' && command?.type.startsWith('DELETE_')) throw new AcademicError('IN_USE');
       if (code === '23503' || code === '23514') throw new AcademicError('INVALID_INPUT');
       throw new AcademicError('UNAVAILABLE');
     } finally {

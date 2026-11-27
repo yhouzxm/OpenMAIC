@@ -68,6 +68,7 @@ export interface AcademicStore {
     context: AcademicContext,
     membershipId: string,
     work: (actor: AcademicActor, transaction: AcademicTransaction) => Promise<T>,
+    additionalMembers?: string[],
   ): Promise<T>;
   runForLearnerRecipient?<T>(
     context: AcademicContext,

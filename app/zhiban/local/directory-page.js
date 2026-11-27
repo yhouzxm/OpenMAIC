@@ -1,5 +1,4 @@
 (async () => {
-  if (window.zhibanAdminShell && !(await window.zhibanAdminShell.ready)) return;
   const root = document.getElementById('directory-results'),
     params = new URLSearchParams(location.search),
     tenant = params.get('tenant');
@@ -14,8 +13,5 @@
     root.append(p);
     return;
   }
-  window.zhibanDirectory.mount(tenant, root);
-  window.addEventListener('pageshow', (e) => {
-    if (e.persisted) location.reload();
-  });
+  location.replace('/zhiban/admin/accounts?' + new URLSearchParams({ tenant, role: 'STUDENT' }));
 })();

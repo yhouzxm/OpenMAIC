@@ -21,7 +21,10 @@
   const nativeEntry = el('a', '打开原生备课工作台：完整课件与资产 →');
   nativeEntry.className = 'button primary';
   nativeEntry.href = `/zhiban/native-workbench?tenant=${p.get('tenant')}&offering=${p.get('offering')}${p.get('course') ? '&returnCourse=' + p.get('course') : ''}`;
-  panel.append(nativeEntry, details);
+  const heading = el('header');
+  heading.className = 'lesson-heading';
+  heading.append(el('h2', '教师 AI 备课'), nativeEntry);
+  panel.append(heading, details);
   const root = document.querySelector('#root');
   const workspace = el('div');
   workspace.className = 'course-panel lesson-workspace';
@@ -64,13 +67,16 @@
   const list = el('div');
   const adoptedEditors = el('section'),
     openedQuizzes = new Map();
+  const controls = el('div');
+  controls.className = 'lesson-generation-controls';
+  const actions = el('div');
+  actions.className = 'lesson-generation-actions';
+  actions.append(start, refresh);
+  controls.append(kindLabel, label, actions);
   details.append(
     el('p', '先确认大纲，再生成文字讲义草稿。审核后保存并发布。'),
     notice,
-    kindLabel,
-    label,
-    start,
-    refresh,
+    controls,
     status,
     list,
     adoptedEditors,

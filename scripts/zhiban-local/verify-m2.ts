@@ -516,7 +516,7 @@ async function main() {
       await page.goto(`${origin}/zhiban`);
       await page.getByLabel('账号 ID').fill(session.account.userId);
       await page.getByLabel('密码', { exact: true }).fill(session.account.password);
-      await page.getByRole('button', { name: '登录并进入' }).click();
+      await page.getByRole('button', { name: '登录' }).click();
       await expect(page.getByRole('heading', { name: '你的工作台', exact: true })).toBeVisible();
       await page.goto(`${origin}/zhiban?space=${admin.account.tenantId}`);
       await expect(

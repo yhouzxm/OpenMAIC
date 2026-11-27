@@ -9,6 +9,12 @@ import {
 } from './persistence-validation';
 
 export type TenantStatus = 'ACTIVE' | 'DISABLED' | 'ARCHIVED';
+const storedTenantCode = /^(?:[a-z][a-z0-9_-]{0,63}|[0-9]{1,7})$(?![\s\S])/;
+
+export function isTenantCode(value: unknown): value is string {
+  return typeof value === 'string' && storedTenantCode.test(value);
+}
+
 const constructionToken = Symbol('Tenant construction');
 const issuedTenants = new WeakSet<Tenant>();
 
@@ -44,7 +50,7 @@ export class Tenant {
 
   static create(id: TenantId, code: string, displayName: string, now: Instant): Tenant {
     invariant(
-      typeof code === 'string' && /^[a-z][a-z0-9_-]{0,63}$/.test(code),
+      isTenantCode(code),
       'INVALID_ENTITY',
       'Invalid tenant code.',
     );
@@ -133,7 +139,7 @@ export function rehydrateTenantForPersistence(input: unknown): Tenant {
   ]);
   const id = tenantId(state.id);
   invariant(
-    typeof state.code === 'string' && /^[a-z][a-z0-9_-]{0,63}$/.test(state.code),
+    isTenantCode(state.code),
     'INVALID_ENTITY',
     'Invalid tenant code.',
   );

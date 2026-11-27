@@ -1,0 +1,29 @@
+{
+  "evidenceOrigin": "LOCAL",
+  "githubActions": false,
+  "origin": "https://127.0.0.1:3461",
+  "checks": [
+    "real teacher/student UI login",
+    "published directory default",
+    "preview GET-only and no action links",
+    "teacher UI save keeps student published unchanged",
+    "teacher UI publish reaches student",
+    "student write 403",
+    "stale revision 409",
+    "original draft and published chapters restored; publication and audit versions advanced",
+    "five viewport widths",
+    "mobile embedded nav and automatic collapse with real resource page switch",
+    "return to same my courses portal"
+  ],
+  "passed": true,
+  "sourceHashes": {
+    "app/zhiban/local/curriculum.js": "1a3ab3ac38b647cc81bdec58253cd009e49385a9869e3f3e6a481faedcb9f3fb",
+    "app/zhiban/local/workspace.js": "77313ef0d545545c8b9ad61393d3a9bb120c84f5d269d9ae6e312dbfa5b481b7",
+    "app/zhiban/local/course-page.js": "9b49bfec466625a619b6187b31ae3bdabf683c755e6025c4a7bba51abe61f17e",
+    "app/zhiban/local/workspace.css": "e631c4a9890c781d9894fb97ef91e711dc42ad5e43c051a8159500aed60e781d",
+    "app/zhiban/local/admin-shell.js": "3622293a82bc5f42b3abbc5afa1af10d78f7a1d5c71f5b1cc5793e0851436705"
+  },
+  "scope": "LOCAL_PERSISTENT_PG16_EXISTING_ACCOUNTS_REAL_BROWSER_AND_HTTP",
+  "previewScope": "PUBLISHED_DIRECTORY_ONLY_NO_ATTEMPT_OR_CONTENT_NAVIGATION",
+  "authorization": "EXISTING_ASSIGNED_TEACHER_RIGHTS_UNCHANGED_NO_HOST_TEACHER_EXCLUSIVE_PERMISSION"
+}

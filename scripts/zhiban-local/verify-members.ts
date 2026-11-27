@@ -110,7 +110,6 @@ export async function verifyMembers({
     const admission = await issue('INVITE');
     await mp.goto(`${origin}/zhiban/admin/members?tenant=${tenant}`);
     await mp.getByLabel('已登记入驻引用', { exact: true }).fill(admission);
-    await mp.getByLabel('邀请操作人当前密码', { exact: true }).fill(manager.password);
     const inviting = mp.waitForResponse(
       (r) => r.url().endsWith('/invitations') && r.request().method() === 'POST',
     );
@@ -135,7 +134,6 @@ export async function verifyMembers({
     assert.equal((await point()).status, 'PENDING');
     await mp.getByRole('button', { name: '读取最新成员状态', exact: true }).click();
     await expect(mp.getByRole('button', { name: '激活并授予所选角色', exact: true })).toBeVisible();
-    await mp.getByLabel('操作人当前密码', { exact: true }).fill(manager.password);
     await mp.getByRole('button', { name: '激活并授予所选角色', exact: true }).click();
     await expect(mp.getByText(/状态：ACTIVE/)).toBeVisible();
     const enrolled = await http(`/api/zhiban/management/${tenant}/commands`, manager, {
@@ -263,7 +261,6 @@ export async function verifyMembers({
     await expect(
       mp.getByRole('button', { name: '恢复并重新授予所选角色', exact: true }),
     ).toBeVisible();
-    await mp.getByLabel('操作人当前密码', { exact: true }).fill(manager.password);
     await mp.getByRole('button', { name: '恢复并重新授予所选角色', exact: true }).click();
     await expect(mp.getByText(/状态：ACTIVE/)).toBeVisible();
     assert.equal(
@@ -289,14 +286,11 @@ export async function verifyMembers({
       const revision = (await r.json()).effects[0].revision;
       await expect(mp.getByText(new RegExp('修订：' + revision + ' ·'))).toBeVisible();
     }
-    await mp.getByLabel('操作人当前密码', { exact: true }).fill(manager.password);
     mp.once('dialog', (d) => void d.accept());
     await clickRole('以所选角色替换全部授权', 'replace-grants');
     const previous = (await point()).grants[0].grantId;
-    await mp.getByLabel('操作人当前密码', { exact: true }).fill(manager.password);
     await clickRole('撤销授权 ' + previous, 'revoke-grant');
     assert.equal((await point()).grants.length, 0);
-    await mp.getByLabel('操作人当前密码', { exact: true }).fill(manager.password);
     await clickRole('授予所选角色', 'grant');
     assert.equal((await point()).grants.length, 1);
     // Simulate a lost HTTP acknowledgement after a real committed Identity write.
@@ -310,16 +304,13 @@ export async function verifyMembers({
       assert.equal(r.status, 200);
       await route.abort('failed');
     });
-    await mp.getByLabel('操作人当前密码', { exact: true }).fill(manager.password);
     mp.once('dialog', (d) => void d.accept());
     await mp.getByRole('button', { name: '以所选角色替换全部授权', exact: true }).click();
     await expect(
       mp.getByRole('button', { name: '读取当前版本并确认原操作', exact: true }),
     ).toBeVisible();
-    await expect(mp.getByLabel('操作人当前密码', { exact: true })).toHaveValue('');
     const ackRevision = (await point()).revision;
     await mp.unroute(origin + rolePath);
-    await mp.getByLabel('操作人当前密码', { exact: true }).fill(manager.password);
     await clickRole('读取当前版本并确认原操作', 'replace-grants');
     assert.equal((await point()).revision, ackRevision);
     assert.equal(
@@ -425,7 +416,6 @@ export async function verifyMembers({
       const tp = await transferContext.newPage();
       await tp.goto(`${origin}/zhiban/admin/members?tenant=${tenant}&member=${from.member}`);
       await tp.getByLabel('接任成员ID', { exact: true }).fill(to.member);
-      await tp.getByLabel('操作人当前密码', { exact: true }).fill(from.password);
       tp.once('dialog', (d) => void d.accept());
       const transfer = tp.waitForResponse(
         (r) => r.url().endsWith('/admin-transfer') && r.request().method() === 'POST',

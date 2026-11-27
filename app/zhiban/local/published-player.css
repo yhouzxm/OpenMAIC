@@ -28,6 +28,19 @@
   color: #334155;
   background: #fef3c7;
 }
+.published-player-embedded {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  height: 100dvh;
+  margin: 0;
+}
+.published-player-embedded .published-player-context {
+  display: none;
+}
+.published-player.published-player-embedded #openmaic-player {
+  grid-row: 2;
+  height: 100%;
+}
 @media (max-width: 600px) {
   .published-player-context {
     min-height: 72px;
@@ -137,4 +150,164 @@ body.published-player {
   flex: 1;
   min-height: 0;
   height: auto;
+}
+
+.published-player #openmaic-player [data-align='left'] {
+  text-align: left;
+}
+
+.published-player #openmaic-player [data-align='center'] {
+  text-align: center;
+}
+
+.published-player #openmaic-player [data-align='right'] {
+  text-align: right;
+}
+
+.published-player #openmaic-player [data-align='justify'] {
+  text-align: justify;
+}
+
+.published-player #openmaic-player [data-color='#b91c1c'] {
+  color: #b91c1c;
+}
+
+.published-player #openmaic-player [data-color='#166534'] {
+  color: #166534;
+}
+
+.published-player #openmaic-player [data-color='#1d4ed8'] {
+  color: #1d4ed8;
+}
+
+.published-player #openmaic-player [data-color='#6b21a8'] {
+  color: #6b21a8;
+}
+
+.published-player .zhiban-lecture-player-body {
+  max-height: 460px;
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+
+.lecture-navigation {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: start;
+  gap: 0.65rem;
+  padding: 0.55rem 0.8rem;
+  border: 1px solid #d4dfe9;
+  background: #fff;
+  color: #1f344c;
+}
+.lecture-navigation details {
+  position: relative;
+}
+.lecture-navigation summary {
+  cursor: pointer;
+}
+.lecture-navigation nav {
+  position: absolute;
+  z-index: 3;
+  width: min(22rem, 80vw);
+  max-height: 48vh;
+  overflow: auto;
+  background: #fff;
+  border: 1px solid #d4dfe9;
+}
+.lecture-navigation ol {
+  list-style: none;
+  padding: 0.4rem;
+  margin: 0;
+}
+.lecture-navigation li[data-level='2'] {
+  padding-inline-start: 0.4rem;
+}
+.lecture-navigation li[data-level='3'] {
+  padding-inline-start: 0.8rem;
+}
+.lecture-navigation li[data-level='4'] {
+  padding-inline-start: 1.2rem;
+}
+.lecture-navigation li[data-level='5'] {
+  padding-inline-start: 1.6rem;
+}
+.lecture-navigation li[data-level='6'] {
+  padding-inline-start: 2rem;
+}
+.lecture-navigation li button {
+  width: 100%;
+  text-align: start;
+  overflow-wrap: anywhere;
+}
+.lecture-find {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  min-width: 0;
+}
+.lecture-find input[type='search'] {
+  width: min(14rem, 100%);
+  margin: 0;
+}
+.lecture-find output {
+  min-width: 4rem;
+  font-variant-numeric: tabular-nums;
+}
+::highlight(zhiban-lecture-matches) {
+  background: #fff09a;
+  color: #172033;
+}
+::highlight(zhiban-lecture-current) {
+  background: #f59e0b;
+  color: #172033;
+}
+
+.published-player:has(#player-lecture-navigation:not(:empty)) {
+  display: flex;
+  flex-direction: column;
+  min-height: 100dvh;
+  height: 100dvh;
+}
+.published-player:has(#player-lecture-navigation:not(:empty)) #openmaic-player {
+  height: auto;
+  flex: 1;
+  min-height: 16rem;
+}
+
+.published-player #player-lecture-navigation {
+  position: relative;
+  z-index: 2;
+  flex: none;
+}
+.published-player:has(#player-lecture-navigation:not(:empty)) #openmaic-player {
+  isolation: isolate;
+}
+
+.lecture-copy-buffer {
+  position: fixed;
+  inset: 0;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  pointer-events: none;
+}
+.lecture-navigation li:has(.lecture-copy-heading),
+.lecture-share {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+.lecture-navigation li .lecture-copy-heading {
+  width: auto;
+  flex-shrink: 0;
+}
+.lecture-share {
+  flex-wrap: wrap;
+  min-width: 0;
+}
+.lecture-share input {
+  max-width: 100%;
+  width: min(26rem, 100%);
 }

@@ -29,6 +29,7 @@ export async function serveApplication(input: {
     trustedFiles = true;
   const {
     httpPlatform,
+    httpAccountOpening,
     httpManagement,
     httpWorkspace,
     httpAcademic,
@@ -243,6 +244,7 @@ export async function serveApplication(input: {
         const assets: Record<string, [string, string]> = {
           '/zhiban/platform': ['platform.html', 'text/html'],
           '/zhiban/platform.js': ['platform.js', 'text/javascript'],
+          '/zhiban/account-opening.js': ['account-opening.js', 'text/javascript'],
           '/zhiban/ui-environment.css': ['ui-environment.css', 'text/css'],
           '/zhiban/course-results': ['course-results.html', 'text/html'],
           '/zhiban/course-results.js': ['course-results.bundle.js', 'text/javascript'],
@@ -362,6 +364,7 @@ export async function serveApplication(input: {
           '/zhiban/admin/import/classes': ['imports.html', 'text/html'],
           '/zhiban/admin/import/students': ['imports.html', 'text/html'],
           '/zhiban/admin/import/registrations': ['imports.html', 'text/html'],
+          '/zhiban/imports-sheetjs.js': ['imports-sheetjs.js', 'text/javascript'],
           '/zhiban/imports.js': ['imports.js', 'text/javascript'],
           '/zhiban/roster': ['roster.html', 'text/html'],
           '/zhiban/roster.js': ['roster.js', 'text/javascript'],
@@ -460,6 +463,11 @@ export async function serveApplication(input: {
                     ? join(root, 'public/vendor/standalone-player', file.slice(8))
                     : join(root, 'app/zhiban/local', file),
           );
+          const embeddedPlayer =
+            assetKey === '/zhiban/native-published' && url.searchParams.get('embed') === 'outline';
+          const courseOutline =
+            assetKey === '/zhiban' &&
+            /^\/zhiban\/(?:teacher|student)\/courses\/[^/]+\/?$/.test(url.pathname);
           outgoing.writeHead(200, {
             'Content-Type': type + '; charset=utf-8',
             ...(interactiveVendor ? { 'Access-Control-Allow-Origin': '*' } : {}),
@@ -477,7 +485,7 @@ export async function serveApplication(input: {
                       '/zhiban/native-classroom',
                       '/zhiban/native-published',
                     ].includes(assetKey)
-                  ? "default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; font-src 'self' data:; media-src 'self' blob:; connect-src 'self'; frame-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'"
+                  ? `default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; font-src 'self' data:; media-src 'self' blob:; connect-src 'self'; frame-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors ${embeddedPlayer ? "'self'" : "'none'"}`
                   : assetKey === '/zhiban/content' && contentHost
                     ? contentHost.csp
                     : [
@@ -489,19 +497,21 @@ export async function serveApplication(input: {
                           'global-tools.html',
                           'attainment.html',
                         ].includes(file)
-                      ? "default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; img-src 'self' data:; frame-ancestors 'none'; base-uri 'none'; form-action 'self'"
+                      ? `default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; img-src 'self' data:; frame-ancestors 'none'; base-uri 'none'; form-action 'self'${courseOutline ? "; frame-src 'self'" : ''}`
                       : "default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; img-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'",
-            'Referrer-Policy': [
-              '/zhiban/course-results',
-              '/zhiban/admin/services',
-              '/zhiban/native-services',
-              '/zhiban/native-workbench',
-              '/zhiban/native-archive',
-              '/zhiban/native-published',
-              '/zhiban/native-classroom',
-            ].includes(assetKey)
-              ? 'same-origin'
-              : 'no-referrer',
+            'Referrer-Policy':
+              courseOutline ||
+              [
+                '/zhiban/course-results',
+                '/zhiban/admin/services',
+                '/zhiban/native-services',
+                '/zhiban/native-workbench',
+                '/zhiban/native-archive',
+                '/zhiban/native-published',
+                '/zhiban/native-classroom',
+              ].includes(assetKey)
+                ? 'same-origin'
+                : 'no-referrer',
           });
           if (sharedClassroom && type === 'text/html')
             bytes = Buffer.from(
@@ -575,7 +585,9 @@ export async function serveApplication(input: {
             ? { body: Buffer.concat(parts) }
             : {}),
         });
-        const r = url.pathname.startsWith('/api/zhiban/platform')
+        const r = url.pathname.startsWith('/api/zhiban/account-opening/')
+          ? await httpAccountOpening(request)
+          : url.pathname.startsWith('/api/zhiban/platform')
           ? await httpPlatform(request)
           : httpClassroomAi && url.pathname.startsWith('/api/zhiban/classroom-ai/')
             ? await httpClassroomAi(request)

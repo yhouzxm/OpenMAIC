@@ -1,0 +1,45 @@
+{
+  "evidenceOrigin": "LOCAL",
+  "githubActions": false,
+  "origin": "https://127.0.0.1:3461",
+  "checks": [
+    "published native resource opens original player",
+    "resources loaded at five widths",
+    "resource category state retained without writes",
+    "assessments loaded at five widths",
+    "grades loaded at five widths",
+    "gradebook, queue filters and total view share course shell",
+    "student resource page has no creation or upload controls",
+    "TypeScript noEmit passed with 4096 MiB heap",
+    "targeted ESLint: no new errors; existing content client 37 any errors remain",
+    "git diff --check passed"
+  ],
+  "pageErrors": [],
+  "passed": true,
+  "scope": "REAL_LOCAL_PERSISTENT_PG16_TEACHER_STUDENT_UI_NO_MOCK",
+  "sourceHashes": {
+    "app/zhiban/local/content-client.tsx": "dc076f89926d78444954a18dc8fef060a631aa5425c4394680a8a8a8e56f9664",
+    "app/zhiban/local/course-page.js": "58d2863e49b6043e02d3b0638d7ef86e9704d43b42e72912b46f01e4eb27e9e0",
+    "app/zhiban/local/workspace.js": "8bcc157afc56903136d55274700bf41a49e288452dbb1f35dddb7e9dd2085647",
+    "app/zhiban/local/workspace.css": "8fcd3605d173339a37c3fa2b2d74997ce24f6064dda9ce940af148cd1a15a7b8",
+    "app/zhiban/local/grading.js": "b8e149a04b1bbc1f86b7cd80abf4560408faeee0f1c13d42e2d90875906562c2",
+    "app/zhiban/local/gradebook.js": "b946da2e13b475f878ccf0990e854b9c867fcf0667ea4fd079a7976e46d72752",
+    "app/zhiban/local/grading.html": "a4d7db80eb2a623320505da7944abbc7851db9d7c36f01bf173cc5d3b76c96fa",
+    "app/zhiban/local/final-grades.js": "1f0f726a1570f7ba5616fbd4614b4e038b7302fda3fc587a4ab0139843f5dc3b",
+    "app/zhiban/local/learning.js": "35adaf145ad7d50c2c17e1f5237bddb071fe786a7b8fb3761df5e821c821edb5"
+  },
+  "screenshots": [
+    "/home/zxm/.local/state/zhiban-ui-review-20261105/resources-desktop.png",
+    "/home/zxm/.local/state/zhiban-ui-review-20261105/resources-mobile.png",
+    "/home/zxm/.local/state/zhiban-ui-review-20261105/assessments-desktop.png",
+    "/home/zxm/.local/state/zhiban-ui-review-20261105/assessments-mobile.png",
+    "/home/zxm/.local/state/zhiban-ui-review-20261105/grades-desktop.png",
+    "/home/zxm/.local/state/zhiban-ui-review-20261105/grades-mobile.png"
+  ],
+  "persistentSnapshot": {
+    "path": "/home/zxm/.local/share/zhiban-130-persistent/snapshots/2026-11-05T15-11-30.672Z-20326a3e",
+    "manifestHash": "aed5bfd58f7f79af7767d261709e2a87930999214cc8245de3aefefa2231228d"
+  },
+  "persistentSnapshotVerified": true,
+  "localHostStoppedCleanly": true
+}

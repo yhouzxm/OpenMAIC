@@ -1,3 +1,4 @@
+import { assertReviewedHostSource } from '@/lib/zhiban/infrastructure/openmaic/catalog';
 /** Fresh three-database install/verify protocol. Runtime never imports migration executors. */
 import { join } from 'node:path';
 import { createPrivateKey, createPublicKey, verify, X509Certificate } from 'node:crypto';
@@ -76,6 +77,7 @@ export interface ReadyReceipt {
   restoredFrom?: { backupPin: string; instanceId: string; deploymentId: string };
 }
 export async function loadRuntime(path: string) {
+  assertReviewedHostSource();
   const raw = await privateBytes(path),
     c = JSON.parse(raw.toString()) as RuntimeInput;
   check(
@@ -239,7 +241,7 @@ export async function verifyDatabaseSet(
     });
   }
 }
-export async function verifiedInstallation(runtimeFile: string, stateOwnerUid?: number) {
+export async function verifiedInstallationReceipt(runtimeFile: string, stateOwnerUid?: number) {
   const x = await loadRuntime(runtimeFile),
     c = x.config;
   await privateDirectory(c.stateDirectory, false, stateOwnerUid);
@@ -279,10 +281,15 @@ export async function verifiedInstallation(runtimeFile: string, stateOwnerUid?: 
       r.runtimeBinding === x.binding,
     'Installation receipt binding rejected',
   );
+  return { ...x, receipt: r };
+}
+export async function verifiedInstallation(runtimeFile: string, stateOwnerUid?: number) {
+  const x = await verifiedInstallationReceipt(runtimeFile, stateOwnerUid);
+  const c = x.config;
   const pools = await runtimePools(c);
   try {
     await verifyDatabaseSet(c, x.profile, pools, 'installed');
-    return { ...x, receipt: r, pools };
+    return { ...x, pools };
   } catch (e) {
     await Promise.all(Object.values(pools).map((p) => p.end()));
     throw e;

@@ -35,6 +35,15 @@
   margin: 8px 10px 8px 0;
   cursor: pointer;
 }
+#onboarding .account-platform-selection {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+#onboarding .account-platform-selection input {
+  width: auto;
+  margin: 0;
+}
 #onboarding .account-notice,
 #account-setup .account-notice {
   background: #eef4ff;

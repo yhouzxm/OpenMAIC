@@ -4,7 +4,7 @@ import type { InstalledSchemaPolicy } from '@/lib/persistence/installed-schema';
 import { catalogFingerprint, official } from '../openmaic/catalog';
 import { digest, sourceClosure, check, privateBytes } from './files';
 export interface SourceProfile {
-  kind: 'ZHIBAN_FRESH_SOURCE_PROFILE_V1';
+  kind: 'ZHIBAN_OPENMAIC_150_SOURCE_PROFILE_V1';
   major: 18;
   provider: typeof official;
   databaseOwner: string;
@@ -57,7 +57,7 @@ export async function approvedProfile(path: string, pin: string) {
   check(digest(bytes) === pin, 'Source profile pin rejected');
   const p = JSON.parse(bytes.toString()) as SourceProfile;
   check(
-    p.kind === 'ZHIBAN_FRESH_SOURCE_PROFILE_V1' &&
+    p.kind === 'ZHIBAN_OPENMAIC_150_SOURCE_PROFILE_V1' &&
       p.major === 18 &&
       JSON.stringify(p.provider) === JSON.stringify(official),
     'Source profile version rejected',

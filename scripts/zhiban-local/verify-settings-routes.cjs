@@ -46,9 +46,9 @@ async function main() {
       page.on('pageerror', (e) => errors.push(e.message));
       try {
         await page.goto(origin + '/zhiban?space=' + tenant);
-        await page.getByLabel('账号 ID 或 @登录标识', { exact: true }).fill(a.userId);
+        await page.getByLabel('账号', { exact: true }).fill(a.userId);
         await page.getByLabel('密码', { exact: true }).fill(a.password);
-        await page.getByRole('button', { name: '登录并进入', exact: true }).click();
+        await page.getByRole('button', { name: '登录', exact: true }).click();
         const link = page.getByRole('link', { name: '个人资料与账户', exact: true });
         await expect(link).toHaveAttribute('href', alias + '?tenant=' + tenant);
         await link.click();

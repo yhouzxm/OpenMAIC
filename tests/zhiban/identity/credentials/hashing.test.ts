@@ -118,7 +118,7 @@ describe.sequential('credential real Argon2id provider and private handles', () 
     expect(() => rehashMaterial(proof!, encoded)).toThrow('INTEGRITY_FAILURE');
     expect(JSON.stringify(proof).includes(encoded)).toBe(false);
   });
-  it.each(['', 'short', '123456789012345', '\ud800'.repeat(20), 'é'.repeat(513)])(
+  it.each(['', 'short', '1234567', '\ud800'.repeat(20), 'é'.repeat(513)])(
     'creation policy rejects bounded invalid vector %# without exposure',
     async (secret) => {
       const failure = await new Argon2PasswordHasher(syntheticPasswordScreening)
@@ -132,6 +132,7 @@ describe.sequential('credential real Argon2id provider and private handles', () 
   );
   it('no trim, normalization or prehash; long Unicode passwords supported', async () => {
     const provider = new Argon2PasswordHasher(syntheticPasswordScreening);
+    expect(validSecret('A1b2c3d!', true)).toBe(true);
     const secret = '  Unicode e\u0301 passphrase!  ';
     const handle = await provider.hash(secret);
     expect(await provider.verify(secret, handle)).toBe(true);

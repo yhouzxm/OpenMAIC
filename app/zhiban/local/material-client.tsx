@@ -157,7 +157,9 @@ export function CourseMaterials({ tenant, offering }: { tenant: string; offering
   const root = useRef<HTMLElement | null>(null);
   const flow = (
     window as Window & {
-      zhibanCurriculum?: { flow(): { kind: string; returnUrl(id: string): string } | null };
+      zhibanCurriculum?: {
+        flow(): { kind: string; initialTitle: string; returnUrl(id: string): string } | null;
+      };
     }
   ).zhibanCurriculum?.flow();
   const [lastId, setLastId] = useState<string | null>(null);
@@ -174,7 +176,7 @@ export function CourseMaterials({ tenant, offering }: { tenant: string; offering
     [busy, setBusy] = useState(false),
     [dead, setDead] = useState(false),
     [target, setTarget] = useState<Material | null>(null),
-    [title, setTitle] = useState(''),
+    [title, setTitle] = useState(flow?.kind === 'MATERIAL' ? flow.initialTitle : ''),
     [file, setFile] = useState<File | null>(null),
     [inputKey, setInputKey] = useState(0),
     [preview, setPreview] = useState<Preview | null>(null),

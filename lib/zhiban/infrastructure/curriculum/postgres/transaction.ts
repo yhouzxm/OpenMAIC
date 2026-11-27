@@ -9,6 +9,12 @@ import {
   type CurriculumCommand,
 } from '@/lib/zhiban/domain/curriculum/model';
 import { LearningPgTransaction } from '../../learning/postgres/transaction';
+// Publication events contain the server-written outline and version in the same transaction.
+const publicationVersion = "(facts #> '{result,publicationNo}')";
+const publicationEvents = `FROM zhiban_academic.audit_events
+  WHERE tenant_id=$1 AND event_type='CURRICULUM_PUBLISH_OUTLINE'
+    AND facts->>'offeringId'=$2 AND jsonb_typeof(${publicationVersion})='number'
+    AND jsonb_typeof(facts->'publishedChapters')='array'`;
 export class CurriculumPgTransaction {
   constructor(private readonly client: PoolClient) {}
   async read(actor: AcademicActor, offering: string) {
@@ -36,9 +42,41 @@ export class CurriculumPgTransaction {
         title: a.title,
         status: a.status,
         publishedVersion: a.published_version,
+        activityType: a.activity_type,
+        ...(mode === 'TEACHER' ? { revision: a.revision } : {}),
       })),
       published: mode === 'TEACHER' ? (row?.published ?? []) : undefined,
     };
+  }
+  private async publication(actor: AcademicActor, offering: string, version: number) {
+    const { rows } = await this.client.query(
+      `SELECT occurred_at AS "publishedAt", facts->'publishedChapters' AS chapters
+       ${publicationEvents} AND ${publicationVersion}=to_jsonb($3::integer) LIMIT 2`,
+      [actor.tenantId, offering, version],
+    );
+    requireAcademic(rows.length > 0, 'NOT_FOUND');
+    requireAcademic(rows.length === 1, 'UNAVAILABLE');
+    return {
+      version,
+      publishedAt: rows[0].publishedAt,
+      chapters: rows[0].chapters as CurriculumChapter[],
+    };
+  }
+  async history(
+    actor: AcademicActor,
+    offering: string,
+    selection: { version: number } | { before: number | null },
+  ) {
+    await new LearningPgTransaction(this.client).access(actor, offering, 'TEACHER');
+    if ('version' in selection) return this.publication(actor, offering, selection.version);
+    const { rows } = await this.client.query(
+      `SELECT ${publicationVersion} AS version, occurred_at AS "publishedAt",
+              jsonb_array_length(facts->'publishedChapters') AS "chapterCount"
+       ${publicationEvents} AND ($3::integer IS NULL OR ${publicationVersion}<to_jsonb($3::integer))
+       ORDER BY ${publicationVersion} DESC LIMIT 21`,
+      [actor.tenantId, offering, selection.before],
+    );
+    return { versions: rows.slice(0, 20), next: rows.length === 21 ? rows[19].version : null };
   }
   async execute(
     actor: AcademicActor,
@@ -46,6 +84,7 @@ export class CurriculumPgTransaction {
     command: CurriculumCommand,
     key: string,
     lectureIds: Set<string>,
+    materialsEnabled = true,
   ) {
     await progressBarrier(this.client, actor, offering);
     const { offering: o } = await new LearningPgTransaction(this.client).access(
@@ -77,16 +116,48 @@ export class CurriculumPgTransaction {
     );
     const row = (
       await this.client.query(
-        'SELECT revision::text,draft FROM zhiban_curriculum.outlines WHERE tenant_id=$1 AND offering_id=$2 FOR UPDATE',
+        'SELECT revision::text,draft,published FROM zhiban_curriculum.outlines WHERE tenant_id=$1 AND offering_id=$2 FOR UPDATE',
         [actor.tenantId, offering],
       )
     ).rows[0];
     requireAcademic(row.revision === command.revision, 'CONFLICT');
+    const restore = command.type === 'RESTORE_OUTLINE';
+    const requiresPublished = restore || command.type === 'PUBLISH_OUTLINE';
     const chapters: CurriculumChapter[] =
-      command.type === 'SAVE_OUTLINE' ? command.chapters : row.draft;
+      command.type === 'SAVE_OUTLINE'
+        ? command.chapters
+        : restore
+          ? (await this.publication(actor, offering, command.version)).chapters
+          : row.draft;
+    const published = (row.published as CurriculumChapter[]).flatMap((chapter) => chapter.units);
+    const units = chapters.flatMap((chapter) => chapter.units);
+    if (command.type === 'REPLACE_UNIT') {
+      const unit = units.find((u) => u.id === command.unitId);
+      const original = published.find((u) => u.id === command.unitId);
+      requireAcademic(unit && original, 'NOT_FOUND');
+      requireAcademic(
+        unit.kind === original.kind &&
+          unit.kind === command.kind &&
+          unit.target === command.fromTarget,
+        'CONFLICT',
+      );
+      requireAcademic(
+        !unit.progress && !units.some((u) => u.progress?.requires.includes(unit.target)),
+        'INVALID_STATE',
+      );
+      requireAcademic(
+        command.target === original.target ||
+          ![...units, ...published].some(
+            (u) => u.id !== unit.id && u.kind === unit.kind && u.target === command.target,
+          ),
+        'INVALID_STATE',
+      );
+      unit.target = command.target;
+      unit.title = command.title;
+    }
     curriculumCommand({ type: 'SAVE_OUTLINE', revision: command.revision, chapters });
-    if (command.type === 'PUBLISH_OUTLINE') {
-      for (const unit of chapters.flatMap((c) => c.units).filter((u) => u.progress)) {
+    if (requiresPublished) {
+      for (const unit of units.filter((u) => u.progress)) {
         const a = (
           await this.client.query(
             `SELECT a.status,a.published_version,q.mode FROM zhiban_learning.activities a LEFT JOIN zhiban_learning.quiz_definitions q ON q.tenant_id=a.tenant_id AND q.activity_id=a.id WHERE a.tenant_id=$1 AND a.offering_id=$2 AND a.id=$3`,
@@ -106,6 +177,7 @@ export class CurriculumPgTransaction {
       for (const unit of chapter.units) {
         if (unit.kind === 'LECTURE') requireAcademic(lectureIds.has(unit.target), 'INVALID_STATE');
         else if (unit.kind === 'MATERIAL') {
+          requireAcademic(!restore || materialsEnabled, 'UNAVAILABLE');
           const material = (
             await this.client.query(
               'SELECT created_by,published_revision,archived FROM zhiban_material.resources WHERE tenant_id=$1 AND offering_id=$2 AND id=$3 FOR SHARE',
@@ -115,7 +187,7 @@ export class CurriculumPgTransaction {
           requireAcademic(
             !!material &&
               !material.archived &&
-              (command.type === 'PUBLISH_OUTLINE'
+              (requiresPublished
                 ? material.published_revision !== null
                 : material.created_by === actor.membershipId ||
                   material.published_revision !== null),
@@ -128,18 +200,15 @@ export class CurriculumPgTransaction {
               [actor.tenantId, offering, unit.target],
             )
           ).rows[0];
-          requireAcademic(
-            !!a && (command.type !== 'PUBLISH_OUTLINE' || a.status === 'PUBLISHED'),
-            'INVALID_STATE',
-          );
+          requireAcademic(!!a && (!requiresPublished || a.status === 'PUBLISHED'), 'INVALID_STATE');
         }
       }
     const result = (
       await this.client.query(
-        command.type === 'SAVE_OUTLINE'
+        command.type !== 'PUBLISH_OUTLINE'
           ? 'UPDATE zhiban_curriculum.outlines SET draft=$4,revision=revision+1,updated_at=$3 WHERE tenant_id=$1 AND offering_id=$2 RETURNING revision::text,publication_no AS "publicationNo"'
           : 'UPDATE zhiban_curriculum.outlines SET published=draft,publication_no=publication_no+1,revision=revision+1,updated_at=$3 WHERE tenant_id=$1 AND offering_id=$2 RETURNING revision::text,publication_no AS "publicationNo"',
-        command.type === 'SAVE_OUTLINE'
+        command.type !== 'PUBLISH_OUTLINE'
           ? [actor.tenantId, offering, actor.now, JSON.stringify(chapters)]
           : [actor.tenantId, offering, actor.now],
       )
@@ -163,7 +232,33 @@ export class CurriculumPgTransaction {
         JSON.stringify({
           offeringId: offering,
           result,
-          ...(command.type === 'PUBLISH_OUTLINE' ? { publishedChapters: chapters } : {}),
+          ...(command.type === 'PUBLISH_OUTLINE'
+            ? {
+                publishedChapters: chapters,
+                replacements: units.flatMap((unit) => {
+                  const from = published.find((entry) => entry.id === unit.id);
+                  return from && (from.target !== unit.target || from.kind !== unit.kind)
+                    ? [
+                        {
+                          unitId: unit.id,
+                          from: { kind: from.kind, target: from.target },
+                          to: { kind: unit.kind, target: unit.target },
+                        },
+                      ]
+                    : [];
+                }),
+              }
+            : restore
+              ? { restoredFrom: command.version, reason: command.reason }
+              : command.type === 'REPLACE_UNIT'
+                ? {
+                    replacement: {
+                      unitId: command.unitId,
+                      fromTarget: command.fromTarget,
+                      target: command.target,
+                    },
+                  }
+                : {}),
         }),
       ],
     );

@@ -26,6 +26,7 @@ export async function verifyProductionTeaching(input: {
   pool: (role: string, database: string) => Pool;
   database: string;
   browser: Browser;
+  browserLoginOnly?: boolean;
   origin: string;
   deliverAccounts?: (value: {
     workspace: string;
@@ -138,13 +139,13 @@ export async function verifyProductionTeaching(input: {
       page = await context.newPage();
     try {
       await page.goto(trial.urls.workspace);
-      await page.getByLabel('账号 ID 或 @登录标识', { exact: true }).fill(actor.uid);
+      await page.getByLabel('账号', { exact: true }).fill(actor.uid);
       await page.getByLabel('密码', { exact: true }).fill(actor.password);
-      await page.getByRole('button', { name: '登录并进入', exact: true }).click();
+      await page.getByRole('button', { name: '登录', exact: true }).click();
       if (role === 'ADMIN')
         await expect(page.getByRole('heading', { name: '教务管理', exact: true })).toBeVisible();
       else {
-        await page.getByRole('link', { name: '进入课程工作区', exact: true }).click();
+        await page.getByRole('link', { name: '试用课程：机电入门', exact: true }).click();
         await expect(
           page.getByRole('heading', { name: '试用课程：机电入门', exact: true }),
         ).toBeVisible();
@@ -152,6 +153,30 @@ export async function verifyProductionTeaching(input: {
     } finally {
       await context.close();
     }
+  }
+  const deliverAccounts = async () => {
+    if (input.deliverAccounts)
+      await input.deliverAccounts({
+        workspace: trial.urls.workspace,
+        accounts: [
+          { role: 'TEACHER', userId: actors[0].uid, password: actors[0].password },
+          { role: 'STUDENT', userId: actors[1].uid, password: actors[1].password },
+          { role: 'ADMIN', userId: actors[2].uid, password: actors[2].password },
+        ],
+      });
+  };
+  if (input.browserLoginOnly) {
+    await deliverAccounts();
+    return {
+      status: 'PASS',
+      scope: 'SYNTHETIC_THREE_ROLE_LOGIN_AND_WORKSPACE_ON_LAN_HTTP',
+      records,
+      student: {
+        userId: actors[1].uid,
+        password: actors[1].password,
+        progress: trial.urls.progress,
+      },
+    };
   }
   const teacher = await browser.newContext(),
     student = await browser.newContext();
@@ -199,15 +224,7 @@ export async function verifyProductionTeaching(input: {
     await teacher.close();
     await student.close();
   }
-  if (input.deliverAccounts)
-    await input.deliverAccounts({
-      workspace: trial.urls.workspace,
-      accounts: [
-        { role: 'TEACHER', userId: actors[0].uid, password: actors[0].password },
-        { role: 'STUDENT', userId: actors[1].uid, password: actors[1].password },
-        { role: 'ADMIN', userId: actors[2].uid, password: actors[2].password },
-      ],
-    });
+  await deliverAccounts();
   return {
     status: 'PASS',
     scope: 'SYNTHETIC_THREE_ROLE_COURSE_PUBLICATION_SUBMISSION_MANUAL_GRADE_AND_CONTENT_BRIDGE',

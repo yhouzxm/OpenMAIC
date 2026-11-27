@@ -1,3 +1,4 @@
+import { isLecture, readLecturePage } from '@/lib/zhiban/domain/content/lecture';
 import {
   interactivePolicy,
   interactiveDraft,
@@ -1314,7 +1315,15 @@ export class ContentService {
             : draft({ title: v.title, slides: v.slides }),
           noop = canonical(d) === canonical(r.draft),
           rev = noop ? r.revision : next;
-        if (!interactiveCommand) await this.pngInputs(c, x, r, d);
+        if (!interactiveCommand) {
+          requireContent(
+            (this.pngEnabled && r.policy_version === pngPolicy) ||
+              !d.slides.some((s) => s.elements.some((e) => e.text && isLecture(e.text))),
+            'FORBIDDEN',
+            403,
+          );
+          await this.pngInputs(c, x, r, d);
+        }
         const co = await this.op(c, x, r, v.type, key, intent, t, rev);
         if (!noop)
           await c.query(
@@ -1396,7 +1405,14 @@ export class ContentService {
       if (interactive) requireContent(this.interactiveEnabled, 'UNAVAILABLE', 503);
       const d = interactive ? interactiveDraft(r.draft) : draft(r.draft);
       requireContent(
-        interactive || d.slides.some((s) => s.elements.some((e) => e.assetId || e.text?.trim())),
+        interactive ||
+          d.slides.some((s) => {
+            const rich = readLecturePage(s.elements.map((e) => e.text));
+            return (
+              !!rich?.doc.textContent.trim() ||
+              s.elements.some((e) => e.assetId || (e.text?.trim() && !isLecture(e.text)))
+            );
+          }),
         'INVALID_INPUT',
         400,
       );

@@ -17,6 +17,8 @@ export async function buildHost() {
     logLevel: 'silent',
     define: { 'process.env.ZHIBAN_BUILT_HOST_ENTRY': '"true"' },
     alias: {
+      // This bundle runs in Node outside the Next server-component compiler.
+      'server-only': resolve('node_modules/server-only/empty.js'),
       '@openmaic/dsl/schema/scene.schema.json': resolve(
         'packages/@openmaic/dsl/dist/schema/scene.schema.json',
       ),
@@ -40,6 +42,8 @@ export async function buildHost() {
     logLevel: 'silent',
     define: { 'process.env.ZHIBAN_BUILT_HOST_ENTRY': '"false"' },
     alias: {
+      // This bundle runs in Node outside the Next server-component compiler.
+      'server-only': resolve('node_modules/server-only/empty.js'),
       '@openmaic/dsl/schema/scene.schema.json': resolve(
         'packages/@openmaic/dsl/dist/schema/scene.schema.json',
       ),

@@ -98,7 +98,7 @@ export interface MembershipCompositionPort {
   execute(
     handle: AuthenticatedRequestHandle,
     request: MembershipCommandRequest,
-    password: string,
+    password: string | null,
     transport: AuthenticationTransport,
   ): Promise<MembershipCommandOutcome>;
 }
@@ -126,7 +126,7 @@ export interface MembershipAdmissionPort {
   invite(
     handle: AuthenticatedRequestHandle,
     request: PendingMembershipRequest,
-    password: string,
+    password: string | null,
     transport: AuthenticationTransport,
   ): Promise<MembershipCommandOutcome>;
   consent(

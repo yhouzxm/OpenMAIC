@@ -2,11 +2,11 @@
   "format": "ZHIBAN_P7_DELIVERY_INDEX_V1",
   "evidenceOrigin": "LOCAL",
   "githubActions": false,
-  "date": "2026-10-26",
-  "scope": "P7_RECENT_NATIVE_PERSISTENT_DELIVERY_NOT_FULL_PRODUCT_RETEST",
+  "date": "2026-11-06",
+  "scope": "P7_OUTLINE_REPLACEMENT_AND_RESTORE_SOURCE_HANDOFF",
   "entry": "https://127.0.0.1:3461/zhiban",
   "headIsNotFullCandidate": true,
-  "baselineHead": "093b4a69af96626010d9104c50d680d9b9dc1928",
+  "baselineHead": "01e19cc543388b96d64661341c858ac51c9f3923",
   "packages": [
     {
       "id": "resources",
@@ -287,21 +287,34 @@
           "interpretation": "Original product/source/instance scope; current delivery verifies packaging and recovery only."
         }
       ]
+    },
+    {
+      "id": "outline-versioning",
+      "document": "docs/v2/zhiban-v2-chapter-authoring-plan.md",
+      "boundary": "Same-offering outline unit replacement, published directory history and explicit restore-to-draft. Old submissions and grades keep their existing bindings. Current handoff checks source readback and local entry only.",
+      "receipts": [
+        {
+          "path": "docs/v2/evidence/p7-handoff/outline-20261106/entry-readonly.json",
+          "sha256": "8660197ad5376e5be6c7cb90569c8a0259935df0e3490fa03ec43e5f7a638e22",
+          "recordedStatus": "PASS",
+          "scope": "P7_OUTLINE_REPLACEMENT_AND_RESTORE_READ_ONLY_ENTRY",
+          "interpretation": "PG16 write journeys recorded in the feature document. The P7 check did not write course data."
+        }
+      ]
     }
   ],
   "deferred": [
-    "Old signed Native CREATE/APPEND/COMPLETE and UNKNOWN/RESERVED remain isolated; real instruments lack inputs",
-    "Actual Office/OCR/media extraction, image/video generation, TTS/ASR and a vision-capable model require real configuration/acceptance",
-    "Current package is LOCAL; historical remote run 40096542805 PASS applies only to its older frozen source",
-    "PG18 logical migration/production Alibaba deployment, real identity operations/capacity and real data require dedicated authorization/acceptance",
-    "Unattended EMA, distributed formal grading, user-deferred native refresh/close verification; excluded PLC-specific site remains excluded"
+    "Historical provider, PG18 and remote acceptance applies to its recorded source. See the prior index and current production installation plan.",
+    "Current source handoff excludes fresh installation, private data delivery, ECS/RDS deployment and GitHub CI acceptance.",
+    "Older Native maintenance authorization and real-operator/instrument inputs remain separately scoped."
   ],
-  "closeout": "docs/v2/evidence/p7-handoff/recent-native-20261026/final-closeout.json",
-  "priorIndex": "docs/v2/evidence/p7-handoff/recent-native-20261026/prior-zhiban-v2-p7-delivery-index.json",
+  "closeout": "docs/v2/evidence/p7-handoff/outline-20261106/final-closeout.json",
+  "priorIndex": "docs/v2/evidence/p7-handoff/outline-20261106/prior-delivery-index.json",
   "latestLocalAcceptance": {
-    "receipt": "evidence/p7-handoff/pg18-20261027/closeout.json",
-    "scope": "CURRENT_SOURCE_WITH_PG18_QUARANTINE_MIGRATION_RECOVERY",
-    "applicationPg18": "BLOCKED_BY_FROZEN_PG16_CONTRACT",
+    "receipt": "evidence/p7-handoff/outline-20261106/final-closeout.json",
+    "scope": "P7_OUTLINE_REPLACEMENT_AND_RESTORE_SOURCE_AND_ENTRY_ONLY",
     "priorArtifactsRemainHistorical": true
-  }
+  },
+  "officialVersion": "1.3.0",
+  "officialPin": "c0f296aa36096ec3d1e1e2b94a7a48e20075e0a1"
 }

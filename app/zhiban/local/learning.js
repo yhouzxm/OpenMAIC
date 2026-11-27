@@ -160,6 +160,7 @@ const fileMime = (name) => attachmentMimeByExtension[name.split('.').pop().toLow
         focusActivity = options.activityId ?? null,
         focusAttempt = null;
       const authorFlow = window.zhibanCurriculum?.flow();
+      const focusedEditor = root.id === 'chapter-activity-editor';
       let authoredTarget = authorFlow?.action === 'edit' ? authorFlow.target : null;
       const authorAcknowledgements = new Set();
       const returnAction = el('div', undefined, 'outline-toolbar');
@@ -181,16 +182,23 @@ const fileMime = (name) => attachmentMimeByExtension[name.split('.').pop().toLow
       root.dataset.learningRoot = '';
       const controllers = new Set(),
         cleanup = new Set();
-      const header = el('h4', '学习活动与提交'),
+      const header = el(
+          root.id === 'course-assessments' ? 'h2' : 'h4',
+          root.id === 'course-assessments' && location.pathname.startsWith('/zhiban/teacher/')
+            ? '考核任务'
+            : '学习活动与提交',
+        ),
         notice = el('p'),
         content = el('section');
       notice.setAttribute('role', 'status');
       notice.setAttribute('aria-live', 'polite');
       root.replaceChildren(
-        header,
+        ...(focusedEditor ? [] : [header]),
         notice,
         returnAction,
-        el('p', '按活动、尝试和提交版本分别翻页。翻页或刷新前请先保存作答草稿。', 'muted'),
+        ...(focusedEditor
+          ? []
+          : [el('p', '按活动、尝试和提交版本分别翻页。翻页或刷新前请先保存作答草稿。', 'muted')]),
         content,
       );
       const live = () => !closed && root.isConnected;
@@ -349,7 +357,7 @@ const fileMime = (name) => attachmentMimeByExtension[name.split('.').pop().toLow
         const title = field('活动标题', el('input'));
         title.required = true;
         title.maxLength = 120;
-        title.value = activity?.title ?? '';
+        title.value = activity?.title ?? authorFlow?.initialTitle ?? '';
         const prompt = field('活动要求', el('textarea'));
         prompt.required = true;
         prompt.maxLength = 2000;
@@ -471,6 +479,7 @@ const fileMime = (name) => attachmentMimeByExtension[name.split('.').pop().toLow
           epoch = 0,
           loading = false,
           dead = false;
+        const paginationUI = window.zhibanPagination.create();
         let displayed = null;
         const children = new Set();
         const destroy = () => {
@@ -504,7 +513,7 @@ const fileMime = (name) => attachmentMimeByExtension[name.split('.').pop().toLow
               limit,
               cursor: cursor[index],
               ...(kind === 'activities'
-                ? { q, state }
+                ? { q: focusedEditor && authoredTarget ? authoredTarget : q, state }
                 : kind === 'attempts'
                   ? {
                       activity: target,
@@ -522,6 +531,25 @@ const fileMime = (name) => attachmentMimeByExtension[name.split('.').pop().toLow
             parent.replaceChildren();
             displayed = { cursor: [...cursor], index, q, state, member, limit };
             const isTeacher = data.mode === 'TEACHER';
+            if (kind === 'activities' && focusedEditor && isTeacher && authorFlow) {
+              if (!authoredTarget) {
+                if (authorFlow.quiz)
+                  children.add(
+                    window.zhibanQuiz.render(tenant, offering.id, parent, {
+                      initialTitle: authorFlow.initialTitle,
+                    }),
+                  );
+                else authorForm(parent);
+              } else {
+                const row = data.rows.find((activity) => activity.id === authoredTarget);
+                if (!row) parent.append(el('p', '此活动已不可访问，请返回章节核对。', 'notice'));
+                else {
+                  if (row.activity_type !== 'QUIZ') updateReturn();
+                  draw(row, parent, data, children);
+                }
+              }
+              return;
+            }
             if (kind === 'activities' && isTeacher && authorFlow) {
               if (authorFlow.action === 'compose' && !authoredTarget)
                 notice.textContent = '为原章节新建活动，保存后可返回并加入目录。';
@@ -650,7 +678,11 @@ const fileMime = (name) => attachmentMimeByExtension[name.split('.').pop().toLow
               });
             prev.disabled = index === 0;
             next.disabled = !data.nextCursor;
-            nav.append(prev, el('span', `第 ${index + 1} 页 · 本页 ${data.rows.length} 条`), next);
+            paginationUI.render(nav, {
+              key: JSON.stringify([kind, q, state, member, limit]), page: index + 1, knownPages: cursor.length, hasNext: !!data.nextCursor, size: limit,
+              move: (target) => { if (loading || busy || pending) return false; if (target > index + 1 && !cursor[target - 1]) cursor[target - 1] = data.nextCursor; index = target - 1; return load(); },
+              resize: (value) => { if (loading || busy || pending) return; limit = value; cursor = [null]; index = 0; return load(); },
+            });
             parent.append(nav);
           } catch (e) {
             if (!dead && live() && version === epoch) {

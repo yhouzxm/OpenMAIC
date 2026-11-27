@@ -206,9 +206,9 @@ export async function prepareTrial(input: {
       errors: string[] = [];
     page.on('pageerror', (e) => errors.push(e.message));
     await page.goto(urls.workspace);
-    await page.getByLabel('账号 ID 或 @登录标识', { exact: true }).fill(a.uid);
+    await page.getByLabel('账号', { exact: true }).fill(a.uid);
     await page.getByLabel('密码', { exact: true }).fill(a.password);
-    await page.getByRole('button', { name: '登录并进入', exact: true }).click();
+    await page.getByRole('button', { name: '登录', exact: true }).click();
     if (role === 'ADMIN') {
       await expect(page.getByRole('heading', { name: '教务管理', exact: true })).toBeVisible();
       await page.goto(
@@ -283,13 +283,13 @@ export async function prepareTrial(input: {
           cancelled++;
           await dialog.dismiss();
         });
-        await page.getByRole('link', { name: '教学分析', exact: true }).click();
+        await page.getByRole('link', { name: '学习分析', exact: true }).click();
         await expect(page.getByRole('textbox', { name: '评分反馈', exact: true })).toHaveValue(
           '尚未保存的课程内评分反馈',
         );
         assert.equal(cancelled, 1);
         await page.getByRole('textbox', { name: '评分反馈', exact: true }).fill('');
-        await page.getByRole('link', { name: '教学分析', exact: true }).click();
+        await page.getByRole('link', { name: '学习分析', exact: true }).click();
         await expect(page.locator('#analytics[aria-busy="false"]')).toBeVisible();
       } else {
         await expect(page.locator('#personal[aria-busy="false"]')).toBeVisible();

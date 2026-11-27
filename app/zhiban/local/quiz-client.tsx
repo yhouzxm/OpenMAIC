@@ -22,6 +22,7 @@ declare global {
         node: HTMLElement,
         options?: {
           activity?: string;
+          initialTitle?: string;
           submission?: string;
           attempt?: string;
           onChanged?: () => void;
@@ -95,6 +96,7 @@ function Product({
   tenant,
   offering,
   activity,
+  initialTitle = '',
   submission,
   attempt,
   onChanged = () => {},
@@ -102,6 +104,7 @@ function Product({
   tenant: string;
   offering: string;
   activity?: string;
+  initialTitle?: string;
   submission?: string;
   attempt?: string;
   onChanged?: () => void;
@@ -110,7 +113,7 @@ function Product({
   const [data, setData] = useState<Data | null>(null),
     [draft, setDraft] = useState<QuizContent>(empty),
     [answer, setAnswer] = useState<QuizAnswers>({}),
-    [title, setTitle] = useState(''),
+    [title, setTitle] = useState(initialTitle),
     [mode, setMode] = useState('ASSESSED'),
     [deadline, setDeadline] = useState(''),
     [resubmit, setResubmit] = useState(false),
@@ -155,7 +158,7 @@ function Product({
       setData({ mode: 'TEACHER' });
       baseline.current = JSON.stringify({
         draft: empty,
-        title: '',
+        title: initialTitle,
         deadline: '',
         resubmit: false,
         maximum: '1',
@@ -831,6 +834,7 @@ window.zhibanQuiz = {
     node: HTMLElement,
     options: {
       activity?: string;
+      initialTitle?: string;
       submission?: string;
       attempt?: string;
       onChanged?: () => void;

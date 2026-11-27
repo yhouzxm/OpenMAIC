@@ -1,0 +1,66 @@
+{
+  "kind": "OPENMAIC_150_LOCAL_CUTOVER_V1",
+  "evidenceOrigin": "LOCAL",
+  "githubActions": false,
+  "verifiedAt": "2026-11-27T15:41:12.306Z",
+  "upstreamSha": "98a57ebedc3e311e669de17366adb1c20129b7cc",
+  "pg16": {
+    "providerReferenceSha256": "19dbc5839658125496e9349a4001c6fb6281f1bbc7b6d1378080927559a3c6ed",
+    "upgradedSnapshotSha256": "eefe0bd99aa02c0de2893e3f0401bf58b8c0eb3d994d0032c0c57a4bc053e8c6",
+    "browserRoles": [
+      "ADMIN",
+      "TEACHER",
+      "STUDENT"
+    ],
+    "originalAccounts": true
+  },
+  "pg18": {
+    "providerReferenceSha256": "5b66029e67b5935d06624c5d14bbba0b4532bb760364925b9f2d3d2e8618b8ff",
+    "sourceProfileSha256": "d3d1ae8555ee6c844bc484242eab268071d731b5b7fb7884a7babd940ff4bfff",
+    "receiptSha256": "4a2ac43ef769ade40c7d5639c6f3cf09a125ab6abaa260b3c49009b9c6d68c7e",
+    "receiptFormat": "ZHIBAN_INSTALLATION_RECEIPT_V1",
+    "receiptOrigin": "LOCAL",
+    "restoredBackupSha256": "3dbb9963ac83af26c1caedda43aeb7c1b0063ee90b0eea6e26a5a0d46991dd43",
+    "quiescedRollbackSha256": "ff4da0fb6490f2a3dd26fb1c47627cec40f044a53439189880f936ccd0aba7c7",
+    "origin": "http://192.168.0.103:3489",
+    "browserRoles": [
+      "ADMIN",
+      "TEACHER",
+      "STUDENT"
+    ],
+    "roleAccounts": "SYNTHETIC_COPY_ONLY",
+    "liveSystemAdministrator": "EXISTING_ACCOUNT",
+    "historicalTables": 302,
+    "historicalRows": 4354,
+    "operationalTablesExcluded": [
+      "zhiban_identity.admission_gate"
+    ],
+    "liveBrowser": {
+      "status": "PASS",
+      "evidenceOrigin": "LOCAL",
+      "githubActions": false,
+      "origin": "http://192.168.0.103:3489",
+      "systemAdministratorLogin": true,
+      "platformPage": true,
+      "tenantSelector": true,
+      "loopbackRedirect": true
+    }
+  },
+  "negative": {
+    "profilePinTamperRejected": true,
+    "receiptSignatureTamperRejected": true,
+    "runtimeDdlRejected": true
+  },
+  "liveReleaseVersion": "1.5.0",
+  "upgradeRecovery": {
+    "missingPackageLinksCorrected": true,
+    "priorRuntimeLockLostFenceResumed": true,
+    "nginxReloadCheckedWithFreshConnections": true
+  },
+  "validation": {
+    "applicationTypecheck": "PASS",
+    "upstreamSourceClosure": "PASS",
+    "standaloneReleaseStart": "PASS",
+    "liveInstallationVerification": "PASS"
+  }
+}

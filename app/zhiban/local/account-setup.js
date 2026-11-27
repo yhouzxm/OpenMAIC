@@ -58,7 +58,7 @@
     act(async () => {
       if (!context || context.state !== 'READY') throw Error('请重新核验凭证状态。');
       if (password.value !== confirmation.value) throw Error('两次密码不一致。');
-      if ([...password.value].length < 15) throw Error('密码至少15个字符，请使用不常见的长密码。');
+      if ([...password.value].length < 8) throw Error('密码至少 8 个字符，请避免使用常见弱密码。');
       const payload = {
         type: 'SET_PASSWORD',
         ticket: ticket.value.trim(),
@@ -85,7 +85,7 @@
     }),
   );
   form.append(
-    label('本人新密码（至少15个字符）', password),
+    label('本人新密码（至少 8 个字符）', password),
     label('再次输入新密码', confirmation),
     set,
     el(
@@ -139,8 +139,8 @@
     details.hidden = false;
     details.replaceChildren(
       el('h2', context.name),
-      el('p', '登录账户 ID', 'account-meta'),
-      el('div', context.userId, 'account-id'),
+      el('p', '登录账号', 'account-meta'),
+      el('div', context.login || context.userId, 'account-id'),
       el('p', '凭证期限：' + new Date(context.expiresAt).toLocaleString('zh-CN'), 'account-meta'),
     );
     form.hidden = context.state !== 'READY';

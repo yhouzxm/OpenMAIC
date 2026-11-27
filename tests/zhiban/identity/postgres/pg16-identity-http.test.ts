@@ -157,7 +157,7 @@ describe.skipIf(!configured).sequential('D8 real PG16 roles + actual HTTP adapte
       (await rows('SELECT version FROM zhiban_identity.schema_migrations ORDER BY version')).map(
         (r) => r.version,
       ),
-    ).toEqual(Array.from({ length: 13 }, (_, i) => String(i + 1).padStart(4, '0')));
+    ).toEqual(Array.from({ length: 16 }, (_, i) => String(i + 1).padStart(4, '0')));
   });
   it('D8-PG02 own canonical revision is secret-free and belongs to authenticated User', async () => {
     const e = await fixture(),
@@ -291,7 +291,8 @@ describe.skipIf(!configured).sequential('D8 real PG16 roles + actual HTTP adapte
     const e = await fixture(),
       a = await active(e),
       b = await browser(e),
-      r = await b.unsafe(memberPath(e, a.m, '/activate'), mutation(a.r));
+      { password: _password, ...payload } = mutation(a.r),
+      r = await b.unsafe(memberPath(e, a.m, '/activate'), payload);
     expect(r.status).toBe(200);
     expect((await r.json()).effects[0]).toMatchObject({
       status: 'ACTIVE',
@@ -317,8 +318,9 @@ describe.skipIf(!configured).sequential('D8 real PG16 roles + actual HTTP adapte
       r = await e.request(e.secondAdmin.id, 'ROLE_REVOKE', {
         revokeGrantId: e.secondAdmin.roleGrants[0].id,
       });
+    const { password: _password, ...payload } = mutation(r);
     const x = await b.unsafe(memberPath(e, e.secondAdmin.id, '/revoke-grant'), {
-      ...mutation(r),
+      ...payload,
       expectedRevision: '2',
     });
     expect(x.status).toBe(409);

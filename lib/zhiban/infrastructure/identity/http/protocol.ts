@@ -181,6 +181,9 @@ export function decodeJson(input: string): unknown {
   return result;
 }
 export async function body(request: Request, limit: number, timeoutMs: number) {
+  return decodeJson(await bodyText(request, limit, timeoutMs));
+}
+export async function bodyText(request: Request, limit: number, timeoutMs: number) {
   const length = request.headers.get('content-length');
   if (length !== null && (!/^(0|[1-9][0-9]*)$/.test(length) || BigInt(length) > BigInt(limit)))
     throw new ProtocolRefusal(413);
@@ -211,7 +214,7 @@ export async function body(request: Request, limit: number, timeoutMs: number) {
     } catch {
       return invalid();
     }
-    return decodeJson(decoded);
+    return decoded;
   } finally {
     clearTimeout(timer);
     await reader.cancel().catch(() => {});

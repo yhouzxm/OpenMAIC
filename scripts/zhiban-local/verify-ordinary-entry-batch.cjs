@@ -28,9 +28,9 @@ async function main() {
         posts.push(r.postDataJSON().type);
     });
     await p.goto(origin + '/zhiban?space=' + tenant);
-    await p.getByLabel('账号 ID 或 @登录标识', { exact: true }).fill(a.userId);
+    await p.getByLabel('账号', { exact: true }).fill(a.userId);
     await p.getByLabel('密码', { exact: true }).fill(a.password);
-    await p.getByRole('button', { name: '登录并进入', exact: true }).click();
+    await p.getByRole('button', { name: '登录', exact: true }).click();
     await expect(p.getByRole('link', { name: '个人资料与账户', exact: true })).toBeVisible();
     return p;
   }

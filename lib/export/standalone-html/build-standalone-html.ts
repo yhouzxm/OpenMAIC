@@ -647,6 +647,7 @@ export async function buildStandaloneHtmlExport(
   const snapshot =
     options.snapshot ??
     (await buildClassroomExportSnapshot(stage, scenes, options.documentDeps, {
+      pblProjects: false,
       audio: includeNarration,
       videoBytes: includeNarration,
       audioElements: false,

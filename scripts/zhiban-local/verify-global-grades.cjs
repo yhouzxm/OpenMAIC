@@ -42,9 +42,9 @@ async function main() {
       p.on('pageerror', (e) => errors.push(e.message));
       try {
         await p.goto(origin + '/zhiban?space=' + tenant);
-        await p.getByLabel('账号 ID 或 @登录标识', { exact: true }).fill(a.userId);
+        await p.getByLabel('账号', { exact: true }).fill(a.userId);
         await p.getByLabel('密码', { exact: true }).fill(a.password);
-        await p.getByRole('button', { name: '登录并进入', exact: true }).click();
+        await p.getByRole('button', { name: '登录', exact: true }).click();
         const nav = p.getByRole('link', {
           name: role === 'TEACHER' ? '学生成绩' : '测评与成绩',
           exact: true,

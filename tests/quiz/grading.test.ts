@@ -41,6 +41,11 @@ describe('gradeChoiceQuestions', () => {
     expect(results[0]).toMatchObject({ correct: false, earned: 0 });
   });
 
+  it('awards no points when both the submission and the correct answer are empty', () => {
+    const results = gradeChoiceQuestions([q({ answer: [] })], {});
+    expect(results[0]).toMatchObject({ correct: false, earned: 0 });
+  });
+
   it('skips short-answer questions', () => {
     const sa = q({ id: 's1', type: 'short_answer', answer: [], hasAnswer: false });
     const results = gradeChoiceQuestions([sa], { s1: 'anything' });

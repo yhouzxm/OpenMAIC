@@ -7,11 +7,15 @@ import {
   type AcademicCommand,
 } from '../../../domain/academic/model';
 import type { ImportCommand, ImportKind, ParsedImportRow } from '../../../application/imports/csv';
+import { RegistrationPgTransaction } from './registrations';
+import type { RegistrationGroup } from '../../../application/imports/registrations';
 export interface ImportInspection {
   state: 'READY' | 'SKIP';
   command: ImportCommand;
   expected: string;
   remaining?: number;
+  existingClass?: boolean;
+  needsMapping?: boolean;
 }
 export interface ImportPreviewRow extends ParsedImportRow {
   state: 'READY' | 'SKIP' | 'BLOCKED';
@@ -29,7 +33,7 @@ export interface ImportRow {
 }
 export interface ImportBatch {
   id: string;
-  kind: ImportKind;
+  kind: ImportKind | 'TERMS';
   actorId: string;
   createdAt: number;
   expiresAt: number;
@@ -37,11 +41,16 @@ export interface ImportBatch {
 }
 const digest = (v: unknown) => createHash('sha256').update(JSON.stringify(v)).digest('hex');
 export class ImportsPgTransaction {
+  readonly registrations: RegistrationPgTransaction;
+
   constructor(
     private readonly db: PoolClient,
     private readonly active: (m: string) => Promise<void>,
     private readonly student: (m: string) => Promise<void>,
-  ) {}
+    teacher: (m: string) => Promise<void>,
+  ) {
+    this.registrations = new RegistrationPgTransaction(db, student, teacher);
+  }
   async inspect(
     a: AcademicActor,
     original: ImportCommand,
@@ -51,6 +60,8 @@ export class ImportsPgTransaction {
     let state: 'READY' | 'SKIP' = 'READY';
     let facts: unknown = null;
     let remaining: number | undefined;
+    let needsMapping: boolean | undefined;
+    let existingClass: boolean | undefined;
     const query = async (sql: string, values: unknown[]) => (await this.db.query(sql, values)).rows;
     const one = async (table: string, id: unknown, exclusive = write) => {
       const [r] = await query(
@@ -119,6 +130,7 @@ export class ImportsPgTransaction {
       } else {
         const classId = command.classId;
         const cls = await one('classes', classId);
+        requireAcademic(cls.active === true, 'INVALID_STATE');
         const entries = await query(
           'SELECT class_id,active,revision::text FROM zhiban_academic.class_members WHERE tenant_id=$1 AND membership_id=$2 AND (active OR class_id=$3) ORDER BY class_id FOR SHARE',
           [a.tenantId, command.membershipId, command.classId],
@@ -132,6 +144,10 @@ export class ImportsPgTransaction {
       }
     } else {
       const c = command as AcademicCommand;
+      const group = command.type === 'CREATE_CLASS' ? command.registrationGroup : undefined;
+      const archive = command.type === 'CREATE_CLASS' ? command.archive : undefined;
+      if ((group || archive) && write)
+        await this.db.query('SELECT pg_advisory_xact_lock(hashtextextended($1,0))', ['registration-import:' + a.tenantId]);
       const table =
         c.type === 'CREATE_TERM'
           ? 'terms'
@@ -145,6 +161,7 @@ export class ImportsPgTransaction {
         requireAcademic(course.status === 'PUBLISHED', 'INVALID_STATE');
         const term = await one('terms', c.termId);
         const cls = c.classId ? await one('classes', c.classId) : null;
+        requireAcademic(term.active === true && (!cls || cls.active === true), 'INVALID_STATE');
         facts = {
           courseRevision: String(course.revision),
           courseVersion: course.published_version,
@@ -191,13 +208,56 @@ export class ImportsPgTransaction {
         state = 'SKIP';
       }
       facts = { references: facts, before: before ?? null };
+      if (group) {
+        const [mapping] = await query(
+          'SELECT class_id,revision::text FROM zhiban_imports.registration_class_mappings WHERE tenant_id=$1 AND center_code=$2 AND admission_term=$3 AND source_class_name=$4',
+          [a.tenantId, group.center, group.admission, group.className],
+        );
+        requireAcademic(!before || before.active === true, 'INVALID_STATE');
+        requireAcademic(!mapping || mapping.class_id === before?.id, 'CONFLICT');
+        existingClass = !!before;
+        needsMapping = !mapping;
+        state = mapping ? 'SKIP' : 'READY';
+        facts = { classFacts: facts, mapping: mapping ?? null };
+      }
+      if (archive) {
+        existingClass = !!before;
+        requireAcademic(!before || before.active === true, 'INVALID_STATE');
+        const [record] = before ? await query(
+          'SELECT revision::text, fields = $3::jsonb AS identical FROM zhiban_imports.class_archives WHERE tenant_id=$1 AND class_id=$2',
+          [a.tenantId, before.id, JSON.stringify(archive)],
+        ) : [];
+        if (!record?.identical) state = 'READY';
+        facts = { classFacts: facts, archiveRevision: record?.revision ?? null };
+      }
     }
     return {
+      needsMapping,
       state,
       command,
       expected: digest(facts),
+      existingClass,
       ...(remaining === undefined ? {} : { remaining }),
     };
+  }
+  async saveClassArchive(a: AcademicActor, code: string, fields: Record<string, string>) {
+    const saved = await this.db.query(
+      `INSERT INTO zhiban_imports.class_archives AS old (tenant_id,class_id,fields)
+       SELECT tenant_id,id,$3::jsonb FROM zhiban_academic.classes WHERE tenant_id=$1 AND code=$2 AND active
+       ON CONFLICT (tenant_id,class_id) DO UPDATE SET fields=excluded.fields, revision=old.revision+1`,
+      [a.tenantId, code, JSON.stringify(fields)],
+    );
+    requireAcademic(saved.rowCount === 1, 'CONFLICT');
+  }
+  async addClassMapping(a: AcademicActor, code: string, group: RegistrationGroup) {
+    const inserted = await this.db.query(
+      `INSERT INTO zhiban_imports.registration_class_mappings
+        (tenant_id,center_code,admission_term,source_class_name,class_id,updated_by,updated_at)
+       SELECT tenant_id,$2,$3,$4,id,$5,$6 FROM zhiban_academic.classes
+       WHERE tenant_id=$1 AND code=$7 AND active`,
+      [a.tenantId, group.center, group.admission, group.className, a.membershipId, a.now, code],
+    );
+    requireAcademic(inserted.rowCount === 1, 'CONFLICT');
   }
   async create(a: AcademicActor, kind: ImportKind, sourceDigest: string, rows: ImportPreviewRow[]) {
     await this.db.query('SELECT pg_advisory_xact_lock(hashtextextended($1,0))', [

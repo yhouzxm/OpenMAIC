@@ -294,7 +294,7 @@ export class MemberCommands implements MembershipCompositionPort {
   execute(
     handle: AuthenticatedRequestHandle,
     input: MembershipCommandRequest,
-    password: string,
+    password: string | null,
     transport: AuthenticationTransport,
   ): Promise<MembershipCommandOutcome> {
     return membershipBoundary(async () => {
@@ -328,7 +328,10 @@ export class MemberCommands implements MembershipCompositionPort {
         targetIds: request.targets.map((t) => t.membershipId),
         intentDigest: digest,
       };
-      const proof = await this.security.prepare(handle, proofIntent, password, transport);
+      const proof =
+        password === null
+          ? null
+          : await this.security.prepare(handle, proofIntent, password, transport);
       return tenantTransaction(this.pool, context, async (client) => {
         const globals = await authorizationGlobals(
           client,
@@ -338,7 +341,7 @@ export class MemberCommands implements MembershipCompositionPort {
           'GUARD_MEMBERSHIP',
         );
         await this.security.assertSession(client, handle);
-        await this.security.assertProof(client, handle, proof, proofIntent);
+        if (proof) await this.security.assertProof(client, handle, proof, proofIntent);
         expectedRevision(globals.tenantRevision, request.expectedTenantRevision);
         const members = new Map<MembershipId, Loaded<Membership>>();
         for (const id of [
@@ -782,7 +785,7 @@ export class MemberCommands implements MembershipCompositionPort {
             );
           }
         await this.security.assertSession(client, handle);
-        await this.security.assertProof(client, handle, proof, proofIntent);
+        if (proof) await this.security.assertProof(client, handle, proof, proofIntent);
         const finalAt = await now(client),
           finalCatalog = await this.catalog.load();
         validateAuthorizationCatalog(finalCatalog);

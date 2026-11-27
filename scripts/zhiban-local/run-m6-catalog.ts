@@ -1,3 +1,4 @@
+import { assertReviewedHostSource } from '@/lib/zhiban/infrastructure/openmaic/catalog';
 import { localPgMajor } from './pg-version';
 import { providerEnvironment } from '../../lib/zhiban/infrastructure/authoring/media/environment';
 import { buildNativeAuthoring } from './build-native-authoring';
@@ -14,6 +15,7 @@ import { createRequire } from 'node:module';
 import { spawn, execFileSync } from 'node:child_process';
 const startup = createStartupDiagnostics('CATALOG');
 async function main() {
+  assertReviewedHostSource();
   if (
     process.argv.includes('--authoring-focus') ||
     process.argv.includes('--classroom-ai-focus') ||
@@ -35,6 +37,7 @@ async function main() {
 
   if (
     (process.argv.includes('--trusted-files') || process.argv.includes('--unified-trial')) &&
+    !(process.argv.includes('--onboarding-focus') && process.argv.includes('--onboarding-batch-only')) &&
     localPgMajor === 16 &&
     !process.env.ZHIBAN_LOCAL_STATE &&
     !process.env.ZHIBAN_SCANNER_PROFILE &&
@@ -233,6 +236,8 @@ async function main() {
       // The native Pi route reaches the document migrator, whose lodash CJS subpath
       // is extensionless. Node ESM requires the real filename when kept external.
       alias: {
+        // This bundle runs in Node outside the Next server-component compiler.
+        'server-only': resolve('node_modules/server-only/empty.js'),
         lodash: createRequire(require.resolve('tsx')).resolve('lodash'),
         'lodash/isEqual': createRequire(require.resolve('tsx')).resolve('lodash/isEqual.js'),
         'next/server': 'next/server.js',
@@ -298,6 +303,9 @@ async function main() {
               '--learner-focus',
               '--tutor-focus',
               '--onboarding-focus',
+              '--onboarding-batch-only',
+              '--account-opening-focus',
+              '--platform-users-focus',
               '--account-status-focus',
               '--login-identifiers-focus',
               '--avatar-focus',
@@ -308,6 +316,7 @@ async function main() {
               '--classroom-edit',
               '--shared-classroom',
               '--serve',
+              '--v141-shadow',
               '--admin-workspace',
               '--course-owner',
               '--history',

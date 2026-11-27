@@ -6,7 +6,8 @@ import type { AcademicContext } from '../../application/academic/service';
 import { createHash } from 'node:crypto';
 import type { ClassroomLecture } from '@/lib/zhiban/domain/classroom/model';
 import type { LearningService } from '@/lib/zhiban/application/learning/service';
-import { AcademicError, academicId } from '@/lib/zhiban/domain/academic/model';
+import { curriculumVersion } from '../../domain/curriculum/model';
+import { AcademicError, academicId, requireAcademic } from '@/lib/zhiban/domain/academic/model';
 import type { IdentityAuthentication } from '@/lib/zhiban/infrastructure/identity/composition/authentication';
 import { academicSessionAuthentication } from '../academic/session-authentication';
 import { observeOperation } from '@/lib/zhiban/infrastructure/identity/composition/refusals';
@@ -72,29 +73,31 @@ export function createLearningHttp(
         return failure(id, 405, 'METHOD_NOT_ALLOWED');
       const filters = query(
         request,
-        match[3] === 'classroom-results'
-          ? ['page']
-          : match[3] === 'discussions'
-            ? ['limit', 'cursor', ...(!match[4] ? ['state'] : [])]
-            : match[3] === 'quizzes'
-              ? ['activity', 'attempt']
-              : match[3] === 'quiz-submissions'
-                ? ['submission']
-                : match[3] === 'attachments'
-                  ? ['submission', 'file']
-                  : !match[3] || ['outline', 'classrooms'].includes(match[3])
-                    ? []
-                    : [
-                        'limit',
-                        'cursor',
-                        ...(match[3] === 'activities'
-                          ? ['q', 'state']
-                          : match[3] === 'attempts'
-                            ? ['activity', 'state', 'member', 'id']
-                            : match[3] === 'submissions'
-                              ? ['attempt']
-                              : ['submission']),
-                      ],
+        match[3] === 'outline' && request.method === 'GET'
+          ? ['history', 'before', 'version']
+          : match[3] === 'classroom-results'
+            ? ['page']
+            : match[3] === 'discussions'
+              ? ['limit', 'cursor', ...(!match[4] ? ['state'] : [])]
+              : match[3] === 'quizzes'
+                ? ['activity', 'attempt']
+                : match[3] === 'quiz-submissions'
+                  ? ['submission']
+                  : match[3] === 'attachments'
+                    ? ['submission', 'file']
+                    : !match[3] || ['outline', 'classrooms'].includes(match[3])
+                      ? []
+                      : [
+                          'limit',
+                          'cursor',
+                          ...(match[3] === 'activities'
+                            ? ['q', 'state']
+                            : match[3] === 'attempts'
+                              ? ['activity', 'state', 'member', 'id']
+                              : match[3] === 'submissions'
+                                ? ['attempt']
+                                : ['submission']),
+                        ],
       );
       const tenant = academicId(match[1]);
       const offering = academicId(match[2]);
@@ -193,6 +196,28 @@ export function createLearningHttp(
           await service.classrooms.read(context, offering, await lectures()),
         );
       if (outline && request.method === 'GET') {
+        if (Object.keys(filters).length) {
+          const { history, before, version } = filters;
+          const parseVersion = (value: string) => {
+            requireAcademic(/^[1-9][0-9]{0,9}$/.test(value));
+            return curriculumVersion(Number(value));
+          };
+          requireAcademic(
+            (history === '1' && version === undefined) ||
+              (version !== undefined && history === undefined && before === undefined),
+          );
+          return response(
+            id,
+            200,
+            await service.outlineHistory(
+              context,
+              offering,
+              version === undefined
+                ? { before: before === undefined ? null : parseVersion(before) }
+                : { version: parseVersion(version) },
+            ),
+          );
+        }
         const value = await service.outline(context, offering);
         const resources = await lectures();
         const materials = materialsEnabled
@@ -312,14 +337,20 @@ export function createLearningHttp(
           throw new AcademicError('FORBIDDEN');
         const input = await body(request, 32768, 3000);
         const resources = await lectures();
+        const { type, target, kind, chapters } = input as {
+          type?: string;
+          target?: string;
+          kind?: string;
+          chapters?: { units?: { kind?: string }[] }[];
+        };
         if (
           !materialsEnabled &&
-          (input as { chapters?: { units?: { kind?: string }[] }[] }).chapters?.some((c) =>
-            c.units?.some((u) => u.kind === 'MATERIAL'),
-          )
+          ((type === 'REPLACE_UNIT' && kind === 'MATERIAL') ||
+            chapters?.some((c) => c.units?.some((u) => u.kind === 'MATERIAL')))
         )
           throw new AcademicError('UNAVAILABLE');
-        const publishing = (input as { type?: string }).type === 'PUBLISH_OUTLINE';
+        const requiresPublished = type === 'PUBLISH_OUTLINE' || type === 'RESTORE_OUTLINE';
+        const replacementTarget = typeof target === 'string' ? target.toLowerCase() : null;
         return response(
           id,
           200,
@@ -330,9 +361,16 @@ export function createLearningHttp(
             request.headers.get('x-zhiban-command') ?? '',
             new Set(
               resources
-                .filter((r) => !publishing || (r.state === 'PUBLISHED' && !r.quarantined))
+                .filter((r) =>
+                  requiresPublished
+                    ? r.state === 'PUBLISHED' && !r.quarantined
+                    : type !== 'REPLACE_UNIT' ||
+                      r.id !== replacementTarget ||
+                      (!r.quarantined && ['PUBLISHED', 'DRAFT'].includes(r.state)),
+                )
                 .map((r) => r.id),
             ),
+            materialsEnabled,
           ),
         );
       }

@@ -411,9 +411,9 @@ export async function verifySubmissionFiles(input: Input) {
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(e.message));
   await page.goto(origin + '/zhiban');
-  await page.getByLabel('账号 ID 或 @登录标识', { exact: true }).fill(student.uid);
+  await page.getByLabel('账号', { exact: true }).fill(student.uid);
   await page.getByLabel('密码', { exact: true }).fill(student.password);
-  await page.getByRole('button', { name: '登录并进入', exact: true }).click();
+  await page.getByRole('button', { name: '登录', exact: true }).click();
   await expect(page.getByRole('button', { name: '退出登录', exact: true })).toBeVisible();
   const course = (
     await admin.query('SELECT course_id FROM zhiban_academic.offerings WHERE id=$1', [

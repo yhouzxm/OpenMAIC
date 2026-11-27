@@ -23,6 +23,7 @@ export const businessContexts = [
   'learner',
   'tutor',
   'onboarding',
+  'account-opening',
   'login-identifiers',
   'imports',
   'finalgrade',

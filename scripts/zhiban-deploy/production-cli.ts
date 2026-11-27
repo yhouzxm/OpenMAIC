@@ -156,6 +156,66 @@ async function main() {
     check(args.length === 2, 'Use render-ubuntu HOST_SPEC NEW_PRIVATE_OUTPUT');
     const { renderUbuntu } = await import('./production-ubuntu');
     console.log(JSON.stringify(await renderUbuntu(resolve(args[0]), resolve(args[1]))));
+  } else if (action === 'platform-appointment-propose') {
+    check(
+      args.length === 6 && /^[1-9][0-9]{0,4}$/.test(args[3]) && Number(args[3]) <= 65535,
+      'Use platform-appointment-propose RUNTIME PG_DATA PG_SOCKET PG_PORT RECIPIENT NEW_MANIFEST',
+    );
+    const { proposePlatformAdminAppointment } = await import('./platform-admin-appointment');
+    await proposePlatformAdminAppointment(
+      resolve(args[0]),
+      {
+        dataDirectory: resolve(args[1]),
+        socket: resolve(args[2]),
+        port: Number(args[3]),
+      },
+      args[4],
+      resolve(args[5]),
+    );
+    console.log('Offline appointment proposal written; two installed signatures required');
+  } else if (action === 'platform-appointment-preflight') {
+    check(args.length === 2, 'Use platform-appointment-preflight RUNTIME APPROVAL');
+    const { preflightPlatformAdminAppointment } = await import('./platform-admin-appointment');
+    await preflightPlatformAdminAppointment(resolve(args[0]), resolve(args[1]));
+    console.log('Appointment signatures and target verified');
+  } else if (action === 'platform-appointment-apply') {
+    check(
+      args.length === 3,
+      'Use platform-appointment-apply RUNTIME APPROVAL NEW_PRIVATE_CREDENTIAL_FILE',
+    );
+    const { applyPlatformAdminAppointment } = await import('./platform-admin-appointment');
+    console.log(
+      JSON.stringify(
+        await applyPlatformAdminAppointment(resolve(args[0]), resolve(args[1]), resolve(args[2])),
+      ),
+    );
+  } else if (action === 'platform-lockout-propose') {
+    check(
+      args.length === 5 && /^[1-9][0-9]{0,4}$/.test(args[3]) && Number(args[3]) <= 65535,
+      'Use platform-lockout-propose RUNTIME_INPUT PG_DATA_DIRECTORY PG_SOCKET_DIRECTORY PG_PORT NEW_MANIFEST',
+    );
+    const { proposePlatformAdminLockout } = await import('./platform-admin-lockout');
+    await proposePlatformAdminLockout(
+      resolve(args[0]),
+      {
+        dataDirectory: resolve(args[1]),
+        socket: resolve(args[2]),
+        port: Number(args[3]),
+      },
+      resolve(args[4]),
+    );
+    console.log('Offline recovery proposal created; two installed authority signatures required');
+  } else if (action === 'platform-lockout-apply') {
+    check(
+      args.length === 3,
+      'Use platform-lockout-apply RUNTIME_INPUT TWO_SIGNATURE_APPROVAL NEW_PASSWORD_FILE',
+    );
+    const { applyPlatformAdminLockout } = await import('./platform-admin-lockout');
+    console.log(
+      JSON.stringify(
+        await applyPlatformAdminLockout(resolve(args[0]), resolve(args[1]), resolve(args[2])),
+      ),
+    );
   } else if (action === 'inspect') {
     check(args.length === 1, 'Use inspect RUNTIME_INPUT');
     const c = await privateJson<RuntimeInput>(resolve(args[0]));

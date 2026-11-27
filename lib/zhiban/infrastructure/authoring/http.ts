@@ -75,9 +75,20 @@ export function authoringHttp(
         request.method === 'GET' &&
         !h.has('x-zhiban-request')
       ) {
+        const site = h.get('sec-fetch-site');
+        const destination = h.get('sec-fetch-dest');
+        // LAN HTTP browsers may omit Fetch Metadata on media and iframe loads.
+        // They must still pass the same-origin Referer and version checks.
+        const httpBrowserRead =
+          (asset || (frame && h.get('accept')?.includes('text/html'))) &&
+          url.protocol === 'http:' &&
+          site === null &&
+          destination === null &&
+          !h.has('sec-fetch-mode');
         requireContent(
-          h.get('sec-fetch-site') === 'same-origin' &&
-            ['image', 'video', 'audio', 'iframe', 'empty'].includes(h.get('sec-fetch-dest') ?? ''),
+          httpBrowserRead ||
+            (site === 'same-origin' &&
+              ['image', 'video', 'audio', 'iframe', 'empty'].includes(destination ?? '')),
           'FORBIDDEN',
           403,
         );
@@ -195,12 +206,10 @@ export function authoringHttp(
           'ARCHIVE_TOO_LARGE',
           413,
         );
+        const kind = url.searchParams.get('kind')!;
+        const filename = request.headers.get('x-zhiban-archive-filename');
         if (tail === 'archive/inspect')
-          return response(
-            trace,
-            200,
-            await archives.inspect(x, bytes, url.searchParams.get('kind')!),
-          );
+          return response(trace, 200, await archives.inspect(x, bytes, kind, filename));
         const digest = request.headers.get('x-zhiban-archive-digest');
         requireContent(digest && /^[a-f0-9]{64}$/.test(digest));
         return response(
@@ -209,10 +218,11 @@ export function authoringHttp(
           await archives.restore(
             x,
             bytes,
-            url.searchParams.get('kind')!,
+            kind,
             digest,
             id(request.headers.get('x-zhiban-command')),
             request.signal,
+            filename,
           ),
         );
       }
@@ -553,19 +563,23 @@ export function authoringHttp(
         type: string;
         stageId: string;
         sourceDigest?: string;
+        sceneId?: string;
       };
       requireContent(
-        Object.keys(v).every((k) => ['type', 'stageId', 'sourceDigest'].includes(k)) &&
+        Object.keys(v).every((k) => ['type', 'stageId', 'sourceDigest', 'sceneId'].includes(k)) &&
           typeof v.stageId === 'string' &&
-          v.stageId.length <= 128,
+          v.stageId.length <= 128 &&
+          (v.sceneId === undefined ||
+            (typeof v.sceneId === 'string' && v.sceneId.length > 0 && v.sceneId.length <= 128)),
       );
-      if (v.type === 'PREVIEW') return response(trace, 200, await snapshots.preview(x, v.stageId));
+      if (v.type === 'PREVIEW')
+        return response(trace, 200, await snapshots.preview(x, v.stageId, v.sceneId));
       requireContent(
         v.type === 'ADOPT' &&
           typeof v.sourceDigest === 'string' &&
           /^[a-f0-9]{64}$/.test(v.sourceDigest),
       );
-      return response(trace, 200, await snapshots.adopt(x, v.stageId, v.sourceDigest));
+      return response(trace, 200, await snapshots.adopt(x, v.stageId, v.sourceDigest, v.sceneId));
     } catch (e) {
       return failure(
         trace,

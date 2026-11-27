@@ -8,13 +8,37 @@
   };
   const uuid = '[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}';
   const identity = new RegExp('^' + uuid + '$');
+  let lectureBundle;
+  function loadLectureComposer() {
+    return (lectureBundle ??= Promise.all(
+      [
+        Object.assign(el('link'), { rel: 'stylesheet', href: '/zhiban/content.css' }),
+        Object.assign(el('script'), { src: '/zhiban/content-client.js' }),
+      ].map(
+        (asset) =>
+          new Promise((resolve, reject) => {
+            asset.onload = resolve;
+            asset.onerror = reject;
+            document.head.append(asset);
+          }),
+      ),
+    ).catch(() => {
+      lectureBundle = null;
+      throw Error('图文编辑器加载失败，请重试。');
+    }));
+  }
   function flow(path = location.pathname, hash = location.hash, search = location.search) {
     const route = new RegExp(
       '^/zhiban/teacher/courses/(' + uuid + ')(?:/(resources|classrooms))?$',
     ).exec(path);
+    const [fragment, titleHint] = hash.split('?title=');
     const intent = new RegExp(
-      '^#(compose|edit|attach)-(' + uuid + ')-(LECTURE|ACTIVITY|MATERIAL)(?:-(' + uuid + '))?$',
-    ).exec(hash);
+      '^#(compose|edit|attach)-(' +
+        uuid +
+        ')-(LECTURE|ACTIVITY|MATERIAL|QUIZ|INTERACTIVE)(?:-(' +
+        uuid +
+        '))?$',
+    ).exec(fragment);
     const query = new URLSearchParams(search);
     if (
       !route ||
@@ -23,7 +47,21 @@
       ![query.get('space'), query.get('offering')].every((x) => identity.test(x ?? ''))
     )
       return null;
-    const [, action, chapter, kind, target] = intent;
+    const [, action, chapter, inputKind, target] = intent;
+    let initialTitle = '';
+    if (titleHint !== undefined) {
+      if (action !== 'compose' || hash !== fragment + '?title=' + titleHint) return null;
+      try {
+        initialTitle = decodeURIComponent(titleHint).trim();
+      } catch {
+        return null;
+      }
+      if (initialTitle.length > 120 || /[\p{Cc}]/u.test(initialTitle)) return null;
+    }
+    const quiz = inputKind === 'QUIZ';
+    const interactive = inputKind === 'INTERACTIVE';
+    if ((quiz && action !== 'compose') || (interactive && action === 'attach')) return null;
+    const kind = quiz ? 'ACTIVITY' : interactive ? 'LECTURE' : inputKind;
     if (
       (action === 'compose') === !!target ||
       (action === 'attach'
@@ -37,6 +75,10 @@
       chapter,
       kind,
       target,
+      initialTitle,
+      quiz,
+      interactive,
+      backUrl: base + `#chapter-${chapter}`,
       returnUrl(id) {
         if (!identity.test(id)) throw Error('内容地址无效');
         return base + `#attach-${chapter}-${kind}-${id}`;
@@ -53,18 +95,49 @@
         value = null,
         chapters = [],
         received = false,
-        focusChapter = null;
+        savingAttachment = null,
+        preview = false,
+        filterKind = 'ALL',
+        expanded = new Set(),
+        focusChapter = null,
+        releaseChapter = null,
+        replacementUnit = null,
+        publishingChapter = false,
+        historyOpen = false,
+        historyBusy = false,
+        historyPage = null,
+        historyVersion = null,
+        historyError = '',
+        restoreReason = '';
       const controllers = new Set();
+      const activityForms = new Map();
+      let closeLecture;
+      let closeReading;
       const notice = el('p', undefined, 'notice'),
         toolbar = el('div', undefined, 'outline-toolbar'),
-        tree = el('div', undefined, 'outline-tree');
+        heading = el('header', undefined, 'outline-heading'),
+        summary = el('p', undefined, 'outline-overview-meta'),
+        actions = el('div', undefined, 'outline-heading-actions'),
+        draftInfo = el('div', undefined, 'outline-draft-info'),
+        tree = el('div', undefined, 'outline-tree'),
+        historyPanel = el('section', undefined, 'outline-history');
+      historyPanel.setAttribute('aria-label', '课程发布历史');
+      historyPanel.hidden = true;
+      const headingCopy = el('div');
+      headingCopy.append(el('h2', '课程结构'), summary);
+      heading.append(headingCopy, actions);
       notice.setAttribute('role', 'status');
-      root.className = 'curriculum';
-      root.replaceChildren(el('h3', '课程结构'), notice, toolbar, tree);
+      root.className = 'curriculum course-outline';
+      root.replaceChildren(heading, notice, toolbar, draftInfo, tree, historyPanel);
       const live = () => !closed && root.isConnected;
       const guard = () => !dirty || confirm('课程目录有未保存修改，确认放弃并离开？');
       const clickGuard = (e) => {
         const link = e.target.closest?.('a[href]');
+        if (link && publishingChapter) {
+          e.preventDefault();
+          e.stopImmediatePropagation();
+          return;
+        }
         if (link?.dataset.authorLaunch && (dirty || busy || pending)) {
           e.preventDefault();
           e.stopImmediatePropagation();
@@ -78,7 +151,7 @@
         } else dirty = false;
       };
       const unload = (e) => {
-        if (dirty) {
+        if (dirty || publishingChapter) {
           e.preventDefault();
           e.returnValue = '';
         }
@@ -95,11 +168,17 @@
       const changed = () => {
         dirty = true;
         notice.textContent = '目录有未保存修改；学生仍看到上次发布的目录。';
+        updateDraftInfo();
+        drawHistory();
       };
-      async function request(command = null, key = null) {
+      const outlineUrl = `/api/zhiban/learning/${tenant}/offerings/${offering.id}/outline`;
+      function finishAttachment(chapter) {
+        history.replaceState(null, '', location.pathname + location.search + '#chapter-' + chapter);
+      }
+      async function request(command = null, key = null, url = outlineUrl) {
         const c = new AbortController();
         controllers.add(c);
-        const timer = setTimeout(() => c.abort(), 10000);
+        const timer = setTimeout(() => c.abort(), url.startsWith(outlineUrl) ? 10000 : 75000);
         const headers = { 'x-zhiban-request': 'identity-v1' };
         try {
           if (command) {
@@ -117,17 +196,14 @@
             headers['x-zhiban-command'] = key;
             headers['Content-Type'] = 'application/json';
           }
-          const r = await (window.zhibanMemberPresentation?.read || fetch)(
-            `/api/zhiban/learning/${tenant}/offerings/${offering.id}/outline`,
-            {
-              method: command ? 'POST' : 'GET',
-              headers,
-              credentials: 'same-origin',
-              cache: 'no-store',
-              signal: c.signal,
-              ...(command ? { body: JSON.stringify(command) } : {}),
-            },
-          );
+          const r = await (window.zhibanMemberPresentation?.read || fetch)(url, {
+            method: command ? 'POST' : 'GET',
+            headers,
+            credentials: 'same-origin',
+            cache: 'no-store',
+            signal: c.signal,
+            ...(command ? { body: JSON.stringify(command) } : {}),
+          });
           const data = await r.json();
           if (!r.ok)
             throw Object.assign(
@@ -155,8 +231,15 @@
         chapters = structuredClone(data.chapters);
         dirty = false;
         const incoming = flow();
+        let autoSave = false;
+        const returnChapter = new RegExp('^#chapter-(' + uuid + ')$').exec(location.hash)?.[1];
+        if (value.mode === 'TEACHER' && chapters.some((chapter) => chapter.id === returnChapter)) {
+          focusChapter = returnChapter;
+          root.classList.add('is-editing');
+        }
         if (!received && incoming?.action === 'attach' && value.mode === 'TEACHER') {
           received = true;
+          root.classList.add('is-editing');
           const chapter = chapters.find((c) => c.id === incoming.chapter);
           const target = (
             incoming.kind === 'LECTURE'
@@ -180,22 +263,22 @@
                   target: target.id,
                 });
                 changed();
-                notice.textContent =
-                  '已加入原章节的目录草稿，请保存目录；对学生发布仍需内容及目录各自发布。';
+                autoSave = nativeResource(target);
+                if (autoSave) savingAttachment = incoming.chapter;
+                else
+                  notice.textContent =
+                    '已加入原章节的目录草稿。保存后可通过「发布本章」核对并发布。';
               }
             } else notice.textContent = '已返回原章节；现有单元保留，没有重复添加。';
           }
-          history.replaceState(
-            null,
-            '',
-            location.pathname + location.search + '#chapter-' + incoming.chapter,
-          );
+          if (!autoSave) finishAttachment(incoming.chapter);
         }
         draw();
         if (focusChapter)
           root
             .querySelector('[data-chapter="' + focusChapter + '"]')
             ?.scrollIntoView({ block: 'center' });
+        if (autoSave) await action('SAVE_OUTLINE');
       }
       async function send() {
         if (busy || !pending) return;
@@ -204,17 +287,33 @@
         draw();
         let completed = false;
         try {
+          const { type, version } = pending.command;
           await request(pending.command, pending.key);
           completed = true;
           pending = null;
           dirty = false;
+          if (type === 'RESTORE_OUTLINE' || type === 'PUBLISH_OUTLINE') historyOpen = false;
+          if (type === 'RESTORE_OUTLINE') root.classList.add('is-editing');
           await load();
-          notice.textContent =
-            '目录已' +
-            (value.publicationNo
-              ? '保存，当前发布版本 ' + value.publicationNo
-              : '保存；尚未发布给学生') +
-            '。';
+          const savedAttachment = type === 'SAVE_OUTLINE' && savingAttachment;
+          if (savedAttachment) {
+            finishAttachment(savedAttachment);
+            savingAttachment = null;
+          }
+          notice.textContent = savedAttachment
+            ? '课件已保存到当前章节。点击标题可预览；核对后选择「发布本章」供学生查看。'
+            : type === 'RESTORE_OUTLINE'
+              ? `已将 v${version} 恢复为目录草稿。学生仍使用当前发布版，请核对后发布。`
+              : type === 'REPLACE_UNIT'
+                ? '已保存替换草稿。学生仍使用当前发布版，请核对发布清单。'
+                : '目录已' +
+                  (value.publicationNo
+                    ? '保存，当前发布版本 ' + value.publicationNo
+                    : '保存；尚未发布给学生') +
+                  '。';
+          if (type === 'REPLACE_UNIT') replacementUnit = null;
+          if (type === 'RESTORE_OUTLINE') heading.scrollIntoView({ block: 'start' });
+          return true;
         } catch (e) {
           if (!live()) return;
           if (e.definitive || completed) pending = null;
@@ -224,18 +323,311 @@
           if (live()) draw();
         }
       }
-      const action = async (type) => {
+      const action = async (type, fields = {}) => {
         if (busy || pending) return;
         pending = {
           command: {
             type,
             revision: value.revision,
+            ...fields,
             ...(type === 'SAVE_OUTLINE' ? { chapters: structuredClone(chapters) } : {}),
           },
           key: crypto.randomUUID(),
         };
-        await send();
+        return send();
       };
+      function publishItem(unit, snapshot) {
+        const suffix = `${tenant}/offerings/${offering.id}`;
+        if (unit.kind === 'LECTURE') {
+          const row = snapshot.resources.find((resource) => resource.id === unit.target);
+          const native = nativeResource(row);
+          return {
+            status: row?.quarantined ? 'BLOCKED' : row?.state,
+            revision: row?.teacher ? row.revision : null,
+            url: native
+              ? `/api/zhiban/authoring/${suffix}/review`
+              : `/api/zhiban/content/${suffix}`,
+            type: 'PUBLISH_CONTENT',
+          };
+        }
+        if (unit.kind === 'MATERIAL') {
+          const row = (snapshot.materials ?? []).find((material) => material.id === unit.target);
+          return {
+            status: row?.status,
+            revision: row?.revision,
+            url: `/api/zhiban/materials/${suffix}`,
+            type: 'PUBLISH_MATERIAL',
+          };
+        }
+        const row = snapshot.activities.find((activity) => activity.id === unit.target);
+        const quiz = row?.activityType === 'QUIZ';
+        return {
+          status:
+            unit.progress &&
+            (row?.status !== 'PUBLISHED' || Number(row.publishedVersion) !== unit.progress.version)
+              ? 'BLOCKED'
+              : row?.status,
+          revision: row?.revision,
+          url: `/api/zhiban/learning/${suffix}${quiz ? '/quizzes' : ''}`,
+          type: quiz ? 'PUBLISH_QUIZ' : 'PUBLISH_ACTIVITY',
+        };
+      }
+      const publishedUnits = () =>
+        new Map(
+          (value.published ?? []).flatMap((chapter) =>
+            chapter.units.map((unit) => [unit.id, unit]),
+          ),
+        );
+      function replacements() {
+        const published = publishedUnits();
+        return chapters.flatMap((chapter) =>
+          chapter.units.flatMap((unit) => {
+            const old = published.get(unit.id);
+            return old && (old.target !== unit.target || old.kind !== unit.kind)
+              ? [{ chapter: chapter.title, old, unit }]
+              : [];
+          }),
+        );
+      }
+      function replacementPanel(unit, original, controls, line, row) {
+        const active = replacementUnit === unit.id;
+        controls.append(
+          button(active ? '收起替换' : '替换已发布内容', () => {
+            replacementUnit = active ? null : unit.id;
+            draw();
+            if (!active) tree.querySelector('.outline-replacement select')?.focus();
+          }),
+        );
+        if (unit.target !== original.target)
+          line.insertBefore(el('span', '待发布替换', 'outline-type'), controls);
+        if (!active) return;
+        const panel = el('section', undefined, 'outline-replacement');
+        const source =
+          unit.kind === 'LECTURE'
+            ? value.resources
+            : unit.kind === 'MATERIAL'
+              ? (value.materials ?? [])
+              : value.activities;
+        const rules =
+          !!unit.progress ||
+          chapters.some((chapter) =>
+            chapter.units.some((other) => other.progress?.requires.includes(unit.target)),
+          );
+        const occupied = new Set(
+          [...chapters, ...(value.published ?? [])]
+            .flatMap((chapter) => chapter.units)
+            .filter((other) => other.id !== unit.id && other.kind === unit.kind)
+            .map((other) => other.target),
+        );
+        const candidates = new Map(
+          source
+            .filter((item) => {
+              if (item.id === unit.target || (item.id !== original.target && occupied.has(item.id)))
+                return false;
+              const { status, revision } = publishItem({ kind: unit.kind, target: item.id }, value);
+              return status === 'PUBLISHED' || (status === 'DRAFT' && !!revision);
+            })
+            .map((item) => [item.id, item]),
+        );
+        const label = el('label', '替换为');
+        const select = el('select');
+        select.setAttribute('aria-label', '替换为');
+        select.append(new Option('选择同类内容', ''));
+        for (const [id, item] of candidates) {
+          const isOriginal = id === original.target;
+          const { status } = publishItem({ kind: unit.kind, target: id }, value);
+          select.append(
+            new Option(
+              (isOriginal ? '恢复当前发布内容 · ' : '') +
+                (isOriginal ? original.title : item.title) +
+                (status === 'DRAFT' ? '（草稿）' : '（已发布）'),
+              id,
+            ),
+          );
+        }
+        select.disabled = busy || !!pending || dirty || rules || !candidates.size;
+        label.append(select);
+        const confirmReplace = button(
+          '保存替换草稿',
+          () => {
+            const next = candidates.get(select.value);
+            if (!next || dirty || rules) return;
+            const title = next.id === original.target ? original.title : next.title;
+            if (
+              !confirm(`将本单元的目录草稿改为「${title}」？已发布目录及原作答、提交和成绩保留。`)
+            )
+              return;
+            return action('REPLACE_UNIT', {
+              unitId: unit.id,
+              kind: unit.kind,
+              fromTarget: unit.target,
+              target: next.id,
+              title,
+            });
+          },
+          true,
+        );
+        select.onchange = () => {
+          confirmReplace.disabled = select.disabled || !candidates.has(select.value);
+        };
+        panel.append(
+          el('p', `当前发布「${original.title}」`, 'muted'),
+          el(
+            'p',
+            '保留单元位置与旧记录。新内容在发布目录后生效，课程总评绑定需另行核对。',
+            'muted',
+          ),
+          label,
+          confirmReplace,
+        );
+        if (dirty) panel.append(el('p', '请先保存目录草稿。', 'notice'));
+        if (rules)
+          panel.append(
+            el('p', '此内容仍用于草稿中的完成或先修规则。请先调整并保存规则，再替换。', 'notice'),
+          );
+        if (!candidates.size)
+          panel.append(
+            el('p', '请先创建一份同类的独立草稿，或选择未被其他单元引用的已发布内容。', 'muted'),
+          );
+        row.append(panel);
+      }
+      function chapterRelease(chapter, snapshot) {
+        const units = new Map(chapter.units.map((unit) => [`${unit.kind}:${unit.target}`, unit]));
+        const entries = [...units.values()].map((unit) => ({
+          unit,
+          ...publishItem(unit, snapshot),
+        }));
+        const blockers = entries
+          .filter(
+            (entry) =>
+              entry.status !== 'PUBLISHED' && (entry.status !== 'DRAFT' || !entry.revision),
+          )
+          .map((entry) => entry.unit.title);
+        for (const other of snapshot.chapters.filter((item) => item.id !== chapter.id)) {
+          for (const unit of other.units) {
+            const { status } = publishItem(unit, snapshot);
+            if (
+              status !== 'PUBLISHED' &&
+              !(status === 'DRAFT' && units.has(`${unit.kind}:${unit.target}`))
+            )
+              blockers.push(unit.title);
+          }
+        }
+        return { entries, blockers };
+      }
+      async function publishChapter(chapter) {
+        if (busy || pending || dirty || !live()) return;
+        const revision = value.revision;
+        const plan = chapterRelease(chapter, value);
+        if (plan.blockers.length) return;
+        if (
+          !confirm(
+            '发布本章列出的草稿，并发布整个课程已保存的目录？' +
+              (replacements().length
+                ? `本次包含 ${replacements().length} 项替换，旧记录会保留。`
+                : ''),
+          )
+        )
+          return;
+        busy = publishingChapter = true;
+        draw();
+        let completed = 0;
+        let message;
+        try {
+          const latest = await request();
+          if (latest.mode !== 'TEACHER' || latest.revision !== revision)
+            throw Error('目录或任教权限已变化，请刷新后核对。');
+          const current = chapterRelease(chapter, latest);
+          if (
+            current.blockers.length ||
+            JSON.stringify(current.entries) !== JSON.stringify(plan.entries)
+          )
+            throw Error('待发布内容已变化，请按最新状态重新核对。');
+          for (const entry of plan.entries.filter((item) => item.status === 'DRAFT')) {
+            if (!live()) return;
+            notice.textContent = `正在发布「${entry.unit.title}」…`;
+            const key = crypto.randomUUID();
+            try {
+              await request(
+                { type: entry.type, id: entry.unit.target, revision: entry.revision },
+                entry.type === 'PUBLISH_CONTENT' ? key.replaceAll('-', '') : key,
+                entry.url,
+              );
+              completed++;
+            } catch (error) {
+              throw Error(`「${entry.unit.title}」发布未确认。${error.message}`);
+            }
+          }
+          if (!live()) return;
+          notice.textContent = '正在发布已保存的课程目录…';
+          await request({ type: 'PUBLISH_OUTLINE', revision }, crypto.randomUUID());
+          releaseChapter = null;
+          historyOpen = false;
+          message = `课程目录已发布。本次新增发布 ${completed} 项内容。`;
+        } catch (error) {
+          message = `发布中止，已确认发布 ${completed} 项内容。${error.message} 请核对最新发布状态后继续。`;
+        } finally {
+          if (live()) {
+            try {
+              await load();
+            } catch {
+              message = `${message ?? ''} 无法读取最新状态，请刷新目录再操作。`;
+              releaseChapter = null;
+            }
+            busy = publishingChapter = false;
+            notice.textContent = message;
+            draw();
+          }
+        }
+      }
+      function releasePanel(chapter) {
+        const panel = el('section', undefined, 'outline-release-panel');
+        panel.append(
+          button(releaseChapter === chapter.id ? '收起发布清单' : '发布本章', () => {
+            releaseChapter = releaseChapter === chapter.id ? null : chapter.id;
+            draw();
+          }),
+        );
+        if (releaseChapter !== chapter.id) return panel;
+        const plan = chapterRelease(chapter, value);
+        const list = el('ul');
+        for (const entry of plan.entries)
+          list.append(
+            el(
+              'li',
+              `${entry.unit.title} · ${entry.status === 'PUBLISHED' ? '沿用已发布版' : entry.status === 'DRAFT' && entry.revision ? '待发布草稿' : '需先处理'}`,
+            ),
+          );
+        panel.append(
+          el('h5', '本章发布清单'),
+          list,
+          el('p', '确认后先发布本章待发布草稿，再发布全课程已保存的目录。', 'muted'),
+        );
+        const changes = replacements();
+        if (changes.length) {
+          const list = el('ul');
+          for (const { chapter, old, unit } of changes)
+            list.append(el('li', `${chapter} · ${old.title} → ${unit.title}`));
+          panel.append(el('h5', '本次目录替换'), list);
+        }
+        if (dirty) panel.append(el('p', '请先保存目录草稿。', 'notice'));
+        if (plan.blockers.length)
+          panel.append(
+            el(
+              'p',
+              `请先处理不可发布或其他章节尚未发布的内容：${plan.blockers.join('、')}`,
+              'notice',
+            ),
+          );
+        panel.append(
+          button(
+            '确认发布本章与目录',
+            () => publishChapter(chapter),
+            dirty || !!plan.blockers.length,
+          ),
+        );
+        return panel;
+      }
       function move(items, index, delta) {
         [items[index], items[index + delta]] = [items[index + delta], items[index]];
         changed();
@@ -385,10 +777,634 @@
         }
         row.append(panel);
       }
+      function activityLabel(unit) {
+        if (unit.kind === 'MATERIAL') return '课程资源';
+        if (unit.kind === 'ACTIVITY') {
+          const row = value.activities.find((activity) => activity.id === unit.target);
+          return row?.activityType === 'QUIZ' ? '测验' : '学习活动';
+        }
+        const resource = value.resources.find((row) => row.id === unit.target);
+        if (resource?.interactive) return '互动网页';
+        if (nativeResource(resource)) return 'OpenMAIC 课件';
+        return '图文内容';
+      }
+      function nativeResource(resource) {
+        return resource?.draft?.slides?.[0]?.elements?.[0]?.text?.startsWith(
+          '原生完整课件 · 来源 SHA256 ',
+        );
+      }
+      function inlineLecture(unit, resource, title, row, nativeVersion) {
+        const panel = el('section', undefined, 'outline-lecture-reading');
+        panel.id = 'outline-lecture-' + unit.id;
+        panel.setAttribute('aria-label', unit.title);
+        panel.hidden = true;
+        title.type = 'button';
+        title.setAttribute('aria-expanded', 'false');
+        title.setAttribute('aria-controls', panel.id);
+        title.onclick = async () => {
+          if (!panel.hidden) {
+            closeReading?.();
+            return;
+          }
+          closeReading?.();
+          panel.hidden = false;
+          title.setAttribute('aria-expanded', 'true');
+          let unmount;
+          const close = () => {
+            unmount?.();
+            panel.replaceChildren();
+            panel.hidden = true;
+            title.setAttribute('aria-expanded', 'false');
+            closeReading = undefined;
+          };
+          closeReading = close;
+          if (nativeVersion) {
+            const query = new URLSearchParams({
+              tenant,
+              offering: offering.id,
+              resource: unit.target,
+              embed: 'outline',
+              ...nativeVersion,
+            });
+            const player = el('iframe', undefined, 'outline-native-player');
+            player.title = '课件：' + unit.title;
+            player.allowFullscreen = true;
+            player.src = '/zhiban/native-published?' + query;
+            panel.append(player);
+            return;
+          }
+          panel.replaceChildren(el('p', '正在读取已发布讲义…'));
+          try {
+            await loadLectureComposer();
+            if (closeReading !== close || !live()) return;
+            if (!window.zhibanChapterReader) throw Error('讲义暂时不可用，请刷新页面。');
+            panel.replaceChildren();
+            unmount = window.zhibanChapterReader(panel, {
+              tenant,
+              offering: offering.id,
+              resourceId: unit.target,
+              publicationId: resource.publication.id,
+            });
+          } catch (error) {
+            if (closeReading !== close) return;
+            const message = el('p', error.message);
+            message.setAttribute('role', 'alert');
+            panel.replaceChildren(message);
+          }
+        };
+        row.append(panel);
+      }
+      function chapterContext(chapter) {
+        return new URLSearchParams({
+          tenant,
+          offering: offering.id,
+          returnCourse: offering.course_id,
+          returnChapter: chapter.id,
+        });
+      }
+      function rowButton(label, glyph, onClick, disabled) {
+        const control = button(glyph, onClick, disabled);
+        control.className = 'outline-icon-button';
+        control.setAttribute('aria-label', label);
+        control.title = label;
+        return control;
+      }
+      function nameEdit(item, label, heading) {
+        const edit = el('details', undefined, 'outline-rename');
+        const toggle = el('summary', '✎', 'outline-icon-button');
+        toggle.setAttribute('aria-label', '编辑' + label);
+        toggle.title = '编辑' + label;
+        const input = titleInput(item, label);
+        input.addEventListener('input', () => {
+          heading.textContent = input.value || '未命名';
+        });
+        input.addEventListener('keydown', (event) => {
+          if (event.key === 'Enter') {
+            event.preventDefault();
+            edit.open = false;
+            toggle.focus();
+          }
+        });
+        edit.ontoggle = () => {
+          if (edit.open && !input.disabled) input.focus();
+        };
+        edit.append(toggle, input);
+        return edit;
+      }
+      function unitNameEdit(unit, label, heading) {
+        return rowButton('编辑' + label, '✎', () => {
+          const dialog = el('dialog', undefined, 'outline-unit-name-dialog');
+          const form = el('form');
+          const title = el('h2', '编辑单元名称');
+          title.id = 'outline-unit-name-heading';
+          dialog.setAttribute('aria-labelledby', title.id);
+
+          const field = el('label', '单元名称');
+          const input = el('input');
+          input.value = unit.title;
+          input.maxLength = 120;
+          input.required = true;
+          input.autofocus = true;
+          field.append(input);
+
+          const controls = el('div', undefined, 'outline-unit-name-actions');
+          const cancel = button('取消', () => dialog.close());
+          cancel.classList.add('outline-action-size');
+          const apply = el('button', '应用', 'button primary outline-action-size');
+          apply.type = 'submit';
+          controls.append(cancel, apply);
+          input.oninput = () => input.setCustomValidity('');
+          form.onsubmit = (event) => {
+            event.preventDefault();
+            const value = input.value.trim();
+            if (!value) {
+              input.setCustomValidity('请输入单元名称。');
+              input.reportValidity();
+              return;
+            }
+            if (value !== unit.title) {
+              unit.title = value;
+              heading.textContent = value;
+              changed();
+            }
+            dialog.close();
+          };
+          form.append(title, field, el('p', '应用后，请保存目录草稿。', 'muted'), controls);
+          dialog.append(form);
+          dialog.addEventListener('close', () => dialog.remove(), { once: true });
+          root.append(dialog);
+          dialog.showModal();
+          input.select();
+        });
+      }
+      function chapterForm() {
+        const form = el('form', undefined, 'outline-new-chapter');
+        const title = el('input');
+        title.placeholder = '新增章节名称';
+        title.setAttribute('aria-label', '新增章节名称');
+        title.maxLength = 120;
+        title.required = true;
+        title.disabled = busy || !!pending || chapters.length >= 50;
+        const add = el('button', '＋ 新增章节', 'button primary');
+        add.type = 'submit';
+        add.disabled = title.disabled;
+        form.onsubmit = (event) => {
+          event.preventDefault();
+          if (add.disabled || !title.value.trim()) return;
+          const chapter = { id: crypto.randomUUID(), title: title.value.trim(), units: [] };
+          chapters.push(chapter);
+          changed();
+          draw();
+          tree
+            .querySelector(`[data-chapter="${chapter.id}"]`)
+            ?.scrollIntoView({ block: 'nearest' });
+        };
+        form.append(title, add);
+        return form;
+      }
+      async function openContentEditor(trigger, composer, interactive) {
+        if (closeLecture) return;
+        const host = el('div');
+        let unmount;
+        const close = () => {
+          unmount?.();
+          host.remove();
+          closeLecture = undefined;
+          trigger.focus();
+          composer.onClose?.();
+        };
+        closeLecture = close;
+        try {
+          await loadLectureComposer();
+          if (!live() || closeLecture !== close) return;
+          const mount = interactive
+            ? window.zhibanInteractiveComposer
+            : window.zhibanLectureComposer;
+          if (!mount) throw Error('内容编辑器暂时不可用，请刷新页面。');
+          document.body.append(host);
+          unmount = mount(host, {
+            tenant,
+            offering: offering.id,
+            ...composer,
+            close,
+          });
+        } catch (error) {
+          close();
+          if (live()) notice.textContent = error.message;
+        }
+      }
+      function composeLecture(chapter, title, trigger, interactive) {
+        if (chapters.reduce((n, c) => n + c.units.length, 0) >= 200) {
+          notice.textContent = '每个目录最多 200 个单元。';
+          return;
+        }
+        const label = interactive ? '互动网页' : '图文';
+        const context = interactive ? chapterContext(chapter) : null;
+        context?.set('chapterActivity', 'interactive');
+        return openContentEditor(
+          trigger,
+          {
+            mode: 'create',
+            initialTitle: title,
+            ...(context && { workbenchUrl: '/zhiban/native-workbench?' + context }),
+            async saved(id, savedTitle) {
+              if (!live()) return;
+              if (dirty || busy || pending || !chapters.includes(chapter)) {
+                notice.textContent = label + '已保存，目录已变化，请从「引用已有内容」加入。';
+                return;
+              }
+              chapter.units.push({
+                id: crypto.randomUUID(),
+                title: savedTitle,
+                kind: 'LECTURE',
+                target: id,
+              });
+              activityForms.delete(chapter.id);
+              focusChapter = chapter.id;
+              history.replaceState(null, '', '#chapter-' + chapter.id);
+              changed();
+              const saved = await action('SAVE_OUTLINE');
+              if (saved) notice.textContent = label + '草稿已保存并加入本章。发布本章后学生可见。';
+              else notice.textContent = label + '已保存。' + notice.textContent;
+            },
+          },
+          interactive,
+        );
+      }
+      function editLecture(unit, trigger, interactive) {
+        let changed = false;
+        let refreshed = false;
+        return openContentEditor(
+          trigger,
+          {
+            mode: 'edit',
+            resourceId: unit.target,
+            async changed() {
+              changed = true;
+              refreshed = false;
+              try {
+                const latest = await request();
+                if (!live()) return;
+                value.resources = latest.resources;
+                refreshed = true;
+              } catch {
+                // A committed edit still succeeds when the directory read is temporarily unavailable.
+              }
+            },
+            onClose() {
+              if (!changed || !live()) return;
+              if (!refreshed) {
+                notice.textContent = '内容已保存。请刷新目录以查看最新状态。';
+                return;
+              }
+              draw();
+              tree.querySelector(`[data-lecture-edit="${unit.id}"]`)?.focus();
+              notice.textContent = '讲义编辑已保存。';
+            },
+          },
+          interactive,
+        );
+      }
+      function addActivity(chapter, index) {
+        const form = el('form', undefined, 'outline-activity-form');
+        form.setAttribute('aria-label', `第 ${index + 1} 章添加教学内容`);
+        const title = el('input');
+        title.placeholder = '新增学习活动';
+        title.maxLength = 120;
+        title.setAttribute('aria-label', '新增学习活动');
+        const kind = el('select');
+        kind.setAttribute('aria-label', '活动类型');
+        const choices = new Map();
+        const context = chapterContext(chapter);
+        const teaching = [
+          ['图文内容', null, true],
+          ['课程资源', href('resources') + `#compose-${chapter.id}-MATERIAL`, true],
+          ['作业', href('classrooms') + `#compose-${chapter.id}-ACTIVITY`, true],
+          ['测验', href('classrooms') + `#compose-${chapter.id}-QUIZ`, true],
+        ];
+        const openmaic = [
+          ['幻灯片（上传 PPTX）', `/zhiban/native-archive?${context}`],
+          ['OpenMAIC 课件／选取单个场景', `/zhiban/native-workbench?${context}`],
+          ['互动网页', null, true],
+          ['自主 PBL 互动', `/zhiban/native-workbench?${context}&chapterActivity=pbl`],
+        ];
+        for (const [label, groupChoices] of [
+          ['智伴教学内容', teaching],
+          ['OpenMAIC 原生活动', openmaic],
+        ]) {
+          const group = el('optgroup');
+          group.label = label;
+          for (const [name, url, named] of groupChoices) {
+            choices.set(name, { url, named });
+            group.append(new Option(name, name));
+          }
+          kind.append(group);
+        }
+        const existing = new Option('引用已有内容', 'existing');
+        kind.append(existing);
+        const select = el('select');
+        select.setAttribute('aria-label', `章节 ${index + 1} 添加内容`);
+        const existingItems = [
+          ...value.resources.map((r) => ({ kind: 'LECTURE', ...r })),
+          ...(value.materials ?? [])
+            .filter((m) => m.status !== 'ARCHIVED')
+            .map((m) => ({ kind: 'MATERIAL', ...m })),
+          ...value.activities.map((a) => ({ kind: 'ACTIVITY', ...a })),
+        ];
+        select.append(new Option('请选择已有讲义、资源或活动', ''));
+        existingItems.forEach((item) =>
+          select.append(
+            new Option(
+              `${activityLabel({ kind: item.kind, target: item.id })} · ${item.title}`,
+              `${item.kind}:${item.id}`,
+            ),
+          ),
+        );
+        const saved = activityForms.get(chapter.id);
+        if (saved) {
+          title.value = saved.title;
+          kind.value = saved.kind;
+          select.value = saved.existing;
+          if (select.selectedIndex < 0) select.value = '';
+        }
+        const add = el('button', '＋ 添加活动', 'button primary');
+        add.type = 'submit';
+        const refresh = () => {
+          const attach = kind.value === 'existing';
+          const unavailable = busy || !!pending;
+          title.hidden = attach;
+          title.disabled = unavailable || !choices.get(kind.value)?.named;
+          title.placeholder = title.disabled ? '名称在活动编辑器中填写' : '新增学习活动';
+          kind.disabled = select.disabled = unavailable;
+          select.hidden = !attach;
+          add.disabled = unavailable || (attach && select.value === '');
+        };
+        const remember = () => {
+          activityForms.set(chapter.id, {
+            title: title.value,
+            kind: kind.value,
+            existing: select.value,
+          });
+          refresh();
+        };
+        kind.onchange = select.onchange = title.oninput = remember;
+        form.onsubmit = (event) => {
+          event.preventDefault();
+          if (add.disabled || publishingChapter) return;
+          if (kind.value !== 'existing') {
+            if (dirty) {
+              notice.textContent = '请先保存目录草稿，再进入活动编辑。';
+              return;
+            }
+            const choice = choices.get(kind.value);
+            const name = choice.named && title.value.trim().toWellFormed();
+            if (name && /\p{Cc}/u.test(name)) {
+              notice.textContent = '请输入有效的活动名称。';
+              return;
+            }
+            if (kind.value === '图文内容' || kind.value === '互动网页') {
+              void composeLecture(chapter, name, add, kind.value === '互动网页');
+              return;
+            }
+            location.assign(choice.url + (name ? '?title=' + encodeURIComponent(name) : ''));
+            return;
+          }
+          const item = existingItems.find((row) => `${row.kind}:${row.id}` === select.value);
+          if (!item) return;
+          if (chapter.units.some((unit) => unit.kind === item.kind && unit.target === item.id)) {
+            notice.textContent = '本章已包含这项内容。';
+            return;
+          }
+          if (chapters.reduce((n, c) => n + c.units.length, 0) >= 200) {
+            notice.textContent = '每个目录最多 200 个单元。';
+            return;
+          }
+          chapter.units.push({
+            id: crypto.randomUUID(),
+            title: item.title,
+            kind: item.kind,
+            target: item.id,
+          });
+          activityForms.delete(chapter.id);
+          changed();
+          draw();
+        };
+        refresh();
+        form.append(title, select, kind, add);
+        return form;
+      }
+      function updateDraftInfo() {
+        if (draftInfo.hidden || !value) return;
+        draftInfo.replaceChildren();
+        const published = value.published ?? [];
+        const differs = (a, b) => JSON.stringify(a) !== JSON.stringify(b);
+        const current = new Map(chapters.map((chapter, index) => [chapter.id, { chapter, index }]));
+        const previous = new Map(
+          published.map((chapter, index) => [chapter.id, { chapter, index }]),
+        );
+        const additions = chapters.filter((chapter) => !previous.has(chapter.id)).length;
+        const removals = published.filter((chapter) => !current.has(chapter.id)).length;
+        const changes = [...current].filter(
+          ([id, chapter]) => previous.has(id) && differs(chapter, previous.get(id)),
+        ).length;
+        draftInfo.append(
+          el('span', value.publicationNo ? `相对当前发布版 v${value.publicationNo}` : '首次发布'),
+          el(
+            'span',
+            [
+              additions && `新增 ${additions} 章`,
+              changes && `调整 ${changes} 章`,
+              removals && `移除 ${removals} 章`,
+            ]
+              .filter(Boolean)
+              .join(' · ') || '目录无差异',
+            'outline-type',
+          ),
+        );
+      }
+      async function readHistory(query, detail = false) {
+        if (historyBusy) return;
+        historyBusy = true;
+        historyError = '';
+        drawHistory();
+        try {
+          const result = await request(null, null, outlineUrl + '?' + query);
+          if (!live() || !historyOpen) return;
+          if (detail) {
+            historyVersion = result;
+            restoreReason = '';
+          } else {
+            historyPage = result;
+            historyVersion = null;
+          }
+        } catch (error) {
+          if (live() && historyOpen) historyError = error.message;
+        } finally {
+          historyBusy = false;
+          if (live()) drawHistory();
+        }
+      }
+      function toggleHistory() {
+        if (historyBusy) return;
+        historyOpen = !historyOpen;
+        draw();
+        if (historyOpen) {
+          historyPage = historyVersion = null;
+          void readHistory('history=1');
+          historyPanel.scrollIntoView({ block: 'start' });
+        }
+      }
+      function historyDate(value) {
+        const date = new Date(Number(value));
+        return Number.isFinite(date.getTime()) ? date.toLocaleString('zh-CN') : '时间未记录';
+      }
+      function drawHistory() {
+        historyPanel.hidden = !historyOpen || value?.mode !== 'TEACHER' || preview;
+        if (historyPanel.hidden) return;
+        const title = el('h3', '课程发布历史');
+        const close = button('关闭发布历史', toggleHistory, historyBusy);
+        const header = el('header', undefined, 'outline-history-heading');
+        header.append(title, close);
+        historyPanel.replaceChildren(header);
+        if (historyBusy) historyPanel.append(el('p', '正在读取发布历史…', 'muted'));
+        if (historyError) historyPanel.append(el('p', historyError, 'notice'));
+        if (!historyVersion) {
+          if (historyPage) {
+            const list = el('ol', undefined, 'outline-history-versions');
+            for (const entry of historyPage.versions) {
+              const row = el('li');
+              row.append(
+                el(
+                  'span',
+                  `v${entry.version} · ${historyDate(entry.publishedAt)} · ${entry.chapterCount} 章` +
+                    (entry.version === value.publicationNo ? ' · 当前发布版' : ''),
+                ),
+                button(
+                  `查看 v${entry.version}`,
+                  () => readHistory('version=' + entry.version, true),
+                  historyBusy,
+                ),
+              );
+              list.append(row);
+            }
+            historyPanel.append(list);
+            if (!historyPage.versions.length)
+              historyPanel.append(el('p', '本页没有发布记录。', 'muted'));
+          }
+          const pagination = el('div', undefined, 'outline-history-actions');
+          pagination.append(button('查看最新版本', () => readHistory('history=1'), historyBusy));
+          if (historyPage?.next)
+            pagination.append(
+              button(
+                '更早版本',
+                () => readHistory('history=1&before=' + historyPage.next),
+                historyBusy,
+              ),
+            );
+          historyPanel.append(pagination);
+          return;
+        }
+        const historical = historyVersion;
+        const saved = new Map(
+          value.chapters.map((chapter, index) => [chapter.id, { chapter, index }]),
+        );
+        const historicalIds = new Set(historical.chapters.map((chapter) => chapter.id));
+        const removed = value.chapters.filter((chapter) => !historicalIds.has(chapter.id));
+        const differences = historical.chapters.map((chapter, index) => {
+          const previous = saved.get(chapter.id);
+          if (!previous) return '新增';
+          if (
+            index !== previous.index ||
+            JSON.stringify(chapter) !== JSON.stringify(previous.chapter)
+          )
+            return '调整';
+          return '';
+        });
+        const changes = differences.filter(Boolean).length;
+        historyPanel.append(
+          button(
+            '返回版本列表',
+            () => {
+              historyVersion = null;
+              drawHistory();
+            },
+            historyBusy,
+          ),
+          el('h4', `v${historical.version} · ${historyDate(historical.publishedAt)}`),
+          el('p', `相对已保存草稿，新增或调整 ${changes} 章，移除 ${removed.length} 章。`, 'muted'),
+          el(
+            'p',
+            '恢复会替换已保存的目录草稿。内容仍按当前发布状态读取，作答和成绩保留。',
+            'muted',
+          ),
+        );
+        if (!historical.chapters.length) historyPanel.append(el('p', '该版本是空目录。', 'muted'));
+        let blocked = false;
+        const snapshot = el('ol', undefined, 'outline-history-chapters');
+        for (const [index, chapter] of historical.chapters.entries()) {
+          const change = differences[index];
+          const item = el('li', chapter.title + (change ? ' · ' + change : ''));
+          const units = el('ul');
+          for (const unit of chapter.units) {
+            const ready = publishItem(unit, value).status === 'PUBLISHED';
+            blocked ||= !ready;
+            units.append(el('li', unit.title + (ready ? '' : ' · 当前不可用或规则版本已变')));
+          }
+          item.append(units);
+          snapshot.append(item);
+        }
+        historyPanel.append(snapshot);
+        if (removed.length)
+          historyPanel.append(
+            el('p', '从草稿移除：' + removed.map((chapter) => chapter.title).join('、'), 'muted'),
+          );
+        if (blocked)
+          historyPanel.append(el('p', '请先处理不可用内容或已变更的规则版本，再恢复。', 'notice'));
+        if (dirty) historyPanel.append(el('p', '请先保存或放弃当前未保存的修改。', 'notice'));
+        if (offering.status !== 'OPEN')
+          historyPanel.append(el('p', '教学班已结束，发布历史仍可查看。', 'notice'));
+        const label = el('label', '恢复原因');
+        const reason = el('textarea');
+        reason.value = restoreReason;
+        reason.maxLength = 240;
+        reason.rows = 2;
+        reason.setAttribute('aria-label', '恢复原因');
+        label.append(reason);
+        const disabled = blocked || dirty || historyBusy || offering.status !== 'OPEN';
+        reason.disabled = disabled || busy || !!pending;
+        const canRestore = () => !reason.disabled && !!reason.value.trim();
+        const restore = button(
+          '恢复为目录草稿',
+          () => {
+            if (!canRestore()) return;
+            if (
+              confirm(
+                `将 v${historical.version} 恢复为目录草稿？当前已保存草稿将被替换，学生仍使用当前发布版。`,
+              )
+            )
+              return action('RESTORE_OUTLINE', {
+                version: historical.version,
+                reason: reason.value.trim(),
+              });
+          },
+          !canRestore(),
+        );
+        reason.oninput = () => {
+          restoreReason = reason.value;
+          restore.disabled = !canRestore();
+        };
+        const recovery = el('section', undefined, 'outline-history-recovery');
+        recovery.append(label, restore);
+        historyPanel.append(recovery);
+      }
       function draw() {
         if (!value) return;
-        const teacher = value.mode === 'TEACHER';
-        root.dataset.mode = teacher ? 'teacher' : 'student';
+        const authorizedTeacher = value.mode === 'TEACHER';
+        const editing = root.classList.contains('is-editing');
+        const teacher = authorizedTeacher && editing && !preview;
+        const displayed = authorizedTeacher && !editing ? (value.published ?? []) : chapters;
+        root.dataset.mode = authorizedTeacher ? 'teacher' : 'student';
+        root.classList.toggle('is-preview', preview);
         root.dispatchEvent(
           new CustomEvent('outline-summary', {
             detail: {
@@ -399,28 +1415,38 @@
           }),
         );
         toolbar.replaceChildren();
+        closeReading?.();
         tree.replaceChildren();
-        const units = chapters.reduce((n, c) => n + c.units.length, 0);
-        toolbar.append(
-          el(
-            'p',
-            `当前已发布 v${value.publicationNo} · ${chapters.length} 个章节 · ${units} 个活动`,
-          ),
-        );
-        if (teacher) {
+        actions.replaceChildren();
+        draftInfo.replaceChildren();
+        draftInfo.hidden = !teacher;
+        const units = displayed.reduce((n, c) => n + c.units.length, 0);
+        summary.textContent = `${editing ? '目录草稿' : value.publicationNo ? '当前已发布 v' + value.publicationNo : '尚未发布'} · ${displayed.length} 个章节 · ${units} 个活动`;
+        if (teacher) updateDraftInfo();
+        if (authorizedTeacher && !preview) {
           const edit = button(
             root.classList.contains('is-editing') ? '结束编辑' : '编辑课程结构',
             async () => {
               if (!guard()) return;
               if (root.classList.contains('is-editing') && dirty) await load();
               root.classList.toggle('is-editing');
+              notice.textContent = '';
               draw();
             },
           );
           edit.classList.add('outline-edit-toggle');
-          toolbar.append(edit);
+          actions.append(
+            button(historyOpen ? '收起发布历史' : '发布历史', toggleHistory, historyBusy),
+            edit,
+          );
         }
-        if (!teacher && value.progress?.configured) {
+        drawHistory();
+        if (!authorizedTeacher) {
+          const historyLink = el('a', '查看已有作答与提交', 'outline-history-link');
+          historyLink.href = href('coursework');
+          actions.append(historyLink);
+        }
+        if (!authorizedTeacher && value.progress?.configured) {
           const p = value.progress;
           toolbar.append(
             el(
@@ -446,88 +1472,198 @@
           toolbar.append(retry);
         }
         if (teacher) {
+          const save = button('保存目录草稿', () => action('SAVE_OUTLINE'));
+          save.classList.replace('secondary', 'primary');
+          save.classList.add('outline-action-size');
           toolbar.append(
-            button(
-              '新增章节',
-              () => {
-                chapters.push({ id: crypto.randomUUID(), title: '新章节', units: [] });
-                changed();
-                draw();
-              },
-              chapters.length >= 50,
-            ),
-            button('保存目录草稿', () => action('SAVE_OUTLINE')),
+            save,
             button('发布已保存目录', () => {
               if (dirty) {
                 notice.textContent = '请先保存目录草稿，再发布。';
                 return;
               }
+              const changes = replacements();
+              const detail = changes
+                .map(({ chapter, old, unit }) => `${chapter} · ${old.title} → ${unit.title}`)
+                .join('\n');
+              if (
+                !confirm(
+                  '将已保存目录发布给学生？内容需已独立发布，现有作答与历史记录会保留。' +
+                    (detail ? '\n\n本次目录替换\n' + detail : ''),
+                )
+              )
+                return;
               return action('PUBLISH_OUTLINE');
             }),
             button('刷新目录', async () => {
               if (!guard()) return;
               try {
+                const retryAttachment = !!savingAttachment;
+                if (retryAttachment) {
+                  received = false;
+                  savingAttachment = null;
+                }
                 await load();
-                notice.textContent = '已读取最新目录。';
+                if (!retryAttachment) notice.textContent = '已读取最新目录。';
               } catch (e) {
                 notice.textContent = e.message;
               }
             }),
           );
-          toolbar.append(
-            el(
-              'p',
-              '目录及完成规则独立保存并显式发布；默认自由学习。规则只统计正式提交或已发布成绩，阅读和互动不计完成。',
-              'muted',
-            ),
-          );
         }
-        if (!chapters.length)
-          tree.append(
+        if (authorizedTeacher && !editing) {
+          const previewButton = button(preview ? '返回教师工作区' : '学生视角预览', () => {
+            preview = !preview;
+            notice.textContent = preview
+              ? '教师预览 · 当前发布目录；预览不记录作答或完成，学生实际范围按个人权限确定。'
+              : '';
+            draw();
+          });
+          previewButton.classList.add('outline-browse-control', 'outline-preview-toggle');
+          actions.prepend(previewButton);
+        }
+        if (!editing) {
+          const expand = button('全部展开／收起', () => {
+            const cards = [...tree.querySelectorAll('details.outline-chapter')];
+            const open = cards.some((card) => !card.open);
+            cards.forEach((card) => {
+              card.open = open;
+            });
+          });
+          expand.classList.add('outline-browse-control');
+          const filter = el('select');
+          filter.className = 'outline-browse-control';
+          filter.setAttribute('aria-label', '内容类型');
+          for (const [kind, label] of [
+            ['ALL', '全部类型'],
+            ['LECTURE', '讲义'],
+            ['MATERIAL', '资源'],
+            ['ACTIVITY', '考核活动'],
+          ]) {
+            const option = el('option', label);
+            option.value = kind;
+            filter.append(option);
+          }
+          filter.value = filterKind;
+          filter.onchange = () => {
+            filterKind = filter.value;
+            draw();
+          };
+          toolbar.append(expand, filter);
+        }
+        const outline = el('section', undefined, 'outline-module');
+        const moduleHead = el('header', undefined, 'outline-module-title');
+        moduleHead.append(
+          el('span', '1', 'outline-module-index'),
+          el('h3', offering.course_name),
+          el('span', `${displayed.length} 个章节`, 'outline-count'),
+        );
+        outline.append(moduleHead);
+        tree.append(outline);
+        if (!displayed.length)
+          outline.append(
             el(
               'p',
               teacher
-                ? '尚未编排章节，点击“新增章节”开始。'
+                ? '尚未编排章节。'
                 : '教师尚未发布课程目录，可从课程导航查看已有讲义与学习活动。',
               'muted',
             ),
           );
-        chapters.forEach((chapter, ci) => {
-          const card = el('section', undefined, 'outline-chapter');
+        const originalUnits = teacher ? publishedUnits() : null;
+        let visibleCount = 0;
+        displayed.forEach((chapter, ci) => {
+          if (
+            !editing &&
+            filterKind !== 'ALL' &&
+            !chapter.units.some((unit) => unit.kind === filterKind)
+          )
+            return;
+          visibleCount++;
+          const card = el(editing ? 'section' : 'details', undefined, 'outline-chapter');
           card.dataset.chapter = chapter.id;
-          card.append(el('h4', `${ci + 1}. ${chapter.title}`));
+          const head = el(editing ? 'header' : 'summary', undefined, 'outline-chapter-title');
+          const name = el(editing ? 'h4' : 'span', chapter.title);
+          head.append(
+            el('span', editing ? `第 ${ci + 1} 章` : `1.${ci + 1}`, 'outline-chapter-index'),
+            name,
+            el('span', `${chapter.units.length} 个活动`, 'outline-count'),
+          );
+          card.append(head);
+          if (!editing) {
+            card.open = !expanded.has(chapter.id);
+            card.ontoggle = () => {
+              if (card.open) expanded.delete(chapter.id);
+              else expanded.add(chapter.id);
+            };
+          }
           if (teacher) {
-            card.append(
-              titleInput(chapter, `章节 ${ci + 1} 名称`),
-              button('章节上移', () => move(chapters, ci, -1), ci === 0),
-              button('章节下移', () => move(chapters, ci, 1), ci === chapters.length - 1),
-              button('移除章节', () => {
-                if (confirm('移除该章节及目录中的单元？原讲义、活动和历史记录会保留。')) {
+            const controls = el('div', undefined, 'outline-row-actions');
+            controls.append(
+              rowButton('章节上移', '↑', () => move(chapters, ci, -1), ci === 0),
+              rowButton('章节下移', '↓', () => move(chapters, ci, 1), ci === chapters.length - 1),
+              nameEdit(chapter, `章节 ${ci + 1} 名称`, name),
+              rowButton('移除章节', '×', () => {
+                if (confirm('移除该章节及目录中的单元？原内容和历史记录会保留。')) {
                   chapters.splice(ci, 1);
+                  activityForms.delete(chapter.id);
                   changed();
                   draw();
                 }
               }),
             );
+            head.append(controls);
           }
           const units = el('ol');
           card.append(units);
           chapter.units.forEach((unit, ui) => {
+            if (!editing && filterKind !== 'ALL' && unit.kind !== filterKind) return;
             const row = el('li', undefined, 'outline-unit');
+            const resource =
+              unit.kind === 'LECTURE' && value.resources.find((r) => r.id === unit.target);
+            const interactive = resource?.interactive;
+            const native = nativeResource(resource);
+            const nativeVersion =
+              native && !resource.quarantined
+                ? teacher && resource.revision
+                  ? { source: 'draft', revision: resource.revision }
+                  : resource.state === 'PUBLISHED' && resource.publication?.id
+                    ? { publication: resource.publication.id }
+                    : null
+                : null;
+            const inline =
+              nativeVersion ||
+              (resource?.state === 'PUBLISHED' &&
+                !!resource.publication?.id &&
+                !interactive &&
+                !native);
+            const line = el('div', undefined, 'outline-unit-line');
+            const label = el('span', activityLabel(unit), 'outline-type');
             const a = el(
-              'a',
-              `${unit.kind === 'LECTURE' ? '讲义' : unit.kind === 'MATERIAL' ? '资源' : '活动'} · ${unit.title}`,
+              inline ? 'button' : !teacher && !preview ? 'a' : 'span',
+              unit.title,
+              'outline-unit-title',
             );
-            a.href =
-              href(
-                unit.kind !== 'ACTIVITY'
-                  ? 'resources'
-                  : role === 'teacher'
-                    ? 'classrooms'
-                    : 'coursework',
-              ) +
-              `#${unit.kind === 'LECTURE' ? 'resource' : unit.kind === 'MATERIAL' ? 'material' : 'activity'}-${unit.target}`;
-            row.append(a);
+            if (!teacher) line.append(el('span', String(ui + 1), 'outline-unit-index'), a, label);
+            else line.append(label, a);
+            if (unit.progress) line.append(el('span', '必修', 'outline-required'));
+            if (a instanceof HTMLAnchorElement) {
+              a.href =
+                href(
+                  unit.kind !== 'ACTIVITY'
+                    ? 'resources'
+                    : role === 'teacher'
+                      ? 'classrooms'
+                      : 'coursework',
+                ) +
+                `#${unit.kind === 'LECTURE' ? 'resource' : unit.kind === 'MATERIAL' ? 'material' : 'activity'}-${unit.target}`;
+              if (interactive && resource.publication && !resource.quarantined) {
+                a.href = `/api/zhiban/content/${tenant}/offerings/${offering.id}/resources/${resource.id}/player?publication=${resource.publication.id}`;
+                a.referrerPolicy = 'same-origin';
+              }
+            }
+            row.append(line);
+            if (inline) inlineLecture(unit, resource, a, row, nativeVersion);
             const progress = value.progress?.rows.find((p) => p.activityId === unit.target);
             if (!teacher && progress) {
               const names = progress.blockedBy.map(
@@ -548,32 +1684,57 @@
               );
             }
             if (teacher) {
-              const edit = el(
-                'a',
-                unit.kind === 'LECTURE'
-                  ? '编辑讲义并返回本章'
-                  : unit.kind === 'MATERIAL'
-                    ? '管理资源并返回本章'
-                    : '编辑活动并返回本章',
-                'button secondary',
-              );
-              edit.href =
-                href(unit.kind !== 'ACTIVITY' ? 'resources' : 'classrooms') +
-                (unit.kind === 'MATERIAL'
-                  ? `#material-${unit.target}`
-                  : `#edit-${chapter.id}-${unit.kind}-${unit.target}`);
-              edit.dataset.authorLaunch = 'true';
-              row.append(edit);
-              if (unit.kind === 'ACTIVITY') progressEditor(unit, row);
-              row.append(
-                titleInput(unit, `单元 ${ci + 1}.${ui + 1} 名称`),
-                button('单元上移', () => move(chapter.units, ui, -1), ui === 0),
-                button(
+              const lecture = unit.kind === 'LECTURE' && !interactive && !nativeResource(resource);
+              const edit =
+                lecture || interactive
+                  ? button(
+                      interactive ? '编辑互动活动' : '编辑正文',
+                      () => editLecture(unit, edit, interactive),
+                      publishingChapter,
+                    )
+                  : el(
+                      'a',
+                      nativeResource(resource)
+                        ? '审核课件'
+                        : unit.kind === 'MATERIAL'
+                          ? '管理资源'
+                          : '编辑活动',
+                      'button secondary outline-content-action',
+                    );
+              if (lecture || interactive) {
+                edit.classList.add('outline-content-action');
+                edit.dataset.lectureEdit = unit.id;
+              } else {
+                edit.href = nativeResource(resource)
+                  ? `/zhiban/native-review?${chapterContext(chapter)}&resource=${unit.target}`
+                  : href(unit.kind !== 'ACTIVITY' ? 'resources' : 'classrooms') +
+                    (unit.kind === 'MATERIAL'
+                      ? `#material-${unit.target}`
+                      : `#edit-${chapter.id}-${unit.kind}-${unit.target}`);
+                edit.dataset.authorLaunch = 'true';
+              }
+              const controls = el('div', undefined, 'outline-row-actions');
+              controls.append(
+                rowButton('单元上移', '↑', () => move(chapter.units, ui, -1), ui === 0),
+                rowButton(
                   '单元下移',
+                  '↓',
                   () => move(chapter.units, ui, 1),
                   ui === chapter.units.length - 1,
                 ),
+                edit,
+                unitNameEdit(unit, `单元 ${ci + 1}.${ui + 1} 名称`, a),
+                rowButton('移除单元', '×', () => {
+                  chapter.units.splice(ui, 1);
+                  changed();
+                  draw();
+                }),
               );
+              line.append(controls);
+              const original = originalUnits?.get(unit.id);
+              if (original?.kind === unit.kind)
+                replacementPanel(unit, original, controls, line, row);
+              if (unit.kind === 'ACTIVITY') progressEditor(unit, row);
               const destination = el('select');
               destination.setAttribute('aria-label', `单元 ${ci + 1}.${ui + 1} 移动到章节`);
               destination.disabled = busy || !!pending;
@@ -590,79 +1751,23 @@
                 changed();
                 draw();
               };
-              row.append(
-                destination,
-                button('移除单元', () => {
-                  chapter.units.splice(ui, 1);
-                  changed();
-                  draw();
-                }),
-              );
+              if (chapters.length > 1) {
+                const moveTo = el('details', undefined, 'outline-rename');
+                const toggle = el('summary', '⇥', 'outline-icon-button');
+                toggle.setAttribute('aria-label', '移至章节');
+                toggle.title = '移至章节';
+                moveTo.append(toggle, destination);
+                controls.insertBefore(moveTo, controls.lastChild);
+              }
             }
             units.append(row);
           });
-          if (teacher) {
-            const launch = el('div', undefined, 'outline-toolbar');
-            for (const [kind, label, surface] of [
-              ['LECTURE', '本章新建讲义', 'resources'],
-              ['MATERIAL', '本章上传资源', 'resources'],
-              ['ACTIVITY', '本章新建活动', 'classrooms'],
-            ]) {
-              const a = el('a', label, 'button secondary');
-              a.href = href(surface) + `#compose-${chapter.id}-${kind}`;
-              a.dataset.authorLaunch = 'true';
-              launch.append(a);
-            }
-            card.append(launch);
-            const f = el('form', undefined, 'outline-add');
-            const select = el('select');
-            select.setAttribute('aria-label', `章节 ${ci + 1} 添加内容`);
-            const choices = [
-              ...value.resources.map((r) => ({
-                kind: 'LECTURE',
-                id: r.id,
-                title: r.title,
-                status: r.state,
-              })),
-              ...(value.materials ?? [])
-                .filter((m) => m.status !== 'ARCHIVED')
-                .map((m) => ({ kind: 'MATERIAL', ...m })),
-              ...value.activities.map((a) => ({ kind: 'ACTIVITY', ...a })),
-            ];
-            const empty = el('option', '请选择已有讲义、资源或活动');
-            empty.value = '';
-            select.append(empty);
-            choices.forEach((x, i) => {
-              const opt = el(
-                'option',
-                `${x.kind === 'LECTURE' ? '讲义' : x.kind === 'MATERIAL' ? '资源' : '活动'} · ${x.title} · ${x.status}`,
-              );
-              opt.value = String(i);
-              select.append(opt);
-            });
-            select.disabled = busy || !!pending;
-            const add = button('添加单元', () => {
-              if (select.value === '') return;
-              const x = choices[Number(select.value)];
-              if (chapters.reduce((n, c) => n + c.units.length, 0) >= 200) {
-                notice.textContent = '每个目录最多 200 个单元。';
-                return;
-              }
-              chapter.units.push({
-                id: crypto.randomUUID(),
-                title: x.title,
-                kind: x.kind,
-                target: x.id,
-              });
-              changed();
-              draw();
-            });
-            f.onsubmit = (e) => e.preventDefault();
-            f.append(select, add);
-            card.append(f);
-          }
-          tree.append(card);
+          if (teacher) card.append(addActivity(chapter, ci), releasePanel(chapter));
+          outline.append(card);
         });
+        if (teacher) outline.append(chapterForm());
+        if (displayed.length && !visibleCount)
+          tree.append(el('p', '没有符合筛选条件的内容。', 'muted'));
       }
       try {
         await load();
@@ -671,6 +1776,8 @@
       }
       return () => {
         closed = true;
+        closeLecture?.();
+        closeReading?.();
         controllers.forEach((c) => c.abort());
         document.removeEventListener('click', clickGuard, true);
         window.removeEventListener('beforeunload', unload);

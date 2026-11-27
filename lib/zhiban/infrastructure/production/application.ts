@@ -1,4 +1,6 @@
 import { platformHttp } from './platform-http';
+import { AccountOpening } from '../account-opening/service';
+import { accountOpeningHttp } from '../account-opening/http';
 /** Formal service assembly over existing domain services; no fixtures, seeds or startup DDL. */
 /* eslint-disable @typescript-eslint/no-explicit-any -- composition boundary over existing HTTP adapters */
 import { createHash } from 'node:crypto';
@@ -139,7 +141,20 @@ export async function assembleApplication(input: ApplicationInput) {
         ),
       },
     );
+    const businessPool = pool('zhiban_academic_runtime');
     const httpPlatform = platformHttp(composition, control, origin);
+    const openingReady = (
+      await control.query<{ ready: boolean }>(
+        "SELECT to_regprocedure('zhiban_account_opening.current_admin(uuid,uuid,bigint)') IS NOT NULL AS ready",
+      )
+    ).rows[0].ready;
+    const httpAccountOpening = accountOpeningHttp(
+      openingReady
+        ? new AccountOpening(control, composition.security, input.identity.admission.hmacKey, businessPool)
+        : null,
+      composition.security,
+      origin,
+    );
     const facade = createIdentityHttp(
       async () => ({ ...composition, queries: composition.queries! }),
       { origin, concurrentRequests: 8, bodyTimeoutMs: 3000, retryAfterSeconds: 1 },
@@ -147,7 +162,6 @@ export async function assembleApplication(input: ApplicationInput) {
     const hasher = new Argon2PasswordHasher(
       new LocalCompromisedPasswordScreening(input.identity.corpus.values),
     );
-    const businessPool = pool('zhiban_academic_runtime');
     const store = new PostgresAcademicStore(
       businessPool,
       bridge,
@@ -235,7 +249,7 @@ export async function assembleApplication(input: ApplicationInput) {
     );
     const onboardingEnabled = true;
     const httpAccountRequests = createAccountRequestHttp(
-      new AccountRequestService(store, onboardingEnabled),
+      new AccountRequestService(store, onboardingEnabled, !openingReady),
       composition.security,
       origin,
     );
@@ -428,6 +442,7 @@ export async function assembleApplication(input: ApplicationInput) {
     return {
       handlers: {
         httpPlatform,
+        httpAccountOpening,
         httpManagement,
         httpWorkspace,
         httpAcademic,

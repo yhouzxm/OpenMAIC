@@ -5,6 +5,7 @@
   const members = location.pathname === '/zhiban/admin/accounts';
   if (members) document.body.dataset.adminPage = 'accounts';
   const root = document.getElementById('profile-root');
+  const paginationUI = window.zhibanPagination.create();
   let base = `/api/zhiban/profile/${tenant}`;
   const el = (tag, text, cls) => {
     const n = document.createElement(tag);
@@ -21,12 +22,14 @@
     index = 0,
     q = '',
     state = 'ACTIVE',
-    role = 'ALL',
+    role = members && params.get('role') === 'STUDENT' ? 'STUDENT' : 'ALL',
     limit = '20';
   let ownDraft = null,
     unitName = '',
     baseline = '',
-    edits = new Map();
+    edits = new Map(),
+    editingMember = null,
+    memberTab = 'basic';
   const notice = el('p');
   notice.setAttribute('role', 'status');
   notice.setAttribute('aria-live', 'polite');
@@ -122,6 +125,12 @@
       );
     else {
       current = await request(base + '/me');
+      if (current.roles.some((role) => ['ADMIN', 'TENANT_ADMIN'].includes(role.roleCode))) {
+        const account = await window.zhibanAdminShell?.adminIdentity(tenant);
+        current.adminLogin = account?.login || '';
+        if (!current.formalName && !current.displayName && account?.name)
+          current.displayName = account.name;
+      }
       unitName = (await window.zhibanMemberPresentation?.spaceName(tenant).catch(() => '')) || '';
       if (!ownDraft) {
         ownDraft = ownValues(current);
@@ -166,7 +175,10 @@
     try {
       await request(base + (members ? '/members' : '/me'), work.command, work.key);
       pending = null;
-      if (members) edits.delete(work.command.membershipId);
+      if (members) {
+        edits.delete(work.command.membershipId);
+        editingMember = null;
+      }
       else if (work.command.type !== 'SAVE_AVATAR') ownDraft = null;
       await load();
       if (!dead) {
@@ -213,13 +225,9 @@
   function security(parent) {
     const panel = el('details', undefined, 'academic-form');
     panel.append(el('summary', '账户安全'));
-    panel.append(el('p', '修改密码或退出全部会话需验证当前密码，完成后请重新登录。'));
-    const identifiers = el('a', '登录标识设置', 'button secondary');
-    identifiers.href = `/zhiban/login-identifiers?tenant=${tenant}`;
-    panel.append(identifiers);
     const form = el('form'),
       password = field(form, '当前密码', '', () => {}, 1024),
-      fresh = field(form, '新密码（至少15个字符）', '', () => {}, 1024),
+      fresh = field(form, '新密码（至少 8 个字符）', '', () => {}, 1024),
       confirmation = field(form, '再次输入新密码', '', () => {}, 1024);
     password.type = fresh.type = confirmation.type = 'password';
     password.autocomplete = 'current-password';
@@ -233,7 +241,7 @@
       channel?.postMessage('session-changed');
       location.assign('/zhiban');
     };
-    const action = async (change) => {
+    const action = async () => {
       if (busy || pending) return;
       if (dirty()) {
         notice.textContent = '请先保存或放弃资料修改，再操作账户安全。';
@@ -241,22 +249,20 @@
       }
       if (
         !password.value ||
-        (change && (fresh.value !== confirmation.value || [...fresh.value].length < 15))
+        fresh.value !== confirmation.value || [...fresh.value].length < 8
       ) {
-        notice.textContent = '请填写当前密码；新密码须至少15个字符且两次输入一致。';
+        notice.textContent = '请填写当前密码；新密码须至少 8 个字符且两次输入一致。';
         return;
       }
       busy = true;
       lock();
       try {
-        if (change) {
-          const v = await request('/api/zhiban/identity/password');
-          await request('/api/zhiban/identity/password', {
-            password: password.value,
-            newPassword: fresh.value,
-            expectedCredentialRevision: v.credentialRevision,
-          });
-        } else await request('/api/zhiban/identity/logout-all', { password: password.value });
+        const v = await request('/api/zhiban/identity/password');
+        await request('/api/zhiban/identity/password', {
+          password: password.value,
+          newPassword: fresh.value,
+          expectedCredentialRevision: v.credentialRevision,
+        });
         done();
       } catch (e) {
         password.value = fresh.value = confirmation.value = '';
@@ -269,13 +275,147 @@
     };
     form.onsubmit = (e) => {
       e.preventDefault();
-      if (form.reportValidity()) void action(true);
+      if (form.reportValidity()) void action();
     };
-    panel.append(
-      form,
-      button('验证当前密码并退出全部会话', () => action(false)),
-    );
+    panel.append(form);
     parent.append(panel);
+  }
+  function memberEditor(row, panel, roleNames, memberStatus, retryControls) {
+    const initial = {
+      formalName: row.formalName || row.displayName || '',
+      studentNo: row.studentNo || '',
+      employeeNo: row.employeeNo || '',
+    };
+    if (!edits.has(row.membershipId))
+      edits.set(row.membershipId, { draft: initial, baseline: JSON.stringify(initial) });
+    const edit = edits.get(row.membershipId);
+    const dialog = el('dialog', undefined, 'member-edit-dialog');
+    dialog.setAttribute('aria-label', '修改');
+    const close = () => {
+      if (busy || pending) return;
+      dialog.close();
+      dialog.remove();
+      root.querySelector('h1')?.after(notice);
+      edits.delete(row.membershipId);
+      editingMember = null;
+      panel.querySelector('[data-member-id="' + row.membershipId + '"] button')?.focus();
+    };
+    const closeIcon = button('×', close);
+    closeIcon.setAttribute('aria-label', '关闭修改');
+    const header = el('header', undefined, 'member-edit-header');
+    header.append(el('h2', '修改'), closeIcon);
+    const form = el('form');
+    const tabs = el('div', undefined, 'member-edit-tabs');
+    tabs.setAttribute('role', 'tablist');
+    tabs.setAttribute('aria-label', '用户信息类别');
+    const panes = new Map();
+    const controls = new Map();
+    function activate(key) {
+      memberTab = key;
+      for (const [name, pane] of panes) {
+        pane.hidden = name !== key;
+        const tab = controls.get(name);
+        tab.setAttribute('aria-selected', String(name === key));
+        tab.tabIndex = name === key ? 0 : -1;
+      }
+    }
+    for (const [key, title] of [['basic','基本信息'], ['identity','身份信息'], ['credentials','凭证信息']]) {
+      const control = button(title, () => activate(key));
+      const pane = el('section', undefined, 'member-edit-pane');
+      control.id = 'member-edit-tab-' + key;
+      control.setAttribute('role', 'tab');
+      pane.id = 'member-edit-panel-' + key;
+      pane.setAttribute('role', 'tabpanel');
+      pane.setAttribute('aria-labelledby', control.id);
+      control.setAttribute('aria-controls', pane.id);
+      controls.set(key, control);
+      panes.set(key, pane);
+      tabs.append(control);
+    }
+
+    tabs.onkeydown = event => {
+      const keys = [...controls.keys()];
+      const current = keys.indexOf(memberTab);
+      const target = {
+        ArrowLeft: (current + keys.length - 1) % keys.length,
+        ArrowRight: (current + 1) % keys.length,
+        Home: 0,
+        End: keys.length - 1,
+      }[event.key];
+      if (target === undefined) return;
+      event.preventDefault();
+      activate(keys[target]);
+      controls.get(memberTab).focus();
+    };
+
+    const basic = panes.get('basic');
+    const basics = el('div', undefined, 'member-edit-fields');
+    const frozen = (area, title, value, placeholder = '未登记') => {
+      const input = field(area, title, value, () => {});
+      input.readOnly = true;
+      if (!value) input.placeholder = placeholder;
+      return input;
+    };
+    const formalName = field(basics, '姓名', edit.draft.formalName, v => { edit.draft.formalName = v; });
+    formalName.required = true;
+    formalName.parentElement.classList.add('member-edit-required');
+    frozen(basics, '用户ID', row.userId).classList.add('member-edit-user-id');
+    for (const title of ['证件类型', '证件号', '手机号', '邮箱', '过期时间'])
+      frozen(basics, title, '', '—').title = '当前成员目录未提供此字段';
+    basics.lastElementChild.classList.add('member-edit-expiry');
+    const extended = el('div', undefined, 'member-edit-fields');
+    const numberFields = row.roles.includes('TEACHER') && !row.roles.includes('STUDENT') && !edit.draft.studentNo
+      ? [['employeeNo','工号']]
+      : row.roles.includes('STUDENT') && !row.roles.includes('TEACHER') && !edit.draft.employeeNo
+        ? [['studentNo','学号']]
+        : [['studentNo','学号'], ['employeeNo','工号']];
+    for (const [key, title] of numberFields)
+      field(extended, title, edit.draft[key], v => { edit.draft[key] = v; }, 64);
+    basic.append(el('h3', '基本属性'), basics, el('h3', '扩展属性'), extended);
+
+    const identity = panes.get('identity');
+    const details = el('div', undefined, 'member-edit-fields');
+    frozen(details, '成员角色', row.roles.map(role => roleNames[role] || role).join(' / ') || '无当前角色');
+    frozen(details, '成员状态', memberStatus[row.status] || row.status);
+    const manage = el('a', '管理空间成员', 'button secondary');
+    manage.href = `/zhiban/admin/members?tenant=${tenant}&member=${row.membershipId}`;
+    identity.append(details, manage);
+
+    const credentialFields = el('div', undefined, 'member-edit-fields');
+    frozen(credentialFields, '全局账户状态', { ACTIVE: '有效', DISABLED: '已停用' }[row.globalStatus] || '暂未读取');
+    panes.get('credentials').append(credentialFields);
+
+    const footer = el('div', undefined, 'member-edit-footer');
+    footer.setAttribute('role', 'group');
+    footer.setAttribute('aria-label', '修改操作');
+    const submit = el('button', '确认', 'button primary');
+    submit.type = 'submit';
+    footer.append(button('取消', close), submit);
+    notice.classList.add('member-edit-status');
+    form.append(tabs, ...panes.values(), notice);
+    if (retryControls) form.append(retryControls);
+    form.append(footer);
+    form.onsubmit = event => {
+      event.preventDefault();
+      const invalid = Array.from(form.elements).find(input => !input.validity?.valid && input.willValidate);
+      if (invalid) {
+        activate('basic');
+        invalid.reportValidity();
+        return;
+      }
+      if (JSON.stringify(edit.draft) === edit.baseline) {
+        close();
+        return;
+      }
+      void save({ type: 'SAVE_DIRECTORY', membershipId: row.membershipId, revision: row.revision, ...edit.draft });
+    };
+    form.noValidate = true;
+    dialog.addEventListener('cancel', event => { event.preventDefault(); close(); });
+    dialog.append(header, form);
+    panel.append(dialog);
+    activate(memberTab);
+    dialog.showModal();
+    controls.get(memberTab).focus({ preventScroll: true });
   }
   function draw() {
     if (dead) return;
@@ -286,7 +426,10 @@
       retry.dataset.retry = 'true';
       toolbar.append(retry);
     } else if (members) toolbar.append(button('刷新目录', refresh));
-    if (members) root.append(toolbar);
+    if (members && (pending || !page) && toolbar.childElementCount) {
+      toolbar.classList.add('admin-page-actions');
+      root.append(toolbar);
+    }
     if (!members && current) {
       const overview = el('div', undefined, 'profile-overview');
       const identity = el('section', undefined, 'profile-identity');
@@ -353,7 +496,7 @@
         ],
         [
           '人员编号',
-          [current.studentNo, current.employeeNo].filter(Boolean).join(' / ') || '未登记',
+          current.adminLogin || [current.studentNo, current.employeeNo].filter(Boolean).join(' / ') || '未登记',
         ],
         ['所属单位', unitName || '未登记'],
       ])
@@ -395,23 +538,18 @@
       root.append(notice);
     }
     if (members && page) {
-      root.append(
-        el(
-          'p',
-          '维护本空间正式档案；空间成员和任教授权另行审批。普通开户从“普通账户开通”申请。全局停用影响该账户的所有空间，只能由独立平台处理；这里不能启停全局账户或重置他人密码。',
-        ),
+      const panel = el('section', undefined, 'admin-panel account-directory');
+      const guidance = el('details', undefined, 'admin-guidance');
+      guidance.append(
+        el('summary', '目录与权限说明'),
+        el('p', '本页维护正式档案。空间成员和任教授权另行审批。全局账户启停由独立平台处理。'),
+        el('p', page.globalStatusAsOf
+          ? `全局状态更新于 ${new Date(page.globalStatusAsOf).toLocaleString('zh-CN')}。`
+          : '全局状态尚未查证。'),
       );
-      root.append(
-        el(
-          'p',
-          page.globalStatusAsOf
-            ? `状态更新于 ${new Date(page.globalStatusAsOf).toLocaleString('zh-CN')}，平台操作后可刷新目录查看。`
-            : '全局状态尚未查证。',
-        ),
-      );
-      const filters = el('form', undefined, 'course-filters');
+      const filters = el('form', undefined, 'admin-query-fields');
       let search = q;
-      field(filters, '搜索成员', q, (v) => {
+      field(filters, '搜索姓名、学号或工号', q, (v) => {
         search = v;
       });
       const select = (label, value, values) => {
@@ -462,87 +600,52 @@
         index = 0;
         await refresh();
       };
-      root.append(filters);
-      const list = el('section');
-      list.setAttribute('aria-label', '成员账户列表');
-      root.append(list);
+      panel.append(filters);
+      const table = el('table', undefined, 'admin-data-table account-table');
+      table.setAttribute('aria-label', '成员账户列表');
+      const head = el('thead');
+      const headers = el('tr');
+      for (const name of ['成员', '学号／工号', '状态', '操作']) {
+        const column = el('th', name);
+        column.scope = 'col';
+        headers.append(column);
+      }
+      head.append(headers);
+      const list = el('tbody');
+      table.append(head, list);
+      const memberStatus = { ACTIVE: '有效', PENDING: '待激活', DISABLED: '已停用', LEFT: '已离开' };
+      const roleNames = { STUDENT: '学生', TEACHER: '教师', TENANT_ADMIN: '管理员' };
       for (const row of page.rows) {
-        const card = el('article', undefined, 'learning-activity');
+        const card = el('tr');
         card.dataset.memberId = row.membershipId;
-        card.append(avatarView(row.avatar, row.displayName || row.formalName || '成员'));
-        card.append(
-          el('h2', row.formalName || row.displayName || '未填写姓名'),
-          el(
-            'p',
-            `显示名：${row.displayName || '未填写'} · ${row.status} · ${row.roles.join(' / ') || '无当前角色'}`,
-          ),
-          el('p', `成员ID：${row.membershipId}`),
-          el('p', `UserId 登录账号：${row.userId}`),
-          el(
-            'p',
-            `登录标识：${page.loginIdentifiersAvailable ? row.loginAlias || '未绑定（仍可用 UserId 登录）' : '未查证'}`,
-          ),
-          el('p', `学号：${row.studentNo || '未登记'} · 工号：${row.employeeNo || '未登记'}`),
-          el(
-            'p',
-            row.globalStatus === 'DISABLED'
-              ? '全局账户：已停用，所有空间均无法登录或继续访问。本空间成员与历史记录仍保留；恢复请联系独立平台操作人。'
-              : row.globalStatus === 'ACTIVE'
-                ? '全局账户：有效；实际访问仍需当前空间成员、角色及课程权限。'
-                : '全局账户：状态未查证，不能据此判断可以登录或访问。',
-          ),
+        const name = el('th');
+        name.scope = 'row';
+        name.append(
+          el('strong', row.formalName || row.displayName || '未填写姓名'),
+          el('small', row.roles.map((role) => roleNames[role] || role).join(' / ') || '无当前角色'),
         );
-        const manage = el('a', '管理空间成员', 'button secondary');
-        manage.href = `/zhiban/admin/members?tenant=${tenant}&member=${row.membershipId}`;
-        card.append(manage);
-        const details = el('details', undefined, 'academic-form');
-        details.append(el('summary', '维护正式档案'));
-        const form = el('form');
-        if (!edits.has(row.membershipId)) {
-          const draft = {
-            formalName: row.formalName,
-            studentNo: row.studentNo,
-            employeeNo: row.employeeNo,
-          };
-          edits.set(row.membershipId, { draft, baseline: JSON.stringify(draft) });
-        }
-        const edit = edits.get(row.membershipId);
-        for (const [key, label, max] of [
-          ['formalName', '正式姓名', 120],
-          ['studentNo', '学号（不作登录）', 64],
-          ['employeeNo', '工号（不作登录）', 64],
-        ])
-          field(
-            form,
-            label,
-            edit.draft[key],
-            (v) => {
-              edit.draft[key] = v;
-            },
-            max,
-          ).required = key === 'formalName';
-        const saveButton = el('button', '保存正式档案', 'button primary');
-        saveButton.type = 'submit';
-        form.append(saveButton);
-        form.onsubmit = (e) => {
-          e.preventDefault();
-          if (form.reportValidity()) void saveRecord();
-        };
-        const saveRecord = () =>
-          save({
-            type: 'SAVE_DIRECTORY',
-            membershipId: row.membershipId,
-            revision: row.revision,
-            ...edit.draft,
-          });
-        details.append(form);
-        card.append(details);
+        const info = el('td');
+        info.append(el('p', (row.roles.includes('TEACHER') ? row.employeeNo : row.studentNo) || row.employeeNo || row.studentNo || '—'));
+        const stateCell = el('td');
+        stateCell.append(el('span', memberStatus[row.status] || row.status,
+          row.status === 'ACTIVE' ? 'admin-status is-active' : 'admin-status'));
+        if (row.globalStatus === 'DISABLED') stateCell.append(el('small', '全局已停用'));
+        const actions = el('td');
+        actions.append(button('修改', () => {
+          if (busy || pending) return;
+          editingMember = row.membershipId;
+          memberTab = 'basic';
+          notice.textContent = '';
+          memberEditor(row, panel, roleNames, memberStatus);
+        }));
+        card.append(name, info, stateCell, actions);
         list.append(card);
       }
       if (!page.rows.length)
-        list.append(
+        panel.append(
           el('p', page.nextCursor ? '当前页没有匹配成员，请继续查看下一页。' : '没有匹配的成员。'),
         );
+      if (page.rows.length) panel.append(table);
       const nav = el('nav', undefined, 'course-pagination');
       nav.setAttribute('aria-label', '成员账户分页');
       const move = async (n) => {
@@ -551,19 +654,20 @@
         index = n;
         await refresh();
       };
-      nav.append(
-        button('上一页成员', () => move(index - 1), index === 0),
-        el('span', `第 ${index + 1} 页 · 本页 ${page.rows.length} 人`),
-        button(
-          '下一页成员',
-          () => {
-            cursor[index + 1] = page.nextCursor;
-            return move(index + 1);
-          },
-          !page.nextCursor,
-        ),
-      );
-      root.append(nav);
+      paginationUI.render(nav, {
+        key: JSON.stringify([q, state, role, limit]), page: index + 1, knownPages: cursor.length,
+        hasNext: !!page.nextCursor, size: limit,
+        move: (target) => { if (target > index + 1 && !cursor[target - 1]) cursor[target - 1] = page.nextCursor; return move(target - 1); },
+        resize: (value) => { if (!leave()) return; edits.clear(); limit = value; cursor = [null]; index = 0; return refresh(); },
+      });
+      panel.append(nav, guidance);
+      if (!pending) {
+        toolbar.classList.add('admin-page-actions');
+        panel.append(toolbar);
+      }
+      root.append(panel);
+      const editing = page.rows.find(row => row.membershipId === editingMember);
+      if (editing) memberEditor(editing, panel, roleNames, memberStatus, pending ? toolbar : null);
     }
     lock();
   }
@@ -614,7 +718,8 @@
       root.replaceChildren(el('h1', '个人资料与账户'), el('p', message), back);
     };
     if (
-      names.some((k) => !(legacy ? ['tenant', 'space'] : ['tenant']).includes(k)) ||
+      names.some((k) => !(legacy ? ['tenant', 'space'] : members ? ['tenant', 'role'] : ['tenant']).includes(k)) ||
+      (params.has('role') && params.get('role') !== 'STUDENT') ||
       new Set(names).size !== names.length ||
       (params.has('tenant') && params.has('space'))
     ) {

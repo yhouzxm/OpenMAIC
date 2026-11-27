@@ -161,11 +161,11 @@ async function main() {
     await page.screenshot({ path: join(directory, 'login.png'), fullPage: true });
     await page.getByLabel('账号 ID').fill(accounts[0].userId);
     await page.getByLabel('密码').fill('wrong-local-password');
-    await page.getByRole('button', { name: '登录并进入' }).click();
+    await page.getByRole('button', { name: '登录' }).click();
     await expect(page.getByRole('alert')).toContainText('账号或密码不正确');
     record('browser wrong password rejected');
     await page.getByLabel('密码').fill(accounts[0].password);
-    await page.getByRole('button', { name: '登录并进入' }).click();
+    await page.getByRole('button', { name: '登录' }).click();
     await expect(page.getByRole('heading', { name: '你的工作台' })).toBeVisible();
     await expect(page.getByRole('button', { name: '本地学习空间', exact: false })).toBeVisible();
     record('browser real PG16 login + own spaces');
@@ -192,13 +192,13 @@ async function main() {
     await second.close();
     await page.getByLabel('账号 ID').fill(accounts[1].userId);
     await page.getByLabel('密码').fill(accounts[1].password);
-    await page.getByRole('button', { name: '登录并进入' }).click();
+    await page.getByRole('button', { name: '登录' }).click();
     await expect(page.getByRole('heading', { name: '你还没有加入空间' })).toBeVisible();
     record('no-membership empty state');
     await page.getByRole('button', { name: '退出登录' }).click();
     await expect(page.getByRole('heading', { name: '登录智伴' })).toBeVisible();
     await page.setViewportSize({ width: 390, height: 844 });
-    await expect(page.getByRole('button', { name: '登录并进入' })).toBeVisible();
+    await expect(page.getByRole('button', { name: '登录' })).toBeVisible();
     assert.equal(
       await page.evaluate(() => document.documentElement.scrollWidth > innerWidth),
       false,

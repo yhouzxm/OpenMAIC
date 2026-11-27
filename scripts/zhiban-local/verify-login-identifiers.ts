@@ -263,7 +263,7 @@ export async function verifyLoginIdentifiers(input: Input) {
     await page.goto(origin + '/zhiban');
     await page.getByLabel('账号 ID', { exact: false }).fill(candidate.alias);
     await page.getByLabel('密码', { exact: true }).fill(student.password);
-    await page.getByRole('button', { name: '登录并进入' }).click();
+    await page.getByRole('button', { name: '登录' }).click();
     await expect(page.getByText('我的空间', { exact: true })).toBeVisible();
     await page.getByRole('link', { name: '本人登录标识', exact: true }).click();
     await expect(page.getByRole('heading', { name: candidate.alias, exact: true })).toBeVisible();

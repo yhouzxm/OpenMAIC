@@ -3,6 +3,7 @@ import { createRoot } from 'react-dom/client';
 import { STANDALONE_MEDIA_TABLE_ELEMENT_ID } from '@/lib/export/standalone-html/contract';
 import { App } from '@/lib/standalone-player/App';
 import zh from '@/lib/i18n/locales/zh-CN.json';
+import { chapterAuthoringContext } from './chapter-authoring-context';
 const q = new URLSearchParams(location.search),
   tenant = q.get('tenant'),
   offering = q.get('offering'),
@@ -10,7 +11,9 @@ const q = new URLSearchParams(location.search),
   publication = q.get('publication');
 const isDraft = q.get('source') === 'draft',
   revision = q.get('revision');
-if (!isDraft) {
+const embedded = q.get('embed') === 'outline';
+if (embedded) document.body.classList.add('published-player-embedded');
+if (!embedded && !isDraft) {
   const entry = document.getElementById('native-ai') as HTMLAnchorElement;
   entry.hidden = false;
   entry.href = `/zhiban/native-classroom?tenant=${tenant}&offering=${offering}&resource=${resource}&publication=${publication}`;
@@ -20,8 +23,12 @@ const url = isDraft
   : `/api/zhiban/authoring/${tenant}/offerings/${offering}/published/${resource}?publication=${publication}`;
 const root = createRoot(document.getElementById('openmaic-player')!),
   status = document.getElementById('player-status')!;
-(document.getElementById('native-return') as HTMLAnchorElement).href =
-  `/zhiban/content?tenant=${tenant}&offering=${offering}`;
+const chapter = chapterAuthoringContext(q);
+(document.getElementById('native-return') as HTMLAnchorElement).href = chapter
+  ? isDraft
+    ? chapter.back
+    : chapter.back.split('#')[0]
+  : `/zhiban/content?tenant=${tenant}&offering=${offering}`;
 let live = true,
   shown = false;
 async function read() {
@@ -33,7 +40,7 @@ async function read() {
     if (!r.ok) throw Error('当前发布或课程资格不可用');
     const data = await r.json();
     if (!live) return;
-    if (!isDraft) {
+    if (!embedded && !isDraft) {
       const permission = await fetch(`/api/zhiban/authoring/${tenant}/offerings/${offering}`, {
         headers: { 'x-zhiban-request': 'identity-v1' },
         cache: 'no-store',
@@ -54,6 +61,11 @@ async function read() {
       table.textContent = JSON.stringify(data.mediaTable);
       root.render(
         <App
+          startInBrowseMode={
+            embedded &&
+            data.manifest.scenes.length === 1 &&
+            data.manifest.scenes[0].type === 'interactive'
+          }
           data={{
             manifest: data.manifest,
             scenes: data.manifest.scenes,
@@ -67,12 +79,18 @@ async function read() {
       );
       shown = true;
     }
-    status.textContent = `${isDraft ? '待发布固定草稿 ' + revision : '发布版本 ' + data.publicationNo} · ${data.manifest.scenes.length} 个原生场景`;
+    status.textContent = isDraft
+      ? `待发布固定草稿 ${revision} · ${data.manifest.scenes.length} 个原生场景`
+      : '';
+    status.hidden = !isDraft;
   } catch {
     if (live) {
       root.render(null);
       shown = false;
-      status.textContent = '当前发布版本已撤回、课程资格已变化或连接暂不可用，请返回课程核对。';
+      status.textContent = embedded
+        ? '课件暂不可用，请收起后重试。'
+        : '当前发布版本已撤回、课程资格已变化或连接暂不可用，请返回课程核对。';
+      status.hidden = false;
     }
   }
 }

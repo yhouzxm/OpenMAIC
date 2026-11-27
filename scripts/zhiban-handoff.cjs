@@ -8,6 +8,10 @@ const os = require('node:os');
 const crypto = require('node:crypto');
 const cp = require('node:child_process');
 const { parseEnv } = require('node:util');
+const officialSource = Object.freeze({
+  version: '1.4.1',
+  pin: '5c3531cef7f8c8e61a0cacf261a410b3e1f44f3b',
+});
 const sha = (b) => crypto.createHash('sha256').update(b).digest('hex');
 const git = (root, args) =>
   cp.execFileSync('git', args, { cwd: root, encoding: 'utf8', maxBuffer: 32 * 1024 * 1024 });
@@ -164,7 +168,7 @@ function status(root) {
     githubActions: false,
     scope: 'UNIFIED_LOCAL_HANDOFF_NOT_PRODUCTION',
     version: pkg.version,
-    officialPin: 'c0f296aa36096ec3d1e1e2b94a7a48e20075e0a1',
+    officialPin: officialSource.pin,
     branch: git(root, ['branch', '--show-current']).trim(),
     baselineHead: git(root, ['rev-parse', 'HEAD']).trim(),
     dirtyEntries: git(root, ['status', '--porcelain=v1']).trim().split('\n').filter(Boolean).length,
@@ -267,8 +271,9 @@ function pack(root, outputParent = path.join(os.homedir(), '.local/share/zhiban-
       branch,
       baselineHead: head,
       sourceState: 'DIRTY_CANDIDATE_SNAPSHOT_NOT_HEAD_ALONE',
-      officialVersion: '1.3.0',
-      officialPin: 'c0f296aa36096ec3d1e1e2b94a7a48e20075e0a1',
+      officialVersion: officialSource.version,
+      installedHostReady: false,
+      officialPin: officialSource.pin,
       scope: 'SOURCE_SNAPSHOT_FOR_EXISTING_SAME_PATH_CHECKOUT',
       restorePrerequisites: [
         'Existing trusted Git checkout and official pin objects',

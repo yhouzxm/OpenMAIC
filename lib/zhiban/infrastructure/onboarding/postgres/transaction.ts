@@ -1,7 +1,11 @@
 import { v7 } from 'uuid';
 import type { PoolClient } from 'pg';
 import { academicAdmin, requireAcademic, type AcademicActor } from '../../../domain/academic/model';
-import { onboardingDigest, type AccountRequestCommand } from '../../../domain/onboarding/model';
+import {
+  onboardingDigest,
+  type AccountRequestCommand,
+  type accountImportRows,
+} from '../../../domain/onboarding/model';
 export class OnboardingPgTransaction {
   constructor(private readonly c: PoolClient) {}
   private async rows(sql: string, args: unknown[]) {
@@ -14,6 +18,52 @@ export class OnboardingPgTransaction {
       [a.tenantId, after, id, a.now],
     );
     return { rows: rows.slice(0, 20), next: rows.length > 20 ? rows[19].id : null };
+  }
+  async importRequests(
+    a: AcademicActor,
+    commands: ReturnType<typeof accountImportRows>,
+    commit: boolean,
+  ) {
+    requireAcademic(academicAdmin(a), 'FORBIDDEN');
+    if (commit)
+      await this.c.query('SELECT pg_advisory_xact_lock(hashtextextended($1,0))', [
+        `onboarding-excel:${a.tenantId}`,
+      ]);
+    const existing = await this.rows(
+      `SELECT id,name,requested_role,subject_reference,state FROM zhiban_onboarding.requests
+       WHERE tenant_id=$1 AND subject_reference=ANY($2::text[])
+       ${commit ? 'FOR SHARE' : ''}`,
+      [a.tenantId, commands.map((command) => command.subjectReference)],
+    );
+    const bySubject = new Map<string, typeof existing>();
+    for (const request of existing) {
+      const matches = bySubject.get(request.subject_reference) ?? [];
+      matches.push(request);
+      bySubject.set(request.subject_reference, matches);
+    }
+    const rows = commands.map((command, i) => {
+      const matches = bySubject.get(command.subjectReference) ?? [];
+      const prior = matches[0];
+      const state = !prior
+        ? 'READY'
+        : matches.length === 1 &&
+            prior.state !== 'WITHDRAWN' &&
+            prior.name === command.name &&
+            prior.requested_role === command.requestedRole
+          ? 'SKIP'
+          : 'CONFLICT';
+      return { line: i + 2, state, requestId: state === 'SKIP' ? (prior.id as string) : null };
+    });
+    const blocked = rows.some((row) => row.state === 'CONFLICT');
+    if (commit && !blocked) {
+      for (const [index, row] of rows.entries()) {
+        if (row.state !== 'READY') continue;
+        const result = await this.execute(a, commands[index], 'excel_' + v7());
+        row.state = 'IMPORTED';
+        row.requestId = result.id;
+      }
+    }
+    return { blocked, rows };
   }
   async execute(a: AcademicActor, c: AccountRequestCommand, key: string) {
     requireAcademic(academicAdmin(a), 'FORBIDDEN');

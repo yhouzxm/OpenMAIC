@@ -15,7 +15,9 @@
       ? 'cases'
       : location.hash === '#followups'
         ? 'followups'
-        : 'statistics';
+        : location.hash === '#statistics'
+          ? 'statistics'
+          : 'overview';
   let caseFilters = { q: '', state: 'ALL' },
     caseCursors = [null],
     casePage = 0,
@@ -56,6 +58,7 @@
     reminderCleanup?.();
     reminderCleanup = null;
     state = null;
+    syncView();
     root.replaceChildren(modeBar);
   }
   function error(text) {
@@ -67,21 +70,14 @@
   function render() {
     root.replaceChildren(modeBar);
     const heading = el('div', undefined, 'analytics-heading');
-    const title = el('div');
-    title.append(el('p', '教学班概览', 'eyebrow'), el('h1', state.offering.title));
-    const refresh = el('button', '刷新数据', 'button secondary');
-    refresh.type = 'button';
-    refresh.onclick = () => void load(state.selected);
-    heading.append(title, refresh);
-    root.append(heading);
-    root.append(el('p', '统计时点：' + new Date(state.asOf).toLocaleString('zh-CN'), 'muted'));
     const label = el('label', '查看活动');
     const select = el('select');
     select.id = 'activity';
-    for (const a of state.activities) {
-      const option = el('option', a.title + ' · 发布版本 ' + a.version);
-      option.value = a.id + ':' + a.version;
-      option.selected = state.selected?.id === a.id && state.selected.version === a.version;
+    for (const activity of state.activities) {
+      const option = el('option', activity.title + ' · 发布版本 ' + activity.version);
+      option.value = activity.id + ':' + activity.version;
+      option.selected =
+        state.selected?.id === activity.id && state.selected.version === activity.version;
       select.append(option);
     }
     select.disabled = !state.activities.length;
@@ -90,38 +86,76 @@
       void load({ id, version: Number(version) });
     };
     label.append(select);
-    root.append(label);
-    const cards = el('section', undefined, 'analytics-cards');
-    cards.setAttribute('aria-label', '统计汇总');
+    const refresh = el('button', '刷新数据', 'button secondary');
+    refresh.type = 'button';
+    refresh.onclick = () => void load(state.selected);
+
     const s = state.summary;
-    for (const [name, value] of [
-      ['在班名单', s.enrolled],
-      ['当前发布活动', s.publishedActivities],
-      ['已开始', s.started],
-      ['已提交', s.submitted],
-      ['未提交', s.notSubmitted],
-      ['成绩已发布', s.graded],
-      ['待发布成绩', s.awaitingGrade],
-      ['平均得分率', s.averagePercent === null ? null : s.averagePercent + '%'],
-    ]) {
-      const c = el('article', undefined, 'card analytics-metric');
-      c.append(el('span', name), el('strong', value === null ? '—' : String(value)));
-      cards.append(c);
+    if (view === 'overview') {
+      const cards = el('section', undefined, 'analytics-cards analytics-overview-cards');
+      cards.setAttribute('aria-label', '学习分析总览');
+      const icon = window.zhibanMemberPresentation?.icon;
+      for (const [name, value, symbol, tone] of [
+        ['在班学生', s.enrolled, 'account', 'gold'],
+        ['当前发布活动', s.publishedActivities, 'book', 'gold'],
+        ['已开始', s.started, 'arrow', 'blue'],
+        ['已提交', s.submitted, 'folder', 'blue'],
+        ['未提交', s.notSubmitted, 'book', 'red'],
+        ['成绩已发布', s.graded, 'chart', 'cyan'],
+        ['待发布成绩', s.awaitingGrade, 'folder', 'red'],
+        ['平均得分率', s.averagePercent === null ? null : s.averagePercent + '%', 'chart', 'cyan'],
+      ]) {
+        const card = el('article', undefined, 'analytics-metric');
+        const badge = el('span', undefined, 'analytics-metric-icon ' + tone);
+        if (icon) badge.append(icon(symbol, 'analytics-symbol'));
+        const copy = el('div');
+        copy.append(el('strong', value === null ? '—' : String(value)), el('span', name));
+        card.append(badge, copy);
+        cards.append(card);
+      }
+      root.append(cards);
     }
-    root.append(cards);
-    root.append(
+
+    const report = el('section', undefined, 'analytics-report');
+    const title = el('h2', view === 'overview' ? '活动参与情况' : '课件活动');
+    heading.append(title, refresh);
+    report.append(heading);
+    const controls = el('div', undefined, 'analytics-report-controls');
+    controls.append(label, el('p', '统计时点：' + new Date(state.asOf).toLocaleString('zh-CN'), 'muted'));
+    report.append(controls);
+    root.append(report);
+    if (!state.selected) {
+      report.append(el('p', '暂无当前发布活动。', 'empty-state'));
+      return;
+    }
+    const method = el('details', undefined, 'analytics-method');
+    method.append(
+      el('summary', '统计口径'),
       el(
         'p',
         '按当前在班名单统计。每人仅计所选发布版本的最新尝试及其最新提交，成绩仅计最新已发布人工评分。平均得分率为学生得分率的未加权平均，不作为课程总评。',
         'analytics-note',
       ),
     );
-    if (!state.selected) {
-      root.append(el('p', '暂无当前发布活动。发布学习活动后可查看提交与成绩统计。', 'empty-state'));
+    if (view === 'overview') {
+      const distribution = el('dl', undefined, 'analytics-distribution');
+      for (const [key, name] of Object.entries(labels).reverse()) {
+        const count = state.students.filter((student) => status(student) === key).length;
+        const row = el('div');
+        const value = el('dd');
+        const meter = el('meter');
+        meter.max = Math.max(1, s.enrolled);
+        meter.value = count;
+        meter.setAttribute('aria-hidden', 'true');
+        value.append(meter, el('span', count + ' 人'));
+        row.append(el('dt', name), value);
+        distribution.append(row);
+      }
+      report.append(distribution, method);
       return;
     }
     if (!state.students.length) {
-      root.append(el('p', '当前教学班没有在班学生。', 'empty-state'));
+      report.append(el('p', '当前教学班没有在班学生。', 'empty-state'), method);
       return;
     }
     const tools = el('div', undefined, 'analytics-tools');
@@ -141,10 +175,10 @@
     }
     filterLabel.append(statusFilter);
     tools.append(searchLabel, filterLabel);
-    root.append(tools);
+    report.append(tools);
     const count = el('p', undefined, 'muted');
     count.setAttribute('aria-live', 'polite');
-    root.append(count);
+    report.append(count);
     const wrapper = el('div', undefined, 'analytics-table');
     const table = el('table');
     const caption = el(
@@ -163,7 +197,7 @@
     const tbody = el('tbody');
     table.append(thead, tbody);
     wrapper.append(table);
-    root.append(wrapper);
+    report.append(wrapper, method);
     function rows() {
       tbody.replaceChildren();
       const needle = search.toLocaleLowerCase();
@@ -226,28 +260,36 @@
     IN_PROGRESS: '已开始未交',
     AWAITING_GRADE: '已提交待发布成绩',
   };
-  const modeBar = el('nav', undefined, 'analytics-tools');
-  modeBar.setAttribute('aria-label', '教学分析视图');
+  const modeBar = el('nav', undefined, 'analytics-tabs');
+  modeBar.setAttribute('aria-label', '学习分析视图');
   for (const [key, name] of [
-    ['statistics', '活动统计'],
-    ['followups', '教师待跟进名单'],
+    ['overview', '总览'],
+    ['statistics', '课件活动'],
+    ['followups', '待跟进名单'],
     ['cases', '跟进记录与结案'],
   ]) {
-    const b = el('button', name, 'button secondary');
+    const b = el('button', name);
+    b.dataset.view = key;
     b.type = 'button';
     b.onclick = () => {
+      if (view === key) return;
+      const selection = state?.selected ?? null;
       view = key;
+      syncView();
       followCursors = [null];
       followPage = 0;
-      history.replaceState(
-        null,
-        '',
-        key === 'cases' ? '#cases' : key === 'followups' ? '#followups' : '#statistics',
-      );
-      void load(null);
+      history.replaceState(null, '', '#' + key);
+      void load(selection);
     };
     modeBar.append(b);
   }
+  function syncView() {
+    for (const button of modeBar.children) {
+      if (button.dataset.view === view) button.setAttribute('aria-current', 'true');
+      else button.removeAttribute('aria-current');
+    }
+  }
+  syncView();
   root.prepend(modeBar);
   function renderFollowups(data) {
     root.replaceChildren(modeBar, el('h1', '教师待跟进名单'));
@@ -751,6 +793,7 @@
   }
   async function loadCaseDetail(id, cursor = null) {
     view = 'cases';
+    syncView();
     history.replaceState(null, '', '#followup-case-' + id);
     const current = ++generation;
     controller?.abort();
@@ -797,6 +840,7 @@
       edit.onclick = () => editCase(null, r);
       back.onclick = () => {
         view = 'cases';
+        syncView();
         void loadCases();
       };
       root.append(edit, back);

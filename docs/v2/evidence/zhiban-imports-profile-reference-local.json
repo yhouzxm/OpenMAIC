@@ -2,9 +2,9 @@
   "evidenceOrigin": "LOCAL",
   "githubActions": false,
   "scope": "FRESH_OWNED_PG16_IMPORTS_REFERENCE",
-  "pgVersion": 160015,
+  "pgVersion": 160016,
   "migrationSha256": "d26a49b4adb89e0856375d98be036d0b0633d42f26cb25652ccee250923ca321",
-  "profileSha256": "26506e15cc5d91124d2f95fa0ac683c47c7abf6a4f28a2098f6b7169f2da1793",
+  "profileSha256": "4bf06849d6b20553671976a6b115db542f768f0dd42248dbf1aa5e215de3027d",
   "sourceHashes": {
     "/home/zxm/openmaic/zhiban/lib/zhiban/infrastructure/identity/postgres/bootstrap-roles.pg16.sql": "8f1e845bd3e0dbc722f867afb5effb6b8a08a86980b90884b1790e3b992143fb",
     "/home/zxm/openmaic/zhiban/lib/zhiban/infrastructure/identity/postgres/bootstrap-bridge-roles.pg16.sql": "dcdb261b9a17c56638fe0b1ec0fd9878d7ac2545a2c4ed5dcaf48b88ccdfd776",
@@ -22,9 +22,17 @@
     "/home/zxm/openmaic/zhiban/lib/zhiban/infrastructure/identity/postgres/migrations/0012_openmaic_bridge_foundation.sql": "70bd7e0131e3f0fc0e377393c66d378e5be74387d0cc345b0c0cba27760372c1",
     "/home/zxm/openmaic/zhiban/lib/zhiban/infrastructure/identity/postgres/migrations/0013_openmaic_bridge_consistency_fix.sql": "025318bf1759b6fb34c6a51992181f340efe16ae67d7cf597f5b09689f5c949c",
     "/home/zxm/openmaic/zhiban/lib/zhiban/infrastructure/identity/postgres/migrations/0014_openmaic_120_versions.sql": "2272b36bc16267070c4f62c155f8bdfef58d3f7dce7856be96fbbc4637747377",
+    "/home/zxm/openmaic/zhiban/lib/zhiban/infrastructure/identity/postgres/migrations/0015_openmaic_130_versions.sql": "7158339f232598b298dac31d357571a5e286d4dd27c0ba403c18eb75ec4e3073",
+    "/home/zxm/openmaic/zhiban/lib/zhiban/infrastructure/identity/postgres/migrations/0016_openmaic_141_versions.sql": "06b869c617e5ff49ed22fa54169db1a0c4112f703452e98d6a828e2d8deb1df0",
     "/home/zxm/openmaic/zhiban/lib/zhiban/infrastructure/academic/postgres/migrations/0001_academic.sql": "40c9af67f0f6521a0dd601138dbc01010c277e5b636e4a633bd7b77ba5990427",
+    "/home/zxm/openmaic/zhiban/lib/zhiban/infrastructure/academic/postgres/migrations/0002_term_class_lifecycle.sql": "27e7487ab198fc6242f64de64625337233d0c222941af7ab44a142f1c6796a83",
+    "/home/zxm/openmaic/zhiban/lib/zhiban/infrastructure/academic/postgres/migrations/0003_master_delete.sql": "c5612dd23192acbc16f36b9ee82bc8c8c15baf04ebd38b085fd7ab4ac245c8de",
+    "/home/zxm/openmaic/zhiban/lib/zhiban/infrastructure/academic/postgres/migrations/0004_imported_offering_number.sql": "36bf06e190a085346a5907e8df5cc4da00368ece97e049f674e549f3d8d71b1f",
     "/home/zxm/openmaic/zhiban/lib/zhiban/infrastructure/profile/postgres/migrations/0001_profile.sql": "d849eae63df03912c25411bcb29bf49ba71a1fffaa5297624271ae8cc48e4ab9",
-    "/home/zxm/openmaic/zhiban/lib/zhiban/infrastructure/imports/postgres/migrations/0001_imports.sql": "d26a49b4adb89e0856375d98be036d0b0633d42f26cb25652ccee250923ca321"
+    "/home/zxm/openmaic/zhiban/lib/zhiban/infrastructure/profile/postgres/migrations/0002_avatar.sql": "bbc023b346c3402c8c1f971c4878625e7e90d85cd80589032a47269dcec2e771",
+    "/home/zxm/openmaic/zhiban/lib/zhiban/infrastructure/imports/postgres/migrations/0001_imports.sql": "d26a49b4adb89e0856375d98be036d0b0633d42f26cb25652ccee250923ca321",
+    "/home/zxm/openmaic/zhiban/lib/zhiban/infrastructure/imports/postgres/migrations/0002_registration_class_mappings.sql": "43f15cc375649b45985736e14613df84f88532b9728b2f0680eda21f8700eab1",
+    "/home/zxm/openmaic/zhiban/lib/zhiban/infrastructure/imports/postgres/migrations/0003_class_archives.sql": "097ab6df9bd7e88757f360e3ee25a79aa4815aa1c154dc05559d3b2d8c9a9455"
   },
   "constructionOnly": true,
   "note": "Source-built in an independent owned cluster; no product/authorization signoff. Owned cluster removed before successful builder exit."

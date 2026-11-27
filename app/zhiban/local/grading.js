@@ -4,6 +4,7 @@
   const root = document.getElementById('grading-list'),
     message = document.getElementById('grading-message'),
     editor = document.getElementById('grading-editor');
+  const paginationUI = window.zhibanPagination.create();
   const params = new URLSearchParams(window.zhibanCoursePage?.query ?? location.search),
     tenant = params.get('tenant'),
     offering = params.get('offering');
@@ -71,10 +72,25 @@
     bookMode = !!window.zhibanGradebook && !classroom && !followup && location.hash !== '#queue';
   const modeBar = el('nav');
   modeBar.setAttribute('aria-label', '成绩视图');
+  modeBar.className = 'course-subpage-tabs grades-tabs';
+  const total = document.getElementById('final-grades');
+  function setView(view) {
+    root.hidden = view === 'total';
+    editor.hidden = view === 'total';
+    if (total) total.hidden = view !== 'total';
+    for (const button of modeBar.querySelectorAll('button')) {
+      button.removeAttribute('aria-current');
+      if (
+        button.textContent === { book: '课程成绩簿', queue: '待评分列表', total: '课程总评' }[view]
+      )
+        button.setAttribute('aria-current', 'page');
+    }
+  }
   root.before(modeBar);
   async function showBook() {
     if (loading || closed) return;
     bookMode = true;
+    setView('book');
     closeEditor();
     pickerCleanup();
     await reloadBook();
@@ -96,12 +112,22 @@
     button('待评分列表', () => {
       if (loading || closed) return;
       bookMode = false;
+      setView('queue');
       bookCleanup?.();
       bookCleanup = null;
       closeEditor();
       return load();
     }),
   );
+  if (total)
+    modeBar.append(
+      button('课程总评', () => {
+        if (loading || closed) return;
+        closeEditor();
+        setView('total');
+      }),
+    );
+  setView(bookMode ? 'book' : 'queue');
   const controllers = new Set();
   async function request(domain, kind, filters) {
     const c = new AbortController();
@@ -145,14 +171,15 @@
     closeEditor();
     selected = row.id;
     const slot = el('section');
-    editor.append(
+    const heading = el('div', undefined, 'grades-heading');
+    heading.append(
       el('h2', row.student_name + ' · ' + row.activity_title),
       button(bookMode ? '返回成绩簿' : '关闭评分', () => {
         closeEditor();
         if (bookMode) root.scrollIntoView({ block: 'nearest' });
       }),
-      slot,
     );
+    editor.append(heading, slot);
     const destroy = await window.zhibanAssessment.render(
       tenant,
       { id: offering },
@@ -380,9 +407,10 @@
         void load();
       };
       root.append(f);
-      root.append(el('p', activity ? '已选活动：' + activityName : '活动：全部', 'muted'));
+      const filters = el('div', undefined, 'grades-activity-tools');
+      filters.append(el('p', activity ? '已选活动：' + activityName : '活动：全部', 'muted'));
       if (activity)
-        root.append(
+        filters.append(
           button('清除活动筛选', () => {
             activity = null;
             activityName = '';
@@ -391,18 +419,28 @@
             return load();
           }),
         );
-      picker(root);
-      root.append(button('刷新评分名单', load));
+      picker(filters);
+      filters.append(button('刷新评分名单', load));
+      root.append(filters);
       const list = el('div', undefined, 'management-list grading-rows');
       root.append(list);
+      if (data.rows.length) {
+        const headings = el('div', undefined, 'grades-queue-head');
+        headings.append(...['活动名称', '学生', '评分状态', '操作'].map((label) => el('span', label)));
+        list.append(headings);
+      }
       for (const row of data.rows) {
         const card = el('article', undefined, 'management-card');
+        const student = el('div', undefined, 'grades-student');
+        student.append(
+          el('p', row.student_name),
+          el('small', `尝试 ${row.attempt_no} · 活动版本 ${row.activity_version} · 提交版本 ${row.submission_version}`),
+          el('small', row.membership_id),
+        );
+        const actions = el('div', undefined, 'grades-actions');
         card.append(
           el('h3', row.activity_title),
-          el(
-            'p',
-            `${row.student_name} · 尝试 ${row.attempt_no} · 活动版本 ${row.activity_version} · 提交版本 ${row.submission_version}`,
-          ),
+          student,
           el(
             'p',
             {
@@ -411,8 +449,11 @@
               DRAFT: '评分草稿待发布',
               PUBLISHED: '已发布 · 成绩版本 ' + row.published_version,
             }[row.grading_state],
+            'grades-state',
           ),
-          el('small', row.membership_id),
+          actions,
+        );
+        actions.append(
           button(row.grading_state === 'PUBLISHED' ? '查看成绩／更正' : '打开评分', () =>
             review(row),
           ),
@@ -420,7 +461,7 @@
         if (row.lab_notebook_id && fromCourse) {
           const report = el('a', '查看完整实验数据与版本', 'button secondary');
           report.href = `/zhiban/teacher/courses/${course}/classroom-plan?space=${tenant}&offering=${offering}#notebook-${row.lab_notebook_id}`;
-          card.append(report);
+          actions.append(report);
         }
         list.append(card);
       }
@@ -443,7 +484,11 @@
         });
       prev.disabled = page === 0;
       next.disabled = !data.nextCursor;
-      nav.append(prev, el('span', `第 ${page + 1} 页 · 本页 ${data.rows.length} 条`), next);
+      paginationUI.render(nav, {
+        key: JSON.stringify([q, state, activity, limit, activityType]), page: page + 1, knownPages: cursors.length, hasNext: !!data.nextCursor, size: limit,
+        move: (target) => { if (loading) return false; if (target > page + 1 && !cursors[target - 1]) cursors[target - 1] = data.nextCursor; page = target - 1; closeEditor(); return load(); },
+        resize: (value) => { if (loading) return; limit = value; page = 0; cursors = [null]; closeEditor(); return load(); },
+      });
       root.append(nav);
     } catch (e) {
       if (!closed && generation === epoch) {

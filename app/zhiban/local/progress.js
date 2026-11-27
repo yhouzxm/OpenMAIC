@@ -5,10 +5,13 @@
     params = new URLSearchParams(window.zhibanCoursePage?.query ?? location.search);
   const tenant = params.get('tenant'),
     offering = params.get('offering');
+  const total = document.getElementById('final-grades');
+  if (total) total.hidden = true;
   let generation = 0,
     controller,
     state,
-    filter = 'ALL';
+    filter = 'ALL',
+    currentView = 'summary';
   function el(tag, text, cls) {
     const n = document.createElement(tag);
     if (text !== undefined) n.textContent = text;
@@ -39,6 +42,7 @@
   function clear() {
     state = null;
     root.replaceChildren();
+    if (total) total.hidden = true;
   }
   function error(text) {
     clear();
@@ -61,22 +65,49 @@
   }
   function render() {
     root.replaceChildren();
+    const overview = el('section', undefined, 'personal-overview');
+    const history = el('section', undefined, 'personal-history-pane');
+    overview.id = 'personal-current';
+    history.id = 'personal-history';
+    const tabs = el('nav', undefined, 'course-subpage-tabs');
+    tabs.setAttribute('aria-label', '我的成绩视图');
+    function selectView(view) {
+      currentView = view;
+      overview.hidden = view !== 'summary';
+      history.hidden = view !== 'history';
+      if (total) total.hidden = view !== 'total';
+      for (const button of tabs.querySelectorAll('button')) {
+        button.removeAttribute('aria-current');
+        if (button.dataset.view === view) button.setAttribute('aria-current', 'page');
+      }
+    }
+    for (const [view, label, id] of [
+      ['summary', '当前成绩', overview.id],
+      ['history', '历史作答', history.id],
+      ...(total ? [['total', '课程总评', total.id]] : []),
+    ]) {
+      const button = el('button', label);
+      button.type = 'button';
+      button.dataset.view = view;
+      button.setAttribute('aria-controls', id);
+      button.onclick = () => selectView(view);
+      tabs.append(button);
+    }
     const heading = el('div', undefined, 'personal-heading'),
       intro = el('div');
-    intro.append(el('p', '我的学习', 'eyebrow'), el('h1', state.offering.title));
-    const refresh = el('button', '刷新数据', 'button secondary');
+    intro.append(el('h1', '学习成绩'), el('p', '查看当前成绩、历史作答与课程总评。', 'muted'));
+    const refresh = el('button', '刷新成绩', 'button secondary');
     refresh.type = 'button';
     refresh.onclick = () => void load();
     heading.append(intro, refresh);
-    root.append(heading);
-    root.append(el('p', '查询时间：' + date(state.asOf), 'muted'));
+    root.append(heading, tabs, overview, history);
     const back = el(
       'a',
       nestedContext ? '返回课程工作区' : '返回工作台继续学习',
       'button secondary',
     );
     back.href = courseReturn;
-    if (!window.zhibanCoursePage?.embedded) root.append(back);
+    if (!window.zhibanCoursePage?.embedded) overview.append(back);
     const cards = el('section', undefined, 'personal-metrics');
     cards.setAttribute('aria-label', '我的学习汇总');
     const s = state.summary;
@@ -93,7 +124,7 @@
       c.append(el('span', name), el('strong', String(value)));
       cards.append(c);
     }
-    root.append(
+    overview.append(
       cards,
       el(
         'p',
@@ -101,9 +132,11 @@
         'personal-note',
       ),
     );
-    root.append(el('h2', '当前学习活动'));
+    overview.append(el('h2', '当前学习活动'));
     if (!state.activities.length)
-      root.append(el('p', '暂无当前发布活动。已有尝试仍可在下方历史记录中查看。', 'empty-state'));
+      overview.append(
+        el('p', '暂无当前发布活动。已有尝试仍可在下方历史记录中查看。', 'empty-state'),
+      );
     else {
       const label = el('label', '筛选活动状态'),
         select = el('select');
@@ -114,11 +147,11 @@
         select.append(o);
       }
       label.append(select);
-      root.append(label);
+      overview.append(label);
       const count = el('p', undefined, 'muted');
       count.setAttribute('aria-live', 'polite');
       const list = el('div', undefined, 'personal-activities');
-      root.append(count, list);
+      overview.append(count, list);
       function activities() {
         list.replaceChildren();
         const selected = state.activities.filter(
@@ -168,7 +201,7 @@
       };
       activities();
     }
-    root.append(
+    history.append(
       el('h2', '我的尝试与历史成绩'),
       el(
         'p',
@@ -176,7 +209,7 @@
         'personal-note',
       ),
     );
-    if (!state.history.length) root.append(el('p', '你还没有开始学习活动。', 'empty-state'));
+    if (!state.history.length) history.append(el('p', '你还没有开始学习活动。', 'empty-state'));
     for (const a of state.history) {
       const details = el('details', undefined, 'personal-history');
       details.append(
@@ -202,8 +235,9 @@
       );
       publication(body, a);
       details.append(body);
-      root.append(details);
+      history.append(details);
     }
+    selectView(currentView);
   }
   async function load() {
     const current = ++generation;

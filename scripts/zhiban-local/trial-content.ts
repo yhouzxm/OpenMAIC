@@ -23,7 +23,12 @@ import { createRequire } from 'node:module';
 import type { Pool } from 'pg';
 import type { IdentityAuthentication } from '../../lib/zhiban/infrastructure/identity/composition/authentication';
 import { provisionNative } from '../../lib/zhiban/infrastructure/openmaic/provision';
-import { official } from '../../lib/zhiban/infrastructure/openmaic/catalog';
+import {
+  official,
+  official130,
+  official141,
+} from '../../lib/zhiban/infrastructure/openmaic/catalog';
+import { version as sourceVersion } from '@/package.json';
 import { ContentService } from '../../lib/zhiban/infrastructure/content/service';
 import { contentHttp } from '../../lib/zhiban/infrastructure/content/http';
 import {
@@ -57,13 +62,16 @@ const origin =
           process.argv.includes('--resources-focus') ||
           process.argv.includes('--pbl-focus') ||
           process.argv.includes('--ema-focus') ||
-          process.argv.includes('--attainment-focus')
+          process.argv.includes('--attainment-focus') ||
+          process.argv.includes('--simulation-focus')
         ? 'https://127.0.0.1:3468'
         : classroomEdit
           ? 'https://127.0.0.1:3463'
           : sharedClassroom
             ? 'https://127.0.0.1:3462'
-            : 'https://127.0.0.1:3461',
+            : process.argv.includes('--v141-shadow') || process.argv.includes('--v150-shadow')
+              ? 'https://127.0.0.1:3477'
+              : 'https://127.0.0.1:3461',
   port = classroomEdit ? 56519 : sharedClassroom ? 56518 : 56517;
 type PoolFactory = (user?: string, database?: string) => Pool;
 type Target = { owned: string; socket: string; certificateHash: string };
@@ -119,6 +127,12 @@ async function bindings() {
     'lib/ai/llm.ts',
     'lib/server/resolve-model.ts',
     'app/zhiban/local/content-client.tsx',
+    'app/zhiban/local/lecture-editor.tsx',
+    'app/zhiban/local/lecture-html.ts',
+    'app/zhiban/local/lecture-image-retry.ts',
+    'app/zhiban/local/lecture-navigation.tsx',
+    'app/zhiban/local/lecture-share.ts',
+    'lib/zhiban/domain/content/lecture.ts',
     'app/zhiban/local/published-player.tsx',
     'app/zhiban/local/classroom-player.ts',
     'scripts/zhiban-local/verify-native-classroom.ts',
@@ -174,6 +188,7 @@ async function bindings() {
     'scripts/zhiban-local/tutor.ts',
     'app/zhiban/local/imports.html',
     'app/zhiban/local/imports.js',
+    'app/zhiban/local/imports-sheetjs.js',
     'scripts/zhiban-local/imports.ts',
     'scripts/zhiban-local/build-imports-reference.ts',
     'scripts/zhiban-local/verify-imports.ts',
@@ -199,6 +214,9 @@ async function bindings() {
     'lib/zhiban/infrastructure/profile/global-status.ts',
     'scripts/zhiban-local/account-control.ts',
     'scripts/zhiban-local/approve-account-request.ts',
+    'scripts/zhiban-local/account-batch.ts',
+    'scripts/zhiban-local/account-import-workbook.ts',
+    'scripts/zhiban-local/approve-account-batch.ts',
     'scripts/zhiban-local/build-onboarding-reference.ts',
     'scripts/zhiban-local/verify-onboarding.ts',
     'docs/v2/evidence/zhiban-onboarding-profile-reference-local.json',
@@ -415,7 +433,7 @@ export async function installTrialContent(
         png.reference.enabledProfile.fingerprint,
     ))
   )
-    throw Error('Unified profile differs from fixed PNG reference');
+    throw Error('Content catalog/ACL differs from the pinned installation profile');
   await input.master.query(`CREATE DATABASE ${nativeDatabase}`);
   const boot = resolve(
     localPgMajor === 18
@@ -704,8 +722,30 @@ export async function upgradeRestoredContent(input: Target & { pool: PoolFactory
 /** Only the offline snapshot upgrader calls this, after independently pinned schema verification.
  * A new deployment is issued; historical deployments/generations and their receipts are retained.
  */
-export async function issueUpgradedContent130(
-  input: Target & { pool: PoolFactory; snapshotManifestSha256: string },
+type OfflineContentInput = Target & { pool: PoolFactory; snapshotManifestSha256: string };
+
+export async function issueUpgradedContent130(input: OfflineContentInput) {
+  if (sourceVersion !== '1.3.0') throw Error('The v1.3.0 upgrader requires its historical source');
+  return issueUpgradedContent(input, '130');
+}
+
+export async function issueUpgradedContent141(
+  input: OfflineContentInput & { originalReceiptSha256: string },
+) {
+  if (sourceVersion !== '1.4.1') throw Error('The v1.4.1 upgrader requires its pinned source');
+  return issueUpgradedContent(input, '141');
+}
+
+export async function issueUpgradedContent150(
+  input: OfflineContentInput & { originalReceiptSha256: string },
+) {
+  if (sourceVersion !== '1.5.0') throw Error('The v1.5.0 upgrader requires its pinned source');
+  return issueUpgradedContent(input, '150');
+}
+
+async function issueUpgradedContent(
+  input: OfflineContentInput & { originalReceiptSha256?: string },
+  generation: '130' | '141' | '150',
 ) {
   await target(input);
   if (localPgMajor !== 16 || !process.argv.includes('--unified-trial'))
@@ -716,6 +756,12 @@ export async function issueUpgradedContent130(
   if (
     !/^[a-f0-9]{64}$/.test(input.snapshotManifestSha256) ||
     previous.kind !== 'LOCAL_UNIFIED_CONTENT_INSTALLATION' ||
+    (generation === '141' &&
+      (JSON.stringify(previous.provider) !== JSON.stringify(official130) ||
+        !/^[a-f0-9]{64}$/.test(input.originalReceiptSha256 ?? ''))) ||
+    (generation === '150' &&
+      (JSON.stringify(previous.provider) !== JSON.stringify(official141) ||
+        !/^[a-f0-9]{64}$/.test(input.originalReceiptSha256 ?? ''))) ||
     previous.evidenceOrigin !== 'LOCAL' ||
     previous.githubActions !== false ||
     previous.origin !== origin ||
@@ -748,7 +794,7 @@ export async function issueUpgradedContent130(
     (await contentProfile(admin)).fingerprint !== profile ||
     nativeFingerprint !== png.reference.nativeFingerprint
   )
-    throw Error('Upgraded database differs from independent v1.3.0 reference');
+    throw Error('Upgraded database differs from independent provider reference');
   await checkLedgers(admin);
   const { v7 } = await import('uuid');
   const deploymentId = v7(),
@@ -757,7 +803,7 @@ export async function issueUpgradedContent130(
     'INSERT INTO zhiban_bridge.deployment_registry VALUES($1,$2,$3,$4,$5,$6,$7,$8,1,$9,$9)',
     [
       deploymentId,
-      'LOCAL_OFFLINE_OPENMAIC_130',
+      `LOCAL_OFFLINE_OPENMAIC_${generation}`,
       official.sha,
       official.storage,
       official.dsl,
@@ -794,9 +840,9 @@ export async function issueUpgradedContent130(
     bindingsHash: hash(JSON.stringify(await bindings())),
     bundleHash: hash(await readFile(previous.bundlePath)),
     migration: {
-      kind: 'LOCAL_OFFLINE_OPENMAIC_130_V1',
+      kind: `LOCAL_OFFLINE_OPENMAIC_${generation}_V1`,
       sourceSnapshotManifestSha256: input.snapshotManifestSha256,
-      previousReceiptSha256: hash(previousBytes),
+      previousReceiptSha256: input.originalReceiptSha256 ?? hash(previousBytes),
       previousDeploymentId: previous.deploymentId,
     },
   };
@@ -806,7 +852,7 @@ export async function issueUpgradedContent130(
     current,
   );
   await writeFile(
-    join(input.owned, 'content-installation.before-openmaic-130.json'),
+    join(input.owned, `content-installation.before-openmaic-${generation}.json`),
     previousBytes,
     { mode: 0o600, flag: 'wx' },
   );

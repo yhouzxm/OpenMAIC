@@ -74,7 +74,7 @@
     notice,
     error,
   );
-  const toolbar = el('div', undefined, 'flow-toolbar'),
+  const toolbar = el('div', undefined, 'flow-toolbar flow-selection'),
     body = el('section'),
     history = el('section', undefined, 'flow-panel');
   root.append(toolbar, body, history);
@@ -337,7 +337,8 @@
         ['MANUAL', '学生手动记录'],
         ...(value.simulationModels ?? []).map((m) => [m.id, '服务端模拟：' + m.title]),
       ]);
-      const labBox = el('section', undefined, 'flow-form');
+      const labBox = el('section', undefined, 'flow-form flow-lab-config');
+      labBox.setAttribute('aria-label', '实验配置');
       const drawLab = () => {
         labBox.replaceChildren(
           label('实验数据来源', labMode),
@@ -592,7 +593,7 @@
       ),
     );
     if (teacher) {
-      const controls = el('div', undefined, 'flow-toolbar');
+      const controls = el('div', undefined, 'flow-toolbar flow-run-actions');
       if (
         !run &&
         value.plan?.published_version &&

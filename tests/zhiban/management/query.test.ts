@@ -103,6 +103,20 @@ it('ACK method executes under the command store transaction without loading a sn
   expect(writes).toBe(1);
   expect(snapshots).toBe(0);
 });
+it('rejects lifecycle changes from a non-admin before executing them', async () => {
+  let writes = 0;
+  const store = {
+    run: async (_context: unknown, _command: unknown, work: Parameters<AcademicStore['run']>[2]) =>
+      work(
+        { tenantId: context.tenantId, membershipId: context.actorMembershipId, userId: v7(), now: 10, expiresAt: 1000, grants: [] },
+        { execute: async () => { writes++; } } as unknown as Parameters<Parameters<AcademicStore['run']>[2]>[1],
+      ),
+  } as AcademicStore;
+  const service = new AcademicService(store);
+  for (const type of ['SET_TERM_ACTIVE', 'SET_CLASS_ACTIVE'])
+    await expect(service.acknowledge(context, { type, id: v7(), revision: '1', active: false }, 'command_key_123456')).rejects.toThrow('FORBIDDEN');
+  expect(writes).toBe(0);
+});
 it('paginates master data with kind-bound cursors and admits only course states', () => {
   for (const kind of ['courses', 'terms', 'classes'] as const) {
     const q = managementQuery(context, kind, { q: '名称%_', limit: '10' }),
@@ -162,6 +176,16 @@ it('requires exactly one teacher context, bounds relationship states and binds c
   expect(() => managementQuery(context, 'class-members', { classId, state: 'ENDED' })).toThrow();
   expect(() => managementQuery(context, 'assignments', { offering, state: 'INACTIVE' })).toThrow();
 });
+it('accepts class teacher filters and binds continuations to the criteria', () => {
+  const classId = v7();
+  const filters = { classId, employeeNo: '001', teacherName: '张', localSchool: 'YES' };
+  const query = managementQuery(context, 'teachers', filters);
+  expect(query).toMatchObject(filters);
+  const cursor = managementCursor(context, query, v7());
+  expect(() => managementQuery(context, 'teachers', { ...filters, cursor, teacherName: '李' })).toThrow();
+  expect(() => managementQuery(context, 'teachers', { ...filters, localSchool: 'ALL' })).toThrow();
+});
+
 it('binds owner candidates to exact create/edit purpose and course without broadening teacher contexts', () => {
   const courseId = v7(),
     target = v7(),

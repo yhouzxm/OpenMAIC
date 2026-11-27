@@ -1,3 +1,165 @@
+/* One cursor-aware pagination presentation; each list retains its authorized data loader. */
+(() => {
+  const node = (tag, text, cls) => {
+    const item = document.createElement(tag);
+    if (text !== undefined) item.textContent = text;
+    if (cls) item.className = cls;
+    return item;
+  };
+  function create() {
+    let current, last = null, key, running = false, generation = 0, waiters = [];
+    const cancel = () => { generation++; running = false; };
+    const announce = (text) => {
+      const status = current?.nav.querySelector('.pagination-status');
+      if (status) status.textContent = text;
+    };
+    const jump = async (target, toEnd = false) => {
+      if (!toEnd && (!Number.isSafeInteger(target) || target < 1 || (last && target > last))) {
+        announce(last ? `请输入 1 至 ${last} 的页码。` : '请输入有效页码。');
+        return;
+      }
+      cancel();
+      const version = generation;
+      running = true;
+      let failed = false;
+      try {
+        while (current && (toEnd ? current.hasNext : current.page !== target) && version === generation) {
+          const c = current;
+          if (target > c.page && !c.hasNext) { announce('已到最后一页。'); break; }
+          // Known cursors can jump directly; undiscovered cursors are read only on this request.
+          const next = !toEnd && target <= c.knownPages ? target : c.page + 1;
+          announce(toEnd ? '正在读取最后一页…' : `正在前往第 ${target} 页…`);
+          let finish;
+          const rendered = new Promise((resolve) => { finish = resolve; waiters.push(resolve); });
+          let timer;
+          try {
+            const moved = c.move(next);
+            if (moved === false) break;
+            await Promise.race([
+              Promise.resolve(moved).then(() => rendered),
+              new Promise((_, reject) => { timer = setTimeout(() => reject(Error('分页未完成，请检查未保存内容或重试。')), 15000); }),
+            ]);
+          } finally {
+            clearTimeout(timer);
+            waiters = waiters.filter((item) => item !== finish);
+          }
+          if (current === c || !current.nav.isConnected) break;
+        }
+      } catch (error) {
+        failed = true;
+        if (version === generation) announce(error.message || '分页读取失败，请重试。');
+      } finally {
+        if (version === generation) {
+          running = false;
+          if (!failed && (current?.page === target || (toEnd && !current?.hasNext))) announce('');
+        }
+      }
+    };
+    function render(nav, options) {
+      if (key !== options.key) { cancel(); key = options.key; last = null; }
+      if (options.totalPages) last = options.totalPages;
+      else if (!options.hasNext) last = options.page;
+      else if (last && options.page >= last) last = null;
+      current = { ...options, nav, knownPages: options.knownPages || options.page };
+      waiters.splice(0).forEach((resolve) => resolve());
+      nav.classList.add('reference-pagination');
+      nav.replaceChildren();
+      const label = nav.getAttribute('aria-label') || '列表分页';
+      const action = (text, fn, cls = '') => {
+        const button = node('button', text, cls);
+        button.type = 'button';
+        button.onclick = fn;
+        return button;
+      };
+      if (options.page > 1) nav.append(action('< 上一页', () => void jump(options.page - 1), 'pagination-link'));
+      const end = last || Math.max(options.knownPages || options.page, options.page + (options.hasNext ? 1 : 0));
+      const pages = new Set([1]);
+      if (!last) pages.add(end);
+      for (let page = Math.max(1, options.page - 1); page <= Math.min(end, options.page + 1); page++) pages.add(page);
+      let previous = 0;
+      for (const page of [...pages].sort((a, b) => a - b)) {
+        if (last && page === last) continue;
+        if (page - previous > 1) nav.append(node('span', '…', 'pagination-gap'));
+        const item = action(String(page), () => void jump(page), 'pagination-page');
+        item.setAttribute('aria-label', `第 ${page} 页`);
+        if (page === options.page) item.setAttribute('aria-current', 'page');
+        nav.append(item);
+        previous = page;
+      }
+      if (!last && options.hasNext) {
+        const gap = node('span', '…', 'pagination-gap');
+        gap.title = '后续页按实际读取结果显示';
+        nav.append(gap);
+      }
+      const next = action('下一页 >', () => void jump(options.page + 1), 'pagination-link');
+      next.disabled = !options.hasNext;
+      next.setAttribute('aria-disabled', String(!options.hasNext));
+      if (last) {
+        if (last - previous > 1) nav.append(node('span', '…', 'pagination-gap'));
+        const finalPage = action(String(last), () => void jump(last), 'pagination-page pagination-last');
+        finalPage.setAttribute('aria-label', `最后一页，第 ${last} 页`);
+        if (last === options.page) finalPage.setAttribute('aria-current', 'page');
+        nav.append(finalPage);
+      }
+      nav.append(next);
+      if (options.size && options.resize) {
+        const size = node('select');
+        size.setAttribute('aria-label', label + '每页条数');
+        for (const value of options.sizes || ['10', '20', '50']) {
+          const item = node('option', String(value)); item.value = String(value); size.append(item);
+        }
+        size.value = String(options.size);
+        size.onchange = () => { cancel(); void options.resize(size.value); };
+        nav.append(size, node('span', '项/页'));
+      }
+      const caption = node('label', '页码:');
+      const input = node('input');
+      input.type = 'number'; input.min = '1'; input.step = '1'; input.value = String(options.page);
+      if (last) input.max = String(last);
+      input.setAttribute('aria-label', label + '跳转页码');
+      const go = () => void jump(Number(input.value));
+      input.onkeydown = (event) => { if (event.key === 'Enter') { event.preventDefault(); go(); } };
+      caption.append(input);
+      nav.append(caption, action('Go', go, 'pagination-go'));
+      const status = node('span', '', 'pagination-status');
+      status.setAttribute('role', 'status');
+      nav.append(status);
+      if (running) announce('正在翻页…');
+    }
+    return { render, cancel };
+  }
+  window.zhibanPagination = { create };
+})();
+
+/* Browser bootstrap shared by the portal and native teaching pages. */
+(() => {
+  const random = globalThis.crypto;
+  // The LAN HTTP origin has getRandomValues, but browsers restrict randomUUID to secure origins.
+  if (
+    !random ||
+    typeof random.randomUUID === 'function' ||
+    typeof random.getRandomValues !== 'function'
+  )
+    return;
+  Object.defineProperty(random, 'randomUUID', {
+    configurable: true,
+    writable: true,
+    value() {
+      const bytes = random.getRandomValues(new Uint8Array(16));
+      bytes[6] = (bytes[6] & 0x0f) | 0x40;
+      bytes[8] = (bytes[8] & 0x3f) | 0x80;
+      const hex = Array.from(bytes, (byte) => byte.toString(16).padStart(2, '0')).join('');
+      return [
+        hex.slice(0, 8),
+        hex.slice(8, 12),
+        hex.slice(12, 16),
+        hex.slice(16, 20),
+        hex.slice(20),
+      ].join('-');
+    },
+  });
+})();
+
 /* Shared administrator presentation. Server mode is checked before standalone views mount. */
 (() => {
   // Independent page widgets authenticate the same session. Serialize only their
@@ -12,9 +174,12 @@
     );
     return response;
   }
-  window.zhibanMemberPresentation = { read, spaceName };
   // Inline vector icons respect the existing CSP; no remote fonts or data URL images.
   const vectorPaths = {
+    cap: ['m2 9 10-5 10 5-10 5Z', 'M6 11v5c3 3 9 3 12 0v-5m4-2v7'],
+    search: ['M10.5 4a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13Zm5 11.5L21 21'],
+    account: ['M12 4a4 4 0 1 0 0 8 4 4 0 0 0 0-8Zm-7 16a7 7 0 0 1 14 0'],
+    arrow: ['M4 12h15m-6-6 6 6-6 6'],
     folder: ['M3 7V4h7l2 3h9v13H3Z'],
     bot: ['M5 8h14v12H5ZM12 3v5M2 12v5m20-5v5M9 12v3m6-3v3'],
     brand: [
@@ -49,6 +214,51 @@
     }
     return svg;
   }
+  window.zhibanMemberPresentation = { read, spaceName, icon: vector };
+  async function accountMenu(account, tenant) {
+    if (account.dataset.spaceMenu || account.closest('.header-account-menu')) return;
+    account.dataset.spaceMenu = 'loading';
+    try {
+      const spaces = [];
+      let after = null;
+      do {
+        const response = await read('/api/zhiban/identity/spaces?limit=50' +
+          (after ? '&afterMembershipId=' + encodeURIComponent(after) : ''), {
+          headers: { 'x-zhiban-request': 'identity-v1' },
+          credentials: 'same-origin', cache: 'no-store', signal: AbortSignal.timeout(10000),
+        });
+        if (!response.ok) throw Error('spaces');
+        const page = await response.json();
+        spaces.push(...page.spaces);
+        after = page.nextCursor;
+        if (spaces.length > 1000) throw Error('spaces');
+      } while (after);
+      if (!account.isConnected) return;
+      const menu = el('details', undefined, 'header-account-menu');
+      const summary = el('summary', account.textContent, 'header-account');
+      summary.setAttribute('aria-label', '个人资料与教学空间');
+      const options = el('div', undefined, 'header-account-options');
+      const profile = el('a', '个人资料');
+      profile.href = `/zhiban/profile?tenant=${encodeURIComponent(tenant)}`;
+      options.append(profile);
+      if (spaces.length > 1) {
+        options.append(el('p', '切换教学空间'));
+        for (const space of spaces) {
+          const link = el('a', space.displayName);
+          link.href = `/zhiban?space=${encodeURIComponent(space.tenantId)}`;
+          if (space.tenantId === tenant) link.setAttribute('aria-current', 'page');
+          options.append(link);
+        }
+      }
+      options.addEventListener('click', (event) => {
+        if (event.target.closest('a')) menu.open = false;
+      });
+      menu.append(summary, options);
+      account.replaceWith(menu);
+    } catch {
+      delete account.dataset.spaceMenu;
+    }
+  }
   function decorate() {
     if (!document.body.classList.contains('portal')) return;
     const top = document.querySelector('.topbar');
@@ -63,7 +273,10 @@
         continue;
       nav.dataset.referenceLayout = 'true';
       const anchors = [...nav.querySelectorAll(':scope > a')];
-      const key = (a) => new URL(a.href).pathname.split('/').slice(5).join('/');
+      const key = (a) => {
+        const path = new URL(a.href).pathname;
+        return path === '/zhiban/course-results' ? 'course-results' : (path.split('/')[5] ?? '');
+      };
       const order = [
         ['', '章节'],
         ['classrooms', '课堂与互动'],
@@ -71,7 +284,7 @@
         ['teachers', '课程教师'],
         ['students', '选课学生'],
         ['grades', '学生成绩'],
-        ['analytics', '教学分析'],
+        ['analytics', '学习分析'],
         ['risk', '风险预警'],
         ['agents', '智能体中心'],
       ];
@@ -87,6 +300,7 @@
       if (extra.length) {
         const details = el('details', undefined, 'course-more-tools');
         details.append(el('summary', '更多课程工具'), ...extra);
+        details.open = extra.some((anchor) => anchor.getAttribute('aria-current') === 'page');
         nav.append(details);
       }
       const settings = anchors.find((a) => key(a) === 'settings');
@@ -107,9 +321,10 @@
             if (!response.ok || !top.isConnected) return;
             const info = await response.json();
             if (!top.querySelector('.header-account')) {
+              const admin = document.body.classList.contains('admin-portal');
               const account = el(
                 'a',
-                info.displayName || info.formalName || '个人资料',
+                (admin && (await adminIdentity(tenant)).name) || info.displayName || info.formalName || '个人资料',
                 'header-account',
               );
               account.href = `/zhiban/profile?tenant=${tenant}`;
@@ -163,6 +378,8 @@
           account.textContent = profile.textContent.trim();
         if (account.href !== profile.href) account.href = profile.href;
       }
+      const account = top.querySelector('.header-account');
+      if (account && tenant) void accountMenu(account, tenant);
       for (const toggle of document.querySelectorAll('.nav-toggle')) {
         if (!toggle.dataset.hamburger) {
           toggle.dataset.hamburger = 'true';
@@ -223,9 +440,9 @@
       if (!avatar.querySelector('svg')) avatar.prepend(vector('user', 'portal-avatar-icon'));
   }
   decorate();
-  document.addEventListener('click', (event) => {
-    const item = event.target.closest?.('.role-nav a[href], .course-inner-nav a[href]');
-    if (!item || event.defaultPrevented || !matchMedia('(max-width: 800px)').matches) return;
+  const mobileNavigation = matchMedia('(max-width: 800px)');
+  function closeNavigation(returnFocus = false) {
+    const expanded = document.querySelector('.topbar .nav-toggle[aria-expanded="true"]');
     document
       .querySelectorAll('.nav-open,.course-nav-open')
       .forEach((frame) => frame.classList.remove('nav-open', 'course-nav-open'));
@@ -234,19 +451,24 @@
       .forEach((toggle) => toggle.setAttribute('aria-expanded', 'false'));
     try {
       sessionStorage.setItem('zhiban-nav-open', 'false');
-    } catch {
-      /* Navigation works without storage. */
-    }
+    } catch {}
+    if (returnFocus) expanded?.focus();
+  }
+  document.addEventListener('click', (event) => {
+    const item = event.target.closest?.('.role-nav a[href], .course-inner-nav a[href]');
+    if (item && !event.defaultPrevented && mobileNavigation.matches) closeNavigation();
   });
   document.addEventListener('keydown', (event) => {
-    if (event.key !== 'Escape') return;
-    document
-      .querySelectorAll('.nav-open,.course-nav-open')
-      .forEach((frame) => frame.classList.remove('nav-open', 'course-nav-open'));
-    document
-      .querySelectorAll('.topbar .nav-toggle')
-      .forEach((toggle) => toggle.setAttribute('aria-expanded', 'false'));
+    if (event.key === 'Escape') closeNavigation(true);
   });
+  // Crossing the desktop breakpoint always starts with a collapsed mobile menu.
+  const resetNavigation = () => closeNavigation();
+  mobileNavigation.addEventListener('change', resetNavigation);
+  window.addEventListener(
+    'pagehide',
+    () => mobileNavigation.removeEventListener('change', resetNavigation),
+    { once: true },
+  );
   const presentation = new MutationObserver(decorate);
   presentation.observe(document.body, { childList: true, subtree: true });
   window.addEventListener('pagehide', () => presentation.disconnect(), { once: true });
@@ -259,8 +481,8 @@
   };
   const params = new URLSearchParams(location.search);
   const tenant = params.get('tenant');
-  if (location.pathname === '/zhiban/admin/accounts') document.body.dataset.adminPage = 'accounts';
-  const page = document.body.dataset.adminPage;
+  if (['/zhiban/admin/accounts', '/zhiban/admin/members'].includes(location.pathname)) document.body.dataset.adminPage = 'accounts';
+  let page = document.body.dataset.adminPage;
   const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
   const managementUrl = (tenant, section = 'offerings', offering = null) =>
     `/zhiban/management?tenant=${tenant}&section=${section}${offering ? '&offering=' + offering : ''}`;
@@ -273,46 +495,80 @@
   function navigation(nav, tenant, section = 'offerings', directory = false) {
     nav.replaceChildren();
     nav.setAttribute('aria-label', '管理员教务导航');
-    nav.append(el('p', '教学管理', 'admin-nav-group'));
-    for (const [key, title] of Object.entries(labels)) {
-      const a = el('a', title, 'role-nav-item');
-      a.href = managementUrl(tenant, key);
-      a.dataset.adminSection = key;
-      if (!directory && !['accounts', 'imports', 'onboarding'].includes(page) && key === section)
-        a.setAttribute('aria-current', 'page');
-      nav.append(a);
+    const links = [
+      ['教务管理', [
+        ...Object.entries(labels).filter(([key]) => key !== 'history')
+          .map(([key, title]) => [key, title, managementUrl(tenant, key)]),
+        ['imports', '教务批量导入', `/zhiban/admin/import?tenant=${tenant}`],
+        ['attainment', '校内证书与跨班学分', `/zhiban/attainment?tenant=${tenant}&mode=ADMIN`],
+      ]],
+      ['成员管理', [
+        ['accounts', '成员账户目录', `/zhiban/admin/accounts?tenant=${tenant}`],
+        ['onboarding', '普通账户开通', `/zhiban/admin/onboarding?tenant=${tenant}`],
+      ]],
+      ['系统管理', [
+        ['history', labels.history, managementUrl(tenant, 'history')],
+        ['services', '服务与运行中心', `/zhiban/admin/services?tenant=${tenant}`],
+        ['profile', '个人资料与账户', `/zhiban/profile?tenant=${tenant}`],
+      ]],
+    ];
+    const current = directory ? 'accounts' :
+      !page || ['management', 'relationships', 'roster'].includes(page) ? section : page;
+    for (const [group, entries] of links) {
+      nav.append(el('p', group, 'admin-nav-group'));
+      for (const [key, title, href] of entries) {
+        const link = el('a', title, 'role-nav-item');
+        link.href = href;
+        if (Object.hasOwn(labels, key)) link.dataset.adminSection = key;
+        if (key === current) link.setAttribute('aria-current', 'page');
+        nav.append(link);
+      }
     }
-    const attainment = el('a', '校内证书与跨班学分', 'role-nav-item');
-    attainment.href = '/zhiban/attainment?tenant=' + tenant + '&mode=ADMIN';
-    nav.append(attainment);
-    const services = el('a', '服务与运行中心', 'role-nav-item');
-    services.href = '/zhiban/admin/services?tenant=' + tenant;
-    nav.append(services);
-    const students = el('a', '学生目录', 'role-nav-item');
-    students.href = `/zhiban/directory?tenant=${tenant}`;
-    if (directory) students.setAttribute('aria-current', 'page');
-    nav.append(el('p', '成员管理', 'admin-nav-group'), students);
-    const accounts = el('a', '成员账户目录', 'role-nav-item');
-    accounts.href = `/zhiban/admin/accounts?tenant=${tenant}`;
-    if (page === 'accounts') accounts.setAttribute('aria-current', 'page');
-    const profile = el('a', '个人资料与账户', 'role-nav-item');
-    profile.href = `/zhiban/profile?tenant=${tenant}`;
-    const onboarding = el('a', '普通账户开通', 'role-nav-item');
-    onboarding.href = `/zhiban/admin/onboarding?tenant=${tenant}`;
-    if (page === 'onboarding') onboarding.setAttribute('aria-current', 'page');
-    const imports = el('a', '教务批量导入', 'role-nav-item');
-    imports.href = `/zhiban/admin/import?tenant=${tenant}`;
-    if (page === 'imports') imports.setAttribute('aria-current', 'page');
-    nav.append(accounts, onboarding, imports, profile);
+  }
+  function catalogActions(actions, name) {
+    const buttons = [...actions.querySelectorAll(':scope > button')];
+    const edit = buttons.find((button) => button.textContent.startsWith('修改'));
+    const remaining = buttons.filter((button) => button !== edit);
+    if (edit) {
+      edit.classList.add('admin-edit');
+      actions.prepend(edit);
+    }
+    if (!remaining.length) return;
+    const more = el('details', undefined, 'admin-more');
+    const trigger = el('summary', '更多');
+    trigger.setAttribute('aria-label', `${name}的更多操作`);
+    const items = el('div', undefined, 'admin-more-items');
+    for (const button of remaining) {
+      if (button.textContent.startsWith('删除')) button.classList.add('admin-danger');
+      button.addEventListener('click', () => { more.open = false; }, { capture: true });
+      items.append(button);
+    }
+    more.addEventListener('toggle', () => {
+      if (!more.open) return;
+      for (const other of actions.closest('.admin-table').querySelectorAll('.admin-more[open]'))
+        if (other !== more) other.open = false;
+    });
+    more.addEventListener('keydown', (event) => {
+      if (event.key !== 'Escape' || !more.open) return;
+      more.open = false;
+      trigger.focus();
+    });
+    more.append(trigger, items);
+    actions.append(more);
   }
   function table(list, kind) {
     const articles = [...list.children].filter((n) => n.tagName === 'ARTICLE');
     if (!articles.length) return;
+    const catalog = ['offerings', 'courses', 'terms', 'classes'].includes(kind);
     list.classList.add('admin-table');
+    if (catalog) list.classList.add('admin-catalog-table');
     list.setAttribute('role', 'table');
     list.setAttribute('aria-label', (labels[kind] || '成员') + '列表');
-    const titles =
-      kind === 'history'
+    const titles = catalog
+      ? [labels[kind] + '名称 / 编号', {
+          offerings: '课程与学期', courses: '版本与负责人', terms: '起止日期', classes: '班主任',
+        }[kind], '状态', '操作']
+      : kind === 'history'
         ? ['操作', '对象与操作人', '状态']
         : ['名称 / 编号', '信息 / 状态', '操作'];
     const header = el('div', undefined, 'admin-table-head');
@@ -324,29 +580,36 @@
     }
     list.prepend(header);
     for (const article of articles) {
-      const name = el('div'),
-        info = el('div'),
+      const name = el('div', undefined, 'admin-record-name'),
+        info = el('div', undefined, 'admin-record-info'),
+        status = el('div', undefined, 'admin-record-status'),
         actions = el('div', undefined, 'admin-row-actions');
-      const cells = [name, info, actions];
+      const cells = catalog ? [name, info, status, actions] : [name, info, actions];
       cells.forEach((cell, i) => {
         cell.setAttribute('role', 'cell');
         cell.dataset.label = titles[i];
       });
-      const children = [...article.children];
-      for (const node of children) {
-        if (/^H[23]$/.test(node.tagName)) name.append(node);
+      for (const node of [...article.children]) {
+        if (/^H[23]$/.test(node.tagName) || node.classList.contains('admin-record-code')) name.append(node);
+        else if (catalog && node.classList.contains('admin-status')) status.append(node);
         else if (['BUTTON', 'A', 'DETAILS', 'FORM'].includes(node.tagName)) actions.append(node);
         else if (node.tagName === 'SMALL' && !name.querySelector('small')) name.append(node);
         else info.append(node);
       }
-      if (kind === 'history') {
-        const status = [...info.children].find((n) => n.textContent === '已完成');
-        if (status) actions.append(status);
+      if (catalog) {
+        catalogActions(actions, name.querySelector('h2')?.textContent || labels[kind]);
+      } else if (kind === 'history') {
+        const completed = [...info.children].find((n) => n.textContent === '已完成');
+        if (completed) actions.append(completed);
       }
       article.setAttribute('role', 'row');
       article.append(...cells);
     }
   }
+  document.addEventListener('click', (event) => {
+    for (const more of document.querySelectorAll('.admin-more[open]'))
+      if (!more.contains(event.target)) more.open = false;
+  });
   async function bootstrap() {
     if (!page) return true;
     const main = document.querySelector('main');
@@ -369,12 +632,39 @@
       const brand = top.querySelector('.brand');
       brand.textContent = '智伴·创学管理后台';
       brand.href = `/zhiban?space=${tenant}`;
-      top.querySelector('.local').textContent = '机构管理员';
+      top.querySelector('.local')?.remove();
       const frame = el('div', undefined, 'role-shell admin-frame');
       const side = el('aside', undefined, 'role-sidebar');
       side.setAttribute('aria-label', '管理员导航');
       side.id = 'admin-navigation';
-      side.append(el('p', '机构管理员', 'role-title'));
+      const profile = el('a', undefined, 'sidebar-profile');
+      profile.href = `/zhiban/profile?tenant=${tenant}`;
+      const avatar = el('span', undefined, 'sidebar-avatar');
+      avatar.append(vector('user', 'sidebar-user-vector'));
+      const name = el('span', '个人资料', 'sidebar-profile-name');
+      profile.append(avatar, name);
+      const organization = el('p', '', 'sidebar-unit');
+      side.append(profile, organization);
+      const identityRequest = adminIdentity(tenant);
+      void identityRequest.then(async (identity) => {
+        organization.textContent = identity.organization || (await spaceName(tenant)) || '';
+      }).catch(() => {});
+      void Promise.all([
+        identityRequest,
+        read(`/api/zhiban/profile/${tenant}/me`, {
+          headers: { 'x-zhiban-request': 'identity-v1' },
+          credentials: 'same-origin',
+          cache: 'no-store',
+        }).then((response) => response.ok ? response.json() : {}).catch(() => ({})),
+      ]).then(([identity, info]) => {
+        name.textContent = identity.name || info.displayName || info.formalName || '个人资料';
+        if (info.avatar?.png) {
+          const image = el('img');
+          image.src = `data:image/png;base64,${info.avatar.png}`;
+          image.alt = '';
+          avatar.replaceChildren(image);
+        }
+      });
       const nav = el('nav', undefined, 'role-nav');
       navigation(
         nav,
@@ -384,35 +674,15 @@
       );
       side.append(nav);
       const panel = el('div', undefined, 'admin-main');
-      const crumbs = el('div', undefined, 'admin-context');
-      const back = el(
-        'a',
-        page === 'relationships' || page === 'roster' ? '← 返回原名录' : '← 返回工作台',
-      );
-      back.href =
-        page === 'relationships' || page === 'roster'
-          ? managementUrl(
-              tenant,
-              params.has('classId') ? 'classes' : 'offerings',
-              params.get('offering'),
-            )
-          : `/zhiban?space=${tenant}`;
-      crumbs.append(
-        back,
-        el(
-          'span',
-          '教学管理 / ' +
-            {
-              management: labels[params.get('section')] || '教学班',
-              directory: '学生目录',
-              accounts: '成员账户目录',
-              onboarding: '普通账户开通',
-              imports: '教务批量导入',
-              relationships: params.has('classId') ? '行政班成员' : '任教关系',
-              roster: '名册批量导入',
-            }[page],
-        ),
-      );
+      if (page === 'management') {
+        const section = params.get('section') || 'offerings';
+        const title = params.get('offering')
+          ? '教学班学生名单'
+          : section === 'history'
+            ? labels.history
+            : (labels[section] || labels.offerings) + '管理';
+        main.querySelector('h1').textContent = title;
+      }
       main.classList.add('admin-surface');
       main.hidden = false;
       const toggle = el('button', '展开管理导航', 'button secondary nav-toggle');
@@ -425,15 +695,8 @@
         toggle.textContent = open ? '收起管理导航' : '展开管理导航';
       };
       loading.replaceWith(toggle, frame);
-      panel.append(crumbs, main);
+      panel.append(main);
       frame.append(side, panel);
-      document.addEventListener('management-context', (event) => {
-        navigation(nav, tenant, event.detail.section);
-        const title = event.detail.offering ? '教学班学生名单' : labels[event.detail.section];
-        crumbs.lastElementChild.textContent = '教学管理 / ' + title;
-        if (page === 'management')
-          main.querySelector('h1').textContent = title === '操作历史' ? title : title + '管理';
-      });
       const channel =
         typeof BroadcastChannel === 'function' ? new BroadcastChannel('zhiban-session') : null;
       if (channel)
@@ -474,6 +737,15 @@
       });
       if (!response.ok) return;
       const data = await response.json();
+      if (data.mode === 'ADMIN') {
+        page =
+          main.id === 'attainment' ? 'attainment' : main.id === 'profile-root' ? 'profile' : null;
+        if (page) {
+          document.body.dataset.adminPage = page;
+          await bootstrap();
+        }
+        return;
+      }
       if (data.mode !== 'MEMBER') return;
       const role = data.roles.includes('TEACHER')
         ? 'teacher'
@@ -535,13 +807,6 @@
       toggle.type = 'button';
       toggle.setAttribute('aria-controls', side.id);
       toggle.setAttribute('aria-expanded', 'false');
-      try {
-        if (sessionStorage.getItem('zhiban-nav-open') === 'true') {
-          frame.classList.add('nav-open');
-          toggle.setAttribute('aria-expanded', 'true');
-          toggle.textContent = '收起角色导航';
-        }
-      } catch {}
       toggle.onclick = () => {
         const open = frame.classList.toggle('nav-open');
         try {
@@ -573,6 +838,14 @@
     }
   }
   const spaceNames = new Map();
+  function adminIdentity(id) {
+    return read(`/api/zhiban/account-opening/${encodeURIComponent(id)}`, {
+      headers: { 'x-zhiban-request': 'identity-v1' },
+      credentials: 'same-origin',
+      cache: 'no-store',
+      signal: AbortSignal.timeout(10000),
+    }).then((response) => response.ok ? response.json() : {}).catch(() => ({}));
+  }
   function spaceName(id) {
     if (!spaceNames.has(id))
       spaceNames.set(
@@ -605,5 +878,5 @@
     return spaceNames.get(id);
   }
   void mountMemberNavigation();
-  window.zhibanAdminShell = { ready: bootstrap(), navigation, table, managementUrl, labels };
+  window.zhibanAdminShell = { ready: bootstrap(), navigation, table, managementUrl, labels, adminIdentity };
 })();

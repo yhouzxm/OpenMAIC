@@ -84,3 +84,28 @@ pnpm exec tsx scripts/zhiban-local/approve-account-request.ts REQUEST_ID --revok
 [冻结迁移核对](evidence/onboarding/frozen-sql-check.json)：37份本轮前已有migration hash无漂移；新建本模块0001／0002仅应用于LOCAL disposable。基线仍为refactor/zhiban-v2 / daf63afa83470d24a9ed41d171c6a17f8a80adb6，原有dirty候选保留；无提交、推送、CI、真实55432／55433或生产变更。
 
 未完成的边界仍是：真实原始身份／唯一绑定与独立核验人员、接收者交付渠道及运营保留策略、全局启停管理、登录标识／别名。开户不自动激活成员或开放课程；P3／P7不能据此宣布全量完成。下一完整功能建议沿原P3接**受控全局账户启停与受限目录联动**，保持平台／租户职责和跨租户失效边界；建议 **GPT-6.1 Sol / high**。
+
+## Excel 批量申请交给平台核验
+
+管理员在「教务批量导入 → 用户数据」确认提交后，下载「平台核验清单」。也可以在「普通账户开通」勾选本页的 Excel 申请重新下载。清单只包含机构 ID 和申请 ID，可包含整个 Excel 已提交的申请。将清单交给独立平台操作人，文件权限设为 0600。
+
+平台操作人在原受限 LOCAL 实例上运行以下命令。输入和输出均为绝对路径，输出使用仅本人可访问的 0700 目录及尚不存在的文件名。
+
+```sh
+pnpm exec tsx scripts/zhiban-local/approve-account-batch.ts review /path/private/selection.json /path/private/review.json
+pnpm exec tsx scripts/zhiban-local/approve-account-batch.ts apply /path/private/review.json /path/private/result.json
+```
+
+先执行 `review`。核对输出中的姓名、拟加入身份、机构和名册来源，只将核验通过行的 `approved` 改成 `true`，然后执行 `apply`。结果文件的 `READY` 行提供各自的受限首密文件路径及期限。平台应逐人交付对应文件。网站会显示申请状态，首密凭证只在原交付文件中。真实运营仍需要独立可信名册与收件人核验、实际批准来源及交付渠道。当前执行器接受已固定的 LOCAL 合成控制实例。
+
+遇到 `CHECK_AND_RESUME`，先读取原申请，再用同一审核文件和新结果路径续跑。仍有效的已签发申请返回原凭证文件，已设密的申请显示 `ALREADY_CLAIMED`。过期或撤销后继续使用原单人重签流程。批量处理按人落库，原 Identity 重新认证预算仍生效，遇到限额可等预算窗口刷新后续跑。
+
+隔离 PG16／HTTPS 定向验证使用 `pnpm verify:zhiban:onboarding --onboarding-batch-only`，覆盖管理员下载、平台逐项核验、跨机构和清单篡改拒绝、撤回、并发占用、凭证文件丢失或损坏后的安全续跑、首密设置及原登录。`READY` 表示已签发，由平台逐人交付。
+
+### Excel 身份证初始密码
+
+平台操作人可在 `review` 和 `apply` 命令最后加上同一份原始 `.xlsx`／`.xls` 文件的绝对路径。原文件须由平台操作人通过受控渠道取得，权限为 0600。工具核对机构、登录名、姓名和身份，且两次运行之间要求工作簿内容一致。原文件只在平台终端读取，网页申请、核验清单和结果均无证件号码、出生日期及明文密码。
+
+以文本填写的有效 18 位居民身份证，按出生日期生成 `Ouchn@YYYYMMDD`。核验清单中的 `ID_BIRTH_DATE` 行获批准后，平台经原开户链写入首个密码，结果为 `INITIAL_PASSWORD_SET` 并提供账户 ID。证件缺失、数字型单元格、校验位不符、日期无效或其他证件类型，采用 `SETUP_TICKET`。不附原 Excel 时沿用首密凭证。此前已经签发首密凭证的申请仍按原票据流程接续，已设密账户不会被覆盖。
+
+从智伴登录页用这种初始密码登录后，可选「现在修改」或「稍后」。提醒在每次使用初始密码登录时出现；课程、个人资料按原有权限开放。正式改密继续要求至少 15 个字符，成功后用新密码重新登录。平台签发仍限隔离 LOCAL 控制环境，生产平台批准和真实交付渠道仍待接入。

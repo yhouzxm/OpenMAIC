@@ -44,7 +44,7 @@ export function validSecret(secret: unknown, creation = false): secret is string
     secret.length <= 1024 &&
     !/[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/u.test(secret) &&
     Buffer.byteLength(secret, 'utf8') <= 1024 &&
-    [...secret].length >= (creation ? 15 : 1) &&
+    [...secret].length >= (creation ? 8 : 1) &&
     (!creation || !blocked.has(secret.toLowerCase()))
   );
 }

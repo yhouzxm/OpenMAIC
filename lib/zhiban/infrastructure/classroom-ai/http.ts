@@ -343,8 +343,6 @@ export function classroomAiHttp(
             ? v.config.triggerAgentId
             : undefined,
           piEnableWhiteboardTools: true,
-          piMaxAgentTurns: 3,
-          piMaxActionsPerAgent: 6,
         };
         for (const k of [
           'apiKey',

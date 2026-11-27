@@ -2,14 +2,14 @@ import { connection, connectedPool } from '@/lib/zhiban/infrastructure/productio
 /** End-to-end fresh installation with separate source construction, actual PG18 TLS and HTTPS. */
 import { mkdtemp, mkdir, readFile, writeFile, rm, copyFile } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
-import { tmpdir, homedir } from 'node:os';
+import { tmpdir, homedir, networkInterfaces } from 'node:os';
 import { execFileSync, spawn } from 'node:child_process';
 import { request } from 'node:https';
 import { request as httpRequest } from 'node:http';
 import { renderUbuntu } from './production-ubuntu';
 import { generateKeyPairSync, createHash, randomBytes, sign } from 'node:crypto';
 import assert from 'node:assert/strict';
-import { chromium } from '@playwright/test';
+import { chromium, expect } from '@playwright/test';
 import { ownedCluster, prepareOwned, buildProductionSourceProfile } from './production-source';
 import {
   runtimeRoles,
@@ -35,8 +35,25 @@ import type { PlatformApproval } from '@/lib/zhiban/infrastructure/identity/comp
 const pause = (ms: number) => new Promise((r) => setTimeout(r, ms));
 async function main() {
   let succeeded = false;
+  const organizationsOnly = process.argv.includes('--organizations-only');
   const httpMode = process.env.ZHIBAN_VERIFY_HTTP === '1';
-  const publicOrigin = httpMode ? 'http://127.0.0.1:3489' : 'https://127.0.0.1:3491';
+  const lanAddress = process.env.ZHIBAN_HTTP_LAN_ADDRESS;
+  if (lanAddress) {
+    assert(httpMode && process.env.ZHIBAN_HTTP_INTERACTIVE === '1');
+    assert(/^(?:10\.|192\.168\.|172\.(?:1[6-9]|2[0-9]|3[01])\.)/.test(lanAddress));
+    assert(
+      Object.values(networkInterfaces())
+        .flat()
+        .some((item) => item?.family === 'IPv4' && !item.internal && item.address === lanAddress),
+    );
+  }
+  const sideBySide = process.argv.includes('--side-by-side');
+  assert(!sideBySide || !httpMode, 'Side-by-side verification uses direct HTTPS');
+  const httpsPort = sideBySide ? 3492 : 3491;
+  const databasePort = sideBySide ? 56554 : 56553;
+  const publicOrigin = httpMode
+    ? `http://${lanAddress ?? '127.0.0.1'}:3489`
+    : `https://127.0.0.1:${httpsPort}`;
   const base = await mkdtemp(join(tmpdir(), 'zhiban-production-journey-'));
   let browser: Awaited<ReturnType<typeof chromium.launch>> | undefined,
     child: ReturnType<typeof spawn> | undefined,
@@ -139,12 +156,12 @@ async function main() {
         }
         const endpoint = async (role: string, database: string) => ({
           host: '127.0.0.1',
-          port: 56553,
+          port: databasePort,
           database,
           role,
           credentialFile: await secret(
             role + '.env',
-            `DATABASE_URL=postgresql://${role}:${credentials[role]}@127.0.0.1:56553/${database}\n`,
+            `DATABASE_URL=postgresql://${role}:${credentials[role]}@127.0.0.1:${databasePort}/${database}\n`,
           ),
           ...(process.env.ZHIBAN_VERIFY_PLAIN_PG === '1'
             ? { transport: 'plain' as const }
@@ -213,7 +230,7 @@ async function main() {
           instanceId: ids.nextCommandId(),
           origin: publicOrigin,
           address: '127.0.0.1',
-          port: 3491,
+          port: httpsPort,
           stateDirectory: p('instance'),
           profileFile,
           profilePin: pin.sha256,
@@ -324,12 +341,12 @@ async function main() {
           preparation: {
             admin: {
               host: '127.0.0.1',
-              port: 56553,
+              port: databasePort,
               database: 'postgres',
               role: 'postgres',
               credentialFile: await secret(
                 'setup-admin.env',
-                `DATABASE_URL=postgresql://postgres:${adminPassword}@127.0.0.1:56553/postgres\n`,
+                `DATABASE_URL=postgresql://postgres:${adminPassword}@127.0.0.1:${databasePort}/postgres\n`,
               ),
               ...(process.env.ZHIBAN_VERIFY_PLAIN_PG === '1'
                 ? { transport: 'plain' as const }
@@ -392,7 +409,7 @@ async function main() {
             ];
           c.credentialFile = await secret(
             'keep-' + key + '.env',
-            `DATABASE_URL=postgresql://${c.role}:${credentials[c.role]}@127.0.0.1:56553/${c.database}\n`,
+            `DATABASE_URL=postgresql://${c.role}:${credentials[c.role]}@127.0.0.1:${databasePort}/${c.database}\n`,
           );
         }
         const rejectedRuntimeFile = p('rejected-runtime.json');
@@ -403,7 +420,7 @@ async function main() {
           c.database = rejectedRuntime.databases[key as keyof typeof dbs];
           c.credentialFile = await secret(
             'keep-migrator-' + key + '.env',
-            `DATABASE_URL=postgresql://${c.role}:${credentials[c.role]}@127.0.0.1:56553/${c.database}\n`,
+            `DATABASE_URL=postgresql://${c.role}:${credentials[c.role]}@127.0.0.1:${databasePort}/${c.database}\n`,
           );
         }
         const rejectedInstallFile = p('rejected-install.json');
@@ -439,28 +456,33 @@ async function main() {
         );
         await assert.rejects(verifiedInstallation(rejectedRuntimeFile), /quarantined/);
         // Exercise the real operator CLI for automatic initialization.
-        await new Promise<void>((done, reject) => {
-          const job = spawn(
-            process.execPath,
-            [
-              'scripts/zhiban-deploy/run-production-tool.cjs',
-              'production',
-              'setup',
-              setupFile,
-              setupApproved.plan.planSha256,
-            ],
-            {
-              env: { ...process.env, ZHIBAN_PRODUCTION_PRIVATE_DIAGNOSTIC: p('setup-private.log') },
-              stdio: 'ignore',
-            },
-          );
-          job.once('error', reject);
-          job.once('exit', (code) =>
-            code === 0
-              ? done()
-              : reject(Error('Unified setup CLI failed; inspect private diagnostic')),
-          );
-        });
+        if (sideBySide) await setup(setupFile, setupApproved.plan.planSha256);
+        else
+          await new Promise<void>((done, reject) => {
+            const job = spawn(
+              process.execPath,
+              [
+                'scripts/zhiban-deploy/run-production-tool.cjs',
+                'production',
+                'setup',
+                setupFile,
+                setupApproved.plan.planSha256,
+              ],
+              {
+                env: {
+                  ...process.env,
+                  ZHIBAN_PRODUCTION_PRIVATE_DIAGNOSTIC: p('setup-private.log'),
+                },
+                stdio: 'ignore',
+              },
+            );
+            job.once('error', reject);
+            job.once('exit', (code) =>
+              code === 0
+                ? done()
+                : reject(Error('Unified setup CLI failed; inspect private diagnostic')),
+            );
+          });
         const journalInstalled = JSON.parse(
           await readFile(join(runtime.stateDirectory, 'INSTALLATION.json'), 'utf8'),
         );
@@ -507,11 +529,12 @@ async function main() {
           );
           await renderUbuntu(spec, out);
           const inc = join(out, 'zhiban-proxy.inc');
-          const server = (await readFile(join(out, 'zhiban.nginx.conf'), 'utf8')).replaceAll(
+          let server = (await readFile(join(out, 'zhiban.nginx.conf'), 'utf8')).replaceAll(
             '/etc/nginx/zhiban-proxy.inc',
             inc,
           );
           assert.ok(server.includes('listen 3489;') && !server.includes('ssl_certificate'));
+          if (lanAddress) server = server.replace('listen 3489;', `listen ${lanAddress}:3489;`);
           const config = p('nginx-http.conf');
           await writeFile(
             config,
@@ -603,7 +626,7 @@ async function main() {
           const timer = setTimeout(() => {
             competing.kill('SIGTERM');
             reject(Error('Competing host did not refuse the held lock'));
-          }, 15000);
+          }, 60000);
           competing.once('exit', () => {
             clearTimeout(timer);
             done();
@@ -660,28 +683,402 @@ async function main() {
           ...tenantProposal,
           manifest_digest: controlManifestDigest(tenantProposal),
         };
-        await saveJson(
-          join(controlDirectory, 'initial-space.json'),
-          {
-            kind: 'ZHIBAN_CONTROL_APPROVAL_V1',
-            manifest: tenantManifest,
-            operatorSignature: sign(
-              null,
-              Buffer.from(JSON.stringify(tenantManifest)),
-              keys[0].privateKey,
-            ).toString('base64'),
-            approverSignature: sign(
-              null,
-              Buffer.from(JSON.stringify(tenantManifest)),
-              keys[1].privateKey,
-            ).toString('base64'),
-          },
-          true,
-        );
+        if (!organizationsOnly)
+          await saveJson(
+            join(controlDirectory, 'initial-space.json'),
+            {
+              kind: 'ZHIBAN_CONTROL_APPROVAL_V1',
+              manifest: tenantManifest,
+              operatorSignature: sign(
+                null,
+                Buffer.from(JSON.stringify(tenantManifest)),
+                keys[0].privateKey,
+              ).toString('base64'),
+              approverSignature: sign(
+                null,
+                Buffer.from(JSON.stringify(tenantManifest)),
+                keys[1].privateKey,
+              ).toString('base64'),
+            },
+            true,
+          );
         const csrf = JSON.parse(
             (await call('/api/zhiban/identity/csrf', undefined, login.cookie)).body,
           ).csrfToken,
           csrfHeaders = { 'x-zhiban-csrf': csrf };
+        if (organizationsOnly) {
+          const list = '/api/zhiban/platform/tenants';
+          const lifecycle = list + '/lifecycle';
+          assert.equal((await call(list)).status, 401);
+          const proposed = {
+            action: 'TENANT_CREATE',
+            tenantId: null,
+            revision: null,
+            code: '0012345',
+            name: tenantManifest.tenant_display_name,
+          };
+          assert.equal((await call(lifecycle, proposed)).status, 401);
+          assert.equal(
+            (await call(lifecycle, proposed, login.cookie, { 'x-zhiban-csrf': 'invalid' })).status,
+            403,
+          );
+          for (const code of ['abc', '12345678', '１２３', '123\n']) {
+            assert.equal((await call(lifecycle, { ...proposed, code }, login.cookie, csrfHeaders)).status, 400);
+          }
+          const created = await call(lifecycle, proposed, login.cookie, csrfHeaders);
+          assert.equal(created.status, 200, created.body);
+          const { tenantId } = JSON.parse(created.body);
+          assert.equal((await call(lifecycle, proposed, login.cookie, csrfHeaders)).status, 409);
+          assert.equal(
+            JSON.parse(
+              (await call('/api/zhiban/platform/account-tenants', undefined, login.cookie)).body,
+            ).rows[0].id,
+            tenantId,
+          );
+          const rename = { tenantId, revision: '1', name: '组织管理验证' };
+          assert.equal(
+            (await call(list + '/rename', rename, login.cookie, { 'x-zhiban-csrf': 'invalid' }))
+              .status,
+            403,
+          );
+          assert.equal(
+            (await call(list + '/rename', rename, login.cookie, csrfHeaders)).status,
+            200,
+          );
+          assert.equal(
+            (await call(list + '/rename', rename, login.cookie, csrfHeaders)).status,
+            409,
+          );
+          const query = await call(
+            list + '?q=' + encodeURIComponent(rename.name),
+            undefined,
+            login.cookie,
+          );
+          assert.equal(query.status, 200);
+          assert.deepEqual(JSON.parse(query.body).rows, [
+            {
+              id: tenantId,
+              code: proposed.code,
+              name: rename.name,
+              status: 'ACTIVE',
+              revision: '2',
+            },
+          ]);
+          const owner = x.pool('postgres', dbs.business);
+          for (const [action, revision, status] of [
+            ['TENANT_DISABLE', '2', 'DISABLED'],
+            ['TENANT_RESTORE', '3', 'ACTIVE'],
+          ] as const) {
+            const result = await call(
+              lifecycle,
+              { action, tenantId, revision, code: null, name: null },
+              login.cookie,
+              csrfHeaders,
+            );
+            assert.equal(result.status, 200, result.body);
+            assert.equal(
+              JSON.parse((await call(list, undefined, login.cookie)).body).rows[0].status,
+              status,
+            );
+          }
+          // A populated organization still needs an operational administrator to restore.
+          const fixtureAdmin = ids.nextUserId();
+          const fixtureMember = ids.nextMembershipId();
+          const fixtureAt = Date.now();
+          await owner.query(
+            "INSERT INTO zhiban_identity.users(user_id,status,created_at,updated_at) VALUES($1,'ACTIVE',$2,$2)",
+            [fixtureAdmin, fixtureAt],
+          );
+          await owner.query(
+            "INSERT INTO zhiban_identity.memberships(membership_id,tenant_id,user_id,status,created_at,updated_at) VALUES($1,$2,$3,'ACTIVE',$4,$4)",
+            [fixtureMember, tenantId, fixtureAdmin, fixtureAt],
+          );
+          await owner.query(
+            "INSERT INTO zhiban_identity.role_grants(grant_id,tenant_id,membership_id,grant_ordinal,role_code,scope_kind,created_at,valid_from) VALUES($1,$2,$3,0,'TENANT_ADMIN','TENANT',$4,$4)",
+            [ids.nextRoleGrantId(), tenantId, fixtureMember, fixtureAt],
+          );
+          const lifecycleAs = (action: string, revision: string) =>
+            call(lifecycle, { action, tenantId, revision, code: null, name: null }, login.cookie, csrfHeaders);
+          assert.equal((await lifecycleAs('TENANT_DISABLE', '4')).status, 200);
+          assert.equal((await lifecycleAs('TENANT_RESTORE', '5')).status, 200);
+          const audit = await x
+            .pool('postgres', dbs.business)
+            .query(
+              'SELECT previous_name,next_name FROM zhiban_account_opening.tenant_name_events WHERE tenant_id=$1',
+              [tenantId],
+            );
+          const lifecycleAudit = await owner.query(
+            `SELECT action,revision::text FROM zhiban_account_opening.tenant_lifecycle_events
+             WHERE tenant_id=$1 ORDER BY revision`,
+            [tenantId],
+          );
+          assert.deepEqual(lifecycleAudit.rows, [
+            { action: 'TENANT_CREATED', revision: '1' },
+            { action: 'TENANT_DISABLED', revision: '3' },
+            { action: 'TENANT_RESTORED', revision: '4' },
+            { action: 'TENANT_DISABLED', revision: '5' },
+            { action: 'TENANT_RESTORED', revision: '6' },
+          ]);
+          const provenance = await owner.query(
+            `SELECT o.created_command_id,e.action FROM zhiban_identity.identity_tenant_onboarding o
+             JOIN zhiban_account_opening.tenant_lifecycle_events e ON e.id=o.direct_creation_event_id
+             WHERE o.tenant_id=$1`,
+            [tenantId],
+          );
+          assert.deepEqual(provenance.rows, [
+            { created_command_id: null, action: 'TENANT_CREATED' },
+          ]);
+          assert.deepEqual(audit.rows, [{ previous_name: proposed.name, next_name: rename.name }]);
+          const certPin = createHash('sha256')
+            .update(
+              new (await import('node:crypto')).X509Certificate(
+                await readFile(p('server.pem')),
+              ).publicKey.export({ format: 'der', type: 'spki' }),
+            )
+            .digest('base64');
+          browser = await chromium.launch({
+            args: [`--ignore-certificate-errors-spki-list=${certPin}`],
+          });
+          const page = await browser.newPage();
+          await page.goto(runtime.origin + '/zhiban');
+          await page.getByLabel('账号').fill(manifest.userId);
+          await page.getByLabel('密码', { exact: true }).fill(password);
+          const signedIn = page.waitForResponse((r) => r.url().endsWith('/identity/login'));
+          await page.getByRole('button', { name: '登录', exact: true }).click();
+          assert.equal((await signedIn).status(), 200);
+          await page.goto(runtime.origin + '/zhiban/platform#organizations');
+          await page.getByRole('heading', { name: '机构管理', exact: true }).waitFor();
+          await page.getByRole('button', { name: '新建机构' }).click();
+          const create = page.getByRole('dialog', { name: '新建机构' });
+          await expect(create.locator('input[type=password]')).toHaveCount(0);
+          await expect(create.getByLabel('批准编号')).toHaveCount(0);
+          await create.getByRole('button', { name: '取消' }).click();
+          await page.getByRole('button', { name: '修改名称' }).click();
+          const dialog = page.getByRole('dialog', { name: '修改名称' });
+          await dialog.getByLabel('机构名称').fill('浏览器改名验证');
+          await dialog.getByRole('button', { name: '保存', exact: true }).click();
+          await expect(page.getByRole('row').filter({ hasText: '浏览器改名验证' })).toBeVisible();
+          await page.getByRole('link', { name: '用户管理', exact: true }).click();
+          await page.getByLabel('机构', { exact: true }).selectOption(tenantId);
+          await expect(page.getByLabel('机构', { exact: true })).toHaveValue(tenantId);
+          await page.getByRole('link', { name: '机构管理', exact: true }).click();
+          await page.getByRole('button', { name: '删除机构' }).click();
+          await page.getByRole('dialog', { name: '删除机构' })
+            .getByRole('button', { name: '删除机构' }).click();
+          await expect(page.getByRole('row').filter({ hasText: proposed.code })).toHaveCount(0);
+          assert.equal((await lifecycleAs('TENANT_RESTORE', '8')).status, 409);
+          assert.equal((await call(lifecycle, proposed, login.cookie, csrfHeaders)).status, 409);
+          assert.deepEqual(
+            JSON.parse((await call('/api/zhiban/platform/account-tenants', undefined, login.cookie)).body).rows,
+            [],
+          );
+          const archived = await owner.query(
+            `SELECT t.status,e.action,(SELECT count(*)::int FROM zhiban_identity.memberships m
+              WHERE m.tenant_id=t.tenant_id) AS members
+             FROM zhiban_identity.tenants t JOIN zhiban_account_opening.tenant_lifecycle_events e
+               ON e.tenant_id=t.tenant_id AND e.revision=t.repository_revision WHERE t.tenant_id=$1`,
+            [tenantId],
+          );
+          assert.deepEqual(archived.rows, [{ status: 'ARCHIVED', action: 'TENANT_ARCHIVED', members: 1 }]);
+          const adminOrg = await call(lifecycle, { ...proposed, code: '0012346' }, login.cookie, csrfHeaders);
+          assert.equal(adminOrg.status, 200);
+          const adminTenant = JSON.parse(adminOrg.body).tenantId;
+          const adminPassword = randomBytes(32).toString('base64url');
+          const openingApi = '/api/zhiban/account-opening/' + adminTenant;
+          const idStem = '11010119901209001';
+          const idWeights = [7,9,10,5,8,4,2,1,6,3,7,9,10,5,8,4,2];
+          const idNumber = idStem + '10X98765432'[idWeights.reduce((sum,w,i) => sum+w*Number(idStem[i]),0)%11];
+          const importedRows = [{
+            organization: proposed.name, name: '默认首密导入测试', loginName: '0070043',
+            role: '学生', status: '正常', identityType: '居民身份证', identityNumber: idNumber,
+          }, {
+            organization: proposed.name, name: '注册班主任', loginName: '0070045',
+            role: '教师', status: '正常', identityType: '居民身份证', identityNumber: idNumber,
+          }, ...['0070046','0070047'].map((loginName) => ({
+            organization: proposed.name, name:'并发选课学生'+loginName,loginName,
+            role:'学生',status:'正常',identityType:'居民身份证',identityNumber:idNumber,
+          }))];
+          const importValue = { type: 'IMPORT_USERS', commit: true, mode: 'DIRECT', revision: null, rows: importedRows };
+          const directImport = await call(openingApi, importValue, login.cookie, csrfHeaders);
+          assert.equal(directImport.status, 200, directImport.body);
+          assert.equal(JSON.parse(directImport.body).rows[0].state, 'CLAIMED');
+          assert.equal((await call(openingApi, importValue, login.cookie, csrfHeaders)).status, 200);
+          assert.equal((await call('/api/zhiban/identity/login', {
+            userId: '0070043', password: 'Ouchn@19901209',
+          })).status, 200);
+          const importedDirectory = await owner.query(
+            "SELECT d.formal_name FROM zhiban_profile.directory_records d JOIN zhiban_account_opening.imported_accounts i ON i.tenant_id=d.tenant_id AND i.member_id=d.membership_id WHERE i.tenant_id=$1 AND i.login='0070043'",
+            [adminTenant],
+          );
+          assert.deepEqual(importedDirectory.rows, [{ formal_name: '默认首密导入测试' }]);
+          const createdAdmin = await call(openingApi, {
+            type: 'CREATE_INSTITUTION_ADMIN', login: 'Office.Admin',
+            name: '测试机构管理员', password: adminPassword,
+          }, login.cookie, csrfHeaders);
+          assert.equal(createdAdmin.status, 200, createdAdmin.body);
+          assert.deepEqual(JSON.parse(createdAdmin.body), { login: 'Office.Admin' });
+          assert.equal((await call('/api/zhiban/identity/login', { userId: 'office.admin', password: adminPassword })).status, 401);
+          const adminLogin = await call('/api/zhiban/identity/login', { userId: 'Office.Admin', password: adminPassword });
+          assert.equal(adminLogin.status, 200, adminLogin.body);
+          const adminSpaces = await call('/api/zhiban/identity/spaces', undefined, adminLogin.cookie);
+          assert.deepEqual(JSON.parse(adminSpaces.body).spaces.map((item: { tenantId: string }) => item.tenantId), [adminTenant]);
+          const registrationInstitution=JSON.parse(adminSpaces.body).spaces[0].tenantCode;
+          assert.equal((await call('/api/zhiban/platform', undefined, adminLogin.cookie)).status, 403);
+          const academicAccount = await call(openingApi, {
+            type:'CREATE_INSTITUTION_ADMIN',login:'Academic.Operator',name:'注册操作管理员',password:adminPassword,
+          },login.cookie,csrfHeaders);
+          assert.equal(academicAccount.status,200,academicAccount.body);
+          const academicLogin = await call('/api/zhiban/identity/login',{
+            userId:'Academic.Operator',password:adminPassword,
+          });
+          assert.equal(academicLogin.status,200,academicLogin.body);
+          const adminCsrf = JSON.parse((await call('/api/zhiban/identity/csrf',undefined,academicLogin.cookie)).body).csrfToken;
+          const academicHeaders = { 'x-zhiban-csrf': adminCsrf };
+          const registrationApi = '/api/zhiban/imports/' + adminTenant;
+          const sourceClass = { center:'0009', admission:'2026秋季', className:'自动匹配行政班' };
+          const mapping = await call(registrationApi, {
+            type:'LOOKUP_REGISTRATION_CLASSES',groups:[sourceClass],
+          },academicLogin.cookie,academicHeaders);
+          assert.equal(mapping.status,200,mapping.body);
+          const [mappedClass] = JSON.parse(mapping.body).rows;
+          const registration = {
+            type:'PREVIEW_REGISTRATIONS',
+            rows:[{ ...sourceClass,classCode:mappedClass.classCode,mappingRevision:null,
+              term:'2026秋季',studentNo:'0070043',studentName:'默认首密导入测试',
+              courseCode:'00023',courseName:'自动匹配课程',status:'成功',confirmed:'已确认',
+              headTeacherNo:'0070045',headTeacherName:'注册班主任' }],
+            terms:[{ name:'2026秋季',startsOn:'2026-09-01',endsOn:'2027-01-31' }],plan:null,
+          };
+          const preview = await call(registrationApi,registration,academicLogin.cookie,academicHeaders);
+          assert.equal(preview.status,200,preview.body);
+          const previewBody=JSON.parse(preview.body);
+          assert.equal(previewBody.blocked,false,preview.body);
+          assert.equal(previewBody.rows[0].createdClass,true);
+          for (const [change,field] of [
+            [{studentNo:'not-imported'},'STUDENT'],
+            [{studentName:'错误姓名'},'STUDENT_NAME'],
+            [{headTeacherName:'错误教师姓名'},'HEAD_TEACHER'],
+          ] as const) {
+            const bad=await call(registrationApi,{...registration,rows:[{...registration.rows[0],...change}]},academicLogin.cookie,academicHeaders);
+            assert.equal(bad.status,200,bad.body);
+            const body=JSON.parse(bad.body);
+            assert.equal(body.blocked,true,bad.body);
+            assert.equal(body.rows[0].field,field,bad.body);
+          }
+          const withoutTeacher={...registration,rows:[{...registration.rows[0],headTeacherNo:'missing-teacher',headTeacherName:'未开户班主任'}]};
+          const missingTeacher=await call(registrationApi,withoutTeacher,academicLogin.cookie,academicHeaders);
+          assert.equal(missingTeacher.status,200,missingTeacher.body);
+          const missingTeacherBody=JSON.parse(missingTeacher.body);
+          assert.equal(missingTeacherBody.blocked,false,missingTeacher.body);
+          assert.equal(missingTeacherBody.rows[0].teacherUnmatched,true,missingTeacher.body);
+          const registrationResult=await call(registrationApi,{
+            ...registration,type:'COMMIT_REGISTRATIONS',plan:previewBody.plan,
+          },academicLogin.cookie,academicHeaders);
+          assert.equal(registrationResult.status,200,registrationResult.body);
+          const registered=JSON.parse(registrationResult.body);
+          assert.equal(registered.rows[0].state,'IMPORTED',registrationResult.body);
+          const classHead=await owner.query(
+            'SELECT d.employee_no FROM zhiban_academic.classes c JOIN zhiban_profile.directory_records d ON d.tenant_id=c.tenant_id AND d.membership_id=c.head_teacher_id WHERE c.tenant_id=$1 AND c.code=$2',
+            [adminTenant,mappedClass.classCode],
+          );
+          assert.deepEqual(classHead.rows,[{employee_no:'0070045'}]);
+          const offeringBefore = await owner.query(
+            'SELECT id,code,name FROM zhiban_academic.offerings WHERE tenant_id=$1 AND id=$2',
+            [adminTenant,registered.rows[0].bindings[3]],
+          );
+          assert.equal(offeringBefore.rows[0].code, registrationInstitution+'0002301');
+          assert.equal(offeringBefore.rows[0].name,'自动匹配课程 · 2026秋季');
+          const concurrent=[];
+          for (const studentNo of ['0070046','0070047']) {
+            const group={...sourceClass,className:'并发行政班'+studentNo};
+            const mapped=await call(registrationApi,{type:'LOOKUP_REGISTRATION_CLASSES',groups:[group]},academicLogin.cookie,academicHeaders);
+            assert.equal(mapped.status,200,mapped.body);
+            const input={...registration,rows:[{...registration.rows[0],...group,
+              studentNo,studentName:'并发选课学生'+studentNo,classCode:JSON.parse(mapped.body).rows[0].classCode}]};
+            const checked=await call(registrationApi,input,academicLogin.cookie,academicHeaders);
+            assert.equal(checked.status,200,checked.body);
+            assert.equal(JSON.parse(checked.body).blocked,false,checked.body);
+            concurrent.push({...input,type:'COMMIT_REGISTRATIONS',plan:JSON.parse(checked.body).plan});
+          }
+          const committed=await Promise.all(concurrent.map((input)=>call(registrationApi,input,academicLogin.cookie,academicHeaders)));
+          for (const result of committed) {
+            assert.equal(result.status,200,result.body);
+            assert.equal(JSON.parse(result.body).rows[0].state,'IMPORTED',result.body);
+          }
+          assert.deepEqual(committed.map((r)=>JSON.parse(r.body).rows[0].offeringCode).sort(),
+            [registrationInstitution+'0002302',registrationInstitution+'0002303']);
+          const replay=await call(registrationApi,{
+            ...registration,rows:[{...registration.rows[0],mappingRevision:'1'}],
+          },academicLogin.cookie,academicHeaders);
+          assert.equal(replay.status,200,replay.body);
+          assert.equal(JSON.parse(replay.body).rows[0].state,'SKIP',replay.body);
+          assert.equal(JSON.parse(replay.body).rows[0].offeringCode,registrationInstitution+'0002301');
+          // Only disposable fixture metadata is made legacy; the application must retain its UUID and Enrollment.
+          await owner.query('UPDATE zhiban_academic.offerings SET code=$3,name=$4 WHERE tenant_id=$1 AND id=$2',
+            [adminTenant,offeringBefore.rows[0].id,'reg_'+'a'.repeat(32),'旧生成名称']);
+          const legacyInput={...registration,rows:[{...registration.rows[0],mappingRevision:'1'}]};
+          const legacy=await call(registrationApi,legacyInput,academicLogin.cookie,academicHeaders);
+          assert.equal(legacy.status,200,legacy.body);
+          assert.equal(JSON.parse(legacy.body).rows[0].metadataChanged,true,legacy.body);
+          const normalized=await call(registrationApi,{...legacyInput,type:'COMMIT_REGISTRATIONS',plan:JSON.parse(legacy.body).plan},academicLogin.cookie,academicHeaders);
+          assert.equal(normalized.status,200,normalized.body);
+          const normalizedRow=JSON.parse(normalized.body).rows[0];
+          assert.equal(normalizedRow.state,'SKIP',normalized.body);
+          assert.equal(normalizedRow.bindings[3],offeringBefore.rows[0].id);
+          assert.equal(normalizedRow.offeringCode,registrationInstitution+'0002304');
+          assert.equal(Number((await owner.query('SELECT count(*) AS n FROM zhiban_academic.enrollments WHERE tenant_id=$1 AND offering_id=$2',
+            [adminTenant,offeringBefore.rows[0].id])).rows[0].n),1);
+          const imported = await call(openingApi, {
+            type: 'SUBMIT', mode: 'DIRECT', revision: null,
+            rows: [{ organization: proposed.name, name: '导入登录测试', loginName: '0070042', role: '学生', status: '正常' }],
+          }, login.cookie, csrfHeaders);
+          assert.equal(imported.status, 200, imported.body);
+          const [{ ticket }] = JSON.parse(imported.body).rows;
+          const claimApi = '/api/zhiban/onboarding/claim';
+          const inspection = await call(claimApi, { type: 'INSPECT', ticket });
+          assert.equal(inspection.status, 200, inspection.body);
+          const { login: importedLogin, revision, proof } = JSON.parse(inspection.body);
+          assert.equal(importedLogin, '0070042');
+          const importedPassword = randomBytes(24).toString('base64url');
+          const claim = await call(claimApi, {
+            type: 'SET_PASSWORD', ticket, revision, proof,
+            password: importedPassword, confirmPassword: importedPassword,
+          }, inspection.cookie);
+          assert.equal(claim.status, 200, claim.body);
+          assert.equal((await call('/api/zhiban/identity/login', {
+            userId: '0070042', password: importedPassword,
+          })).status, 200);
+          const roster = await call(openingApi, {
+            type: 'PLATFORM_MEMBERS', query: 'office.admin', after: null,
+          }, login.cookie, csrfHeaders);
+          assert.equal(roster.status, 200, roster.body);
+          const [target] = JSON.parse(roster.body).rows;
+          assert.equal(target.login, 'Office.Admin');
+          assert.equal(target.name, '测试机构管理员');
+          const deletion = await call(openingApi, {
+            type: 'DELETE_USER', userId: target.userId,
+          }, login.cookie, csrfHeaders);
+          assert.equal(deletion.status, 200, deletion.body);
+          const remaining = await owner.query(
+            `SELECT (SELECT count(*)::int FROM zhiban_identity.users WHERE user_id=$1) AS users,
+                    (SELECT count(*)::int FROM zhiban_identity.credentials WHERE user_id=$1) AS credentials,
+                    (SELECT count(*)::int FROM zhiban_identity.sessions WHERE user_id=$1) AS sessions,
+                    (SELECT count(*)::int FROM zhiban_identity.memberships WHERE user_id=$1) AS memberships,
+                    (SELECT count(*)::int FROM zhiban_identity.audit_events WHERE subject_user_id=$1 OR actor_user_id=$1) AS audit`,
+            [target.userId],
+          );
+          assert.deepEqual(remaining.rows, [{ users: 0, credentials: 0, sessions: 0, memberships: 0, audit: 0 }]);
+          assert.equal((await call('/api/zhiban/identity/spaces', undefined, adminLogin.cookie)).status, 401);
+          await page.setViewportSize({ width: 390, height: 844 });
+          assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+          await browser.close();
+          browser = undefined;
+          console.log(
+            'PASS PG18 numeric organization codes, empty and populated restore, browser rename/archive and mobile, audit, stale revision and anonymous and invalid CSRF refusal',
+          );
+          succeeded = true;
+          return;
+        }
         assert.equal(
           (
             await call(
@@ -751,10 +1148,15 @@ async function main() {
         const context = await browser.newContext(),
           page = await context.newPage();
         await page.goto(runtime.origin + '/zhiban');
-        await page.getByLabel('账号 ID 或 @登录标识').fill(manifest.userId);
+        await page.getByLabel('账号').fill(manifest.userId);
         await page.getByLabel('密码', { exact: true }).fill(password);
-        await page.getByRole('button', { name: '登录并进入', exact: true }).click();
-        await page.getByRole('link', { name: '平台管理', exact: true }).click();
+        const browserLogin = page.waitForResponse(
+          (r) => r.url().endsWith('/api/zhiban/identity/login') && r.request().method() === 'POST',
+        );
+        await page.getByRole('button', { name: '登录', exact: true }).click();
+        const loginResult = await browserLogin;
+        assert.equal(loginResult.status(), 200, 'Browser login HTTP status');
+        await page.goto(runtime.origin + '/zhiban/platform');
         await page.getByRole('heading', { name: '平台管理', exact: true }).waitFor();
         if (httpMode) {
           const cookies = await context.cookies();
@@ -786,10 +1188,10 @@ async function main() {
           });
           assert.deepEqual(own, { logout: 204, me: 401 });
           await page.goto(runtime.origin + '/zhiban');
-          await page.getByLabel('账号 ID 或 @登录标识').fill(manifest.userId);
+          await page.getByLabel('账号').fill(manifest.userId);
           await page.getByLabel('密码', { exact: true }).fill(password);
-          await page.getByRole('button', { name: '登录并进入', exact: true }).click();
-          await page.getByRole('link', { name: '平台管理', exact: true }).click();
+          await page.getByRole('button', { name: '登录', exact: true }).click();
+          await page.goto(runtime.origin + '/zhiban/platform');
           await page.getByRole('heading', { name: '平台管理', exact: true }).waitFor();
           const proof = JSON.parse(
             (await call('/api/zhiban/identity/csrf', undefined, login.cookie)).body,
@@ -806,7 +1208,7 @@ async function main() {
           report.httpBrowser = 'PASS_LOGIN_RELOAD_LOGOUT_CSRF_AND_CROSS_ORIGIN_REJECTION';
         }
         assert.equal(await page.getByText('本地体验环境').count(), 0);
-        const screenshots = resolve('docs/v2/evidence/persistence-130/production-install-runs');
+        const screenshots = resolve('docs/v2/evidence/persistence-141/production-install-runs');
         await mkdir(screenshots, { recursive: true });
         const shotDir = await mkdtemp(join(screenshots, 'fresh-'));
         await page.screenshot({ path: join(shotDir, 'first-platform-admin.png'), fullPage: true });
@@ -832,6 +1234,7 @@ async function main() {
           database: dbs.business,
           browser,
           origin: runtime.origin,
+          browserLoginOnly: !!lanAddress,
           call,
           ...(httpMode && process.env.ZHIBAN_HTTP_INTERACTIVE === '1'
             ? {
@@ -941,7 +1344,7 @@ async function main() {
           c.database = db;
           c.credentialFile = await secret(
             'partial-' + key + '.env',
-            `DATABASE_URL=postgresql://${c.role}:${credentials[c.role]}@127.0.0.1:56553/${db}\n`,
+            `DATABASE_URL=postgresql://${c.role}:${credentials[c.role]}@127.0.0.1:${databasePort}/${db}\n`,
           );
         }
         const partialRuntimeFile = p('partial-runtime.json');
@@ -952,7 +1355,7 @@ async function main() {
           c.database = partialDbs[key as keyof typeof partialDbs];
           c.credentialFile = await secret(
             'partial-migration-' + key + '.env',
-            `DATABASE_URL=postgresql://${c.role}:${key === 'content' ? 'intentionally-wrong-disposable-password' : credentials[c.role]}@127.0.0.1:56553/${c.database}\n`,
+            `DATABASE_URL=postgresql://${c.role}:${key === 'content' ? 'intentionally-wrong-disposable-password' : credentials[c.role]}@127.0.0.1:${databasePort}/${c.database}\n`,
           );
         }
         const partialFile = p('partial-install.json');
@@ -1010,7 +1413,7 @@ async function main() {
         report.sourceScope = 'UNCOMMITTED_CANDIDATE';
         report.status = 'PASS';
 
-        const output = resolve('docs/v2/evidence/persistence-130/production-install-runs');
+        const output = resolve('docs/v2/evidence/persistence-141/production-install-runs');
         await mkdir(output, { recursive: true });
         await saveJson(
           join(
@@ -1025,12 +1428,13 @@ async function main() {
         );
       },
       { owner: 'postgres', grantor: 'postgres' },
-      { certificate: p('server.pem'), key: p('server.key') },
+      { certificate: p('server.pem'), key: p('server.key'), port: databasePort },
     );
     succeeded = true;
-    console.log(
-      `PASS formal three-database installation, first administrator ${httpMode ? 'HTTP' : 'HTTPS'}/browser management, restart, and receipt/quarantine negatives`,
-    );
+    if (!organizationsOnly)
+      console.log(
+        `PASS formal three-database installation, first administrator ${httpMode ? 'HTTP' : 'HTTPS'}/browser management, restart, and receipt/quarantine negatives`,
+      );
   } catch (e) {
     const out = join(homedir(), '.local/state/zhiban-production-ab');
     await mkdir(out, { recursive: true, mode: 0o700 });

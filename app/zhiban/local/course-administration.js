@@ -8,9 +8,11 @@
     offering = params.get('offering');
   const teachers = location.pathname.endsWith('/teachers'),
     info = shell.info;
-  const el = (tag, text) => {
+  const paginationUI = window.zhibanPagination.create();
+  const el = (tag, text, className) => {
     const n = document.createElement(tag);
     if (text !== undefined) n.textContent = text;
+    if (className) n.className = className;
     return n;
   };
   const link = (title, part) => {
@@ -55,12 +57,148 @@
     root.append(refresh);
     return;
   }
-  let q = '',
-    limit = '20',
-    cursors = [null],
-    index = 0,
-    busy = false,
-    dead = false;
+  root.classList.add('course-teacher-roster');
+  const member = window.zhibanMemberPresentation;
+  const organization = el('span', '—');
+  const button = (text, action, className = 'button secondary') => {
+    const node = el('button', text, className);
+    node.type = 'button';
+    node.onclick = action;
+    return node;
+  };
+  function avatar() {
+    const node = el('span', undefined, 'course-roster-avatar');
+    node.setAttribute('aria-hidden', 'true');
+    if (member?.icon) node.append(member.icon('account', 'course-roster-icon'));
+    return node;
+  }
+
+  const title = el('h1', '教师任教', 'course-teacher-tab');
+  const form = el('form', undefined, 'course-roster-toolbar');
+  const scope = el('div', undefined, 'course-roster-scope');
+  const unit = el('span', '机构');
+  const group = el('span', '教学班');
+  unit.append(organization);
+  group.append(el('span', info.name));
+  scope.append(unit, group);
+  const searchGroup = el('div', undefined, 'course-roster-search');
+  const search = el('input');
+  search.type = 'search';
+  search.maxLength = 120;
+  search.placeholder = '教师姓名';
+  search.setAttribute('aria-label', '搜索任教姓名');
+  const submit = el('button', '查询', 'button course-roster-primary');
+  submit.type = 'submit';
+  submit.setAttribute('aria-label', '查询任教名单');
+  if (member?.icon) submit.replaceChildren(member.icon('search', 'course-roster-icon'));
+  searchGroup.append(search, submit);
+  form.append(scope, searchGroup);
+  const results = el('section');
+  results.setAttribute('aria-label', '本教学班任教关系');
+  const status = el('p', undefined, 'course-roster-status');
+  status.setAttribute('role', 'status');
+  const pager = el('nav', undefined, 'course-pagination');
+  pager.setAttribute('aria-label', '任教名单分页');
+  const sizeLabel = el('label', '每页');
+  const size = el('select');
+  size.setAttribute('aria-label', '任教名单每页条数');
+  for (const value of ['10', '20', '50']) size.append(new Option(value, value));
+  size.value = '20';
+  sizeLabel.append(size);
+  const previous = button('上一页', () => {
+    index--;
+    void load();
+  });
+  const next = button('下一页', () => {
+    index++;
+    void load();
+  });
+  const pageLabel = el('span');
+  const refresh = button('刷新任教名单', () => void load());
+  pager.append(previous, pageLabel, next, sizeLabel, refresh);
+  root.append(title, form, status, results, pager);
+
+  const dialog = el('dialog', undefined, 'course-teacher-detail');
+  dialog.setAttribute('aria-labelledby', 'course-teacher-detail-title');
+  const header = el('header');
+  const dialogTitle = el('h2', '成员详情');
+  dialogTitle.id = 'course-teacher-detail-title';
+  const closeIcon = button('×', () => dialog.close(), 'course-teacher-close');
+  closeIcon.setAttribute('aria-label', '关闭成员详情');
+  closeIcon.autofocus = true;
+  header.append(dialogTitle, closeIcon);
+  const body = el('div', undefined, 'course-teacher-detail-body');
+  const footer = el('footer');
+  footer.append(button('关闭', () => dialog.close(), 'button course-roster-primary'));
+  dialog.append(header, body, footer);
+  dialog.addEventListener('close', () => {
+    if (!dialog.open) body.replaceChildren();
+  });
+  root.append(dialog);
+
+  function openDetail(row, trigger) {
+    if (busy || dead || dialog.open) return;
+    const hero = el('div', undefined, 'course-teacher-detail-hero');
+    const identity = el('div');
+    identity.append(el('strong', row.name || '未登记姓名'), el('p', '任教教师'));
+    hero.append(avatar(), identity);
+    const section = el('section');
+    const facts = el('dl');
+    const org = el('dd', organization.textContent, 'course-teacher-organization');
+    for (const [key, value] of [
+      ['机构', org],
+      ['教学班', el('dd', info.name)],
+      ['任教起始', el('dd', new Date(Number(row.valid_from)).toLocaleString('zh-CN'))],
+    ]) {
+      const fact = el('div');
+      fact.append(el('dt', key), value);
+      facts.append(fact);
+    }
+    section.append(el('h3', '基本信息'), facts);
+    body.replaceChildren(hero, section);
+    trigger.focus();
+    dialog.showModal();
+  }
+
+  function table(rows) {
+    const scroll = el('div', undefined, 'course-roster-scroll');
+    scroll.tabIndex = 0;
+    scroll.setAttribute('role', 'region');
+    scroll.setAttribute('aria-label', '任教名单表格区域');
+    const grid = el('table');
+    grid.setAttribute('aria-label', '课程教师名单');
+    const head = grid.createTHead().insertRow();
+    for (const label of ['成员信息', '机构', '教学班', '任教关系']) {
+      const th = el('th', label);
+      th.scope = 'col';
+      head.append(th);
+    }
+    const content = grid.createTBody();
+    for (const row of rows) {
+      const tr = content.insertRow();
+      const trigger = button(row.name || '未登记姓名', () => openDetail(row, trigger), 'course-teacher-name');
+      trigger.setAttribute('aria-haspopup', 'dialog');
+      trigger.prepend(avatar());
+      tr.onclick = (event) => {
+        if (!trigger.contains(event.target)) openDetail(row, trigger);
+      };
+      tr.insertCell().append(trigger);
+      const unitCell = tr.insertCell();
+      unitCell.className = 'course-teacher-organization';
+      unitCell.textContent = organization.textContent;
+      tr.insertCell().textContent = info.name;
+      tr.insertCell().textContent = '当前任教';
+    }
+    scroll.append(grid);
+    return scroll;
+  }
+
+  let q = '';
+  let limit = size.value;
+  let cursors = [null];
+  let index = 0;
+  let busy = false;
+  let dead = false;
   const controller = new AbortController();
   const channel =
     typeof BroadcastChannel === 'function' ? new BroadcastChannel('zhiban-session') : null;
@@ -68,120 +206,88 @@
     dead = true;
     controller.abort();
     channel?.close();
+    if (dialog.open) dialog.close();
     root.replaceChildren(el('p', '会话已变化，请从我的课程重新进入。'));
   };
   if (channel) channel.onmessage = stop;
   window.addEventListener('pagehide', stop, { once: true });
+  window.addEventListener('pageshow', (event) => {
+    if (event.persisted && dead) location.reload();
+  });
+
+  void member?.spaceName(tenant).then((name) => {
+    if (dead || !name) return;
+    organization.textContent = name;
+    root.querySelectorAll('.course-teacher-organization').forEach((node) => {
+      node.textContent = name;
+    });
+  }).catch(() => {});
+
+  function applyFilters() {
+    if (busy || dead) return;
+    q = search.value.trim();
+    limit = size.value;
+    cursors = [null];
+    index = 0;
+    void load();
+  }
+  form.onsubmit = (event) => {
+    event.preventDefault();
+    applyFilters();
+  };
+  size.onchange = applyFilters;
+
   async function load() {
     if (busy || dead) return;
     busy = true;
-    root.querySelectorAll('input,select,button').forEach((n) => (n.disabled = true));
+    if (dialog.open) dialog.close();
+    for (const control of [submit, size, refresh, previous, next]) control.disabled = true;
+    status.textContent = '正在读取任教名单…';
+    pageLabel.textContent = '';
+    results.replaceChildren();
     try {
-      const p = new URLSearchParams({ offering, q, limit });
-      if (cursors[index]) p.set('cursor', cursors[index]);
-      const r = await fetch(`/api/zhiban/workspace/${tenant}/teachers?${p}`, {
+      const query = new URLSearchParams({ offering, q, limit });
+      if (cursors[index]) query.set('cursor', cursors[index]);
+      const response = await fetch(`/api/zhiban/workspace/${tenant}/teachers?${query}`, {
         headers: { 'x-zhiban-request': 'identity-v1' },
         credentials: 'same-origin',
         cache: 'no-store',
         signal: AbortSignal.any([controller.signal, AbortSignal.timeout(10000)]),
       });
-      if (!r.ok)
+      if (!response.ok)
         throw Error(
-          [401, 403].includes(r.status)
+          [401, 403].includes(response.status)
             ? '任教资格或会话已变化，请返回我的课程重新进入。'
             : '任教名单暂不可用，请刷新重试。',
         );
-      const data = await r.json();
+      const data = await response.json();
       if (dead) return;
-      root.replaceChildren(
-        el('h1', '任教名单'),
-        el(
-          'p',
-          '只列本教学班当前任教关系及已登记姓名，不展示联系方式、登录标识或角色权限。关系记录不代表实时有效授权；实际访问仍需有效身份角色与任教关系共同满足。',
-        ),
+      status.textContent = '';
+      results.append(
+        data.rows.length ? table(data.rows) : el('p', '暂无匹配的任教关系。', 'course-roster-empty'),
       );
-      const form = el('form');
-      form.className = 'course-filters';
-      const label = el('label', '搜索任教姓名'),
-        search = el('input');
-      search.value = q;
-      search.maxLength = 120;
-      label.append(search);
-      const sizeLabel = el('label', '任教名单每页条数'),
-        size = el('select');
-      size.setAttribute('aria-label', '任教名单每页条数');
-      for (const v of ['10', '20', '50']) size.append(new Option(v, v));
-      size.value = limit;
-      sizeLabel.append(size);
-      const submit = el('button', '查询任教名单');
-      submit.type = 'submit';
-      form.append(label, sizeLabel, submit);
-      form.onsubmit = (e) => {
-        e.preventDefault();
-        if (busy) return;
-        q = search.value.trim();
-        limit = size.value;
-        cursors = [null];
-        index = 0;
-        void load();
-      };
-      root.append(form);
-      const list = el('section');
-      list.setAttribute('aria-label', '本教学班任教关系');
-      root.append(list);
-      for (const row of data.rows) {
-        const card = el('article');
-        card.className = 'learning-activity';
-        card.append(
-          el('h2', row.name || '未登记姓名'),
-          el('p', '任教关系：当前'),
-          el('p', '任教起始：' + new Date(Number(row.valid_from)).toLocaleString('zh-CN')),
-        );
-        list.append(card);
-      }
-      if (!data.rows.length) list.append(el('p', '暂无匹配的任教关系。'));
-      const button = (text, fn, disabled = false) => {
-        const b = el('button', text);
-        b.type = 'button';
-        b.disabled = disabled;
-        b.onclick = () => void fn();
-        return b;
-      };
-      root.append(
-        button(
-          '上一页任教名单',
-          () => {
-            index--;
-            return load();
-          },
-          index === 0,
-        ),
-        el('span', `第 ${index + 1} 页 · 本页 ${data.rows.length} 条`),
-        button(
-          '下一页任教名单',
-          () => {
-            cursors[index + 1] = data.nextCursor;
-            index++;
-            return load();
-          },
-          !data.nextCursor || index >= 99,
-        ),
-        button('刷新任教名单', load),
-        link('查看课程设置', 'settings'),
-      );
-    } catch (e) {
+      pageLabel.textContent = `第 ${index + 1} 页 · 本页 ${data.rows.length} 条`;
+      paginationUI.render(pager, {
+        key: JSON.stringify([search.value, size.value]), page: index + 1, knownPages: cursors.length,
+        hasNext: !!data.nextCursor, size: size.value,
+        move: (target) => { if (busy || dead) return false; if (target > index + 1 && !cursors[target - 1]) cursors[target - 1] = data.nextCursor; index = target - 1; return load(); },
+        resize: (value) => { size.value = value; return applyFilters(); },
+      });
+      cursors[index + 1] = data.nextCursor;
+      previous.disabled = index === 0;
+      next.disabled = !data.nextCursor || index >= 99;
+    } catch (error) {
       if (!dead) {
-        root.replaceChildren(el('h1', '任教名单'), el('p', e.message), link('返回课程概览', ''));
-        const retry = el('button', '重试任教名单');
-        retry.onclick = () => {
-          cursors = [null];
-          index = 0;
-          void load();
-        };
-        root.append(retry);
+        status.textContent = error.message;
+        previous.disabled = index === 0;
       }
     } finally {
       busy = false;
+      if (!dead) {
+        submit.disabled = false;
+        size.disabled = false;
+        refresh.disabled = false;
+      }
     }
   }
   await load();

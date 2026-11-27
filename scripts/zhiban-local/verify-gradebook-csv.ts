@@ -83,7 +83,7 @@ export async function verifyGradebookCsv(input: Input) {
   await page.goto(origin + '/zhiban');
   await page.getByLabel('账号 ID', { exact: true }).fill(teacher.uid);
   await page.getByLabel('密码', { exact: true }).fill(teacher.password);
-  await page.getByRole('button', { name: '登录并进入', exact: true }).click();
+  await page.getByRole('button', { name: '登录', exact: true }).click();
   await expect(page.getByRole('button', { name: '退出登录', exact: true })).toBeVisible();
   await page.goto(trial.urls.grading.replace('#queue', ''));
   await page.getByLabel('搜索成绩簿学生', { exact: true }).fill('陈同学');

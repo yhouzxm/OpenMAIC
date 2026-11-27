@@ -9,12 +9,36 @@ import {
   requireAcademic,
   type AcademicActor,
 } from '@/lib/zhiban/domain/academic/model';
+const studentFields = `coalesce(nullif(d.formal_name,''),p.display_name) AS name,d.student_no,
+  c.name AS class_name,concat(ar.fields->>'year',ar.fields->>'season') AS admission,
+  ar.fields->>'studentType' AS student_type,ar.fields->>'major' AS major,ar.fields->>'level' AS level`;
+const studentJoins = `LEFT JOIN zhiban_profile.directory_records d USING(tenant_id,membership_id)
+  LEFT JOIN zhiban_academic.people p USING(tenant_id,membership_id)
+  LEFT JOIN zhiban_academic.class_members cm ON cm.tenant_id=s.tenant_id AND cm.membership_id=s.membership_id AND cm.active
+  LEFT JOIN zhiban_academic.classes c ON c.tenant_id=cm.tenant_id AND c.id=cm.class_id
+  LEFT JOIN zhiban_imports.class_archives ar ON ar.tenant_id=c.tenant_id AND ar.class_id=c.id`;
+const studentFilters = `AND ($5='' OR strpos(lower(coalesce(nullif(d.formal_name,''),p.display_name)),lower($5))>0
+  OR strpos(lower(d.student_no),lower($5))>0 OR s.membership_id::text=$5)
+  AND strpos(lower(concat(ar.fields->>'year',ar.fields->>'season')),lower($8))>0
+  AND strpos(lower(coalesce(ar.fields->>'studentType','')),lower($9))>0
+  AND strpos(lower(coalesce(ar.fields->>'major','')),lower($10))>0`;
+
+// Once an administrator clears an appointment, an older import should not reappear as current.
+const archivedHeadTeacher = `CASE WHEN c.head_teacher_id IS NULL
+  AND nullif(ar.fields->>'headTeacher','') IS NOT NULL
+  AND NOT EXISTS (
+    SELECT 1 FROM zhiban_academic.audit_events a
+    WHERE a.tenant_id=c.tenant_id AND a.event_type='CLASS_HEAD_TEACHER'
+      AND a.facts->'command'->>'id'=c.id::text
+      AND a.facts->'command'->'membershipId'='null'::jsonb
+  ) THEN ar.fields->>'headTeacher' END AS archived_head_teacher_name`;
+
 export class ManagementPgTransaction implements ManagementTransaction {
   constructor(
     private readonly client: PoolClient,
     private readonly identity: PoolClient,
   ) {}
-  private async teachers(actor: AcademicActor, q: ManagementQuery) {
+  private async teachers(actor: AcademicActor, q: ManagementQuery, exactName = false) {
     let course: string | null = q.courseId ?? null;
     let offerings: string[] = [];
     if (q.offering) {
@@ -37,14 +61,25 @@ export class ManagementPgTransaction implements ManagementTransaction {
       ).rows.map((r) => r.id);
       requireAcademic(offerings.length <= 2000, 'UNAVAILABLE');
     }
+    // Authorized candidates are members of the current institution.
+    if (q.localSchool === 'NO') return { rows: [], next: null };
     const exact = /^[0-9a-f-]{36}$/.test(q.q);
     const profiles =
-      q.q && !exact
+      (q.q && !exact) || q.employeeNo || q.teacherName
         ? (
-            await this.client.query<{ membership_id: string; display_name: string }>(
-              `SELECT membership_id,display_name FROM zhiban_academic.people WHERE tenant_id=$1
-       AND ($2::uuid IS NULL OR membership_id>$2) AND strpos(lower(display_name),lower($3))>0 ORDER BY membership_id LIMIT 201`,
-              [actor.tenantId, q.after, q.q],
+            await this.client.query<{ membership_id: string; display_name: string; employee_no: string | null }>(
+              `SELECT p.membership_id,p.display_name,d.employee_no FROM zhiban_academic.people p
+       LEFT JOIN zhiban_profile.directory_records d USING (tenant_id,membership_id)
+       WHERE p.tenant_id=$1 AND ($2::uuid IS NULL OR p.membership_id>$2)
+       AND ($3='' OR strpos(lower(p.display_name),lower($3))>0 OR strpos(lower(d.employee_no),lower($3))>0)
+       AND ($4='' OR CASE WHEN $7::boolean
+         THEN lower(d.employee_no)=lower($4)
+         ELSE strpos(lower(d.employee_no),lower($4))>0 END)
+       AND ($5='' OR CASE WHEN $6::boolean
+         THEN coalesce(nullif(d.formal_name,''),p.display_name)=$5
+         ELSE strpos(lower(p.display_name),lower($5))>0 END)
+       ORDER BY p.membership_id LIMIT 201`,
+              [actor.tenantId, q.after, q.q, q.employeeNo ?? '', q.teacherName ?? '', exactName, q.classId !== null],
             )
           ).rows
         : null;
@@ -76,15 +111,15 @@ export class ManagementPgTransaction implements ManagementTransaction {
       profiles ??
       (page.length
         ? (
-            await this.client.query<{ membership_id: string; display_name: string }>(
-              'SELECT membership_id,display_name FROM zhiban_academic.people WHERE tenant_id=$1 AND membership_id=ANY($2::uuid[])',
+            await this.client.query<{ membership_id: string; display_name: string; employee_no: string | null }>(
+              'SELECT p.membership_id,p.display_name,d.employee_no FROM zhiban_academic.people p LEFT JOIN zhiban_profile.directory_records d USING (tenant_id,membership_id) WHERE p.tenant_id=$1 AND p.membership_id=ANY($2::uuid[])',
               [actor.tenantId, page.map((row) => row.id)],
             )
           ).rows
         : []);
-    const nameMap = new Map(names.map((p) => [p.membership_id, p.display_name]));
+    const nameMap = new Map(names.map((p) => [p.membership_id, p]));
     return {
-      rows: page.map((row) => ({ ...row, name: nameMap.get(row.id) ?? null })),
+      rows: page.map((row) => ({ ...row, name: nameMap.get(row.id)?.display_name ?? null, employee_no: nameMap.get(row.id)?.employee_no ?? null })),
       next:
         result.length > q.limit
           ? page.at(-1)!.id
@@ -114,12 +149,26 @@ export class ManagementPgTransaction implements ManagementTransaction {
       classInfo =
         (
           await this.client.query(
-            `SELECT c.id,c.code,c.name,c.head_teacher_id,c.revision,p.display_name AS head_teacher_name
-        FROM zhiban_academic.classes c LEFT JOIN zhiban_academic.people p ON p.tenant_id=c.tenant_id AND p.membership_id=c.head_teacher_id WHERE c.tenant_id=$1 AND c.id=$2`,
+            `SELECT c.id,c.code,c.name,c.head_teacher_id,c.revision,
+          coalesce(nullif(d.formal_name,''),p.display_name) AS head_teacher_name,
+          d.employee_no AS head_teacher_no,${archivedHeadTeacher}
+        FROM zhiban_academic.classes c
+        LEFT JOIN zhiban_academic.people p ON p.tenant_id=c.tenant_id AND p.membership_id=c.head_teacher_id
+        LEFT JOIN zhiban_profile.directory_records d ON d.tenant_id=c.tenant_id AND d.membership_id=c.head_teacher_id
+        LEFT JOIN zhiban_imports.class_archives ar ON ar.tenant_id=c.tenant_id AND ar.class_id=c.id
+        WHERE c.tenant_id=$1 AND c.id=$2`,
             [actor.tenantId, q.classId],
           )
         ).rows[0] ?? null;
       requireAcademic(!!classInfo, 'NOT_FOUND');
+      if (q.kind === 'class-members' && typeof classInfo.archived_head_teacher_name === 'string') {
+        const match = await this.teachers(actor, {
+          ...q, q: '', after: null, limit: 10, teacherName: classInfo.archived_head_teacher_name,
+        }, true);
+        classInfo.head_teacher_no = match.rows.length === 1 && !match.next
+          ? match.rows[0].employee_no : null;
+        classInfo.head_teacher_ambiguous = match.rows.length > 1 || !!match.next;
+      }
     }
     if (q.kind === 'history') {
       const anchor = q.after
@@ -138,11 +187,11 @@ export class ManagementPgTransaction implements ManagementTransaction {
         FROM zhiban_academic.audit_events a
         LEFT JOIN zhiban_academic.people p ON p.tenant_id=a.tenant_id AND p.membership_id=a.actor_id
         CROSS JOIN LATERAL (SELECT
-          CASE WHEN a.event_type IN ('EDIT_COURSE','PUBLISH_COURSE','ARCHIVE_COURSE','CLASS_HEAD_TEACHER','UPDATE_OFFERING','END_TEACHER','WITHDRAW','TRANSFER') THEN left(a.facts->'command'->>'id',36)
+          CASE WHEN a.event_type IN ('EDIT_TERM','SET_TERM_ACTIVE','DELETE_TERM','EDIT_CLASS','SET_CLASS_ACTIVE','DELETE_CLASS','EDIT_COURSE','PUBLISH_COURSE','ARCHIVE_COURSE','DELETE_COURSE','CLASS_HEAD_TEACHER','UPDATE_OFFERING','DELETE_OFFERING','END_TEACHER','WITHDRAW','TRANSFER') THEN left(a.facts->'command'->>'id',36)
             WHEN a.event_type='CLASS_MEMBER' THEN left(a.facts->'command'->>'classId',36)
             WHEN a.event_type IN ('PREPARE_TEACHER','ASSIGN_TEACHER','ENROLL') THEN left(a.facts->'command'->>'offeringId',36) ELSE NULL END AS target_id,
-          CASE WHEN a.event_type IN ('CREATE_TERM','CREATE_COURSE','CREATE_CLASS','CREATE_OFFERING') THEN left(a.facts->'command'->>'code',40) ELSE NULL END AS object_code,
-          CASE WHEN a.event_type IN ('CREATE_TERM','CREATE_COURSE','EDIT_COURSE','CREATE_CLASS','CREATE_OFFERING','UPDATE_OFFERING') THEN left(a.facts->'command'->>'name',120) ELSE NULL END AS object_name,
+          CASE WHEN a.event_type IN ('DELETE_TERM','DELETE_COURSE','DELETE_CLASS','DELETE_OFFERING') THEN left(a.facts->'before'->>'code',40) WHEN a.event_type IN ('CREATE_TERM','CREATE_COURSE','CREATE_CLASS','CREATE_OFFERING') THEN left(a.facts->'command'->>'code',40) ELSE NULL END AS object_code,
+          CASE WHEN a.event_type IN ('DELETE_TERM','DELETE_COURSE','DELETE_CLASS','DELETE_OFFERING') THEN left(a.facts->'before'->>'name',120) WHEN a.event_type IN ('CREATE_TERM','EDIT_TERM','CREATE_COURSE','EDIT_COURSE','CREATE_CLASS','EDIT_CLASS','CREATE_OFFERING','UPDATE_OFFERING') THEN left(a.facts->'command'->>'name',120) ELSE NULL END AS object_name,
           CASE WHEN a.event_type IN ('CLASS_MEMBER','ASSIGN_TEACHER','ENROLL') THEN a.facts->'command'->>'membershipId'
             WHEN a.event_type='CLASS_HEAD_TEACHER' THEN coalesce(a.facts->'command'->>'membershipId',a.facts->'before'->>'head_teacher_id')
             WHEN a.event_type IN ('CREATE_COURSE','EDIT_COURSE') THEN coalesce(a.facts->'command'->>'ownerMembershipId',a.facts->'before'->>'owner_membership_id')
@@ -200,8 +249,9 @@ export class ManagementPgTransaction implements ManagementTransaction {
       detail = await offering(q.offering!);
       rows = (
         await this.client.query(
-          `SELECT a.id,a.offering_id,a.membership_id,a.status,a.valid_from,a.valid_until,a.revision,p.display_name AS name
+          `SELECT a.id,a.offering_id,a.membership_id,a.status,a.valid_from,a.valid_until,a.revision,p.display_name AS name,d.employee_no
         FROM zhiban_academic.assignments a LEFT JOIN zhiban_academic.people p ON p.tenant_id=a.tenant_id AND p.membership_id=a.membership_id
+        LEFT JOIN zhiban_profile.directory_records d ON d.tenant_id=a.tenant_id AND d.membership_id=a.membership_id
         WHERE a.tenant_id=$1 AND a.offering_id=$2 AND ($3::uuid IS NULL OR a.id>$3) AND ($4='ALL' OR a.status=$4)
         AND ($5='' OR strpos(lower(p.display_name),lower($5))>0 OR a.membership_id::text=$5) AND ($6::uuid IS NULL OR a.membership_id=$6)
         ORDER BY a.id LIMIT $7`,
@@ -227,6 +277,11 @@ export class ManagementPgTransaction implements ManagementTransaction {
       rows = (
         await this.client.query(
           `SELECT o.id,o.code,o.name,o.course_id,o.term_id,o.course_version,o.capacity,o.status,o.revision,c.name AS course_name,t.name AS term_name,
+        (SELECT string_agg(coalesce(p.display_name,'未登记姓名'),'、' ORDER BY p.display_name,a.id)
+         FROM zhiban_academic.assignments a LEFT JOIN zhiban_academic.people p
+           ON p.tenant_id=a.tenant_id AND p.membership_id=a.membership_id
+         WHERE a.tenant_id=o.tenant_id AND a.offering_id=o.id AND a.status='ACTIVE'
+           AND a.valid_from <= extract(epoch from now())*1000 AND a.valid_until IS NULL) AS teacher_names,
         (SELECT count(*)::int FROM zhiban_academic.enrollments e WHERE e.tenant_id=o.tenant_id AND e.offering_id=o.id AND e.status='ACTIVE') AS enrolled_count
         FROM zhiban_academic.offerings o JOIN zhiban_academic.courses c ON c.tenant_id=o.tenant_id AND c.id=o.course_id JOIN zhiban_academic.terms t ON t.tenant_id=o.tenant_id AND t.id=o.term_id
         WHERE o.tenant_id=$1 AND ($2::uuid IS NULL OR o.id>$2) AND ($3='ALL' OR o.status=$3)
@@ -247,24 +302,94 @@ export class ManagementPgTransaction implements ManagementTransaction {
       ).rows;
     } else if (q.kind === 'enrollments') {
       detail = await offering(q.offering!);
-      rows = (
-        await this.client.query(
-          `SELECT e.id,e.offering_id,e.membership_id,e.status,e.revision,e.valid_from,e.valid_until,p.display_name AS name
-        FROM zhiban_academic.enrollments e LEFT JOIN zhiban_academic.people p ON p.tenant_id=e.tenant_id AND p.membership_id=e.membership_id
-        WHERE e.tenant_id=$1 AND e.offering_id=$2 AND ($3::uuid IS NULL OR e.id>$3) AND ($4='ALL' OR e.status=$4)
-        AND ($5='' OR strpos(lower(p.display_name),lower($5))>0 OR e.membership_id::text=$5)
-        AND ($6::uuid IS NULL OR e.membership_id=$6) ORDER BY e.id LIMIT $7`,
-          [actor.tenantId, q.offering, q.after, q.state, q.q, q.member, q.limit + 1],
-        )
-      ).rows;
+      const parameters = [actor.tenantId, q.offering, q.after, q.state, q.q, q.member,
+        q.limit + 1, q.admission ?? '', q.studentType ?? '', q.major ?? ''];
+      if (q.state === 'PENDING') {
+        // Business records are filtered before the bounded Identity eligibility lookup.
+        const candidates = (await this.client.query(
+          `SELECT s.membership_id, prior.revision, ${studentFields}
+           FROM (
+             SELECT tenant_id,membership_id FROM zhiban_profile.directory_records WHERE tenant_id=$1
+             UNION
+             SELECT tenant_id,membership_id FROM zhiban_academic.people WHERE tenant_id=$1
+           ) s ${studentJoins}
+           LEFT JOIN zhiban_academic.enrollments prior ON prior.tenant_id=s.tenant_id
+             AND prior.membership_id=s.membership_id AND prior.offering_id=$2
+           WHERE ($3::uuid IS NULL OR s.membership_id>$3)
+             AND $4::text='PENDING' AND $6::uuid IS NULL AND $7::int>0
+             ${studentFilters}
+             AND NOT EXISTS (
+               SELECT 1 FROM zhiban_academic.enrollments e
+               JOIN zhiban_academic.offerings o ON o.tenant_id=e.tenant_id AND o.id=e.offering_id
+               WHERE e.tenant_id=s.tenant_id AND e.membership_id=s.membership_id
+                 AND e.status='ACTIVE' AND o.course_id=$11 AND o.term_id=$12
+             )
+           ORDER BY s.membership_id LIMIT 201`,
+          [...parameters, detail.course_id, detail.term_id],
+        )).rows;
+        const slice = candidates.slice(0, 200);
+        if (!slice.length) return { rows: [], offering: detail, next: null };
+        const eligible = (await this.identity.query(
+          `SELECT m.membership_id FROM zhiban_identity.memberships m
+           WHERE m.tenant_id=$1 AND m.membership_id=ANY($2::uuid[]) AND m.status='ACTIVE'
+             AND EXISTS (SELECT 1 FROM zhiban_identity.role_grants g
+               WHERE g.tenant_id=m.tenant_id AND g.membership_id=m.membership_id
+                 AND g.role_code='STUDENT' AND g.scope_kind='SELF' AND g.scope_id IS NULL
+                 AND g.revoked_at IS NULL AND g.valid_from<=$3 AND (g.valid_until IS NULL OR g.valid_until>$3))`,
+          [actor.tenantId, slice.map(row => row.membership_id), actor.now],
+        )).rows;
+        const ids = new Set(eligible.map(row => row.membership_id));
+        const matches = slice.filter(row => ids.has(row.membership_id));
+        return { rows: matches.slice(0, q.limit), offering: detail, next: matches.length > q.limit
+          ? matches[q.limit - 1].membership_id
+          : candidates.length > 200 ? slice.at(-1).membership_id : null };
+      }
+      rows = (await this.client.query(
+        `SELECT s.id,s.offering_id,s.membership_id,s.status,s.revision,s.valid_from,s.valid_until,${studentFields}
+         FROM zhiban_academic.enrollments s ${studentJoins}
+         WHERE s.tenant_id=$1 AND s.offering_id=$2 AND ($3::uuid IS NULL OR s.id>$3)
+           AND ($4='ALL' OR s.status=$4) ${studentFilters}
+           AND ($6::uuid IS NULL OR s.membership_id=$6) ORDER BY s.id LIMIT $7`,
+        parameters,
+      )).rows;
     }
-    if (q.kind === 'courses' || q.kind === 'terms' || q.kind === 'classes') {
+    if (q.kind === 'classes') {
+      rows = (await this.client.query(
+        `SELECT c.*, coalesce(nullif(d.formal_name,''),p.display_name) AS head_teacher_name,
+          ${archivedHeadTeacher},
+          (SELECT count(*)::int FROM zhiban_academic.class_members m
+           WHERE m.tenant_id=c.tenant_id AND m.class_id=c.id AND m.active) AS member_count,
+          mapping.admission_terms, mapping.centers, ar.fields AS archive
+         FROM zhiban_academic.classes c
+         LEFT JOIN zhiban_academic.people p ON p.tenant_id=c.tenant_id AND p.membership_id=c.head_teacher_id
+         LEFT JOIN zhiban_profile.directory_records d ON d.tenant_id=c.tenant_id AND d.membership_id=c.head_teacher_id
+         LEFT JOIN zhiban_imports.class_archives ar ON ar.tenant_id=c.tenant_id AND ar.class_id=c.id
+         LEFT JOIN LATERAL (
+           SELECT string_agg(DISTINCT admission_term,'、' ORDER BY admission_term) AS admission_terms,
+                  string_agg(DISTINCT center_code,'、' ORDER BY center_code) AS centers
+           FROM zhiban_imports.registration_class_mappings m WHERE m.tenant_id=c.tenant_id AND m.class_id=c.id
+             AND strpos(lower(admission_term),lower($4))>0 AND strpos(lower(center_code),lower($5))>0
+         ) mapping ON true
+         WHERE c.tenant_id=$1 AND ($2::uuid IS NULL OR c.id>$2)
+           AND ($3='' OR strpos(lower(c.name),lower($3))>0 OR strpos(lower(c.code),lower($3))>0 OR c.id::text=$3)
+           AND (CASE WHEN ar.fields->>'year' <> '' THEN
+             strpos(lower(concat(ar.fields->>'year',ar.fields->>'season')),lower($4))>0
+             AND (strpos(lower(ar.fields->>'center'),lower($5))>0 OR strpos(lower(ar.fields->>'centerName'),lower($5))>0)
+             ELSE (($4='' AND $5='') OR mapping.centers IS NOT NULL
+               OR ($4='' AND strpos(lower(ar.fields->>'centerName'),lower($5))>0)) END)
+           AND ($7='' OR strpos(lower(ar.fields->>'branchCode'),lower($7))>0)
+           AND ($8='' OR strpos(lower(ar.fields->>'college'),lower($8))>0)
+           AND ($9='' OR strpos(lower(ar.fields->>'major'),lower($9))>0 OR strpos(lower(ar.fields->>'majorCode'),lower($9))>0)
+         ORDER BY c.id LIMIT $6`,
+        [actor.tenantId,q.after,q.q,q.admission ?? '',q.center ?? '',q.limit+1,q.branch ?? '',q.college ?? '',q.major ?? ''],
+      )).rows;
+    }
+    if (q.kind === 'courses' || q.kind === 'terms') {
       // Closed source-code map: no user-provided table or projection identifiers.
       const projections = {
         courses:
           'id,code,name,description,owner_membership_id,(SELECT p.display_name FROM zhiban_academic.people p WHERE p.tenant_id=courses.tenant_id AND p.membership_id=courses.owner_membership_id) AS owner_name,status,published_version,revision',
-        terms: 'id,code,name,starts_on::text,ends_on::text,revision',
-        classes: 'id,code,name,head_teacher_id,revision',
+        terms: 'id,code,name,starts_on::text,ends_on::text,active,revision',
       };
       rows = (
         await this.client.query(

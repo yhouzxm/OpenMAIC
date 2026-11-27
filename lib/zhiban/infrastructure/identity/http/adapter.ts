@@ -440,7 +440,11 @@ export function createIdentityHttp(
           return reply(200, outcome(await op(() => members.consent(h, r))));
         }
         if (route === 'invitations') {
-          const b = record(input, [...envelopeKeys, 'admissionId', 'password']),
+          const b = record(input, [
+              ...envelopeKeys,
+              'admissionId',
+              ...(hasPassword(input) ? ['password'] : []),
+            ]),
             r = {
               tenantId: tid,
               ...envelope(b),
@@ -448,11 +452,15 @@ export function createIdentityHttp(
               idempotencyKey: key,
               requestId: id,
             },
-            secret = password(b.password);
+            secret = hasPassword(b) ? password(b.password) : null;
           return reply(200, outcome(await op(() => members.invite(h, r, secret, transport))));
         }
         if (route === 'admin-transfer') {
-          const b = record(input, [...envelopeKeys, 'targets', 'password']);
+          const b = record(input, [
+            ...envelopeKeys,
+            'targets',
+            ...(hasPassword(input) ? ['password'] : []),
+          ]);
           if (!Array.isArray(b.targets) || b.targets.length !== 2) invalid();
           const targets = b.targets.map((t) => {
             if (typeof t !== 'object' || t === null || Array.isArray(t)) invalid();
@@ -470,7 +478,7 @@ export function createIdentityHttp(
             invalid();
           // Point visibility is checked for both before any version details; write rechecks all facts.
           const e = envelope(b),
-            secret = password(b.password);
+            secret = hasPassword(b) ? password(b.password) : null;
           for (const t of targets) {
             const v = await op(() =>
               composition.queries.member(h, {
@@ -517,7 +525,11 @@ export function createIdentityHttp(
         if (route === 'member' && action !== null) {
           if (typeof input !== 'object' || input === null || Array.isArray(input)) invalid();
           const b = input as Record<string, unknown>;
-          record(b, [...envelopeKeys, ...targetKeys(b, action), 'password']);
+          record(b, [
+            ...envelopeKeys,
+            ...targetKeys(b, action),
+            ...(hasPassword(b) ? ['password'] : []),
+          ]);
           const mid = validated(() => membershipId(tenantMatch![3])),
             e = envelope(b);
           const visible = await op(() =>
@@ -530,7 +542,7 @@ export function createIdentityHttp(
             }),
           );
           const t = target(b, action, visible.userId, mid),
-            secret = password(b.password);
+            secret = hasPassword(b) ? password(b.password) : null;
           await op(async () => {
             if (
               visible.revision !== t.expectedRevision ||
@@ -591,4 +603,8 @@ export function createIdentityHttp(
       }
     },
   });
+}
+
+function hasPassword(value: unknown) {
+  return typeof value === 'object' && value !== null && Object.hasOwn(value, 'password');
 }

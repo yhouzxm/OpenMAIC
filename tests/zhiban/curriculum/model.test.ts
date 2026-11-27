@@ -42,6 +42,44 @@ describe('curriculum authoring input boundary', () => {
     }
     expect(() => curriculumCommand({ type: 'PUBLISH_OUTLINE', revision: '0' })).toThrow();
   });
+  it('requires an explicit published-unit identity and a different scoped target', () => {
+    const command = {
+      type: 'REPLACE_UNIT',
+      revision: '3',
+      unitId: randomUUID(),
+      kind: 'ACTIVITY',
+      fromTarget: v7(),
+      target: v7(),
+      title: '修订后的作业',
+    };
+    expect(curriculumCommand(command)).toEqual(command);
+    for (const patch of [
+      { unitId: 'not-an-id' },
+      { target: command.fromTarget },
+      { kind: 'HTML' },
+      { progress: { required: false } },
+    ]) {
+      expect(() => curriculumCommand({ ...command, ...patch })).toThrow();
+    }
+  });
+  it('restores only a numbered publication with a recorded reason', () => {
+    const restore = {
+      type: 'RESTORE_OUTLINE',
+      revision: '3',
+      version: 1,
+      reason: '恢复原章节编排',
+    };
+    expect(curriculumCommand(restore)).toEqual(restore);
+    for (const patch of [
+      { version: 0 },
+      { version: '1' },
+      { version: 2147483648 },
+      { reason: ' ' },
+      { chapters: [] },
+    ]) {
+      expect(() => curriculumCommand({ ...restore, ...patch })).toThrow();
+    }
+  });
   it('bounds total chapters and units', () => {
     expect(() =>
       curriculumCommand({

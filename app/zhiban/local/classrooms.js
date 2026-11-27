@@ -98,7 +98,7 @@
         tools,
         list,
       );
-      const history = el('section');
+      const history = el('section', undefined, 'classroom-history');
       history.setAttribute('aria-label', role === 'teacher' ? '课堂结果汇总' : '我的课堂历史');
       root.append(history);
       let historyPage = 0,
@@ -526,7 +526,9 @@
               o.value = String(i);
               select.append(o);
             });
-            card.append(
+            const dispatch = el('fieldset', undefined, 'classroom-dispatch');
+            dispatch.append(
+              el('legend', '派发单项任务'),
               select,
               button('派发所选任务', () => {
                 if (select.value === '') {
@@ -543,8 +545,9 @@
                 });
               }),
             );
+            card.append(dispatch);
             if (value.jointEnabled) {
-              const pair = el('fieldset');
+              const pair = el('fieldset', undefined, 'classroom-dispatch');
               pair.append(el('legend', '联合派发：互动＋作答'));
               const interactive = el('select'),
                 activity = el('select');
@@ -594,7 +597,8 @@
               );
               card.append(pair);
             }
-            card.append(
+            const closeActions = el('div', undefined, 'classroom-close-actions');
+            closeActions.append(
               button('结束当前任务', () =>
                 act({ type: 'END_TASK', id: s.id, revision: s.revision }),
               ),
@@ -602,6 +606,7 @@
                 act({ type: 'END_CLASSROOM', id: s.id, revision: s.revision }),
               ),
             );
+            card.append(closeActions);
           }
           s.tasks.forEach((d) => {
             const task = el('section', undefined, 'classroom-task');

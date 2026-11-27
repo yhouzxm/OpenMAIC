@@ -253,7 +253,6 @@ export async function verifyTeacherScope(input: Input) {
       return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
     });
     await page.getByLabel('授权截止时间（留空长期）', { exact: true }).fill(future);
-    await page.getByLabel('操作人当前密码', { exact: true }).fill(manager.password);
     const granting = page.waitForResponse(
       (r) => r.url().endsWith('/grant') && r.request().method() === 'POST',
     );
@@ -350,7 +349,6 @@ export async function verifyTeacherScope(input: Input) {
       'TEACHER scope consumers: same-course other class remains denied for CLASS; assignment picker/write, course-owner picker and administrative-class head designation do not widen a local grant',
     );
     await selectResource('TEACHER_COURSE');
-    await page.getByLabel('操作人当前密码', { exact: true }).fill(manager.password);
     const courseGrant = page.waitForResponse(
       (r) => r.url().endsWith('/grant') && r.request().method() === 'POST',
     );

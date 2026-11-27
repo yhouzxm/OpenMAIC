@@ -1,0 +1,37 @@
+{
+  "kind": "OPENMAIC_141_LOCAL_CUTOVER_V1",
+  "evidenceOrigin": "LOCAL",
+  "githubActions": false,
+  "upstreamSha": "5c3531cef7f8c8e61a0cacf261a410b3e1f44f3b",
+  "verifiedAt": "2026-11-06T09:04:49.834Z",
+  "pg16": {
+    "providerReferenceSha256": "02927e9dc0366427aed7c7faa41a8294e69c38871119e643fcb1186b122bfabb",
+    "priorQuiescedSnapshotSha256": "1284e7a0fec21a67b92f1b39422a63c2dfcc420215e5c43925f2e1674a668299",
+    "upgradedSnapshotSha256": "411b73ab776742b8705f0bdd5fb82e80b6ecf0ed2d5058cc429bc4594eb53235",
+    "receiptSha256": "bdc3e97c4c8036f1a5186ceff5a89382c96108f89804b1b5869c31dffb997a46",
+    "receiptFormat": "LOCAL_OFFLINE_OPENMAIC_141_V1",
+    "origin": "https://127.0.0.1:3461",
+    "httpStatus": 200,
+    "browserRoles": [
+      "ADMIN",
+      "TEACHER",
+      "STUDENT"
+    ],
+    "priorAccountsAndCourse": true
+  },
+  "pg18": {
+    "providerReferenceSha256": "6a8e5a42a89c46c922b0542748c3a8f375d1b3150f292dc2ec7898c749556288",
+    "installedProfileSha256": "3eeb45ab96403b06d43c2ef49ef244f390a0117f7ba892ec58a4d872767540be",
+    "rollbackManifestSha256": "1bf2b9df6171eca8426335dad3e45393dd4ded89e1525bddab1737e7bc4ec057",
+    "receiptSha256": "b91c548d62d1c7aeaba515a33ee246be0166d2fbfa99409c26e2da6fd06b1fbb",
+    "receiptFormat": "ZHIBAN_INSTALLATION_RECEIPT_V1",
+    "origin": "http://192.168.0.103:3489",
+    "httpStatus": 200,
+    "browserRoles": [
+      "ADMIN",
+      "TEACHER",
+      "STUDENT"
+    ],
+    "priorAccountsAndCourse": true
+  }
+}

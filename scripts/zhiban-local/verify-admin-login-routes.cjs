@@ -15,9 +15,9 @@ async function main() {
     checks = [];
   const login = async (p, role) => {
     const a = accounts.find((x) => x.role === role);
-    await p.getByLabel('账号 ID 或 @登录标识', { exact: true }).fill(a.userId);
+    await p.getByLabel('账号', { exact: true }).fill(a.userId);
     await p.getByLabel('密码', { exact: true }).fill(a.password);
-    await p.getByRole('button', { name: '登录并进入', exact: true }).click();
+    await p.getByRole('button', { name: '登录', exact: true }).click();
   };
   try {
     const c = await browser.newContext(),
@@ -32,7 +32,7 @@ async function main() {
       await go.click();
       await expect(p).toHaveURL(origin + '/zhiban/login?destination=admin-users&space=' + tenant);
       await p.reload();
-      await expect(p.getByLabel('账号 ID 或 @登录标识', { exact: true })).toBeVisible();
+      await expect(p.getByLabel('账号', { exact: true })).toBeVisible();
       await login(p, 'ADMIN');
       await expect(p).toHaveURL(origin + '/zhiban/admin/accounts?tenant=' + tenant);
       await expect(p.getByRole('heading', { name: '成员账户目录', exact: true })).toBeVisible();

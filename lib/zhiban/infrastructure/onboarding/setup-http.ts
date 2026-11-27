@@ -11,8 +11,9 @@ import {
   requestId,
   ProtocolRefusal,
 } from '../identity/http/protocol';
-const name = '__Host-zhiban_setup';
 export function createAccountSetupHttp(service: OrdinaryCredentials, origin: string) {
+  const https = new URL(origin).protocol === 'https:';
+  const name = https ? '__Host-zhiban_setup' : 'zhiban_setup_http';
   const key = randomBytes(32),
     buckets = new Map<string, { start: number; n: number }>();
   let active = 0;
@@ -51,7 +52,7 @@ export function createAccountSetupHttp(service: OrdinaryCredentials, origin: str
         const r = response(id, 200, { ...ctx, proof: proof(p.digest, nonce, ctx.revision) });
         r.headers.append(
           'set-cookie',
-          `${name}=${nonce}; Secure; HttpOnly; SameSite=Strict; Path=/; Max-Age=600`,
+          `${name}=${nonce};${https ? ' Secure;' : ''} HttpOnly; SameSite=Strict; Path=/; Max-Age=600`,
         );
         return r;
       }

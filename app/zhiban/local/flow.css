@@ -104,6 +104,40 @@
 .flow-locked {
   color: #735615;
 }
+.portal #flow :is(.flow-selection, .flow-lab-config, .flow-run-actions:not(:empty)) {
+  min-width: 0;
+  padding: 16px;
+  border: 1px solid var(--member-line);
+  border-radius: var(--member-radius);
+  background: #f6f9fd;
+}
+.portal #flow .flow-selection {
+  background: white;
+  align-items: end;
+}
+.portal #flow .flow-selection label {
+  display: grid;
+  gap: 6px;
+  flex: 1 1 14rem;
+  min-width: 0;
+  margin: 0;
+}
+.portal #flow :is(.flow-selection, .flow-lab-config) :is(select, input, textarea) {
+  width: 100%;
+  border-color: var(--member-line);
+  border-radius: 7px;
+}
+.portal #flow .flow-lab-config fieldset {
+  min-width: 0;
+  border: 1px solid var(--member-line);
+  border-radius: 7px;
+  background: white;
+}
+.portal #flow :is(.flow-selection, .flow-run-actions) :is(button, .button) {
+  margin: 0;
+  min-height: 40px;
+  border-radius: 7px;
+}
 @media (max-width: 600px) {
   .flow-fields {
     grid-template-columns: 1fr 1fr;
@@ -113,5 +147,13 @@
   }
   .flow-panel {
     padding: 0.7rem;
+  }
+}
+@media (max-width: 420px) {
+  .portal #flow .flow-lab-config .flow-fields {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .portal #flow .flow-selection > * {
+    flex-basis: 100%;
   }
 }

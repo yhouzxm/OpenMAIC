@@ -80,13 +80,34 @@ export class AuthoringSnapshots {
     private pool: Pool,
     private content: ContentService,
   ) {}
-  async source(x: ContentContext, stage: string) {
+  async source(x: ContentContext, stage: string, sceneId?: string) {
     const owner = authoringOwner(x);
     authoringBindings.set(owner, { ...x, deadline: undefined });
     const provider = await getServerPersistenceProvider(process.env.DATABASE_URL ?? '');
-    const doc = closedDocument(
-      await (await getOwnerScopedDocumentStore(owner)).loadDocument(stage),
-    );
+    const original = await (await getOwnerScopedDocumentStore(owner)).loadDocument(stage);
+    let doc: AppDocument;
+    if (sceneId !== undefined) {
+      const matches = original?.scenes.filter((scene) => scene.id === sceneId) ?? [];
+      requireContent(original && matches.length === 1, 'NOT_FOUND', 404);
+      const scene = matches[0];
+      requireContent(validateAppScene(scene).valid, 'INVALID_NATIVE_DOCUMENT');
+      doc = {
+        stage: {
+          ...original.stage,
+          name: scene.title.trim() || original.stage.name,
+          whiteboard: undefined,
+          videoManifest: undefined,
+        },
+        scenes: [{ ...scene, order: 0 }],
+        dslVersion: original.dslVersion,
+      };
+      const selectedRefs = new Set(enumerateAssetManifest(doc).entries.map((entry) => entry.ref));
+      if (original.stage.videoManifest)
+        doc.stage.videoManifest = Object.fromEntries(
+          Object.entries(original.stage.videoManifest).filter(([ref]) => selectedRefs.has(ref)),
+        );
+      doc = closedDocument(doc);
+    } else doc = closedDocument(original);
     const assets: Asset[] = [];
     const refs = new Set(enumerateAssetManifest(doc).entries.map((e) => e.ref));
     requireContent(refs.size <= 256, 'TOO_LARGE', 413);
@@ -120,9 +141,9 @@ export class AuthoringSnapshots {
       digest: hash(canonical({ document: doc, assets: assetManifest })),
     };
   }
-  async preview(x: ContentContext, stage: string) {
+  async preview(x: ContentContext, stage: string, sceneId?: string) {
     await this.content.authoring(x, async () => {});
-    const source = await this.source(x, stage);
+    const source = await this.source(x, stage, sceneId);
     await this.content.authoring({ ...x, deadline: undefined }, async () => {});
     return {
       sourceDigest: source.digest,
@@ -131,9 +152,9 @@ export class AuthoringSnapshots {
       assets: source.assetManifest,
     };
   }
-  async adopt(x: ContentContext, stage: string, expected: string) {
+  async adopt(x: ContentContext, stage: string, expected: string, sceneId?: string) {
     await this.content.authoring(x, async () => {});
-    const source = await this.source(x, stage);
+    const source = await this.source(x, stage, sceneId);
     requireContent(source.digest === expected, 'CONFLICT', 409);
     const client = await this.pool.connect();
     let snapshot: string;

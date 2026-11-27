@@ -235,7 +235,7 @@ export async function verifyAccountStatus(input: Input) {
     await page.goto(origin + '/zhiban');
     await page.getByLabel('账号 ID').fill(manager.uid);
     await page.getByLabel('密码', { exact: true }).fill(manager.password);
-    await page.getByRole('button', { name: '登录并进入' }).click();
+    await page.getByRole('button', { name: '登录' }).click();
     await expect(page.getByText('我的空间', { exact: true })).toBeVisible();
     await page.goto(origin + `/zhiban/admin/accounts?tenant=${t}`);
     await expect(page.getByText('全局账户：已停用', { exact: false })).toBeVisible();

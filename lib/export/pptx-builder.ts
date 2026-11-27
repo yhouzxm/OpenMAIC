@@ -545,13 +545,14 @@ export async function buildPptxBlob(
         if (notes) pptxSlide.addNotes(notes);
       }
       const onlineUrl = entry.placeholder.online?.url;
+      const qr = onlineUrl ? await qrPngDataUrl(onlineUrl).catch(() => undefined) : undefined;
       renderScenePlaceholder(
         pptxSlide,
         entry.placeholder,
         placeholderStyle,
         { viewportSize, viewportRatio },
         { ratioPx2Inch, ratioPx2Pt },
-        onlineUrl ? await qrPngDataUrl(onlineUrl) : undefined,
+        qr,
       );
       continue;
     }

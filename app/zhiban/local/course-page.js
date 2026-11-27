@@ -323,47 +323,47 @@
       const body = el('div', undefined, 'course-body');
       const nav = el('nav', undefined, 'course-inner-nav');
       nav.setAttribute('aria-label', '课程内导航');
+      if (role !== 'teacher') nav.dataset.referenceLayout = 'true';
       const items =
         role === 'teacher'
           ? [
               ['', '章节'],
-              ['classrooms', '课堂与互动'],
               ['resources', '课程资源'],
               ['agents', 'AI 备课'],
+              ['classrooms', '课堂与互动'],
+              ['classroom-plan', '教案与实验'],
+              ['pbl', 'PBL 项目'],
+              ['course-results', '课堂结果'],
               ['learning-center', '学习中心'],
               ['discussions', '课程讨论'],
+              ['teachers', '课程教师'],
               ['students', '选课学生'],
-              ['teachers', '任教名单'],
-              ['settings', '课程设置'],
               ['grades', '学生成绩'],
-              ['analytics', '教学分析'],
-              ['remediation', '补救计划'],
-              ['risk', '风险规则与审阅'],
-              ['concepts', '概念纠错'],
-              ['learning-profile', '学习观察与纠错'],
+              ['auto-grading', 'AI 评分管理'],
+              ['analytics', '学习分析'],
               ['evidence-profile', '六维证据与 EMA'],
               ['attainment', '校内证书'],
-              ['auto-grading', 'AI 正式评分'],
-              ['classroom-plan', '教案与实验'],
-              ['course-results', '课堂成果与共享结果'],
-              ['pbl', 'PBL 小组项目'],
+              ['remediation', '学习支持'],
+              ['risk', '风险审阅'],
+              ['concepts', '概念纠错'],
+              ['learning-profile', '学习观察'],
               ['tutor', 'AI 学习辅导'],
+              ['settings', '课程设置'],
             ]
           : [
-              ['', '目录'],
+              ['', '章节'],
               ['introduction', '课程简介'],
               ['coursework', '学习活动'],
               ['resources', '课程资源'],
               ['learning-center', '学习中心'],
               ['discussions', '课程讨论'],
               ['grades', '学习成绩'],
+              ['attainment', '校内证书'],
               ['reminders', '站内提醒'],
               ['remediation', '补救任务'],
               ['concepts', '概念纠错'],
               ['learning-profile', '学习观察与纠错'],
               ['evidence-profile', '六维证据与 EMA'],
-              ['attainment', '校内证书'],
-              ['auto-grading', 'AI 正式评分'],
               ['classroom-plan', '教案与实验'],
               ['course-results', '课堂成果与共享结果'],
               ['pbl', 'PBL 小组项目'],
@@ -380,6 +380,14 @@
         nav.append(a);
       }
       main.classList.add('course-panel', 'course-surface');
+      main.dataset.section = section;
+      if (surface === 'grading') {
+        const total = document.getElementById('final-grades');
+        if (total) {
+          total.hidden = true;
+          main.append(total);
+        }
+      }
       main.removeAttribute('hidden');
       loading.replaceWith(wrap);
       body.append(nav, main);
@@ -387,14 +395,14 @@
       document.title = `${o.course_name} · ${items.find(([part]) => part === section)?.[1] ?? '课程工作区'}`;
       const channel =
         typeof BroadcastChannel === 'function' ? new BroadcastChannel('zhiban-session') : null;
-      const logout = el('button', '退出登录', 'button secondary');
+      const logout = el('button', '退出', 'button secondary header-exit');
       logout.type = 'button';
       logout.dataset.courseLogout = 'true';
       const sessionNotice = el('span');
       sessionNotice.setAttribute('role', 'status');
-      const profile = el('a', '个人资料与账户', 'button secondary');
-      profile.href = `/zhiban/profile?tenant=${tenant}`;
-      top.append(profile, logout, sessionNotice);
+      top.querySelector('.local')?.remove();
+      top.querySelectorAll('.header-exit').forEach((button) => button.remove());
+      top.append(logout, sessionNotice);
       let signingOut = false;
       logout.onclick = async () => {
         if (signingOut) return;

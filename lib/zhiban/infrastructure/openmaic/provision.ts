@@ -80,6 +80,10 @@ export async function provisionNative(
     );
     await client.query('GRANT SELECT ON asset_root_refs TO zhiban_openmaic_runtime');
     await client.query(
+      'GRANT SELECT, INSERT, DELETE ON asset_blob_stages TO zhiban_openmaic_runtime',
+    );
+    await client.query('GRANT UPDATE(expires_at) ON asset_blob_stages TO zhiban_openmaic_runtime');
+    await client.query(
       'GRANT UPDATE(rule_version) ON asset_reference_tracking TO zhiban_openmaic_runtime',
     );
     await client.query('GRANT SELECT ON openmaic_schema_migrations TO zhiban_openmaic_runtime');

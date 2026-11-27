@@ -7,7 +7,11 @@ import type { Pool, PoolClient } from 'pg';
 import { catalogFingerprint } from '../../lib/zhiban/infrastructure/openmaic/catalog';
 export const importsMigration =
   'lib/zhiban/infrastructure/imports/postgres/migrations/0001_imports.sql';
-export const importsMigrations = [importsMigration];
+export const importsMigrations = [
+  importsMigration,
+  'lib/zhiban/infrastructure/imports/postgres/migrations/0002_registration_class_mappings.sql',
+  'lib/zhiban/infrastructure/imports/postgres/migrations/0003_class_archives.sql',
+];
 export const importsReference = 'docs/v2/evidence/zhiban-imports-profile-reference-local.json';
 const hash = (v: string | Buffer) => createHash('sha256').update(v).digest('hex');
 export async function importsProfile(client: PoolClient) {

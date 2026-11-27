@@ -119,6 +119,59 @@ summary {
 .error {
   color: #b42318;
 }
+#course-results-root {
+  --results-line: #d5dfed;
+  --results-blue: #105ebc;
+  color: #172542;
+  background: #edf3fa;
+}
+#course-results-root > header {
+  background: #135fb8;
+}
+#course-results-root main > section {
+  border-color: var(--results-line);
+}
+#course-results-root section > .grid {
+  padding: 16px;
+  gap: 12px;
+  border: 1px solid var(--results-line);
+  border-radius: 10px;
+  background: #f6f9fd;
+}
+#course-results-root section > .grid label {
+  margin: 0;
+  min-width: 0;
+  display: grid;
+  gap: 6px;
+  font-size: 14px;
+}
+#course-results-root :is(select, input:not([type='checkbox']), textarea) {
+  min-height: 40px;
+  border-color: var(--results-line);
+  border-radius: 7px;
+}
+#course-results-root :is(button, .button) {
+  min-height: 40px;
+  border-radius: 7px;
+  font-size: 14px;
+}
+#course-results-root .actions {
+  margin-block: 12px;
+}
+#course-results-root .actions > :is(button, .button) {
+  margin: 0;
+}
+#course-results-root button.primary {
+  background: var(--results-blue);
+  border-color: var(--results-blue);
+}
+#course-results-root :is(button, a, select, input, textarea):focus-visible {
+  outline: 2px solid #1677e8;
+  outline-offset: 2px;
+}
+#course-results-root > header a:focus-visible {
+  outline-color: white;
+}
 @media (max-width: 600px) {
   main {
     padding: 0 12px;

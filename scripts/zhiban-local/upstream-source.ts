@@ -1,6 +1,7 @@
 import { execFileSync } from 'node:child_process';
 import { readFile } from 'node:fs/promises';
 import { createHash } from 'node:crypto';
+import { official } from '@/lib/zhiban/infrastructure/openmaic/catalog';
 
 export async function verifyUpstreamPackage(pkg: string) {
   const sourcePaths = [`packages/@openmaic/${pkg}/src`, `packages/@openmaic/${pkg}/package.json`];
@@ -8,22 +9,17 @@ export async function verifyUpstreamPackage(pkg: string) {
     sourcePaths.push(
       ...['templates', 'snippets', 'prompts-pbl'].map((p) => `packages/@openmaic/generation/${p}`),
     );
-  const entries = execFileSync(
-    'git',
-    ['ls-tree', '-rz', 'c0f296aa36096ec3d1e1e2b94a7a48e20075e0a1', '--', ...sourcePaths],
-    { encoding: 'utf8' },
-  )
+  const entries = execFileSync('git', ['ls-tree', '-rz', official.sha, '--', ...sourcePaths], {
+    encoding: 'utf8',
+  })
     .split('\0')
     .filter(Boolean);
-  // The quiz extension is rebased and independently hashed for v1.3.0.
+  // The quiz extension is rebased and independently hashed for v1.5.0.
   // Historical v1.2.0 extension evidence remains unchanged.
   const extension = JSON.parse(
-    await readFile('docs/v2/candidates/openmaic-130/quiz-extension-source.json', 'utf8'),
+    await readFile('docs/v2/candidates/openmaic-150/quiz-extension-source.json', 'utf8'),
   ) as { officialSha: string; extensionVersion: string; files: Record<string, string> };
-  if (
-    extension.officialSha !== 'c0f296aa36096ec3d1e1e2b94a7a48e20075e0a1' ||
-    extension.extensionVersion !== '0.2.0'
-  )
+  if (extension.officialSha !== official.sha || extension.extensionVersion !== '0.3.0')
     throw Error('Quiz extension pin rejected');
   for (const [path, digest] of Object.entries(extension.files))
     if (path.startsWith(`packages/@openmaic/${pkg}/`)) {

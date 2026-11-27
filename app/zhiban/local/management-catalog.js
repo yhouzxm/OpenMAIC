@@ -205,47 +205,50 @@
       },
     };
   }
-  function form(parent, title, build, submit, blocked) {
-    const details = el('details', undefined, 'management-card'),
-      f = el('form');
-    details.setAttribute('aria-label', title);
-    details.append(el('summary', title));
-    const built = build(f),
-      read = typeof built === 'function' ? built : built.read,
-      error = el('p'),
-      save = el(
-        'button',
-        title === '编辑课程' ? '保存课程' : title.replace('新建', '创建'),
-        'button',
-      );
-    let dead = false,
-      checking = false;
-    error.setAttribute('role', 'alert');
-    save.type = 'submit';
-    f.append(error, save);
-    f.addEventListener('submit', async (e) => {
-      e.preventDefault();
-      if (blocked() || checking || dead) return;
-      checking = true;
-      error.textContent = '';
-      const fields = [...f.querySelectorAll('input,select,button')].map((n) => [n, n.disabled]);
-      fields.forEach(([n]) => (n.disabled = true));
-      try {
-        if (typeof built !== 'function') await built.validate?.();
-        if (!dead && details.isConnected && !blocked()) await submit(read());
-      } catch (e) {
-        if (!dead) error.textContent = e.message;
-      } finally {
-        checking = false;
-        if (!dead && !blocked()) fields.forEach(([n, disabled]) => (n.disabled = disabled));
-      }
-    });
-    details.append(f);
-    parent.append(details);
-    return () => {
-      dead = true;
-      if (typeof built !== 'function') built.destroy?.();
-    };
+  function form(parent, title, build, actions, creating = false) {
+    parent.append(button(title, () => actions.dialog(title, (body, submit, cancel) => {
+      const f = el('form');
+      const built = build(f);
+      const read = typeof built === 'function' ? built : built.read;
+      const error = el('p');
+      const save = el('button', creating ? title.replace('新建', '创建') : '保存' + title.slice(2), 'button');
+      let dead = false, checking = false;
+      error.setAttribute('role', 'alert');
+      save.type = 'submit';
+      const controls = el('div', undefined, 'management-actions');
+      controls.append(save, button('取消', cancel));
+      f.append(error, controls);
+      body.append(f);
+      f.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        if (actions.blocked() || checking || dead) return;
+        checking = true;
+        error.textContent = '';
+        try {
+          if (typeof built !== 'function') await built.validate?.();
+          if (!dead && f.isConnected && !actions.blocked()) {
+            const command = read();
+            if (creating) await actions.create(command, submit);
+            else await submit(command);
+          }
+        } catch (e) {
+          if (!dead) error.textContent = e.message;
+        } finally {
+          checking = false;
+        }
+      });
+      return () => {
+        dead = true;
+        if (typeof built !== 'function') built.destroy?.();
+      };
+    })));
+  }
+  function confirmAction(card, actions, label, description, command) {
+    card.append(button(label, () => actions.dialog(label, (body, submit, cancel) => {
+      const controls = el('div', undefined, 'management-actions');
+      controls.append(button('确认' + label, () => submit(command)), button('取消', cancel));
+      body.append(el('p', description), controls);
+    })));
   }
   function createMaster(parent, kind, actions) {
     const title = titles[kind];
@@ -271,24 +274,51 @@
         });
         return owner ? { read, validate: owner.validate, destroy: owner.destroy } : read;
       },
-      actions.create,
-      actions.blocked,
+      actions,
+      true,
     );
   }
   function master(card, kind, row, actions) {
     const status = { DRAFT: '草稿', PUBLISHED: '已发布', ARCHIVED: '已归档' };
-    card.append(el('h2', row.name), el('p', row.code), el('small', row.id));
+    card.append(el('h2', row.name), el('small', row.code, 'admin-record-code'), el('small', row.id, 'admin-record-id'));
+    card.append(button('删除' + titles[kind], () => actions.deleteRecord(
+      { courses: 'DELETE_COURSE', terms: 'DELETE_TERM', classes: 'DELETE_CLASS' }[kind], row, titles[kind],
+    )));
     if (kind === 'terms') card.append(el('p', `${row.starts_on} 至 ${row.ends_on}`));
-    if (kind === 'classes' && row.head_teacher_id)
-      card.append(el('p', '班主任成员 ID：' + row.head_teacher_id));
-    if (kind === 'classes') {
-      const a = el('a', '管理成员与班主任', 'button secondary');
-      a.href = '/zhiban/relationships?tenant=' + actions.tenant + '&classId=' + row.id;
-      card.append(a);
+    if (kind === 'classes')
+      card.append(el('p', row.head_teacher_id ? '已指定' : '未指定'));
+    if (kind === 'classes')
+      card.append(button('管理成员与班主任', () => actions.manageClass(row.id)));
+    if (kind !== 'courses') {
+      const title = titles[kind];
+      card.append(el('span', row.active ? '启用' : '已停用', row.active ? 'admin-status is-active' : 'admin-status'));
+      form(
+        card,
+        '修改' + title,
+        (f) => {
+          const name = field(f, title + '名称', { value: row.name });
+          const starts = kind === 'terms' ? field(f, '开始日期', { type: 'date', value: row.starts_on }) : null;
+          const ends = kind === 'terms' ? field(f, '结束日期', { type: 'date', value: row.ends_on }) : null;
+          return () => ({
+            type: kind === 'terms' ? 'EDIT_TERM' : 'EDIT_CLASS',
+            id: row.id,
+            revision: row.revision,
+            name: name.value.trim(),
+            ...(kind === 'terms' ? { startsOn: starts.value, endsOn: ends.value } : {}),
+          });
+        },
+        actions,
+      );
+      const label = (row.active ? '停用' : '恢复') + title;
+      confirmAction(card, actions, label,
+        row.active ? '停用后不能用于新建教学班，已有教学班和名单保留。' : '恢复后可用于新建教学班。',
+        { type: kind === 'terms' ? 'SET_TERM_ACTIVE' : 'SET_CLASS_ACTIVE', id: row.id, revision: row.revision, active: !row.active },
+      );
+      return;
     }
-    if (kind !== 'courses') return;
     card.append(
-      el('p', `${status[row.status]} · 发布版本 ${row.published_version}`),
+      el('span', status[row.status], row.status === 'PUBLISHED' ? 'admin-status is-active' : 'admin-status'),
+      el('p', row.published_version ? `发布版本 ${row.published_version}` : '尚未发布'),
       el('p', row.description),
     );
     if (row.owner_membership_id)
@@ -299,9 +329,9 @@
         ),
       );
     if (row.status === 'ARCHIVED') return;
-    const destroy = form(
+    form(
       card,
-      '编辑课程',
+      '修改课程',
       (f) => {
         const name = field(f, '课程名称', { value: row.name }),
           desc = field(f, '课程简介', { value: row.description, required: false, max: 2000 });
@@ -319,39 +349,27 @@
           }),
         };
       },
-      actions.mutate,
-      actions.blocked,
+      actions,
     );
     if (row.status === 'DRAFT')
-      card.append(
-        button(
-          '发布课程',
-          () =>
-            !actions.blocked() &&
-            actions.mutate({ type: 'PUBLISH_COURSE', id: row.id, revision: row.revision }),
-        ),
-      );
-    const archive = el('details');
-    archive.append(
-      el('summary', '归档课程'),
-      el('p', '归档后不能继续编辑该课程或使用它新建教学班。'),
-      button(
-        '确认归档课程',
-        () =>
-          !actions.blocked() &&
-          actions.mutate({ type: 'ARCHIVE_COURSE', id: row.id, revision: row.revision }),
-      ),
-    );
-    card.append(archive);
-    return destroy;
+      confirmAction(card, actions, '发布课程', `确认发布“${row.name}”？发布后可用于新建教学班。`,
+        { type: 'PUBLISH_COURSE', id: row.id, revision: row.revision });
+    confirmAction(card, actions, '归档课程', '归档后不能继续编辑该课程或使用它新建教学班。',
+      { type: 'ARCHIVE_COURSE', id: row.id, revision: row.revision });
   }
   function createOffering(parent, actions) {
-    const details = el('details', undefined, 'management-card');
-    details.append(el('summary', '新建教学班'));
-    parent.append(details);
+    parent.append(
+      button('新建教学班', () =>
+        actions.dialog('新建教学班', (body, submit, cancel) =>
+          offeringForm(body, actions, submit, cancel),
+        ),
+      ),
+    );
+  }
+  function offeringForm(body, actions, submit, cancel) {
     const fields = el('form'),
       selectors = el('div', undefined, 'management-selectors');
-    details.append(selectors, fields);
+    body.append(selectors, fields);
     fields.append(
       el('p', '课程使用提交时的已发布版本。行政班可不关联，选择不会自动添加任教或学生。', 'muted'),
     );
@@ -366,10 +384,11 @@
     fields.append(error);
     const save = el('button', '创建教学班', 'button');
     save.type = 'submit';
-    fields.append(save);
+    const controls = el('div', undefined, 'management-actions');
+    controls.append(save, button('取消', cancel));
+    fields.append(controls);
     const chosen = { courses: null, terms: null, classes: null };
-    let destroyed = false,
-      loaded = false;
+    let destroyed = false;
     const invalidate = [];
     function selector(kind) {
       const label = titles[kind],
@@ -414,6 +433,7 @@
         index = 0,
         epoch = 0,
         loading = false;
+      const paginationUI = window.zhibanPagination.create();
       invalidate.push(() => epoch++);
       filters.addEventListener('submit', (e) => {
         e.preventDefault();
@@ -429,7 +449,6 @@
         if (destroyed || actions.blocked()) return;
         const version = ++epoch;
         loading = true;
-        filters.querySelectorAll('input,button,select').forEach((n) => (n.disabled = true));
         results.replaceChildren(el('p', '正在读取' + label + '…'));
         try {
           const data = await actions.request(kind, {
@@ -441,6 +460,7 @@
           if (destroyed || version !== epoch || !section.isConnected) return;
           results.replaceChildren();
           for (const row of data.rows) {
+            if (kind !== 'courses' && !row.active) continue;
             const item = el('div', undefined, 'management-option');
             item.append(
               el(
@@ -476,28 +496,22 @@
             });
           prev.disabled = index === 0;
           next.disabled = !data.nextCursor;
-          nav.append(prev, el('span', `第 ${index + 1} 页 · 本页 ${data.rows.length} 条`), next);
+          paginationUI.render(nav, {
+            key: JSON.stringify([q, limit]), page: index + 1, knownPages: history.length, hasNext: !!data.nextCursor, size: limit,
+            move: (target) => { if (loading || actions.blocked()) return false; if (target > index + 1 && !history[target - 1]) history[target - 1] = data.nextCursor; index = target - 1; cursor = history[index]; return load(); },
+            resize: (value) => { if (loading || actions.blocked()) return; size.value = limit = value; cursor = null; history = [null]; index = 0; return load(); },
+          });
           results.append(nav);
         } catch (e) {
           if (!destroyed && version === epoch && section.isConnected)
             results.replaceChildren(el('p', e.message), button('重试' + label, load));
         } finally {
-          if (!destroyed && version === epoch) {
-            loading = false;
-            filters
-              .querySelectorAll('input,button,select')
-              .forEach((n) => (n.disabled = actions.blocked()));
-          }
+          if (!destroyed && version === epoch) loading = false;
         }
       }
       void load();
     }
-    details.addEventListener('toggle', () => {
-      if (details.open && !loaded && !actions.blocked()) {
-        loaded = true;
-        for (const kind of ['courses', 'terms', 'classes']) selector(kind);
-      }
-    });
+    for (const kind of ['courses', 'terms', 'classes']) selector(kind);
     fields.addEventListener('submit', (e) => {
       e.preventDefault();
       if (actions.blocked() || destroyed) return;
@@ -506,15 +520,18 @@
         return;
       }
       error.textContent = '';
-      void actions.create({
-        type: 'CREATE_OFFERING',
-        courseId: chosen.courses.id,
-        termId: chosen.terms.id,
-        classId: chosen.classes?.id || null,
-        code: code.value.trim(),
-        name: name.value.trim(),
-        capacity: Number(capacity.value),
-      });
+      void actions.create(
+        {
+          type: 'CREATE_OFFERING',
+          courseId: chosen.courses.id,
+          termId: chosen.terms.id,
+          classId: chosen.classes?.id || null,
+          code: code.value.trim(),
+          name: name.value.trim(),
+          capacity: Number(capacity.value),
+        },
+        submit,
+      );
     });
     return () => {
       destroyed = true;

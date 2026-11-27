@@ -6,7 +6,10 @@ import { IdentityIds } from '../identity/composition/ids';
 import { audit, now } from '../identity/composition/support';
 import { verifierMaterial } from '../identity/credentials/verifier-material';
 import { validSecret } from '../identity/credentials/argon2-password-hasher';
-import type { PasswordHashingPort } from '../../application/identity/ports/password-hashing';
+import type {
+  PasswordHashingPort,
+  PasswordVerifierHandle,
+} from '../../application/identity/ports/password-hashing';
 import { AcademicError, requireAcademic } from '../../domain/academic/model';
 import { ticketParts } from '../../domain/onboarding/model';
 import {
@@ -20,6 +23,7 @@ export interface SetupContext {
   tenantId: string;
   userId: string;
   name: string;
+  login?: string | null;
   state: 'READY' | 'CLAIMED';
   revision: string;
   expiresAt: number;
@@ -55,16 +59,17 @@ export class OrdinaryCredentials {
     return this.transaction(
       async (c) =>
         (
-          await c.query('SELECT zhiban_onboarding.lock_claim($1,$2,NULL) AS context', [
-            p.id,
-            p.digest,
-          ])
+          await c.query(
+            p.delegated
+              ? 'SELECT zhiban_account_opening.lock_ticket($1,$2,NULL) AS context'
+              : 'SELECT zhiban_onboarding.lock_claim($1,$2,NULL) AS context',
+            [p.id, p.digest],
+          )
         ).rows[0].context,
     );
   }
   async set(ticket: string, revision: string, password: string) {
     requireAcademic(this.enabled, 'UNAVAILABLE');
-    const p = ticketParts(ticket);
     requireAcademic(/^[1-9][0-9]{0,14}$/.test(revision) && validSecret(password, true));
     const before = await this.inspect(ticket);
     requireAcademic(before.state === 'READY' && before.revision === revision, 'CONFLICT');
@@ -72,16 +77,24 @@ export class OrdinaryCredentials {
     const hashed = await observeOperation(() => this.hashing.hash(password));
     requireAcademic(hashed.ok || hashed.refusal !== 'PASSWORD_POLICY_REJECTED');
     requireAcademic(hashed.ok, 'UNAVAILABLE');
-    const verifier = hashed.value,
-      credential = this.ids.nextCredentialId(),
+    return this.setVerified(ticket, revision, hashed.value);
+  }
+
+  /** Private callers supply a verifier. HTTP continues to enforce the ordinary password policy. */
+  async setVerified(ticket: string, revision: string, verifier: PasswordVerifierHandle) {
+    requireAcademic(this.enabled, 'UNAVAILABLE');
+    const p = ticketParts(ticket);
+    requireAcademic(/^[1-9][0-9]{0,14}$/.test(revision));
+    const credential = this.ids.nextCredentialId(),
       requestId = this.ids.nextCommandId();
     return this.transaction(async (c) => {
       const context = (
-        await c.query('SELECT zhiban_onboarding.lock_claim($1,$2,$3) AS context', [
-          p.id,
-          p.digest,
-          revision,
-        ])
+        await c.query(
+          p.delegated
+            ? 'SELECT zhiban_account_opening.lock_ticket($1,$2,$3) AS context'
+            : 'SELECT zhiban_onboarding.lock_claim($1,$2,$3) AS context',
+          [p.id, p.digest, revision],
+        )
       ).rows[0].context as SetupContext;
       requireAcademic(context.state === 'READY', 'CONFLICT');
       const old = await c.query(
@@ -121,13 +134,12 @@ export class OrdinaryCredentials {
           )
         ).rows;
       validateAggregate(slot, history);
-      await c.query('SELECT zhiban_onboarding.complete_claim($1,$2,$3,$4,$5)', [
-        p.id,
-        p.digest,
-        revision,
-        credential,
-        event,
-      ]);
+      await c.query(
+        p.delegated
+          ? 'SELECT zhiban_account_opening.consume_ticket($1,$2,$3,$4,$5)'
+          : 'SELECT zhiban_onboarding.complete_claim($1,$2,$3,$4,$5)',
+        [p.id, p.digest, revision, credential, event],
+      );
       return { userId: context.userId, state: 'CLAIMED' as const };
     });
   }

@@ -132,30 +132,42 @@ export async function verifyCurriculum(
     const url = (role: string) =>
       `${origin}/zhiban/${role}/courses/${course}?space=${tenant}&offering=${trial.offeringId}`;
     await tp.goto(url('teacher'));
+    await tp.getByRole('button', { name: '编辑课程结构', exact: true }).click();
+    await tp.getByLabel('编辑章节 1 名称', { exact: true }).click();
     await tp.getByLabel('章节 1 名称', { exact: true }).fill('第一章 · 安全学习');
+    await tp
+      .locator('.outline-chapter')
+      .first()
+      .locator('.outline-unit')
+      .nth(1)
+      .getByLabel('移至章节', { exact: true })
+      .click();
     await tp.getByLabel('单元 1.2 移动到章节', { exact: true }).selectOption(chapters[1].id);
     await tp.getByRole('button', { name: '保存目录草稿', exact: true }).click();
     await expect(tp.getByRole('status').filter({ hasText: '目录已保存' })).toBeVisible();
+    tp.once('dialog', (dialog) => dialog.accept());
     await tp.getByRole('button', { name: '发布已保存目录', exact: true }).click();
     await expect(tp.getByRole('status').filter({ hasText: '当前发布版本 2' })).toBeVisible();
     await tp.reload();
-    await expect(tp.getByLabel('章节 1 名称', { exact: true })).toHaveValue('第一章 · 安全学习');
+    await expect(
+      tp.locator('.outline-chapter-title').getByText('第一章 · 安全学习', { exact: true }),
+    ).toBeVisible();
     await sp.goto(url('student'));
     await expect(
-      sp.getByRole('heading', { name: '1. 第一章 · 安全学习', exact: true }),
+      sp.locator('.outline-chapter-title').getByText('第一章 · 安全学习', { exact: true }),
     ).toBeVisible();
     await expect(sp.getByRole('button', { name: '保存目录草稿', exact: true })).toHaveCount(0);
-    await sp.getByRole('link', { name: '讲义 · 安全讲义与图片', exact: true }).click();
+    await sp.getByRole('link', { name: '安全讲义与图片', exact: true }).click();
     await expect(sp.getByRole('heading', { name: '已发布预览', exact: true })).toBeVisible();
     await sp.goto(url('student'));
-    await sp.getByRole('link', { name: '活动 · 巡检练习', exact: true }).click();
+    await sp.getByRole('link', { name: '巡检练习', exact: true }).click();
     await expect(
       sp.locator('.learning-activity').getByRole('heading', { name: activity.title, exact: true }),
     ).toBeVisible();
     await sp.goto(url('student'));
     await sp.setViewportSize({ width: 390, height: 844 });
     await expect(
-      sp.getByRole('heading', { name: '1. 第一章 · 安全学习', exact: true }),
+      sp.locator('.outline-chapter-title').getByText('第一章 · 安全学习', { exact: true }),
     ).toBeVisible();
     assert.equal(await sp.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
   } finally {

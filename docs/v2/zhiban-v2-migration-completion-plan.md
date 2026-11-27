@@ -1,3 +1,17 @@
+> 2026-11-27：[OpenMAIC v1.5.0 升级与本地切换](zhiban-v2-openmaic-150-upgrade.md)已完成独立 provider、PG16／PG18 隔离备份恢复和三角色验收，3489 已切换新版。实际 ECS／RDS 仍按持久化交付范围验收。
+
+> 2026-11-06：[OpenMAIC v1.4.1 源码升级候选](zhiban-v2-openmaic-141-upgrade.md)已接官方固定提交。智伴新版 provider、数据库迁移与运行切换按隔离恢复包继续验收。
+
+> 2026-11-06 原 P7：单元替换、发布历史与目录恢复已纳入[统一交接](zhiban-v2-p7-handoff.md)。本轮验证源码归档与默认体验入口，原 PG16 写入及旧远端证据保留各自适用范围。
+
+> 2026-11-06 原 P2/P3/P6：[章节备课与活动编辑](zhiban-v2-chapter-authoring-plan.md)已接章节 PPTX、混合课件单场景采用、章节发布、单元替换和课程目录发布历史与恢复。LOCAL 已验证恢复先生成草稿、重新发布生成新版本及旧作答成绩保留。
+
+> 2026-11-06 原 P1/P3：[管理员与学生整体视觉收口](zhiban-v2-admin-student-visual-local.md)已接共用后台与学生课程布局，完成真实 LOCAL 页面／菜单／本人历史查看验证；原权限与发布、评分语义不变，无 CI 或生产签收。
+
+> 2026-11-05 原 P1/P3：[资源、考核与成绩子页统一布局](zhiban-v2-course-subpages-layout-local.md)已完成真实师生 LOCAL 验收，保留原发布／评分权限和已有持久数据；无 CI 或生产部署。
+
+> 2026-11-05 原 P1/P2/P3：[教师课程工作区接线](zhiban-v2-teacher-course-experience-local.md)已恢复 LOCAL PG16 持久入口，完成发布目录、分组课程壳、原目录编辑与只读目录预览的真实师生旅程。任教写权限不变，预览不扩展为完整学生播放；其他子页视觉收口与生产部署独立保留。
+
 > 2026-10-30：[PG16→PG18 三库逻辑导入与 RDS／云端接续](zhiban-v2-rds-pg18-import-cloud-20261030.md)已补独立 imported 参考、真实副本及现场合成数据导入和 RDS CREATEROLE 角色图拒绝；应用 receipt 启用与正式 installer／运行宿主仍未完成。真实 GitHub run 40942085416／代码 9072c48f 已 PASS，范围认该页 closeout；不扩展旧证据或签收正式 RDS 宿主。
 
 > 2026-10-29：[v1.3.0 持久化副本与 PG18／RDS 接续](zhiban-v2-openmaic-130-persistence.md)已完成 LOCAL 副本迁移／恢复与本版 PG18 定向验证；RDS 工具为只读预检和未应用材料，正式 installer／运行宿主及真实云端切换仍未签收。旧证据不跨来源扩展。

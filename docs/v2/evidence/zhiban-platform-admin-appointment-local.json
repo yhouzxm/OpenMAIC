@@ -1,0 +1,38 @@
+{
+  "at": "2026-11-14T03:42:08.817626+00:00",
+  "evidenceOrigin": "LOCAL",
+  "githubActions": false,
+  "postgres": "18.6",
+  "status": "REHEARSAL_PASS_LIVE_AWAITING_APPOINTMENT_SIGNATURES",
+  "scope": "3489 cold backup restored into independent PG18 socket, dedicated signing keys and real HTTP-mode handlers",
+  "sourceHashes": {
+    "scripts/zhiban-deploy/platform-admin-appointment.ts": "d869894a7a0c59535c02378fba763dd9099d4089b86eae1c1c3da619c7042993",
+    "scripts/zhiban-deploy/platform-admin-lockout.ts": "fe99de5db6967f3c2e1834f450367fbaa96bb6136b836a4c1ba2b9680d3f5068"
+  },
+  "checks": {
+    "isolatedPG18": true,
+    "denied": [
+      "wrong-signature",
+      "wrong-instance",
+      "expired",
+      "stale",
+      "wrong-endpoint",
+      "host-lock",
+      "delivery-collision",
+      "replay"
+    ],
+    "existingGrantsAndBootstrapPreserved": true,
+    "privateInitialCredential": true,
+    "serviceAudit": true,
+    "systemAdminLogin": true,
+    "directOpening": true,
+    "recipientPasswordAndLogin": true,
+    "httpPolicy": true
+  },
+  "live": {
+    "proposalReady": true,
+    "accountCreated": false,
+    "hostRemainedAvailable": true
+  },
+  "isolatedCopyStoppedAndRemoved": true
+}

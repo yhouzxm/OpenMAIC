@@ -11,15 +11,23 @@ import {
 /** Committed Academic command types only; other domain/security logs are outside this view. */
 export const managementAuditEvents = [
   'CREATE_TERM',
+  'EDIT_TERM',
+  'SET_TERM_ACTIVE',
+  'DELETE_TERM',
   'CREATE_COURSE',
   'EDIT_COURSE',
   'PUBLISH_COURSE',
   'ARCHIVE_COURSE',
+  'DELETE_COURSE',
   'CREATE_CLASS',
+  'EDIT_CLASS',
+  'SET_CLASS_ACTIVE',
+  'DELETE_CLASS',
   'CLASS_MEMBER',
   'CLASS_HEAD_TEACHER',
   'CREATE_OFFERING',
   'UPDATE_OFFERING',
+  'DELETE_OFFERING',
   'PREPARE_TEACHER',
   'ASSIGN_TEACHER',
   'END_TEACHER',
@@ -47,6 +55,15 @@ export interface ManagementQuery {
     | 'owner-candidates'
     | 'history';
   q: string;
+  admission?: string;
+  studentType?: string;
+  center?: string;
+  branch?: string;
+  major?: string;
+  college?: string;
+  employeeNo?: string;
+  teacherName?: string;
+  localSchool?: string;
   state: string;
   limit: number;
   offering: string | null;
@@ -96,12 +113,15 @@ export function managementQuery(
         'cursor',
         ...(kind === 'offerings'
           ? ['source']
-          : kind === 'enrollments' || kind === 'assignments'
+            : kind === 'classes' ? ['admission', 'center', 'branch', 'college', 'major']
+          : kind === 'enrollments'
+            ? ['offering', 'member', 'admission', 'studentType', 'major']
+          : kind === 'assignments'
             ? ['offering', 'member']
             : kind === 'class-members'
               ? ['classId', 'member']
               : kind === 'teachers'
-                ? ['offering', 'classId']
+                ? ['offering', 'classId', 'employeeNo', 'teacherName', 'localSchool']
                 : kind === 'owner-candidates'
                   ? ['purpose', 'courseId']
                   : kind === 'history'
@@ -127,7 +147,7 @@ export function managementQuery(
     (kind === 'offerings'
       ? ['ALL', 'OPEN', 'CLOSED']
       : kind === 'enrollments'
-        ? ['ALL', 'ACTIVE', 'WITHDRAWN']
+        ? ['ALL', 'ACTIVE', 'WITHDRAWN', 'PENDING']
         : kind === 'assignments'
           ? ['ALL', 'ACTIVE', 'ENDED']
           : kind === 'class-members'
@@ -159,6 +179,23 @@ export function managementQuery(
           : null,
     after: null,
   };
+  if (kind === 'classes') {
+    if (input.admission) query.admission = academicText(input.admission.trim(), 120, true);
+    for (const key of ['center', 'branch', 'major', 'college'] as const)
+      if (input[key]) query[key] = academicText(input[key].trim(), 120, true);
+  }
+  if (kind === 'enrollments') {
+    requireAcademic(state !== 'PENDING' || !query.member);
+    for (const key of ['admission', 'studentType', 'major'] as const)
+      if (input[key]) query[key] = academicText(input[key].trim(), 120, true);
+  }
+  if (input.employeeNo !== undefined || input.teacherName !== undefined || input.localSchool !== undefined) {
+    requireAcademic(kind === 'teachers' && (query.offering || query.classId) && !q);
+    query.employeeNo = academicText((input.employeeNo ?? '').trim(), 120, true);
+    query.teacherName = academicText((input.teacherName ?? '').trim(), 120, true);
+    query.localSchool = input.localSchool ?? 'YES';
+    requireAcademic(['YES', 'NO'].includes(query.localSchool));
+  }
   if (kind === 'history') {
     const event = input.event ?? 'ALL',
       from = auditDate(input.from),

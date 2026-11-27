@@ -268,7 +268,7 @@ export async function prepareSchema(): Promise<void> {
   if (!bootstrap.success) throw new Error(`Identity bootstrap failed: ${bootstrap.output}`);
   await provisionRolePasswords();
   const completed = await applyRealMigrations();
-  if (completed.join(',') !== '0001,0002,0003,0004,0005,0006,0007,0008,0009,0010,0011,0012,0013') {
+  if (completed.join(',') !== '0001,0002,0003,0004,0005,0006,0007,0008,0009,0010,0011,0012,0013,0014,0015,0016') {
     throw new Error('Identity migrations did not apply from an empty database.');
   }
 }

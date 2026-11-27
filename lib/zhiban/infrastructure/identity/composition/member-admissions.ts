@@ -166,7 +166,7 @@ export class MemberAdmissions implements MembershipAdmissionPort {
   invite(
     handle: AuthenticatedRequestHandle,
     input: PendingMembershipRequest,
-    password: string,
+    password: string | null,
     transport: AuthenticationTransport,
   ) {
     return membershipBoundary(async () => {
@@ -225,7 +225,10 @@ export class MemberAdmissions implements MembershipAdmissionPort {
         targetIds: [r.admissionId],
         intentDigest: hash,
       };
-      const proof = await this.security.prepare(handle, binding, password, transport);
+      const proof =
+        password === null
+          ? null
+          : await this.security.prepare(handle, binding, password, transport);
       return tenantTransaction(this.pool, context, async (client) => {
         const facts = await client.query<{
           fact_kind: string;
@@ -273,7 +276,7 @@ export class MemberAdmissions implements MembershipAdmissionPort {
         userId(subject.user_id);
         repositoryRevision(subject.user_revision);
         await this.security.assertSession(client, handle);
-        await this.security.assertProof(client, handle, proof, binding);
+        if (proof) await this.security.assertProof(client, handle, proof, binding);
         const manager = await loadMembershipOnClient(client, r.tenantId, r.actorMembershipId, true);
         integrity(
           manager !== null &&
@@ -427,7 +430,7 @@ export class MemberAdmissions implements MembershipAdmissionPort {
           );
         }
         await this.security.assertSession(client, handle);
-        await this.security.assertProof(client, handle, proof, binding);
+        if (proof) await this.security.assertProof(client, handle, proof, binding);
         const final = await now(client);
         integrity(final >= at);
         check(final);

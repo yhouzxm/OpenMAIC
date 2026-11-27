@@ -11,7 +11,8 @@
     return;
   }
   const base = '/api/zhiban/attainment/' + tenant;
-  let currentOffering = offering,
+  let offeringName = '',
+    currentOffering = offering,
     member = null,
     rule = null,
     total = null,
@@ -104,7 +105,7 @@
   }
   function form(parent, label, fields, make, done = refresh) {
     const f = el('form');
-    f.append(el('h3', label));
+    if (mode !== 'ADMIN') f.append(el('h3', label));
     const inputs = fields(f);
     let pending = null;
     f.oninput = () => {
@@ -114,6 +115,7 @@
     };
     const b = el('button', label);
     b.type = 'submit';
+    if (mode === 'ADMIN') b.classList.add('primary');
     f.append(b);
     f.onsubmit = async (e) => {
       e.preventDefault();
@@ -136,13 +138,30 @@
   const alert = el('p');
   alert.setAttribute('role', 'alert');
   root.append(el('h1', mode === 'ADMIN' ? '校内证书与跨班学分管理' : '校内学习成果'), alert);
-  text(
-    root,
-    '校内学习成果记录，仅供校内教学使用，不代表职业资格。记录固定总评依据；成绩更正后会标记需复核，撤销保留历史。',
-  );
+  const scopeNote = '校内学习成果记录，仅供校内教学使用，不代表职业资格。记录固定总评依据；成绩更正后会标记需复核，撤销保留历史。';
+  if (mode !== 'ADMIN') text(root, scopeNote);
   const work = el('div'),
     ledger = el('div');
-  root.append(work, ledger);
+  const creditWork = el('div');
+  const nav = el('nav');
+  const panels = [work, creditWork, ledger];
+  let activePanel = 0;
+  function selectPanel(index) {
+    activePanel = index;
+    panels.forEach((panel, i) => {
+      panel.hidden = i !== index;
+      nav.children[i].setAttribute('aria-pressed', String(i === index));
+    });
+  }
+  if (mode === 'ADMIN') {
+    nav.className = 'admin-section-tabs';
+    nav.setAttribute('aria-label', '证书与学分功能');
+    ['证书签发', '跨班学分', '成果记录'].forEach((label, index) =>
+      button(nav, label, () => selectPanel(index)),
+    );
+    root.append(nav, ...panels);
+    selectPanel(0);
+  } else root.append(work, ledger);
   async function roster(parent, cursor) {
     const api = `/api/zhiban/learner/${tenant}/offerings/${currentOffering}`;
     const r = await req(
@@ -169,9 +188,14 @@
           ...(cursor ? { cursor } : {}),
         }),
     );
-    for (const row of r.rows ?? r.items ?? []) {
+    const rows = r.rows ?? r.items ?? [];
+    if (!cursor && !rows.length) text(parent, '当前教学班暂无可选学生。');
+    const list = el('div');
+    list.className = 'attainment-picker-results';
+    parent.append(list);
+    for (const row of rows) {
       button(
-        parent,
+        list,
         row.name ?? row.displayName ?? row.display_name ?? row.studentName ?? '学生',
         async () => {
           member = row.membershipId ?? row.membership_id;
@@ -180,7 +204,7 @@
       );
     }
     if (r.next ?? r.nextCursor)
-      button(parent, '更多学生', () => adminRoster(parent, r.next ?? r.nextCursor, q));
+      button(list, '更多学生', () => adminRoster(parent, r.next ?? r.nextCursor, q));
   }
   async function preview() {
     const r = await get({ view: 'TOTAL', offering: currentOffering, member });
@@ -212,6 +236,7 @@
             crypto.randomUUID(),
           );
           await records();
+          if (mode === 'ADMIN') selectPanel(2);
         });
       if (mode === 'ADMIN')
         for (const r of creditRules.filter(
@@ -231,7 +256,7 @@
               sourceDigest: total.sourceDigest,
               reason: n.value,
             }),
-            records,
+            async () => { await records(); selectPanel(2); },
           );
     }
   }
@@ -301,7 +326,10 @@
     parent.append(card);
   }
   async function records(cursor = null) {
-    if (!cursor) ledger.replaceChildren(el('h2', '成果记录'));
+    if (!cursor) {
+      ledger.replaceChildren(el('h2', '成果记录'));
+      if (mode === 'ADMIN') text(ledger, scopeNote);
+    }
     const r = await get({ view: 'RECORDS', ...(cursor ? { cursor } : {}) });
     for (const row of r.rows) await renderRecord(ledger, row);
     if (!r.rows.length && !cursor) text(ledger, '暂无记录。');
@@ -314,6 +342,8 @@
     const b = el('button', '搜索');
     f.append(b);
     const list = el('div');
+    list.className = 'attainment-picker-results';
+    f.className = 'attainment-picker';
     parent.append(f, list);
     async function load(cursor = null) {
       if (!cursor) list.replaceChildren();
@@ -329,21 +359,28 @@
   }
   async function refresh() {
     work.replaceChildren();
+    creditWork.replaceChildren();
     if (mode !== 'STUDENT') {
       if (mode === 'ADMIN') {
-        await picker(work, '来源教学班', 'OFFERINGS', async (x) => {
+        const sourcePanel = el('section');
+        sourcePanel.append(el('h2', '来源教学班'));
+        work.append(sourcePanel);
+        await picker(sourcePanel, '来源教学班', 'OFFERINGS', async (x) => {
+          if (dirty && !confirm('有未保存的修改，确认切换教学班？')) return;
+          dirty = false;
           currentOffering = x.id;
+          offeringName = x.name;
           member = null;
           await refresh();
         });
-        text(work, currentOffering ? '已选教学班 ' + currentOffering : '请先选择来源教学班。');
+        text(sourcePanel, currentOffering ? '已选教学班：' + (offeringName || currentOffering) : '请先选择来源教学班。');
         const r = await get({ view: 'RULES' });
         creditRules = r.rows;
         let source = null,
           target = null;
         const cf = el('section');
         cf.append(el('h2', '跨班课程学分规则'));
-        work.append(cf);
+        creditWork.append(cf);
         await picker(cf, '来源课程', 'COURSES', (x) => {
           source = x;
           st.textContent = '来源：' + x.name;
@@ -379,12 +416,19 @@
             };
           },
         );
+        const ruleList = el('section');
+        ruleList.append(el('h2', '已有学分规则'));
+        creditWork.append(ruleList);
+        if (!creditRules.length) text(ruleList, '暂无学分规则。');
         for (const r of creditRules) {
+          const item = el('div');
+          item.className = 'attainment-rule-row';
+          ruleList.append(item);
           text(
-            cf,
+            item,
             `${r.title}：${r.source_name} → ${r.target_name}，${r.credits_tenths / 10}学分，最低${r.threshold / 100}，${r.enabled ? '启用' : '停用'}`,
           );
-          button(cf, r.enabled ? '停用规则' : '启用规则', async () => {
+          button(item, r.enabled ? '停用规则' : '启用规则', async () => {
             await req(
               base,
               {
@@ -443,6 +487,7 @@
       }
     }
     await records();
+    if (mode === 'ADMIN') selectPanel(activePanel);
     root.setAttribute('aria-busy', 'false');
   }
   window.addEventListener('beforeunload', (e) => {

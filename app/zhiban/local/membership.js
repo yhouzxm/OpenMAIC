@@ -91,7 +91,7 @@
           Error(
             {
               401: '登录已失效，请重新登录。',
-              403: '权限、本人密码或当前状态不允许此操作。',
+              403: '权限或当前状态不允许此操作。',
               404: '目标不可访问或入驻引用无效。',
               409: '版本或批准已变化，请读取最新状态重新核对。',
               429: '请求过于频繁，请稍后重试。',
@@ -200,18 +200,12 @@
         (g.roleCode === 'TEACHER' && ['CLASS', 'COURSE'].includes(g.scope.type)),
     );
   }
-  async function execute(path, body, password, key = crypto.randomUUID(), intent = null) {
+  async function execute(path, body, key = crypto.randomUUID(), intent = null) {
     if (busy) return;
     busy = true;
     lock();
-    const secret = password?.value || '';
-    if (password) password.value = '';
     try {
-      const v = await api(
-        path,
-        body.password === undefined ? body : { ...body, password: secret },
-        key,
-      );
+      const v = await api(path, body, key);
       pending = null;
       if (path.endsWith('/admin-transfer')) {
         current = null;
@@ -236,13 +230,12 @@
       if (!e.beforeSend && (!e.status || e.status >= 500)) {
         pending = {
           path,
-          needsPassword: Object.hasOwn(body, 'password'),
-          body: Object.fromEntries(Object.entries(body).filter(([k]) => k !== 'password')),
+          body,
           key,
           intent,
         };
         draw();
-        notice.textContent = '结果待确认。密码已清空；请读取当前版本后，按原安全意图确认。';
+        notice.textContent = '结果待确认。请读取当前版本后确认原操作。';
       } else {
         if (pending) {
           pending.refusal = true;
@@ -300,7 +293,7 @@
     root.replaceChildren(el('h1', join ? '确认加入本空间' : '空间成员管理'), notice);
     const back = el('a', join ? '返回工作台' : '返回成员账户目录', 'button secondary');
     back.href = join ? '/zhiban' : `/zhiban/admin/accounts?tenant=${tenant}`;
-    root.append(back);
+    if (join || !document.body.classList.contains('admin-portal')) root.append(back);
     if (join) {
       if (!context) return;
       if (pending) {
@@ -315,7 +308,6 @@
                   expectedMemberRevision: context.expectedMemberRevision,
                   expectedAuthorizationVersion: context.expectedAuthorizationVersion,
                 },
-                null,
                 pending.key,
               );
             } catch (e) {
@@ -334,15 +326,11 @@
       );
       root.append(
         button('本人同意该加入请求', () =>
-          execute(
-            base + '/consents',
-            {
-              admissionId: admission,
-              expectedMemberRevision: context.expectedMemberRevision,
-              expectedAuthorizationVersion: context.expectedAuthorizationVersion,
-            },
-            null,
-          ),
+          execute(base + '/consents', {
+            admissionId: admission,
+            expectedMemberRevision: context.expectedMemberRevision,
+            expectedAuthorizationVersion: context.expectedAuthorizationVersion,
+          }),
         ),
       );
       return;
@@ -371,7 +359,7 @@
       if (subject !== actor.membershipId && !pending)
         row.append(
           button('撤销授权 ' + g.grantId, () =>
-            mutate('revoke-grant', { revokeGrantId: g.grantId }, pw),
+            mutate('revoke-grant', { revokeGrantId: g.grantId }),
           ),
         );
       panel.append(row);
@@ -382,7 +370,6 @@
         '教师授权按精确课程或教学班生效，另须当前任教关系。先登记任教关系，再授予教师角色；行政班不是教学班。',
       ),
     );
-    const pw = input(panel, '操作人当前密码', 'password');
     const grantSelect = el('select');
     grantSelect.setAttribute('aria-label', '授予角色');
     for (const [v, t] of [
@@ -457,16 +444,12 @@
           notice.textContent = '任教关系已登记；请核对并授予匹配的教师角色。';
           return;
         }
-        await execute(
-          `/api/zhiban/management/${tenant}/commands`,
-          {
-            type: 'PREPARE_TEACHER',
-            offeringId: selectedOffering.id,
-            membershipId: current.membershipId,
-            revision: old ? String(old.revision) : null,
-          },
-          null,
-        );
+        await execute(`/api/zhiban/management/${tenant}/commands`, {
+          type: 'PREPARE_TEACHER',
+          offeringId: selectedOffering.id,
+          membershipId: current.membershipId,
+          revision: old ? String(old.revision) : null,
+        });
       }),
     );
     panel.append(resourcePanel);
@@ -534,13 +517,13 @@
         ),
       );
       panel.append(
-        el('p', '当前暂停其他修改，请输入本人密码后确认原操作结果。'),
+        el('p', '当前暂停其他修改，请先核对原操作结果。'),
         button('读取当前版本并确认原操作', async () => {
           try {
             if (pending.path.endsWith('/admin-transfer'))
               throw Error('交接结果待由现任管理员核对；本页不自动重放或恢复本人权限。');
             if (pending.path.includes('/management/')) {
-              await execute(pending.path, pending.body, null, pending.key, pending.intent);
+              await execute(pending.path, pending.body, pending.key, pending.intent);
               return;
             }
             const invitation = pending.path.endsWith('/invitations');
@@ -554,15 +537,8 @@
                     expectedRevision: fresh.revision,
                     expectedAuthorizationVersion: fresh.authorizationVersion,
                   }),
-              ...(pending.needsPassword ? { password: '' } : {}),
             };
-            await execute(
-              pending.path,
-              b,
-              pending.needsPassword ? pw : null,
-              pending.key,
-              pending.intent,
-            );
+            await execute(pending.path, b, pending.key, pending.intent);
           } catch (e) {
             notice.textContent = e.message;
           }
@@ -583,15 +559,15 @@
         panel.append(
           button('停用本空间成员', () => {
             if (confirm('停用后该成员无法访问本空间；历史作答与成绩保留。'))
-              return mutate('disable', { reason: 'ADMIN_REQUEST' }, pw);
+              return mutate('disable', { reason: 'ADMIN_REQUEST' });
           }),
-          button('授予所选角色', () => mutate('grant', { grant: specs()[0] }, pw)),
+          button('授予所选角色', () => mutate('grant', { grant: specs()[0] })),
         );
         if (allowedGrants())
           panel.append(
             button('以所选角色替换全部授权', () => {
               if (confirm('完整替换当前展示的全部授权，确认继续？'))
-                return mutate('replace-grants', { grants: specs() }, pw);
+                return mutate('replace-grants', { grants: specs() });
             }),
           );
       } else if (['PENDING', 'DISABLED', 'LEFT'].includes(current.status)) {
@@ -611,16 +587,12 @@
                 const action = { PENDING: 'activate', DISABLED: 'reactivate', LEFT: 'rejoin' }[
                   current.status
                 ];
-                return mutate(
-                  action,
-                  {
-                    admissionId: current.consent.admissionId,
-                    consentId: current.consent.consentId,
-                    ...(action === 'reactivate' ? { mode: 'REPLACE_GRANTS' } : {}),
-                    grants: specs(),
-                  },
-                  pw,
-                );
+                return mutate(action, {
+                  admissionId: current.consent.admissionId,
+                  consentId: current.consent.consentId,
+                  ...(action === 'reactivate' ? { mode: 'REPLACE_GRANTS' } : {}),
+                  grants: specs(),
+                });
               },
             ),
           );
@@ -653,24 +625,19 @@
                 expectedAuthorizationVersion: p.authorizationVersion,
                 ...extra,
               });
-              await execute(
-                base + '/admin-transfer',
-                {
-                  ...envelope(current),
-                  targets: [
-                    target(to, 'ROLE_GRANT', {
-                      grant: {
-                        roleCode: 'TENANT_ADMIN',
-                        scope: { type: 'TENANT', scopeId: null },
-                        validUntil: authority[0].validUntil,
-                      },
-                    }),
-                    target(current, 'ROLE_REVOKE', { revokeGrantId: authority[0].grantId }),
-                  ],
-                  password: '',
-                },
-                pw,
-              );
+              await execute(base + '/admin-transfer', {
+                ...envelope(current),
+                targets: [
+                  target(to, 'ROLE_GRANT', {
+                    grant: {
+                      roleCode: 'TENANT_ADMIN',
+                      scope: { type: 'TENANT', scopeId: null },
+                      validUntil: authority[0].validUntil,
+                    },
+                  }),
+                  target(current, 'ROLE_REVOKE', { revokeGrantId: authority[0].grantId }),
+                ],
+              });
             } catch (e) {
               notice.textContent = e.message;
             }
@@ -686,8 +653,7 @@
         el('h2', '邀请已注册账户'),
         el('p', '只接收受控命令行已登记的入驻引用，不搜索全局用户或直接开户。'),
       );
-      const ref = input(inv, '已登记入驻引用'),
-        pass = input(inv, '邀请操作人当前密码', 'password');
+      const ref = input(inv, '已登记入驻引用');
       inv.append(
         button('创建待确认邀请', async () => {
           if (!uuid.test(ref.value)) {
@@ -695,11 +661,7 @@
             return;
           }
           const own = await readPoint(actor.membershipId);
-          await execute(
-            base + '/invitations',
-            { ...envelope(own), admissionId: ref.value, password: '' },
-            pass,
-          );
+          await execute(base + '/invitations', { ...envelope(own), admissionId: ref.value });
           if (subject) {
             const a = el('a', '打开本人加入确认页', 'button secondary');
             a.href = `/zhiban/join?tenant=${tenant}&admission=${ref.value}`;
@@ -710,16 +672,15 @@
       root.append(inv);
     }
   }
-  async function mutate(action, extra, pw) {
+  async function mutate(action, extra) {
     if (busy || pending) return;
     const body = {
       ...envelope(current),
       expectedRevision: current.revision,
       expectedAuthorizationVersion: current.authorizationVersion,
       ...extra,
-      password: '',
     };
-    return execute(`${base}/memberships/${subject}/${action}`, body, pw, undefined, {
+    return execute(`${base}/memberships/${subject}/${action}`, body, undefined, {
       action,
       extra,
     });

@@ -1,12 +1,12 @@
 import { execFile } from 'node:child_process';
-import { AsyncLocalStorage } from 'node:async_hooks';
 import { access, mkdtemp, readFile, readdir, rm, writeFile } from 'node:fs/promises';
 import { constants as fsConstants } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { basename, delimiter, extname, join, resolve as resolvePath } from 'node:path';
 
 import { transcribeAudio, type ASRTranscriptionResult } from '@/lib/audio/asr-providers';
-import type { ASRModelConfig } from '@/lib/audio/types';
+import { ASR_PROVIDERS } from '@/lib/audio/constants';
+import type { ASRModelConfig, BuiltInASRProviderId } from '@/lib/audio/types';
 
 import { MEDIA_MAX_DURATION_SEC } from '@/lib/types/media-limits';
 
@@ -25,8 +25,20 @@ import {
 } from '../../server/material-extraction/errors';
 import { MAX_DERIVED_IMAGES, prepareDerivedImage } from './images';
 import { getMediaExtractorManifestEntry } from './manifest';
+import { asrFetchSignal } from '@/lib/audio/asr-fetch-signal';
 
 export const MEDIA_ASR_CHUNK_SEC = 600;
+
+/**
+ * The ASR chunk duration for a provider: its declared `maxChunkSeconds`
+ * (see `ASRProviderConfig`) when the provider bounds its input payload,
+ * otherwise the generic default. The provider registry is neutral — no
+ * vendor ids are named here.
+ */
+export function mediaASRChunkSec(providerId?: string): number {
+  const config = providerId ? ASR_PROVIDERS[providerId as BuiltInASRProviderId] : undefined;
+  return config?.maxChunkSeconds || MEDIA_ASR_CHUNK_SEC;
+}
 const MEDIA_COMMAND_TIMEOUT_MS = 20 * 60 * 1000;
 const FFPROBE_TIMEOUT_MS = 30_000;
 const MEDIA_JOB_TIMEOUT_MS = 45 * 60 * 1000;
@@ -35,7 +47,6 @@ const COMMAND_MAX_BUFFER = 8 * 1024 * 1024;
 const MAX_KEYFRAME_CANDIDATES = 50_000;
 const KEYFRAME_END_SAFETY_MS = 1500;
 const MEDIA_MIME_SET = new Set<string>(LOCAL_FFMPEG_MEDIA_MIMES);
-const asrFetchSignal = new AsyncLocalStorage<AbortSignal>();
 let abortableFetchInstalled = false;
 
 export type MediaExtractionStage = 'probing' | 'audio' | 'asr' | 'keyframes';
@@ -327,8 +338,14 @@ export interface MediaChunkWindow {
 }
 
 /** Keep GLM-ASR below its 30-second upload limit, including segment boundary padding. */
-export function mediaAsrChunkSeconds(config: Pick<ASRModelConfig, 'modelId'>): number {
-  return config.modelId === 'glm-asr-2512' ? 25 : MEDIA_ASR_CHUNK_SEC;
+export function mediaAsrChunkSeconds(
+  config: Pick<ASRModelConfig, 'modelId'> & Partial<Pick<ASRModelConfig, 'providerId'>>,
+): number {
+  return config.modelId === 'glm-asr-2512'
+    ? 25
+    : config.providerId
+      ? mediaASRChunkSec(config.providerId)
+      : MEDIA_ASR_CHUNK_SEC;
 }
 
 export function mediaChunkWindows(
@@ -687,6 +704,8 @@ export async function extractMediaMaterial(
         await runMediaCommand(
           commands,
           ffmpeg,
+          // The ASR provider decides how long a chunk may be: its resolved
+          // config exists before the split because -segment_time must match.
           [
             '-hide_banner',
             '-loglevel',

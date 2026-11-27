@@ -1,6 +1,7 @@
 /** Course navigation/authorization adapter. The three-pane workspace and all editors are upstream. */
 import { suppressGlobalLegacyImport } from '@/lib/persistence/browser-host-policy';
 import React, { useEffect, useState } from 'react';
+import { chapterAuthoringContext } from './chapter-authoring-context';
 import { createRoot } from 'react-dom/client';
 import { AppRouterContext } from 'next/dist/shared/lib/app-router-context.shared-runtime';
 import {
@@ -28,6 +29,7 @@ const initial = new URLSearchParams(location.search),
   tenant = initial.get('tenant'),
   offering = initial.get('offering'),
   returnCourse = initial.get('returnCourse');
+const chapter = chapterAuthoringContext(initial);
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 if (!uuid.test(tenant ?? '') || !uuid.test(offering ?? '')) throw Error('Invalid course context');
 const base = `/api/zhiban/authoring/${tenant}/offerings/${offering}`;
@@ -89,6 +91,9 @@ function scopedUrl(raw: string | URL | null | undefined) {
     u.searchParams.set('tenant', tenant!);
     u.searchParams.set('offering', offering!);
     if (returnCourse) u.searchParams.set('returnCourse', returnCourse);
+    if (chapter) u.searchParams.set('returnChapter', initial.get('returnChapter')!);
+    if (chapter?.isPbl) u.searchParams.set('chapterActivity', 'pbl');
+    if (chapter?.isInteractive) u.searchParams.set('chapterActivity', 'interactive');
   }
   return u;
 }
@@ -111,11 +116,11 @@ const router = {
   },
   prefetch: async () => {},
 };
-async function command(type: string, stageId: string, sourceDigest?: string) {
+async function command(type: string, stageId: string, sourceDigest?: string, sceneId?: string) {
   const r = await fetch(base + '/snapshot', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ type, stageId, ...(sourceDigest ? { sourceDigest } : {}) }),
+    body: JSON.stringify({ type, stageId, sourceDigest, sceneId }),
   });
   const v = await r.json();
   if (!r.ok)
@@ -132,34 +137,54 @@ function Adoption() {
   const stage = useStageStore((s) => s.stage);
   return <AdoptionControls key={stage?.id ?? 'empty'} />;
 }
+const sceneTypeLabels = { slide: '幻灯片', quiz: '测验', interactive: '互动活动', pbl: '自主 PBL' };
+
 function AdoptionControls() {
+  const scenes = useStageStore((s) => s.scenes);
+  const [sceneId, setSceneId] = useState('');
   const stage = useStageStore((s) => s.stage),
     [notice, setNotice] = useState(''),
     [busy, setBusy] = useState(false),
     [preview, setPreview] = useState<{
       sourceDigest: string;
-      scenes: unknown[];
+      scenes: { type: string }[];
       assets: unknown[];
     } | null>(null),
     [resource, setResource] = useState<string | null>(null);
+  const interactiveChapter = chapter?.isInteractive === true;
+  const eligibleScenes = interactiveChapter
+    ? scenes.filter((scene) => scene.type === 'interactive')
+    : scenes;
+  const eligibleSelection =
+    !interactiveChapter || eligibleScenes.some((scene) => scene.id === sceneId);
   const run = async (adopt = false) => {
-    if (!stage || busy) return;
+    if (!stage || busy || !eligibleSelection) return;
     setBusy(true);
     try {
       await flushStageSave();
       if (hasPendingStageDocumentChanges(stage.id))
         throw Error('课件仍有未保存修改，请保留当前页面并重试保存后核对。');
       if (adopt) {
-        if (!preview) throw Error('请先核对完整课件预览');
-        const v = await command('ADOPT', stage.id, preview.sourceDigest);
+        if (!preview) throw Error('请先核对采用范围');
+        const v = await command('ADOPT', stage.id, preview.sourceDigest, sceneId || undefined);
+        if (chapter?.isInteractive) {
+          location.assign(chapter.attach(v.id));
+          return;
+        }
         setResource(v.id);
         setNotice('已采用为课程草稿。请核对后显式发布；编辑源仍保留，后续采用会创建独立草稿。');
       } else {
-        const v = await command('PREVIEW', stage.id);
+        setPreview(null);
+        const v = await command('PREVIEW', stage.id, undefined, sceneId || undefined);
+        if (interactiveChapter && (v.scenes.length !== 1 || v.scenes[0].type !== 'interactive'))
+          throw Error('请选择一个互动网页场景。');
+        if (
+          chapter?.isPbl &&
+          (!v.scenes.length || v.scenes.some((scene: { type: string }) => scene.type !== 'pbl'))
+        )
+          throw Error('请选择仅含 PBL 场景的课件，再核对并采用。');
         setPreview(v);
-        setNotice(
-          `已核对 ${v.scenes.length} 个场景、${v.assets.length} 份资产，完整保留，未发布。`,
-        );
+        setNotice(`已核对 ${v.scenes.length} 个场景、${v.assets.length} 份资产。`);
       }
     } catch (e) {
       if (adopt) setPreview(null);
@@ -184,14 +209,27 @@ function AdoptionControls() {
           }
         }}
         href={
-          returnCourse
+          chapter?.back ??
+          (returnCourse
             ? `/zhiban/teacher/courses/${returnCourse}/resources?space=${tenant}&offering=${offering}`
-            : `/zhiban?space=${tenant}`
+            : `/zhiban?space=${tenant}`)
         }
       >
-        ← 返回课程
+        {chapter ? '← 返回原章节' : '← 返回课程'}
       </a>
-      <strong>原生备课工作台</strong>
+      <strong>
+        {interactiveChapter
+          ? '章节活动 · 原生互动工作台'
+          : chapter?.isPbl
+            ? '章节活动 · 自主 PBL'
+            : '原生备课工作台'}
+      </strong>
+      {interactiveChapter && (
+        <span>
+          在原生工作台创建或编辑场景，选择一个可离线运行的互动网页带回章节。发布本章后学生可见。
+        </span>
+      )}
+      {chapter?.isPbl && <span>选择一个 PBL 场景，或采用仅含 PBL 的整份课件。</span>}
       <a
         href={`/zhiban/native-services?tenant=${tenant}&offering=${offering}`}
         onClick={async (e) => {
@@ -226,18 +264,38 @@ function AdoptionControls() {
       >
         课件归档与恢复
       </a>
-      <span>编辑／生成不会自动发布</span>
-      <button disabled={!stage || busy} onClick={() => run()}>
-        核对完整课件
+      <label>
+        采用范围
+        <select
+          aria-label="采用范围"
+          value={sceneId}
+          disabled={busy}
+          onChange={(e) => {
+            setSceneId(e.target.value);
+            setPreview(null);
+            setResource(null);
+            setNotice('');
+          }}
+        >
+          <option value="">{interactiveChapter ? '选择一个互动网页场景' : '整份课件'}</option>
+          {eligibleScenes.map((scene) => (
+            <option key={scene.id} value={scene.id}>
+              {scene.title} · {sceneTypeLabels[scene.type]}
+            </option>
+          ))}
+        </select>
+      </label>
+      <button disabled={!stage || busy || !eligibleSelection} onClick={() => run()}>
+        {interactiveChapter || sceneId ? '核对所选场景' : '核对完整课件'}
       </button>
-      <button disabled={!stage || !preview || busy} onClick={() => run(true)}>
-        采用为课程草稿
+      <button disabled={!stage || !preview || busy || !eligibleSelection} onClick={() => run(true)}>
+        {interactiveChapter ? '保存所选场景到章节' : '采用为课程草稿'}
       </button>
       {resource && (
         <a
-          href={`/zhiban/native-review?tenant=${tenant}&offering=${offering}&resource=${resource}`}
+          href={`/zhiban/native-review?tenant=${tenant}&offering=${offering}&resource=${resource}${chapter?.suffix ?? ''}`}
         >
-          审核并发布草稿 →
+          {chapter ? '审核草稿并返回章节 →' : '审核并发布草稿 →'}
         </a>
       )}
       <p role="status">{notice}</p>

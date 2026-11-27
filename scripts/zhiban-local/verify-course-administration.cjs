@@ -29,9 +29,9 @@ async function main() {
         commands.push(r.postDataJSON().type);
     });
     await p.goto(origin + '/zhiban?space=' + tenant);
-    await p.getByLabel('账号 ID 或 @登录标识', { exact: true }).fill(a.userId);
+    await p.getByLabel('账号', { exact: true }).fill(a.userId);
     await p.getByLabel('密码', { exact: true }).fill(a.password);
-    await p.getByRole('button', { name: '登录并进入', exact: true }).click();
+    await p.getByRole('button', { name: '登录', exact: true }).click();
     await expect(p.getByRole('link', { name: '个人资料与账户', exact: true })).toBeVisible();
     return p;
   }
@@ -129,11 +129,11 @@ async function main() {
     });
     await root.getByRole('link', { name: '查看任教名单', exact: true }).click();
     await expect(t).toHaveURL(page('teachers'));
-    await expect(root.getByRole('heading', { name: '周老师', exact: true })).toBeVisible();
+    await expect(root.getByRole('button', { name: '周老师', exact: true })).toBeVisible();
     await t.getByLabel('搜索任教姓名', { exact: true }).fill('周');
     await t.getByLabel('任教名单每页条数', { exact: true }).selectOption('10');
     await t.getByRole('button', { name: '查询任教名单', exact: true }).click();
-    await expect(root.getByRole('heading', { name: '周老师', exact: true })).toBeVisible();
+    await expect(root.getByRole('button', { name: '周老师', exact: true })).toBeVisible();
     const data = await api(
       t,
       base + '?offering=' + offering + '&q=' + encodeURIComponent('周') + '&limit=10',
@@ -151,7 +151,7 @@ async function main() {
     await expect(t.getByText('暂无匹配的任教关系。', { exact: true })).toBeVisible();
     await t.getByLabel('搜索任教姓名', { exact: true }).fill('');
     await t.getByRole('button', { name: '查询任教名单', exact: true }).click();
-    await expect(root.getByRole('heading', { name: '周老师', exact: true })).toBeVisible();
+    await expect(root.getByRole('button', { name: '周老师', exact: true })).toBeVisible();
     checks.push(
       'Teacher overview -> read-only published-version/offering settings -> existing content/AI/Tutor links -> settings; bounded current assignment-name projection; Chinese search and literal wildcard empty result; no private Identity/profile fields',
     );
@@ -202,14 +202,14 @@ async function main() {
     await expect(
       t.getByText('任教资格或会话已变化，请返回我的课程重新进入。', { exact: true }),
     ).toBeVisible();
-    await expect(root.getByRole('heading', { name: '周老师', exact: true })).toHaveCount(0);
+    await expect(root.getByRole('button', { name: '周老师', exact: true })).toHaveCount(0);
     await t.goto(page('settings'));
     await expect(
       t.getByText('当前课程不可访问，或课程关系已变化。', { exact: true }),
     ).toBeVisible();
     await restore();
     await t.goto(page('teachers'));
-    await expect(root.getByRole('heading', { name: '周老师', exact: true })).toBeVisible();
+    await expect(root.getByRole('button', { name: '周老师', exact: true })).toBeVisible();
     checks.push(
       'Real PG16: student/admin/foreign tenant/nonexistent offering rejected; teacher cannot read admin assignment API; committed END_TEACHER denies new list read, refresh clears rows, settings fails; ASSIGN_TEACHER restores ACTIVE via original revision checks',
     );

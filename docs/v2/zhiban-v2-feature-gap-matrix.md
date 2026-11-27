@@ -58,7 +58,7 @@
 | 3 | RBAC and data scopes | REWRITE | 基础本地可用 | 继续复用冻结授权；[空间成员／允许角色LOCAL包](zhiban-v2-membership-local.md)已接写入口及并发屏障；[教师课程／教学班授权、关系加载与作用域消费](zhiban-v2-teacher-scope-local.md)已LOCAL接通；真实运营交付另计 | P1 / P3 |
 | 4 | Student role and experience | KEEP_CONCEPT | 部分可用 | 角色导航／课程工作区／学习中心／作答反馈已有；证据型学习画像与本人纠错已接；更深学习支持及高级能力仍待 | P1–P6 |
 | 5 | Teacher role and experience | KEEP_CONCEPT | 部分可用 | 独立课程工作区／备课／课堂／评分成绩簿已有；完整课堂与高级页面仍缺 | P1–P6 |
-| 6 | Admin role and console | REWRITE | 部分可用 | 统一教务布局、分页及受限目录已有；[空间成员首包](zhiban-v2-membership-local.md)已接已有User加入／启停、允许角色及原子管理员交接；教师作用域已LOCAL接通；[普通global开户／首密LOCAL包](zhiban-v2-account-onboarding-local.md)已接；[七类教务导入及批次结果](zhiban-v2-academic-imports-local.md)已 LOCAL 接通；真实交付与外部目录同步仍待 | P1 / P3 |
+| 6 | Admin role and console | REWRITE | 部分可用 | 统一教务布局、分页及受限目录已有；[空间成员首包](zhiban-v2-membership-local.md)已接已有User加入／启停、允许角色及原子管理员交接；教师作用域已LOCAL接通；[普通global开户／首密LOCAL包](zhiban-v2-account-onboarding-local.md)已接；[七类教务导入及批次结果](zhiban-v2-academic-imports-local.md)已 LOCAL 接通；[直接开户、授权和审批](zhiban-v2-account-management-design.md#后台开户权限与审批规则)已通过隔离 PG16 与浏览器验证；现有实例切换、真实交付与外部目录同步仍待 | P1 / P3 |
 | 7 | Academic organization | KEEP_CONCEPT | 部分可用 | 已有学期与必要元数据；复杂组织树／外部目录需单独决定和适配 | P3 |
 | 8 | Course | REWRITE | 部分可用 | 课程／负责人／章节目录、发布及学习中心已有；普通课程列表／活动／课堂入口已批量接通，[教学班进度／先修规则](zhiban-v2-learning-rules-local.md)已补限定依据；Native场景完成另计 | P1 / P2 |
 | 9 | Administrative Class | KEEP_CONCEPT | 基础本地可用 | 行政班成员管理与统一教务布局已有；复杂学籍属性另补 | P1 / P3 |

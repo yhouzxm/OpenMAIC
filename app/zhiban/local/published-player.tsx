@@ -1,5 +1,8 @@
 /** Host lifecycle/auth binding only; the complete PPT UI and engine are upstream OpenMAIC. */
 import React from 'react';
+import { retryLectureImages } from './lecture-image-retry';
+import { LectureNavigation } from './lecture-navigation';
+import { lectureShareHref } from './lecture-share';
 import { JointAttemptPanel, type JointEntry } from './joint-attempt-client';
 import { AttemptRuntimePanel } from './attempt-runtime-client';
 import { createRoot, type Root } from 'react-dom/client';
@@ -15,7 +18,26 @@ const binding = JSON.parse(document.getElementById('zhiban-player-binding')!.tex
   joint?: JointEntry;
 };
 const container = document.getElementById('openmaic-player')!;
+retryLectureImages(container);
 const status = document.getElementById('player-status')!;
+const navigation = document.createElement('div');
+navigation.id = 'player-lecture-navigation';
+container.before(navigation);
+const lecturePages = data.scenes.map((scene) => {
+  if (scene.content.type !== 'slide') return null;
+  return (
+    scene.content.canvas.elements.flatMap((element) =>
+      element.type === 'text' &&
+      element.content.startsWith('<div class="zhiban-lecture-player-body"')
+        ? [element.content]
+        : [],
+    )[0] ?? null
+  );
+});
+const readLecturePageIndex = () =>
+  Number(container.querySelector('[data-scene-index]')?.getAttribute('data-scene-index') ?? '-1');
+
+let navigationRoot: Root | undefined;
 const runtimeContainer = document.getElementById('attempt-runtime-root');
 const presentation = document.getElementById('classroom-presentation')!;
 const parts = /^\/api\/zhiban\/content\/([^/]+)\/offerings\/([^/]+)\/resources\/([^/]+)$/.exec(
@@ -35,6 +57,14 @@ function gotoPage(page: number) {
   if (location.hash === hash) return;
   history.replaceState(null, '', hash);
   window.dispatchEvent(new HashChangeEvent('hashchange'));
+}
+function locateLecturePage(index: number) {
+  if (livePresentation && !livePresentation.teacher && following) {
+    following = false;
+    showPresentation();
+  }
+  if (readLecturePageIndex() === index) window.dispatchEvent(new HashChangeEvent('hashchange'));
+  else gotoPage(index + 1);
 }
 function showPresentation() {
   const live = livePresentation;
@@ -138,6 +168,8 @@ function removePlayer(message: string) {
   runtimeRoot?.unmount();
   runtimeRoot = undefined;
   runtimeContainer?.replaceChildren();
+  navigationRoot?.unmount();
+  navigationRoot = undefined;
   root?.unmount();
   root = undefined;
   container.replaceChildren();
@@ -213,6 +245,19 @@ async function verify() {
     if (!root) {
       root = createRoot(container);
       root.render(<App data={data} />);
+      navigationRoot = createRoot(navigation);
+      navigationRoot.render(
+        <LectureNavigation
+          scope={container}
+          selector="[data-scene-index] .zhiban-lecture-player-body"
+          pages={lecturePages}
+          readPageIndex={readLecturePageIndex}
+          shareHref={(page, heading) =>
+            lectureShareHref(parts[1], parts[2], parts[3], binding.publicationId, page, heading)
+          }
+          onNavigate={locateLecturePage}
+        />,
+      );
       if (runtimeContainer) {
         runtimeRoot = createRoot(runtimeContainer);
         runtimeRoot.render(

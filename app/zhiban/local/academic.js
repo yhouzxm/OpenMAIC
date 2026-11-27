@@ -146,8 +146,8 @@
         return b;
       };
       const directoryEntry = () => {
-        const a = el('a', '学生目录', 'button secondary');
-        a.href = '/zhiban/directory?tenant=' + tenant;
+        const a = el('a', '成员账户目录', 'button secondary');
+        a.href = '/zhiban/admin/accounts?tenant=' + tenant + '&role=STUDENT';
         return a;
       };
       const managementEntry = () => {

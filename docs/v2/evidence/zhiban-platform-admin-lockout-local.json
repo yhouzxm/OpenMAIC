@@ -1,0 +1,33 @@
+{
+  "evidenceOrigin": "LOCAL",
+  "githubActions": false,
+  "at": "2026-11-14T02:51:35.965991+00:00",
+  "status": "REHEARSAL_PASS_LIVE_AWAITING_TWO_SIGNATURES",
+  "database": "PG18.6",
+  "scope": "3489 signed-install offline backup clone and real HTTP handlers in LAN HTTP policy",
+  "independentInstanceAndSigningKeys": true,
+  "checks": {
+    "isolatedPG18": true,
+    "denied": [
+      "wrong-signature",
+      "wrong-instance",
+      "expired",
+      "stale",
+      "replay"
+    ],
+    "credentialGenerationAdvanced": true,
+    "oldSessionRevoked": true,
+    "serviceAudit": true,
+    "systemAdminLogin": true,
+    "directOpening": true,
+    "recipientPasswordAndLogin": true,
+    "httpPolicy": true
+  },
+  "recoverySourceSha256": "6d1352f37e737b60e63c77e03170e861a0d121cdf91fb282a3f3611ba5c427b9",
+  "live": {
+    "proposalReady": true,
+    "credentialChanged": false,
+    "hostStillActive": true
+  },
+  "isolatedCopiesRemoved": true
+}

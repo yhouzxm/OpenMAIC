@@ -228,12 +228,12 @@ async function main() {
     await page.goto(m.origin + '/zhiban');
     const account = accounts.find((x: Account) => x.role === 'STUDENT');
     assert.ok(account);
-    await page.getByLabel('账号 ID 或 @登录标识').fill(account.userId);
+    await page.getByLabel('账号').fill(account.userId);
     await page.getByLabel('密码', { exact: true }).fill(account.password);
     const logged = page.waitForResponse(
       (r) => r.url().endsWith('/api/zhiban/identity/login') && r.request().method() === 'POST',
     );
-    await page.getByRole('button', { name: '登录并进入', exact: true }).click();
+    await page.getByRole('button', { name: '登录', exact: true }).click();
     assert.equal((await logged).status(), 200);
     await expect(page.locator('#password')).toHaveCount(0);
     await page.waitForURL((u) => !u.pathname.includes('login') && u.pathname.startsWith('/zhiban'));

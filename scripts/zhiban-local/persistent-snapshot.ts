@@ -11,6 +11,8 @@ import { execFileSync } from 'node:child_process';
 import { cp, lstat, mkdir, readFile, readdir, rename, rm, writeFile } from 'node:fs/promises';
 import { dirname, join, resolve } from 'node:path';
 import { homedir } from 'node:os';
+import { official } from '@/lib/zhiban/infrastructure/openmaic/catalog';
+import { version as applicationVersion } from '@/package.json';
 
 const bin = localPgBin;
 // A portable LOCAL instance owns its snapshot namespace; never redirect HOME.
@@ -53,8 +55,8 @@ async function treeHashes(root: string, base = ''): Promise<Record<string, strin
 }
 async function saveSnapshotUnlocked(root: string, live: boolean, metadata: unknown) {
   const current = metadata as { contentInstallation?: { provider?: { sha?: string } } };
-  if (current?.contentInstallation?.provider?.sha !== 'c0f296aa36096ec3d1e1e2b94a7a48e20075e0a1')
-    throw Error('Current v1.3.0 installation receipt required before saving a new snapshot');
+  if (current?.contentInstallation?.provider?.sha !== official.sha)
+    throw Error('Current installation receipt required before saving a new snapshot');
   localRoot(root);
   await privateEntry(root, true);
   if ((await readFile(join(root, 'data/PG_VERSION'), 'utf8')).trim() !== String(localPgMajor))
@@ -128,7 +130,7 @@ async function saveSnapshotUnlocked(root: string, live: boolean, metadata: unkno
       });
     }
     const manifest = {
-      applicationVersion: '1.3.0',
+      applicationVersion,
       kind:
         localPgMajor === 18
           ? 'SYNTHETIC_PG18_PERSISTENT_SNAPSHOT_V1'
@@ -196,11 +198,11 @@ async function restoreLatestUnlocked() {
   const pointer = JSON.parse(await readFile(join(snapshotHome, 'latest.json'), 'utf8'));
   const m = await inspectSnapshot(pointer.path, pointer.manifestHash);
   if (
-    m.applicationVersion !== '1.3.0' ||
-    m.metadata?.contentInstallation?.provider?.sha !== 'c0f296aa36096ec3d1e1e2b94a7a48e20075e0a1'
+    m.applicationVersion !== applicationVersion ||
+    m.metadata?.contentInstallation?.provider?.sha !== official.sha
   )
     throw Error(
-      'Pre-v1.3.0 snapshot: run the explicit offline copy upgrader; source remains untouched',
+      'Prior-version snapshot: run the explicit offline copy upgrader; source remains untouched',
     );
   if (await lstat(m.originalRoot).catch(() => null))
     throw Error('Restore target exists; refusing overwrite');

@@ -1,5 +1,6 @@
 /** LOCAL synthetic independent operator; no web caller signs global/credential approvals. */
 import { randomBytes, sign, verify } from 'node:crypto';
+import { hash } from '@node-rs/argon2';
 import { readFile, writeFile, mkdir, lstat } from 'node:fs/promises';
 import { join } from 'node:path';
 import type { Pool } from 'pg';
@@ -13,6 +14,14 @@ import {
 import { observedTransport } from '@/lib/zhiban/infrastructure/identity/composition/admission';
 import { bearerForCookie } from '@/lib/zhiban/infrastructure/identity/sessions/session-material';
 import { repositoryRevision } from '@/lib/zhiban/application/identity/ports/repository-types';
+import { controlTransaction } from '@/lib/zhiban/infrastructure/identity/postgres/transactions';
+import {
+  Argon2PasswordHasher,
+  PASSWORD_HASH_POLICY,
+} from '@/lib/zhiban/infrastructure/identity/credentials/argon2-password-hasher';
+import { LocalCompromisedPasswordScreening } from '@/lib/zhiban/infrastructure/identity/credentials/password-screening';
+import { issueVerifier } from '@/lib/zhiban/infrastructure/identity/credentials/verifier-material';
+import { OrdinaryCredentials } from '@/lib/zhiban/infrastructure/onboarding/credentials';
 import {
   onboardingDigest,
   ticketDigest,
@@ -157,19 +166,21 @@ async function saveEnvelope(
   return value;
 }
 type Pools = { auth: Pool; tenant: Pool; control: Pool; business: Pool };
-export async function approveLocalAccount(
+type ReviewedRequest = { tenantId: string; requestDigest: string; initialPassword?: string; workbookPin?: string };
+export async function withLocalAccountOperator<T>(
   cfg: MemberControlConfig,
   pools: Pools,
-  id: string,
-  reissue = false,
+  work: (
+    approve: (
+      id: string,
+      reissue?: boolean,
+      expected?: ReviewedRequest,
+    ) => Promise<AccountDelivery>,
+  ) => Promise<T>,
 ) {
   check(await loadOnboarding(pools.business));
   const ids = new IdentityIds(),
     q = pools.control;
-  let r = (
-    await q.query('SELECT *,revision::text FROM zhiban_onboarding.requests WHERE id=$1', [id])
-  ).rows[0];
-  check(r);
   const composition = await createIdentityComposition(
     { auth: pools.auth, tenant: pools.tenant, control: q },
     {
@@ -197,6 +208,47 @@ export async function approveLocalAccount(
   check(operatorHandle);
   const sessionGuard = await composition.security.membershipSecurity();
   try {
+    const operator = await q.connect();
+    try {
+      await operator.query('BEGIN');
+      const active = await operator.query(
+        "SELECT user_id FROM zhiban_identity.users WHERE user_id=$1 AND status='ACTIVE' FOR SHARE",
+        [cfg.operator.uid],
+      );
+      const at = Date.now();
+      const qualified = await operator.query(
+        'SELECT grant_id FROM zhiban_identity.system_admin_grants WHERE grant_id=$1 AND user_id=$2 AND revoked_at IS NULL AND valid_from<=$3 AND (valid_until IS NULL OR valid_until>$3) FOR SHARE',
+        [cfg.operator.grant, cfg.operator.uid, at],
+      );
+      check(active.rowCount === 1 && qualified.rowCount === 1);
+      await sessionGuard.assertSession(operator, operatorHandle);
+    } finally {
+      try {
+        await operator.query('ROLLBACK');
+      } finally {
+        operator.release(true);
+      }
+    }
+    return await work((id, reissue = false, expected) =>
+      withAccountRequestLock(q, id, () => approve(id, reissue, expected)),
+    );
+  } finally {
+    await composition.security.logout(operatorHandle, ids.nextCommandId());
+  }
+
+  async function approve(
+    id: string,
+    reissue: boolean,
+    expected?: ReviewedRequest,
+  ): Promise<AccountDelivery> {
+    const initialPassword = expected?.initialPassword;
+    if (initialPassword) check(!reissue && /^Ouchn@[0-9]{8}$/.test(initialPassword));
+    let r = (
+      await q.query('SELECT *,revision::text FROM zhiban_onboarding.requests WHERE id=$1', [id])
+    ).rows[0];
+    check(r);
+    if (expected)
+      check(r.tenant_id === expected.tenantId && r.request_digest === expected.requestDigest);
     let envelope: AccountEnvelope;
     const clock = Date.now(),
       op = (
@@ -283,6 +335,10 @@ export async function approveLocalAccount(
       const c = await q.connect();
       try {
         await c.query('BEGIN');
+        await c.query('SELECT user_id FROM zhiban_identity.users WHERE user_id=$1 FOR SHARE', [
+          cfg.operator.uid,
+        ]);
+        await sessionGuard.assertSession(c, operatorHandle);
         const updated = await c.query(
           "UPDATE zhiban_onboarding.requests SET state='APPROVED',revision=revision+1,planned_user_id=$3,control_approval_id=$4,control_command_id=$5,control_manifest_digest=$6,source_ref=$7,updated_at=$8 WHERE id=$1 AND revision=$2 AND state='REQUESTED' RETURNING *",
           [
@@ -307,6 +363,7 @@ export async function approveLocalAccount(
           JSON.stringify({ sourceRef: source, plannedUserId: uid }),
           clock,
         ]);
+        await sessionGuard.assertSession(c, operatorHandle);
         check((await c.query('COMMIT')).command === 'COMMIT');
       } catch (e) {
         await c.query('ROLLBACK');
@@ -465,6 +522,7 @@ export async function approveLocalAccount(
       userId: string;
       sourceDigest: string;
       recipientDeliveryRef: string;
+      workbookPin?: string;
     };
     try {
       await privatePath(path);
@@ -473,16 +531,18 @@ export async function approveLocalAccount(
         delivery.claimId === current.claimId &&
           delivery.userId === current.userId &&
           delivery.sourceDigest === onboardingDigest(current) &&
-          delivery.recipientDeliveryRef === current.recipientDeliveryRef,
+          delivery.recipientDeliveryRef === current.recipientDeliveryRef &&
+          delivery.workbookPin === expected?.workbookPin,
       );
     } catch (e) {
-      if ((e as { code?: string }).code !== 'ENOENT') throw e;
+      if ((e as { code?: string }).code !== 'ENOENT' || (r.state === 'READY' && !reissue)) throw e;
       delivery = {
         ticket: current.claimId + '.' + randomBytes(32).toString('base64url'),
         claimId: current.claimId,
         userId: current.userId,
         sourceDigest: onboardingDigest(current),
         recipientDeliveryRef: current.recipientDeliveryRef,
+        ...(initialPassword ? { workbookPin: expected?.workbookPin } : {}),
       };
       await writeFile(
         path,
@@ -524,10 +584,43 @@ export async function approveLocalAccount(
         c.release();
       }
     }
+    const final = (
+      await q.query(
+        'SELECT state,claim_id,expires_at FROM zhiban_onboarding.requests WHERE id=$1',
+        [id],
+      )
+    ).rows[0];
     check(
-      (await q.query('SELECT claim_id FROM zhiban_onboarding.requests WHERE id=$1', [id])).rows[0]
-        .claim_id === current.claimId,
+      final?.state === 'READY' &&
+        final.claim_id === current.claimId &&
+        Number(final.expires_at) === current.expiresAt &&
+        current.expiresAt > Date.now(),
     );
+    // Validate the protected file against the registered ticket and its live authorization.
+    const { rows } = await controlTransaction(pools.auth, (client) =>
+      client.query('SELECT zhiban_onboarding.lock_claim($1,$2,NULL) AS context', [
+        current.claimId,
+        ticketDigest(delivery.ticket),
+      ]),
+    );
+    const point = rows[0]?.context;
+    check(
+      point?.state === 'READY' &&
+        point.requestId === id &&
+        point.userId === current.userId &&
+        point.tenantId === r.tenant_id,
+    );
+    if (initialPassword) {
+      const credentials = new OrdinaryCredentials(
+        pools.auth,
+        new Argon2PasswordHasher(new LocalCompromisedPasswordScreening(cfg.composition.corpus.values)),
+        true,
+      );
+      // This legacy credential has its own restricted issuer. User-selected passwords still
+      // pass the original length and screening rules at both public password endpoints.
+      const verifier = issueVerifier(await hash(initialPassword, PASSWORD_HASH_POLICY));
+      await credentials.setVerified(delivery.ticket, point.revision, verifier);
+    }
     return {
       requestId: id,
       userId: current.userId,
@@ -537,13 +630,52 @@ export async function approveLocalAccount(
       expiresAt: current.expiresAt,
       syntheticAuthority: true,
     };
+  }
+}
+
+type AccountDelivery = {
+  requestId: string;
+  userId: string;
+  claimId: string;
+  deliveryFile: string;
+  setupUrl: string;
+  expiresAt: number;
+  syntheticAuthority: true;
+};
+
+export function approveLocalAccount(
+  cfg: MemberControlConfig,
+  pools: Pools,
+  id: string,
+  reissue = false,
+) {
+  return withLocalAccountOperator(cfg, pools, (approve) => approve(id, reissue));
+}
+
+async function withAccountRequestLock<T>(pool: Pool, id: string, work: () => Promise<T>) {
+  const client = await pool.connect();
+  const key = 'onboarding-platform:' + id;
+  try {
+    check(
+      (await client.query('SELECT pg_try_advisory_lock(hashtextextended($1,0)) AS locked', [key]))
+        .rows[0].locked,
+    );
+    try {
+      return await work();
+    } finally {
+      await client.query('SELECT pg_advisory_unlock(hashtextextended($1,0))', [key]);
+    }
   } finally {
-    await composition.security.logout(operatorHandle, ids.nextCommandId());
+    client.release(true);
   }
 }
 
 /** Private control operation; reauthenticates the operator, then guards that Session at commit. */
-export async function revokeLocalAccount(cfg: MemberControlConfig, pools: Pools, id: string) {
+export function revokeLocalAccount(cfg: MemberControlConfig, pools: Pools, id: string) {
+  return withAccountRequestLock(pools.control, id, () => revokeAccount(cfg, pools, id));
+}
+
+async function revokeAccount(cfg: MemberControlConfig, pools: Pools, id: string) {
   check(await loadOnboarding(pools.business));
   const r = (
     await pools.control.query(

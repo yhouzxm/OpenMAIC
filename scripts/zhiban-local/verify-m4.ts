@@ -395,7 +395,7 @@ async function main() {
       await page.goto(`${origin}/zhiban`);
       await page.getByLabel('账号 ID').fill(session.account.userId);
       await page.getByLabel('密码', { exact: true }).fill(session.account.password);
-      await page.getByRole('button', { name: '登录并进入' }).click();
+      await page.getByRole('button', { name: '登录' }).click();
       await page.getByRole('button').filter({ hasText: '本地学习空间' }).click();
       const card = page.locator('.academic-card').filter({
         has: page.getByRole('heading', { name: `M4 活动与提交教学班 ${suffix}`, exact: true }),

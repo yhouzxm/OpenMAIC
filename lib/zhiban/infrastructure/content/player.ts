@@ -1,3 +1,4 @@
+import { readLecturePage, renderLecture } from '@/lib/zhiban/domain/content/lecture';
 /** Data adapter only. Playback UI/engine stays in OpenMAIC's native App. */
 import type { ClassroomManifest } from '@/lib/export/classroom-zip-types';
 import { escapeHtmlText, serializeJsonForHtmlScript } from '@/lib/export/standalone-html/assemble';
@@ -54,46 +55,65 @@ export function publishedPlayerManifest(
               content: { type: 'interactive', html: ' ' },
             },
           ]
-        : p.slides.map((s, order) => ({
-            type: 'slide',
-            title: `${p.title} · ${order + 1}`,
-            order,
-            content: {
+        : p.slides.map((s, order) => {
+            const rich = readLecturePage(s.elements.map((element) => element.text));
+            const inline = new Set(rich?.images);
+            const head = rich && s.elements[rich.start].id;
+            const continuations = new Set(
+              rich ? s.elements.slice(rich.start + 1, rich.end).map((element) => element.id) : [],
+            );
+            const imageUrl = (ref: string) => {
+              const asset = s.elements.find((e) => e.id === ref)?.assetId;
+              return asset
+                ? `${base}/assets/${asset}?source=published&version=${p.publicationId}&slide=${s.id}`
+                : undefined;
+            };
+            return {
               type: 'slide',
-              canvas: {
-                id: s.id,
-                viewportSize: 960,
-                viewportRatio: 0.5625,
-                background: { type: 'solid', color: '#ffffff' },
-                theme: {
-                  backgroundColor: '#ffffff',
-                  themeColors: ['#111111'],
-                  fontColor: '#111111',
-                  fontName: 'sans-serif',
+              title: `${p.title} · ${order + 1}`,
+              order,
+              content: {
+                type: 'slide',
+                canvas: {
+                  id: s.id,
+                  viewportSize: 960,
+                  viewportRatio: 0.5625,
+                  background: { type: 'solid', color: '#ffffff' },
+                  theme: {
+                    backgroundColor: '#ffffff',
+                    themeColors: ['#111111'],
+                    fontColor: '#111111',
+                    fontName: 'sans-serif',
+                  },
+                  elements: s.elements
+                    .filter((e) => !inline.has(e.id) && !continuations.has(e.id))
+                    .map((e) => ({
+                      id: e.id,
+                      left: e.x,
+                      top: e.y,
+                      width: e.width,
+                      height: e.height,
+                      rotate: 0,
+                      ...('assetId' in e && e.assetId
+                        ? {
+                            type: 'image' as const,
+                            fixedRatio: true,
+                            src: `${base}/assets/${e.assetId}?source=published&version=${p.publicationId}&slide=${s.id}`,
+                          }
+                        : {
+                            type: 'text' as const,
+                            content:
+                              rich && e.id === head
+                                ? `<div class="zhiban-lecture-player-body" tabindex="0" role="region" aria-label="讲义正文">${renderLecture(rich.doc, imageUrl)}</div>`
+                                : escapeHtmlText(e.text ?? '').replace(/\n/g, '<br>'),
+                            defaultFontName: 'sans-serif',
+                            defaultColor: '#111111',
+                          }),
+                    })),
                 },
-                elements: s.elements.map((e) => ({
-                  id: e.id,
-                  left: e.x,
-                  top: e.y,
-                  width: e.width,
-                  height: e.height,
-                  rotate: 0,
-                  ...('assetId' in e && e.assetId
-                    ? {
-                        type: 'image' as const,
-                        fixedRatio: true,
-                        src: `${base}/assets/${e.assetId}?source=published&version=${p.publicationId}&slide=${s.id}`,
-                      }
-                    : {
-                        type: 'text' as const,
-                        content: escapeHtmlText(e.text ?? '').replace(/\n/g, '<br>'),
-                        defaultFontName: 'sans-serif',
-                        defaultColor: '#111111',
-                      }),
-                })),
               },
-            },
-          })),
+            };
+          }),
   };
 }
 export function publishedPlayerDocument(

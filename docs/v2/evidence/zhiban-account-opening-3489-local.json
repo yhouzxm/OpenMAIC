@@ -1,0 +1,42 @@
+{
+  "at": "2026-11-14T02:04:32.843154+00:00",
+  "evidenceOrigin": "LOCAL",
+  "githubActions": false,
+  "status": "DEPLOYED_AUTHENTICATED_SMOKE_PARTIAL",
+  "origin": "http://192.168.0.103:3489",
+  "postgres": "18.6",
+  "installation": {
+    "profilePin": "a09478e04a6c0cd44d1eef54579eb6ed379a585ead7de521a7b5e777b9ac858e",
+    "migrationVersion": "0001",
+    "migrationSha256": "8fc15a27d5ced0fc1384bb77e2ac110cbcce6f9944f91e79703014cda66c5b1e",
+    "independentReference": true,
+    "signatureAndLiveCatalogVerified": true
+  },
+  "backup": {
+    "directory": "/home/zxm/.local/state/zhiban-141-lan-auu7on/account-opening.z4EjBu/backup",
+    "checksumInventorySha256": "a81bd87ab7b319dc09502e16a0e4b0ee865bf1caa9b74fd4a848cfb78d3e3916",
+    "applicationDataIncluded": true,
+    "databasesReadBack": [
+      "business",
+      "content",
+      "authoring"
+    ],
+    "restoredOnIndependentUnixSocket": true
+  },
+  "lanHttp": {
+    "pages200": [
+      "/zhiban",
+      "/zhiban/platform",
+      "/zhiban/activate-account",
+      "/zhiban/account-opening.js"
+    ],
+    "existingOrdinaryLoginAndSessionReadback": true,
+    "tenantAdminLogin": true,
+    "openingApplicationCreated": true,
+    "openingApplicationWithdrawn": true,
+    "platformListRefused": true,
+    "systemAdminDirectOpeningAndRecipientLogin": "PENDING_CURRENT_SYSTEM_ADMIN_CREDENTIAL",
+    "browserInstitutionAdminLogin": true,
+    "browserInstitutionAdminPlatformDenied": true
+  }
+}

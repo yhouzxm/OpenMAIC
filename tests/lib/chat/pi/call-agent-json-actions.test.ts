@@ -1,4 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { buildCallAgentTool } from '@/lib/chat/pi/tools/call-agent';
+import { buildChildActionTools } from '@/lib/chat/pi/tools/classroom-actions';
 import type { AgentConfig } from '@/lib/orchestration/registry/types';
 import type { StatelessChatRequest, StatelessEvent } from '@/lib/types/chat';
 
@@ -183,25 +185,22 @@ function baseToolOpts(events: StatelessEvent[]) {
     onActionDone: vi.fn(),
     thinkingConfig: { mode: 'disabled' as const, enabled: false },
     abortSignal: new AbortController().signal,
-    maxAgentTurns: 6,
-    getAgentTurnCount: () => 0,
+
     getAgentResponses: () => [],
     getWhiteboardLedger: () => [],
-    maxActionsPerAgent: 8,
+
     enableWhiteboardTools: true,
   };
 }
 
 describe('Pi call_agent JSON action output', () => {
   beforeEach(() => {
-    vi.resetModules();
     mocks.buildAgent.mockReset();
     mocks.childPrompts.length = 0;
   });
 
   it('attaches the same request-scoped selected-element evidence to every Legacy delegation', async () => {
     mockChildWithJsonOutput(JSON.stringify([{ type: 'text', content: '基于所选元素回答。' }]));
-    const { buildCallAgentTool } = await import('@/lib/chat/pi/tools/call-agent');
     const events: StatelessEvent[] = [];
     const packet = {
       content: 'Selected element packet',
@@ -258,7 +257,6 @@ describe('Pi call_agent JSON action output', () => {
       },
       state: { messages: [] },
     });
-    const { buildCallAgentTool } = await import('@/lib/chat/pi/tools/call-agent');
     const tool = buildCallAgentTool({
       ...baseToolOpts([]),
       elementReferenceEvidence: {
@@ -282,7 +280,10 @@ describe('Pi call_agent JSON action output', () => {
       instruction: 'Explain the selected element.',
     });
 
-    expect(result).not.toHaveProperty('isError');
+    expect(result).toHaveProperty('isError', true);
+    expect(result.content).toEqual([
+      { type: 'text', text: expect.stringContaining('Partial visible response: partial answer') },
+    ]);
     expect(result.details).toMatchObject({
       text: 'partial answer',
       elementReferenceEvidence: expect.objectContaining({ elementId: 'element-1' }),
@@ -303,7 +304,6 @@ describe('Pi call_agent JSON action output', () => {
     ]);
     mockChildWithJsonOutput(jsonOutput);
 
-    const { buildCallAgentTool } = await import('@/lib/chat/pi/tools/call-agent');
     const events: StatelessEvent[] = [];
     const tool = buildCallAgentTool({
       body: makeBody(),
@@ -316,11 +316,10 @@ describe('Pi call_agent JSON action output', () => {
       onActionDone: vi.fn(),
       thinkingConfig: { mode: 'disabled', enabled: false },
       abortSignal: new AbortController().signal,
-      maxAgentTurns: 6,
-      getAgentTurnCount: () => 0,
+
       getAgentResponses: () => [],
       getWhiteboardLedger: () => [],
-      maxActionsPerAgent: 8,
+
       enableWhiteboardTools: true,
     });
 
@@ -353,10 +352,37 @@ describe('Pi call_agent JSON action output', () => {
     });
   });
 
+  it('enforces classroom limits before dispatching extra actions or starting another child', async () => {
+    mockChildWithJsonOutput(
+      JSON.stringify([
+        { type: 'action', name: 'wb_open', params: {} },
+        { type: 'action', name: 'wb_close', params: {} },
+        { type: 'text', content: 'Done.' },
+      ]),
+    );
+    const events: StatelessEvent[] = [];
+    const onAgentDone = vi.fn();
+    const tool = buildCallAgentTool({
+      ...baseToolOpts(events),
+      executionLimits: { agentTurns: 1, actionsPerAgent: 1 },
+      getAgentTurnCount: () => onAgentDone.mock.calls.length,
+      onAgentDone,
+    });
+    const params = { agentId: teacher.id, instruction: 'Open and close the board.' };
+
+    await tool.execute('first', params);
+    const result = await tool.execute('over-limit', params);
+
+    expect(
+      events.filter((event) => event.type === 'action').map((event) => event.data.actionName),
+    ).toEqual(['wb_open']);
+    expect(result.details).toMatchObject({ skipped: true, reason: 'agent_turn_limit' });
+    expect(mocks.buildAgent).toHaveBeenCalledTimes(1);
+  });
+
   it('does not surface malformed structured JSON fallback as visible speech', async () => {
     mockChildWithJsonOutput('[{"type":"action","name":"wb_open","params":{}');
 
-    const { buildCallAgentTool } = await import('@/lib/chat/pi/tools/call-agent');
     const events: StatelessEvent[] = [];
     const tool = buildCallAgentTool({
       body: makeBody(),
@@ -369,11 +395,10 @@ describe('Pi call_agent JSON action output', () => {
       onActionDone: vi.fn(),
       thinkingConfig: { mode: 'disabled', enabled: false },
       abortSignal: new AbortController().signal,
-      maxAgentTurns: 6,
-      getAgentTurnCount: () => 0,
+
       getAgentResponses: () => [],
       getWhiteboardLedger: () => [],
-      maxActionsPerAgent: 8,
+
       enableWhiteboardTools: true,
     });
 
@@ -395,7 +420,6 @@ describe('Pi call_agent JSON action output', () => {
   it('extracts content from a bare {type:"text"} object instead of leaking raw JSON', async () => {
     mockChildWithJsonOutput('{"type":"text","content":"这应该被结构化解析并显示。"}');
 
-    const { buildCallAgentTool } = await import('@/lib/chat/pi/tools/call-agent');
     const events: StatelessEvent[] = [];
     const tool = buildCallAgentTool(baseToolOpts(events));
 
@@ -425,7 +449,6 @@ describe('Pi call_agent JSON action output', () => {
       mocks.buildAgent.mockReset();
       mockChildWithJsonOutput(bareObject);
 
-      const { buildCallAgentTool } = await import('@/lib/chat/pi/tools/call-agent');
       const events: StatelessEvent[] = [];
       const tool = buildCallAgentTool(baseToolOpts(events));
 
@@ -450,7 +473,6 @@ describe('Pi call_agent JSON action output', () => {
       mocks.buildAgent.mockReset();
       mockChildWithJsonOutput(fragment);
 
-      const { buildCallAgentTool } = await import('@/lib/chat/pi/tools/call-agent');
       const events: StatelessEvent[] = [];
       const tool = buildCallAgentTool(baseToolOpts(events));
 
@@ -478,7 +500,6 @@ describe('Pi call_agent JSON action output', () => {
       '地面升温更慢。"}]',
     ]);
 
-    const { buildCallAgentTool } = await import('@/lib/chat/pi/tools/call-agent');
     const events: StatelessEvent[] = [];
     const tool = buildCallAgentTool(baseToolOpts(events));
 
@@ -506,9 +527,8 @@ describe('Pi call_agent JSON action output', () => {
     });
   });
 
-  it('routes suppressed/weak child turns to the empty-turn guard', async () => {
+  it('allows the Director to retry suppressed child turns', async () => {
     const onAgentDone = vi.fn();
-    const { buildCallAgentTool } = await import('@/lib/chat/pi/tools/call-agent');
     const events: StatelessEvent[] = [];
     const tool = buildCallAgentTool({ ...baseToolOpts(events), onAgentDone });
 
@@ -530,12 +550,12 @@ describe('Pi call_agent JSON action output', () => {
     mockChildWithJsonOutput(residue);
     await tool.execute('c2', { agentId: teacher.id, instruction: 'go' });
 
-    // Two consecutive weak turns trip the empty-turn guard: a third call is
-    // refused, so the director stops instead of treating scraps as teaching.
+    // Suppression still applies, but the Director can request another response.
     mocks.buildAgent.mockReset();
     mockChildWithJsonOutput(residue);
     const third = await tool.execute('c3', { agentId: teacher.id, instruction: 'go' });
-    expect(third.details).toMatchObject({ reason: 'consecutive_empty_turns' });
+    expect(third.details).toMatchObject({ text: '' });
+    expect(third.details).not.toHaveProperty('skipped');
   });
 
   it('counts real speech that merely discusses JSON/brackets as a substantive turn', async () => {
@@ -547,7 +567,6 @@ describe('Pi call_agent JSON action output', () => {
     mockChildWithJsonOutput(JSON.stringify([{ type: 'text', content: speech }]));
 
     const onAgentDone = vi.fn();
-    const { buildCallAgentTool } = await import('@/lib/chat/pi/tools/call-agent');
     const events: StatelessEvent[] = [];
     const tool = buildCallAgentTool({ ...baseToolOpts(events), onAgentDone });
 
@@ -585,7 +604,6 @@ describe('Pi call_agent JSON action output', () => {
       },
     });
     const onAgentDone = vi.fn();
-    const { buildCallAgentTool } = await import('@/lib/chat/pi/tools/call-agent');
     const events: StatelessEvent[] = [];
     const tool = buildCallAgentTool({ ...baseToolOpts(events), onAgentDone });
 
@@ -613,13 +631,12 @@ describe('Pi call_agent JSON action output', () => {
       },
     });
     const onAgentDone = vi.fn();
-    const { buildCallAgentTool } = await import('@/lib/chat/pi/tools/call-agent');
     const events: StatelessEvent[] = [];
     const tool = buildCallAgentTool({ ...baseToolOpts(events), onAgentDone });
 
     const result = await tool.execute('call-1', { agentId: teacher.id, instruction: 'go' });
     expect(result.details).toMatchObject({ agentId: teacher.id, text: speech });
-    // Substantive turn: non-empty preview so the empty-turn guard is not tripped.
+    // Substantive turn: keep the visible response in its summary.
     expect(onAgentDone).toHaveBeenLastCalledWith(
       expect.objectContaining({ contentPreview: speech, actionCount: 0 }),
     );
@@ -633,7 +650,6 @@ describe('Pi call_agent JSON action output', () => {
       ]),
     );
 
-    const { buildCallAgentTool } = await import('@/lib/chat/pi/tools/call-agent');
     const events: StatelessEvent[] = [];
     const onAgentDone = vi.fn();
     const tool = buildCallAgentTool({
@@ -659,11 +675,10 @@ describe('Pi call_agent JSON action output', () => {
       onActionDone: vi.fn(),
       thinkingConfig: { mode: 'disabled', enabled: false },
       abortSignal: new AbortController().signal,
-      maxAgentTurns: 6,
-      getAgentTurnCount: () => 0,
+
       getAgentResponses: () => [],
       getWhiteboardLedger: () => [],
-      maxActionsPerAgent: 8,
+
       enableWhiteboardTools: true,
     });
 
@@ -709,7 +724,6 @@ describe('Pi call_agent JSON action output', () => {
       ]),
     );
 
-    const { buildCallAgentTool } = await import('@/lib/chat/pi/tools/call-agent');
     const events: StatelessEvent[] = [];
     const onAgentDone = vi.fn();
     const tool = buildCallAgentTool({
@@ -725,11 +739,10 @@ describe('Pi call_agent JSON action output', () => {
       onActionDone: vi.fn(),
       thinkingConfig: { mode: 'disabled', enabled: false },
       abortSignal: new AbortController().signal,
-      maxAgentTurns: 6,
-      getAgentTurnCount: () => 0,
+
       getAgentResponses: () => [],
       getWhiteboardLedger: () => [],
-      maxActionsPerAgent: 8,
+
       enableWhiteboardTools: true,
     });
 
@@ -771,7 +784,6 @@ describe('Pi call_agent JSON action output', () => {
       ]),
     );
 
-    const { buildCallAgentTool } = await import('@/lib/chat/pi/tools/call-agent');
     const events: StatelessEvent[] = [];
     const tool = buildCallAgentTool({
       body: makeBody({
@@ -796,11 +808,10 @@ describe('Pi call_agent JSON action output', () => {
       onActionDone: vi.fn(),
       thinkingConfig: { mode: 'disabled', enabled: false },
       abortSignal: new AbortController().signal,
-      maxAgentTurns: 6,
-      getAgentTurnCount: () => 0,
+
       getAgentResponses: () => [],
       getWhiteboardLedger: () => [],
-      maxActionsPerAgent: 8,
+
       enableWhiteboardTools: true,
     });
 
@@ -830,7 +841,6 @@ describe('Pi call_agent JSON action output', () => {
       ]),
     );
 
-    const { buildCallAgentTool } = await import('@/lib/chat/pi/tools/call-agent');
     const events: StatelessEvent[] = [];
     const tool = buildCallAgentTool({
       body: makeBody({ sceneType: 'quiz' }),
@@ -843,11 +853,10 @@ describe('Pi call_agent JSON action output', () => {
       onActionDone: vi.fn(),
       thinkingConfig: { mode: 'disabled', enabled: false },
       abortSignal: new AbortController().signal,
-      maxAgentTurns: 6,
-      getAgentTurnCount: () => 0,
+
       getAgentResponses: () => [],
       getWhiteboardLedger: () => [],
-      maxActionsPerAgent: 8,
+
       enableWhiteboardTools: true,
     });
 
@@ -883,7 +892,6 @@ describe('Pi call_agent JSON action output', () => {
       ]),
     );
 
-    const { buildCallAgentTool } = await import('@/lib/chat/pi/tools/call-agent');
     const events: StatelessEvent[] = [];
     const tool = buildCallAgentTool({
       body: makeBody(),
@@ -896,11 +904,10 @@ describe('Pi call_agent JSON action output', () => {
       onActionDone: vi.fn(),
       thinkingConfig: { mode: 'disabled', enabled: false },
       abortSignal: new AbortController().signal,
-      maxAgentTurns: 6,
-      getAgentTurnCount: () => 0,
+
       getAgentResponses: () => [],
       getWhiteboardLedger: () => [],
-      maxActionsPerAgent: 8,
+
       enableWhiteboardTools: true,
     });
 
@@ -940,7 +947,6 @@ describe('Pi call_agent JSON action output', () => {
       ]),
     );
 
-    const { buildCallAgentTool } = await import('@/lib/chat/pi/tools/call-agent');
     const events: StatelessEvent[] = [];
     const tool = buildCallAgentTool({
       body: makeBody(),
@@ -953,11 +959,10 @@ describe('Pi call_agent JSON action output', () => {
       onActionDone: vi.fn(),
       thinkingConfig: { mode: 'disabled', enabled: false },
       abortSignal: new AbortController().signal,
-      maxAgentTurns: 6,
-      getAgentTurnCount: () => 0,
+
       getAgentResponses: () => [],
       getWhiteboardLedger: () => [],
-      maxActionsPerAgent: 8,
+
       enableWhiteboardTools: true,
     });
 
@@ -996,7 +1001,6 @@ describe('Pi call_agent JSON action output', () => {
       ]),
     );
 
-    const { buildCallAgentTool } = await import('@/lib/chat/pi/tools/call-agent');
     const events: StatelessEvent[] = [];
     const tool = buildCallAgentTool({
       body: makeBody({ sceneType: 'quiz' }),
@@ -1009,11 +1013,10 @@ describe('Pi call_agent JSON action output', () => {
       onActionDone: vi.fn(),
       thinkingConfig: { mode: 'disabled', enabled: false },
       abortSignal: new AbortController().signal,
-      maxAgentTurns: 6,
-      getAgentTurnCount: () => 0,
+
       getAgentResponses: () => [],
       getWhiteboardLedger: () => [],
-      maxActionsPerAgent: 8,
+
       enableWhiteboardTools: true,
     });
 
@@ -1052,7 +1055,6 @@ describe('Pi call_agent JSON action output', () => {
       ]),
     );
 
-    const { buildCallAgentTool } = await import('@/lib/chat/pi/tools/call-agent');
     const events: StatelessEvent[] = [];
     const onActionDone = vi.fn();
     const tool = buildCallAgentTool({
@@ -1071,11 +1073,10 @@ describe('Pi call_agent JSON action output', () => {
       onActionDone,
       thinkingConfig: { mode: 'disabled', enabled: false },
       abortSignal: new AbortController().signal,
-      maxAgentTurns: 6,
-      getAgentTurnCount: () => 0,
+
       getAgentResponses: () => [],
       getWhiteboardLedger: () => [],
-      maxActionsPerAgent: 8,
+
       enableWhiteboardTools: true,
     });
 
@@ -1111,7 +1112,6 @@ describe('Pi call_agent JSON action output', () => {
       ]),
     );
 
-    const { buildCallAgentTool } = await import('@/lib/chat/pi/tools/call-agent');
     const events: StatelessEvent[] = [];
     const onActionDone = vi.fn();
     const tool = buildCallAgentTool({
@@ -1127,11 +1127,10 @@ describe('Pi call_agent JSON action output', () => {
       onActionDone,
       thinkingConfig: { mode: 'disabled', enabled: false },
       abortSignal: new AbortController().signal,
-      maxAgentTurns: 6,
-      getAgentTurnCount: () => 0,
+
       getAgentResponses: () => [],
       getWhiteboardLedger: () => [],
-      maxActionsPerAgent: 8,
+
       enableWhiteboardTools: true,
     });
 
@@ -1166,7 +1165,6 @@ describe('Pi call_agent JSON action output', () => {
       ]),
     );
 
-    const { buildCallAgentTool } = await import('@/lib/chat/pi/tools/call-agent');
     const events: StatelessEvent[] = [];
     const onAgentDone = vi.fn();
     const onActionDone = vi.fn();
@@ -1181,11 +1179,10 @@ describe('Pi call_agent JSON action output', () => {
       onActionDone,
       thinkingConfig: { mode: 'disabled', enabled: false },
       abortSignal: new AbortController().signal,
-      maxAgentTurns: 6,
-      getAgentTurnCount: () => 0,
+
       getAgentResponses: () => [],
       getWhiteboardLedger: () => [],
-      maxActionsPerAgent: 8,
+
       enableWhiteboardTools: true,
     });
 
@@ -1225,7 +1222,6 @@ describe('Pi call_agent JSON action output', () => {
       ]),
     );
 
-    const { buildCallAgentTool } = await import('@/lib/chat/pi/tools/call-agent');
     const events: StatelessEvent[] = [];
     const onActionDone = vi.fn();
     const tool = buildCallAgentTool({
@@ -1243,11 +1239,10 @@ describe('Pi call_agent JSON action output', () => {
       onActionDone,
       thinkingConfig: { mode: 'disabled', enabled: false },
       abortSignal: new AbortController().signal,
-      maxAgentTurns: 6,
-      getAgentTurnCount: () => 0,
+
       getAgentResponses: () => [],
       getWhiteboardLedger: () => [],
-      maxActionsPerAgent: 8,
+
       enableWhiteboardTools: true,
     });
 
@@ -1281,7 +1276,6 @@ describe('Pi call_agent JSON action output', () => {
       ]),
     );
 
-    const { buildCallAgentTool } = await import('@/lib/chat/pi/tools/call-agent');
     const events: StatelessEvent[] = [];
     const onAgentDone = vi.fn();
     const tool = buildCallAgentTool({
@@ -1295,11 +1289,10 @@ describe('Pi call_agent JSON action output', () => {
       onActionDone: vi.fn(),
       thinkingConfig: { mode: 'disabled', enabled: false },
       abortSignal: new AbortController().signal,
-      maxAgentTurns: 6,
-      getAgentTurnCount: () => 0,
+
       getAgentResponses: () => [],
       getWhiteboardLedger: () => [],
-      maxActionsPerAgent: 8,
+
       enableWhiteboardTools: true,
     });
 
@@ -1330,7 +1323,6 @@ describe('Pi call_agent JSON action output', () => {
       ]),
     );
 
-    const { buildCallAgentTool } = await import('@/lib/chat/pi/tools/call-agent');
     const events: StatelessEvent[] = [];
     const onAgentDone = vi.fn();
     const onActionDone = vi.fn();
@@ -1360,11 +1352,10 @@ describe('Pi call_agent JSON action output', () => {
       onActionDone,
       thinkingConfig: { mode: 'disabled', enabled: false },
       abortSignal: new AbortController().signal,
-      maxAgentTurns: 6,
-      getAgentTurnCount: () => 1,
+
       getAgentResponses: () => [],
       getWhiteboardLedger: () => [],
-      maxActionsPerAgent: 8,
+
       enableWhiteboardTools: true,
     });
 
@@ -1405,7 +1396,6 @@ describe('Pi call_agent JSON action output', () => {
       ]),
     );
 
-    const { buildCallAgentTool } = await import('@/lib/chat/pi/tools/call-agent');
     const events: StatelessEvent[] = [];
     const onAgentDone = vi.fn();
     const onActionDone = vi.fn();
@@ -1420,11 +1410,10 @@ describe('Pi call_agent JSON action output', () => {
       onActionDone,
       thinkingConfig: { mode: 'disabled', enabled: false },
       abortSignal: new AbortController().signal,
-      maxAgentTurns: 6,
-      getAgentTurnCount: () => 0,
+
       getAgentResponses: () => [],
       getWhiteboardLedger: () => [],
-      maxActionsPerAgent: 8,
+
       enableWhiteboardTools: true,
     });
 
@@ -1475,7 +1464,6 @@ describe('Pi call_agent JSON action output', () => {
         ),
       );
 
-    const { buildCallAgentTool } = await import('@/lib/chat/pi/tools/call-agent');
     const events: StatelessEvent[] = [];
     const tool = buildCallAgentTool({
       body: makeBody(),
@@ -1488,11 +1476,10 @@ describe('Pi call_agent JSON action output', () => {
       onActionDone: vi.fn(),
       thinkingConfig: { mode: 'disabled', enabled: false },
       abortSignal: new AbortController().signal,
-      maxAgentTurns: 6,
-      getAgentTurnCount: () => 0,
+
       getAgentResponses: () => [],
       getWhiteboardLedger: () => [],
-      maxActionsPerAgent: 8,
+
       enableWhiteboardTools: true,
     });
 
@@ -1510,7 +1497,7 @@ describe('Pi call_agent JSON action output', () => {
     ).toEqual(['wb_open', 'wb_draw_text', 'wb_clear']);
   });
 
-  it('preserves the action budget for emitted actions while skipped lifecycle actions do not count', async () => {
+  it('skips redundant lifecycle actions without dropping subsequent valid actions', async () => {
     mockChildWithJsonOutput(
       JSON.stringify([
         { type: 'action', name: 'wb_open', params: {} },
@@ -1525,11 +1512,10 @@ describe('Pi call_agent JSON action output', () => {
           name: 'wb_draw_text',
           params: { content: '第二步', x: 80, y: 180 },
         },
-        { type: 'text', content: '动作预算仍然只允许简洁序列。' },
+        { type: 'text', content: '重复打开白板会跳过，两个绘制动作均保留。' },
       ]),
     );
 
-    const { buildCallAgentTool } = await import('@/lib/chat/pi/tools/call-agent');
     const events: StatelessEvent[] = [];
     const onAgentDone = vi.fn();
     const tool = buildCallAgentTool({
@@ -1543,11 +1529,10 @@ describe('Pi call_agent JSON action output', () => {
       onActionDone: vi.fn(),
       thinkingConfig: { mode: 'disabled', enabled: false },
       abortSignal: new AbortController().signal,
-      maxAgentTurns: 6,
-      getAgentTurnCount: () => 0,
+
       getAgentResponses: () => [],
       getWhiteboardLedger: () => [],
-      maxActionsPerAgent: 2,
+
       enableWhiteboardTools: true,
     });
 
@@ -1558,12 +1543,12 @@ describe('Pi call_agent JSON action output', () => {
 
     expect(
       events.filter((event) => event.type === 'action').map((event) => event.data.actionName),
-    ).toEqual(['wb_open', 'wb_draw_text']);
+    ).toEqual(['wb_open', 'wb_draw_text', 'wb_draw_text']);
     expect(result.details).toMatchObject({
-      text: '动作预算仍然只允许简洁序列。',
+      text: '重复打开白板会跳过，两个绘制动作均保留。',
       actionWarnings: [],
     });
-    expect(onAgentDone).toHaveBeenCalledWith(expect.objectContaining({ actionCount: 2 }));
+    expect(onAgentDone).toHaveBeenCalledWith(expect.objectContaining({ actionCount: 3 }));
   });
 
   it('validates wb_delete required params', async () => {
@@ -1574,7 +1559,6 @@ describe('Pi call_agent JSON action output', () => {
       ]),
     );
 
-    const { buildCallAgentTool } = await import('@/lib/chat/pi/tools/call-agent');
     const events: StatelessEvent[] = [];
     const onAgentDone = vi.fn();
     const tool = buildCallAgentTool({
@@ -1588,11 +1572,10 @@ describe('Pi call_agent JSON action output', () => {
       onActionDone: vi.fn(),
       thinkingConfig: { mode: 'disabled', enabled: false },
       abortSignal: new AbortController().signal,
-      maxAgentTurns: 6,
-      getAgentTurnCount: () => 0,
+
       getAgentResponses: () => [],
       getWhiteboardLedger: () => [],
-      maxActionsPerAgent: 8,
+
       enableWhiteboardTools: true,
     });
 
@@ -1659,7 +1642,6 @@ describe('Pi call_agent JSON action output', () => {
       ]),
     );
 
-    const { buildCallAgentTool } = await import('@/lib/chat/pi/tools/call-agent');
     const events: StatelessEvent[] = [];
     const onActionDone = vi.fn();
     const tool = buildCallAgentTool({
@@ -1673,11 +1655,10 @@ describe('Pi call_agent JSON action output', () => {
       onActionDone,
       thinkingConfig: { mode: 'disabled', enabled: false },
       abortSignal: new AbortController().signal,
-      maxAgentTurns: 6,
-      getAgentTurnCount: () => 0,
+
       getAgentResponses: () => [],
       getWhiteboardLedger: () => [],
-      maxActionsPerAgent: 8,
+
       enableWhiteboardTools: true,
     });
 
@@ -1698,7 +1679,6 @@ describe('Pi call_agent JSON action output', () => {
   });
 
   it('rejects Native shape extensions through both Legacy tool and JSON entry points', async () => {
-    const { buildChildActionTools } = await import('@/lib/chat/pi/tools/classroom-actions');
     const events: StatelessEvent[] = [];
     const send = async (event: StatelessEvent) => {
       events.push(event);
@@ -1716,7 +1696,7 @@ describe('Pi call_agent JSON action output', () => {
       messageId: 'legacy',
       send,
       onActionDone,
-      maxActionsPerAgent: 8,
+
       enableWhiteboardTools: true,
     }).find((t) => t.name === 'wb_draw_shape')!;
     expect(draw.parameters).toMatchObject({ additionalProperties: false });
@@ -1728,7 +1708,6 @@ describe('Pi call_agent JSON action output', () => {
     mockChildWithJsonOutput(
       JSON.stringify(params.map((params) => ({ type: 'action', name: 'wb_draw_shape', params }))),
     );
-    const { buildCallAgentTool } = await import('@/lib/chat/pi/tools/call-agent');
     const tool = buildCallAgentTool({
       body: makeBody(),
       agentConfigs: [slideTeacher],
@@ -1738,11 +1717,10 @@ describe('Pi call_agent JSON action output', () => {
       onActionDone,
       thinkingConfig: { mode: 'disabled', enabled: false },
       abortSignal: new AbortController().signal,
-      maxAgentTurns: 6,
-      getAgentTurnCount: () => 0,
+
       getAgentResponses: () => [],
       getWhiteboardLedger: () => [],
-      maxActionsPerAgent: 8,
+
       enableWhiteboardTools: true,
     });
     const result = await tool.execute('call', {
@@ -1834,7 +1812,6 @@ describe('Pi call_agent JSON action output', () => {
       ]),
     );
 
-    const { buildCallAgentTool } = await import('@/lib/chat/pi/tools/call-agent');
     const events: StatelessEvent[] = [];
     const onActionDone = vi.fn();
     const tool = buildCallAgentTool({
@@ -1848,11 +1825,10 @@ describe('Pi call_agent JSON action output', () => {
       onActionDone,
       thinkingConfig: { mode: 'disabled', enabled: false },
       abortSignal: new AbortController().signal,
-      maxAgentTurns: 6,
-      getAgentTurnCount: () => 0,
+
       getAgentResponses: () => [],
       getWhiteboardLedger: () => [],
-      maxActionsPerAgent: 8,
+
       enableWhiteboardTools: true,
     });
 
@@ -1932,7 +1908,6 @@ describe('Pi call_agent JSON action output', () => {
       ]),
     );
 
-    const { buildCallAgentTool } = await import('@/lib/chat/pi/tools/call-agent');
     const events: StatelessEvent[] = [];
     const tool = buildCallAgentTool({
       body: makeBody(),
@@ -1945,11 +1920,10 @@ describe('Pi call_agent JSON action output', () => {
       onActionDone: vi.fn(),
       thinkingConfig: { mode: 'disabled', enabled: false },
       abortSignal: new AbortController().signal,
-      maxAgentTurns: 6,
-      getAgentTurnCount: () => 0,
+
       getAgentResponses: () => [],
       getWhiteboardLedger: () => [],
-      maxActionsPerAgent: 8,
+
       enableWhiteboardTools: true,
     });
 
@@ -2015,7 +1989,6 @@ describe('Pi call_agent JSON action output', () => {
       ]),
     );
 
-    const { buildCallAgentTool } = await import('@/lib/chat/pi/tools/call-agent');
     const events: StatelessEvent[] = [];
     const tool = buildCallAgentTool({
       body: makeBody(),
@@ -2028,11 +2001,10 @@ describe('Pi call_agent JSON action output', () => {
       onActionDone: vi.fn(),
       thinkingConfig: { mode: 'disabled', enabled: false },
       abortSignal: new AbortController().signal,
-      maxAgentTurns: 6,
-      getAgentTurnCount: () => 0,
+
       getAgentResponses: () => [],
       getWhiteboardLedger: () => [],
-      maxActionsPerAgent: 8,
+
       enableWhiteboardTools: true,
     });
 
@@ -2087,7 +2059,6 @@ describe('Pi call_agent JSON action output', () => {
       ]),
     );
 
-    const { buildCallAgentTool } = await import('@/lib/chat/pi/tools/call-agent');
     const events: StatelessEvent[] = [];
     const onActionDone = vi.fn();
     const tool = buildCallAgentTool({
@@ -2110,11 +2081,10 @@ describe('Pi call_agent JSON action output', () => {
       onActionDone,
       thinkingConfig: { mode: 'disabled', enabled: false },
       abortSignal: new AbortController().signal,
-      maxAgentTurns: 6,
-      getAgentTurnCount: () => 0,
+
       getAgentResponses: () => [],
       getWhiteboardLedger: () => [],
-      maxActionsPerAgent: 8,
+
       enableWhiteboardTools: true,
     });
 
@@ -2138,7 +2108,7 @@ describe('Pi call_agent JSON action output', () => {
     });
   });
 
-  it('records empty child turns and stops after consecutive empties (loop-guard)', async () => {
+  it('records empty child turns without preventing the next delegation', async () => {
     // Child that produces no output — simulates a model returning an empty completion.
     mocks.buildAgent.mockReturnValue({
       subscribe: () => () => {},
@@ -2146,7 +2116,6 @@ describe('Pi call_agent JSON action output', () => {
       waitForIdle: async () => {},
       state: { messages: [] },
     });
-    const { buildCallAgentTool } = await import('@/lib/chat/pi/tools/call-agent');
     const onAgentDone = vi.fn();
     const tool = buildCallAgentTool({
       body: makeBody(),
@@ -2157,11 +2126,10 @@ describe('Pi call_agent JSON action output', () => {
       onActionDone: vi.fn(),
       thinkingConfig: { mode: 'disabled', enabled: false },
       abortSignal: new AbortController().signal,
-      maxAgentTurns: 6,
-      getAgentTurnCount: () => 0,
+
       getAgentResponses: () => [],
       getWhiteboardLedger: () => [],
-      maxActionsPerAgent: 8,
+
       enableWhiteboardTools: true,
     });
 
@@ -2170,12 +2138,11 @@ describe('Pi call_agent JSON action output', () => {
     const r2 = (await call()) as { details: Record<string, unknown> };
     const r3 = (await call()) as { details: Record<string, unknown> };
 
-    // Empty turns still record via onAgentDone (count toward the turn/retry budget)
-    expect(onAgentDone).toHaveBeenCalledTimes(2);
+    // Empty turns remain observable without imposing a retry count.
+    expect(onAgentDone).toHaveBeenCalledTimes(3);
     expect(r1.details.skipped).toBeFalsy();
     expect(r2.details.skipped).toBeFalsy();
-    // Third consecutive empty attempt is refused deterministically instead of looping forever
-    expect(r3.details).toMatchObject({ skipped: true, reason: 'consecutive_empty_turns' });
+    expect(r3.details.skipped).toBeFalsy();
   });
 
   it('treats a thrown child run as an empty turn without escaping execute', async () => {
@@ -2187,7 +2154,6 @@ describe('Pi call_agent JSON action output', () => {
       waitForIdle: async () => {},
       state: { messages: [] },
     });
-    const { buildCallAgentTool } = await import('@/lib/chat/pi/tools/call-agent');
     const onAgentDone = vi.fn();
     const tool = buildCallAgentTool({
       body: makeBody(),
@@ -2198,11 +2164,10 @@ describe('Pi call_agent JSON action output', () => {
       onActionDone: vi.fn(),
       thinkingConfig: { mode: 'disabled', enabled: false },
       abortSignal: new AbortController().signal,
-      maxAgentTurns: 6,
-      getAgentTurnCount: () => 0,
+
       getAgentResponses: () => [],
       getWhiteboardLedger: () => [],
-      maxActionsPerAgent: 8,
+
       enableWhiteboardTools: true,
     });
 

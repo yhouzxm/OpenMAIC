@@ -69,19 +69,31 @@ export class LearningService {
       return tx.curriculum!.read(actor, offeringId);
     });
   }
+  outlineHistory(
+    context: AcademicContext,
+    offeringId: string,
+    selection: { version: number } | { before: number | null },
+  ) {
+    academicId(offeringId);
+    return this.store.run(context, null, (actor, tx) => {
+      requireAcademic(!!tx.curriculum, 'UNAVAILABLE');
+      return tx.curriculum.history(actor, offeringId, selection);
+    });
+  }
   arrange(
     context: AcademicContext,
     offeringId: string,
     input: unknown,
     key: string,
     lectureIds: Set<string>,
+    materialsEnabled = true,
   ) {
     academicId(offeringId);
     requireAcademic(/^[A-Za-z0-9_-]{16,80}$/.test(key));
     const command = curriculumCommand(input);
     return this.store.run(context, null, (actor, tx) => {
       requireAcademic(!!tx.curriculum, 'UNAVAILABLE');
-      return tx.curriculum!.execute(actor, offeringId, command, key, lectureIds);
+      return tx.curriculum!.execute(actor, offeringId, command, key, lectureIds, materialsEnabled);
     });
   }
   read(context: AcademicContext, offeringId: string) {

@@ -76,12 +76,14 @@
   const points = (value) => (Number(value) / 100).toFixed(2);
   window.zhibanAssessment = {
     async render(tenant, offering, root, person, learning, onChanged = () => {}) {
+      const paginationUI = window.zhibanPagination.create();
       let state,
         busy = false,
         pending = null,
         closed = false,
         cursors = [null],
-        page = 0;
+        page = 0,
+        pageSize = '20';
       const controllers = new Set();
       const dirtyKey = 'grade:' + crypto.randomUUID();
       let unsaved = false;
@@ -120,7 +122,7 @@
               ? '/publications?' +
                 new URLSearchParams({
                   submission: learning.submissions[0].id,
-                  limit: '20',
+                  limit: pageSize,
                   ...(cursors[page] ? { cursor: cursors[page] } : {}),
                 })
               : '';
@@ -382,11 +384,11 @@
             });
           prev.disabled = page === 0;
           next.disabled = !state.nextCursor;
-          nav.append(
-            prev,
-            el('span', `第 ${page + 1} 页 · 本页 ${state.publications.length} 条`),
-            next,
-          );
+          paginationUI.render(nav, {
+            key: JSON.stringify([person.membershipId || 'self', pageSize]), page: page + 1, knownPages: cursors.length, hasNext: !!state.nextCursor, size: pageSize,
+            move: (target) => { if (busy) return false; if (target > page + 1 && !cursors[target - 1]) cursors[target - 1] = state.nextCursor; page = target - 1; return action(); },
+            resize: (value) => { if (busy) return; pageSize = value; cursors = [null]; page = 0; return action(); },
+          });
           root.append(nav);
         }
         for (const p of state.publications) {

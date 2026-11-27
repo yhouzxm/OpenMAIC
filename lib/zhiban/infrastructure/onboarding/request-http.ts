@@ -68,14 +68,18 @@ export function createAccountRequestHttp(
       } catch {
         return failure(id, 403, 'FORBIDDEN');
       }
+      const command = await body(request, 32768, 3000);
+      if (
+        command &&
+        typeof command === 'object' &&
+        'type' in command &&
+        (command.type === 'PREVIEW_IMPORT' || command.type === 'COMMIT_IMPORT')
+      )
+        return response(id, 200, await service.importRequests(context, command, space.displayName));
       return response(
         id,
         200,
-        await service.execute(
-          context,
-          await body(request, 32768, 3000),
-          request.headers.get('x-zhiban-command') ?? '',
-        ),
+        await service.execute(context, command, request.headers.get('x-zhiban-command') ?? ''),
       );
     } catch (error) {
       if (error instanceof ProtocolRefusal) return failure(id, error.status, 'INVALID_REQUEST');

@@ -70,6 +70,8 @@ export async function installAuthoringSchema(c: PoolClient) {
   await c.query(
     'GRANT SELECT,INSERT,UPDATE,DELETE ON ALL TABLES IN SCHEMA public TO zhiban_authoring_runtime',
   );
+  await c.query('REVOKE UPDATE ON public.asset_blob_stages FROM zhiban_authoring_runtime');
+  await c.query('GRANT UPDATE(expires_at) ON public.asset_blob_stages TO zhiban_authoring_runtime');
   // Immutable evidence is append-only, regardless of trigger enforcement.
   for (const table of [
     'zhiban_authoring_snapshots',

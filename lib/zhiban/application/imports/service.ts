@@ -9,6 +9,7 @@ import {
   type AcademicCommand,
 } from '../../domain/academic/model';
 import { importCsv, importKind, importColumns, type ImportCommand } from './csv';
+import { registrationInput, registrationMappingInput } from './registrations';
 import type {
   ImportBatch,
   ImportPreviewRow,
@@ -33,6 +34,97 @@ export class ImportsService {
       return this.store.runForRelated(ctx, c.membershipId, work);
     }
     return this.store.run(ctx, c as AcademicCommand | null, work);
+  }
+  registrationMappings(ctx: AcademicContext, input: unknown) {
+    const groups = registrationMappingInput(input);
+    return this.store.run(ctx, null, (actor, tx) =>
+      this.port(actor, tx).registrations.mappings(actor, groups),
+    );
+  }
+  async registrations(ctx: AcademicContext, input: unknown, signal?: AbortSignal, tenantCode?: string) {
+    requireAcademic(typeof tenantCode === 'string' && /^[0-9]{1,7}$/.test(tenantCode));
+    const { rows, commit, plan: approvedPlan } = registrationInput(input);
+    requireAcademic(this.store.runForRelated, 'UNAVAILABLE');
+    const runRelated = this.store.runForRelated.bind(this.store);
+    await this.store.run(ctx, null, async (actor, tx) => {
+      this.port(actor, tx);
+    });
+    const members = new Map<number, string>();
+    const bindings = new Map<number, (string | null)[]>();
+    const inspect = async (row: (typeof rows)[number], write: boolean) => {
+      const member = write ? members.get(row.line) : await this.store.run(ctx, null, (actor, tx) =>
+        this.port(actor, tx).registrations.member(actor, row),
+      );
+      requireAcademic(member, 'CONFLICT');
+      members.set(row.line, member);
+      const teacher = await this.store.run(ctx, null, (actor, tx) =>
+        this.port(actor,tx).registrations.teacherMember(actor,row),
+      );
+      return runRelated(ctx, member, (actor, tx) =>
+        this.port(actor, tx).registrations.apply(
+          actor, row, member, write ? (command, key) => tx.execute(actor, command, key) : undefined,
+          bindings.get(row.line),
+          tenantCode,
+        ),
+        teacher ? [teacher] : [],
+      );
+    };
+    const check = async (row: (typeof rows)[number], write: boolean) => {
+      try {
+        requireAcademic(!signal?.aborted, 'UNAVAILABLE');
+        const inspected = await inspect(row, write);
+        return {
+          line: row.line,
+          ...inspected,
+          studentBinding: createHash('sha256').update(JSON.stringify([ctx.tenantId, members.get(row.line)])).digest('hex'),
+        };
+      } catch (error) {
+        return {
+          line: row.line,
+          state: 'BLOCKED' as const,
+          code: error instanceof AcademicError ? error.code : 'UNAVAILABLE',
+          field: error instanceof AcademicError && 'registrationField' in error ? error.registrationField : undefined,
+        };
+      }
+    };
+    const preview = [];
+    for (const row of rows) {
+      const result = await check(row, false);
+      if (result.state === 'READY' || result.state === 'SKIP')
+        bindings.set(row.line, result.bindings);
+      preview.push(result);
+    }
+    const counts = new Map<string, number>();
+    for (const row of preview)
+      if (row.state === 'READY') counts.set(row.target, (counts.get(row.target) ?? 0) + 1);
+    const plan = preview.map((row) =>
+      row.state === 'READY' && (counts.get(row.target) ?? 0) > row.remaining
+        ? { line: row.line, state: 'BLOCKED' as const, code: 'CAPACITY_FULL' }
+        : row,
+    );
+    const blocked = plan.some((row) => row.state === 'BLOCKED' || row.state === 'NEED_TERM');
+    const fingerprint = createHash('sha256')
+      .update(JSON.stringify([ctx.tenantId, ctx.actorMembershipId, rows, [...members], plan]))
+      .digest('hex');
+    if (!commit || blocked)
+      return { rows: plan, blocked, committed: false, plan: fingerprint };
+    requireAcademic(fingerprint === approvedPlan, 'CONFLICT');
+    const result = [];
+    const started = Date.now();
+    let interrupted = false;
+    for (const [index, row] of rows.entries()) {
+      interrupted ||= Date.now() - started >= 8000 || !!signal?.aborted;
+      const item = plan[index];
+      const outcome: (typeof plan)[number] | { line: number; state: 'PENDING' } =
+        item.state === 'SKIP' && !item.mappingChanged && !item.addClassMember && !item.headTeacherChanged && !item.metadataChanged
+        ? item
+        : interrupted
+        ? { line: row.line, state: 'PENDING' as const }
+        : await check(row, true);
+      result.push(outcome);
+      interrupted ||= outcome.state === 'BLOCKED' || outcome.state === 'NEED_TERM';
+    }
+    return { rows: result, blocked: interrupted, committed: true };
   }
   async preview(ctx: AcademicContext, type: unknown, csv: unknown, signal?: AbortSignal) {
     const kind = importKind(type);
@@ -104,7 +196,7 @@ export class ImportsService {
         return r;
       }),
       complete: completed,
-      canCommit: !completed && !blocked && Date.now() < b.expiresAt,
+      canCommit: b.kind !== 'TERMS' && !completed && !blocked && Date.now() < b.expiresAt,
       status: completed
         ? 'COMPLETED'
         : blocked
@@ -130,6 +222,7 @@ export class ImportsService {
   async commit(ctx: AcademicContext, id: string, signal?: AbortSignal) {
     academicId(id);
     const initial = await this.store.run(ctx, null, (a, tx) => this.port(a, tx).read(a, id));
+    requireAcademic(initial.kind !== 'TERMS', 'INVALID_INPUT');
     const started = Date.now();
     for (const r of initial.rows) {
       if (r.state === 'IMPORTED' || r.state === 'SKIPPED') continue;
@@ -155,6 +248,11 @@ export class ImportsService {
             if (row.command.type === 'SAVE_DIRECTORY') {
               requireAcademic(tx.profile, 'UNAVAILABLE');
               await tx.profile.execute(a, row.command, row.commandKey);
+            } else if (row.command.type === 'CREATE_CLASS' && (row.command.registrationGroup || row.command.archive)) {
+              const { registrationGroup, archive, ...create } = row.command;
+              if (!checked.existingClass) await tx.execute(a, create, row.commandKey);
+              if (archive) await port.saveClassArchive(a, String(create.code), archive);
+              if (registrationGroup && checked.needsMapping) await port.addClassMapping(a, String(create.code), registrationGroup);
             } else await tx.execute(a, row.command as AcademicCommand, row.commandKey);
           }
           await port.state(a, id, row.line, row.state === 'SKIP' ? 'SKIPPED' : 'IMPORTED');

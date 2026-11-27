@@ -124,7 +124,13 @@ function useFullscreen() {
   return { fullscreen, toggle };
 }
 
-export function App({ data }: { data: PlayerData }) {
+export function App({
+  data,
+  startInBrowseMode = false,
+}: {
+  data: PlayerData;
+  startInBrowseMode?: boolean;
+}) {
   const { scenes, manifest } = data;
   const { strings } = data.config;
   const count = scenes.length;
@@ -135,7 +141,7 @@ export function App({ data }: { data: PlayerData }) {
   // The start overlay invites playback on whichever scene the file opens on
   // (a `#scene-N` link included); any navigation before playing (buttons,
   // keys, the scene list, a hash change) means the learner chose to browse.
-  const [overlayDismissed, setOverlayDismissed] = useState(false);
+  const [overlayDismissed, setOverlayDismissed] = useState(startInBrowseMode);
   const goTo = useCallback((next: number) => {
     setIndex(next);
     setOverlayDismissed(true);

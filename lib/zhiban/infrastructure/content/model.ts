@@ -1,3 +1,4 @@
+import { readLecturePage } from '@/lib/zhiban/domain/content/lecture';
 import { DSL_VERSION } from '@openmaic/dsl';
 import { v7 } from 'uuid';
 import { createHash } from 'node:crypto';
@@ -89,9 +90,22 @@ export function draft(v: any): Draft {
           e.y + e.height <= 540,
       );
     }
+    lectureRefs(
+      s.elements.map((e: any) => e.text),
+      new Set(s.elements.filter((e: any) => e.assetId).map((e: any) => e.id)),
+    );
   }
   requireContent(Buffer.byteLength(JSON.stringify(v)) <= 262144);
   return v;
+}
+export function lectureRefs(texts: readonly (string | undefined)[], images: ReadonlySet<string>) {
+  try {
+    const lecture = readLecturePage(texts);
+    if (lecture) requireContent(lecture.images.every((ref) => images.has(ref)));
+    return lecture;
+  } catch {
+    throw new ContentError('INVALID_INPUT');
+  }
 }
 export const emptyDraft = (title: string) => draft({ title, slides: [{ id: v7(), elements: [] }] });
 export const canvas = (s: Draft['slides'][number]) => ({
