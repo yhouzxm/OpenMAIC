@@ -1,11 +1,35 @@
 /* eslint-disable @typescript-eslint/no-explicit-any -- course-bound native/academic DTO */
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 const q = new URLSearchParams(location.search),
   tenant = q.get('tenant'),
   offering = q.get('offering');
 if (![tenant, offering].every((v) => /^[a-f0-9-]{36}$/.test(v ?? ''))) throw Error('请选择课程');
 const base = `/api/zhiban/course-results/${tenant}/offerings/${offering}`;
+type ResultPage = { index: number; cursors: (string | null)[] };
+type PageSet = { results: ResultPage; labs: ResultPage; shared: ResultPage };
+const firstPage: ResultPage = { index: 0, cursors: [null] };
+const firstPages: PageSet = { results: firstPage, labs: firstPage, shared: firstPage };
+declare global {
+  interface Window {
+    zhibanPagination: {
+      create(): {
+        cancel(): void;
+        render(
+          nav: HTMLElement,
+          options: {
+            key: string;
+            page: number;
+            knownPages: number;
+            hasNext: boolean;
+            move(target: number): Promise<boolean>;
+          },
+        ): void;
+      };
+    };
+  }
+}
+const { zhibanPagination } = window;
 let token: Promise<string> | undefined;
 const commands = new Map<string, string>();
 const sourceLabel = (v: string) =>
@@ -21,7 +45,7 @@ const attemptLabel = (v: string) =>
   (({ IN_PROGRESS: '作答中', SUBMITTED: '已提交', ABANDONED: '已结束' }) as Record<string, string>)[
     v
   ] ?? '待核对';
-async function api(body?: unknown, before?: string) {
+async function api(body?: unknown, pages: PageSet = firstPages) {
   const h = new Headers({ 'x-zhiban-request': 'identity-v1' });
   if (body) {
     token ??= fetch('/api/zhiban/identity/csrf', {
@@ -45,7 +69,16 @@ async function api(body?: unknown, before?: string) {
     }
     h.set('x-zhiban-command', commands.get(key)!);
   }
-  const r = await fetch(base + (before ? '?before=' + before : ''), {
+  const query = new URLSearchParams();
+  for (const [key, param] of [
+    ['results', 'before'],
+    ['labs', 'labBefore'],
+    ['shared', 'sharedBefore'],
+  ] as const) {
+    const page = pages[key];
+    if (page.cursors[page.index]) query.set(param, page.cursors[page.index]!);
+  }
+  const r = await fetch(base + (!body && query.size ? '?' + query : ''), {
     method: body ? 'POST' : 'GET',
     headers: h,
     ...(body ? { body: JSON.stringify(body) } : {}),
@@ -53,17 +86,20 @@ async function api(body?: unknown, before?: string) {
   });
   const v = await r.json();
   if (!r.ok)
-    throw Error(
-      (
-        {
-          INVALID_STATE: '当前成果尚未就绪、课堂未启用，或作答状态已变化，请刷新核对。',
-          CONFLICT: '版本已变化，请刷新后重新选择。',
-          FORBIDDEN: '当前课程资格已失效。',
-          DEADLINE_PASSED: '已到截止时间。',
-          NOT_FOUND: '未找到本人可用的成果。',
-          COURSE_RESULT_REQUIRED: '须核验本次尝试的课堂成果后提交。',
-        } as Record<string, string>
-      )[v.error?.code ?? v.errorCode] ?? `操作未完成（${r.status}）`,
+    throw Object.assign(
+      Error(
+        (
+          {
+            INVALID_STATE: '当前成果尚未就绪、课堂未启用，或作答状态已变化，请刷新核对。',
+            CONFLICT: '版本已变化，请刷新后重新选择。',
+            FORBIDDEN: '当前课程资格已失效。',
+            DEADLINE_PASSED: '已到截止时间。',
+            NOT_FOUND: '未找到本人可用的成果。',
+            COURSE_RESULT_REQUIRED: '须核验本次尝试的课堂成果后提交。',
+          } as Record<string, string>
+        )[v.error?.code ?? v.errorCode] ?? `操作未完成（${r.status}）`,
+      ),
+      { status: r.status },
     );
   return v;
 }
@@ -80,7 +116,15 @@ function Root() {
     [confirm, setConfirm] = useState(false),
     [shareTitle, setShareTitle] = useState('课堂小结'),
     [shareText, setShareText] = useState(''),
-    [board, setBoard] = useState(false);
+    [board, setBoard] = useState(false),
+    [pages, setPages] = useState(firstPages),
+    [pagination] = useState(() => zhibanPagination.create());
+  const pager = useRef<HTMLElement>(null);
+  const labPager = useRef<HTMLElement>(null);
+  const sharedPager = useRef<HTMLElement>(null);
+  const [labPagination] = useState(() => zhibanPagination.create());
+  const [sharedPagination] = useState(() => zhibanPagination.create());
+  const readingOrWriting = useRef(false);
   useEffect(() => {
     if (!reflection.trim() || proof) return;
     const unload = (e: BeforeUnloadEvent) => {
@@ -105,17 +149,64 @@ function Root() {
       document.removeEventListener('click', leave, true);
     };
   }, [reflection, proof]);
-  const refresh = async () => {
+  const readPage = useCallback(async (next: PageSet) => {
     try {
-      setData(await api());
+      const result = await api(undefined, next);
+      setData(result);
+      setPages(next);
       setNotice('来源由服务端核验；正式完成仍按教师已发布的提交／成绩规则计算。');
+      return true;
     } catch (e) {
-      setNotice((e as Error).message);
+      const error = e as Error & { status?: number };
+      if (error.status === 401 || error.status === 403) setData(undefined);
+      setNotice(error.message);
+      return false;
     }
-  };
-  useEffect(() => {
-    void Promise.resolve().then(refresh);
   }, []);
+  const loadPage = useCallback(
+    async (next: PageSet) => {
+      if (readingOrWriting.current) return false;
+      readingOrWriting.current = true;
+      setBusy(true);
+      try {
+        return await readPage(next);
+      } finally {
+        readingOrWriting.current = false;
+        setBusy(false);
+      }
+    },
+    [readPage],
+  );
+  useEffect(() => {
+    void loadPage(firstPages);
+    return () => {
+      pagination.cancel();
+      labPagination.cancel();
+      sharedPagination.cancel();
+    };
+  }, [loadPage, pagination, labPagination, sharedPagination]);
+  useLayoutEffect(() => {
+    if (!data) return;
+    for (const [key, ref, control, next] of [
+      ['results', pager, pagination, data.next],
+      ['labs', labPager, labPagination, data.labNext],
+      ['shared', sharedPager, sharedPagination, data.sharedNext],
+    ] as const) {
+      if (!ref.current) continue;
+      const page = pages[key];
+      control.render(ref.current, {
+        key: base + key,
+        page: page.index + 1,
+        knownPages: page.cursors.length,
+        hasNext: !!next,
+        move: (target) => {
+          const cursors = [...page.cursors];
+          if (target === page.index + 2) cursors[target - 1] = next;
+          return loadPage({ ...pages, [key]: { index: target - 1, cursors } });
+        },
+      });
+    }
+  }, [data, pages, pagination, labPagination, sharedPagination, loadPage]);
   const act = data?.activities.find((a: any) => a.id === activity),
     src = data?.choices.find((c: any) => c.resourceId === source),
     selected = src?.scenes.find((s: any) => s.id === scene),
@@ -125,15 +216,21 @@ function Root() {
         t.activity_id === attempt?.activity_id && t.activity_version === attempt?.activity_version,
     );
   async function run(body: any, done?: (v: any) => void) {
+    if (readingOrWriting.current) return;
+    pagination.cancel();
+    labPagination.cancel();
+    sharedPagination.cancel();
+    readingOrWriting.current = true;
     setBusy(true);
     setNotice('正在处理…');
     try {
       const v = await api(body);
       done?.(v);
-      await refresh();
+      await readPage(pages);
     } catch (e) {
       setNotice((e as Error).message);
     } finally {
+      readingOrWriting.current = false;
       setBusy(false);
     }
   }
@@ -492,20 +589,7 @@ function Root() {
                 </article>
               ))}
               {!data.submissions.length && <p>尚无正式成果提交。</p>}
-              {data.next && (
-                <button
-                  disabled={busy}
-                  onClick={() => {
-                    setBusy(true);
-                    void api(undefined, data.next)
-                      .then(setData)
-                      .catch((e) => setNotice(e.message))
-                      .finally(() => setBusy(false));
-                  }}
-                >
-                  更早提交
-                </button>
-              )}
+              <nav ref={pager} aria-label="正式课堂成果分页" aria-busy={busy} inert={busy} />
             </section>
             <section>
               <h2>实验报告与计算来源</h2>
@@ -535,6 +619,7 @@ function Root() {
                 </article>
               ))}
               {!data.labReports?.length && <p>尚无本课程实验正式报告。</p>}
+              <nav ref={labPager} aria-label="实验报告分页" aria-busy={busy} inert={busy} />
             </section>
             <section>
               <h2>全班共享课堂小结</h2>
@@ -619,7 +704,16 @@ function Root() {
                   </small>
                 </article>
               ))}
-              <button disabled={busy} onClick={() => void refresh()}>
+              <nav ref={sharedPager} aria-label="共享课堂小结分页" aria-busy={busy} inert={busy} />
+              <button
+                disabled={busy}
+                onClick={() => {
+                  pagination.cancel();
+                  labPagination.cancel();
+                  sharedPagination.cancel();
+                  void loadPage(pages);
+                }}
+              >
                 刷新共享结果／重连
               </button>
             </section>

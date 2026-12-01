@@ -143,7 +143,10 @@ export class ContentService {
         throw new StudentReadFallback();
       throw error;
     }
+    const canManageContent = !student && business.relationship_id === business.course_id;
+    requireContent(action === 'READ' || canManageContent, 'FORBIDDEN', 403);
     return {
+      canManageContent,
       teacher: !student,
       actor: {
         user: actorFacts.userId,
@@ -341,9 +344,9 @@ export class ContentService {
                   )
                 ).rowCount
               : false,
-            ...(auth.teacher ? { revision: r.revision, draft: r.draft } : {}),
+            ...(auth.canManageContent ? { revision: r.revision, draft: r.draft } : {}),
             publication: p,
-            teacher: auth.teacher,
+            teacher: auth.canManageContent,
             interactive: r.policy_version === interactivePolicy,
             runtimeHistory,
             pngEnabled: this.pngEnabled && r.policy_version === pngPolicy,
@@ -583,10 +586,10 @@ export class ContentService {
       const r = await this.row(c, x, resource, true);
       if (source === 'draft') {
         if (r.policy_version === interactivePolicy) {
-          requireContent(this.interactiveEnabled && auth.teacher, 'FORBIDDEN', 403);
+          requireContent(this.interactiveEnabled && auth.canManageContent, 'FORBIDDEN', 403);
           return { ...interactiveDraft(r.draft), revision: r.revision, interactive: true };
         }
-        requireContent(auth.teacher, 'FORBIDDEN', 403);
+        requireContent(auth.canManageContent, 'FORBIDDEN', 403);
         return { title: r.title, slides: draft(r.draft).slides, revision: r.revision };
       }
       requireContent(source === 'published' && r.state === 'PUBLISHED', 'INVALID_STATE', 409);

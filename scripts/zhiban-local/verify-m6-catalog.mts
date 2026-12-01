@@ -220,6 +220,8 @@ import { verifyRosterTrial } from './verify-roster-trial';
 import { verifyUatFixes } from './verify-uat-fixes';
 import { prepareTrial } from './prepare-trial';
 import { verifyManagementHistory } from './verify-management-history';
+import { verifyClassGradebook } from './verify-class-gradebook';
+import { verifyDirectoryContactEdit } from './verify-directory-contact-edit';
 import { verifyCourseOwner } from './verify-course-owner';
 import { WorkspaceService } from '../../lib/zhiban/application/workspace/service';
 import { createWorkspaceHttp } from '../../lib/zhiban/infrastructure/workspace/http';
@@ -321,7 +323,9 @@ const sharedClassroom = classroomEdit || process.argv.includes('--shared-classro
 const serve = process.argv.includes('--serve'),
   adminWorkspace = process.argv.includes('--admin-workspace'),
   courseOwner = process.argv.includes('--course-owner'),
-  history = process.argv.includes('--history'),
+  classGradebook = process.argv.includes('--class-gradebook'),
+  directoryContactEdit = process.argv.includes('--directory-contact-edit'),
+  history = process.argv.includes('--history') || classGradebook || directoryContactEdit,
   trialContent = sharedClassroom || process.argv.includes('--trial-content'),
   classroomFixes = process.argv.includes('--classroom-fixes'),
   rosterTrial = process.argv.includes('--roster-trial'),
@@ -335,7 +339,9 @@ const serve = process.argv.includes('--serve'),
     uatFixes ||
     process.argv.includes('--trial'),
   evidenceName =
-    localPgMajor === 18
+    directoryContactEdit ? 'zhiban-directory-contact-edit' : classGradebook
+      ? 'zhiban-class-gradebook'
+      : localPgMajor === 18
       ? 'zhiban-pg18'
       : courseLiveFocus
         ? 'zhiban-course-live'
@@ -552,7 +558,9 @@ const owned =
     (await mkdtemp(join(tmpdir(), (unifiedTrial ? 'zhiban-trial-content' : evidenceName) + '-'))),
   data = join(owned, 'data'),
   socket = join(owned, 'socket');
-if (serviceCenterFocus || onboardingBatchOnly) {
+if (directoryContactEdit && (serve || unifiedTrial || trial || classGradebook))
+  throw Error('Directory contact edit verification requires standalone disposable mode');
+if (serviceCenterFocus || onboardingBatchOnly || classGradebook || directoryContactEdit) {
   if (restored || persistent)
     throw Error('Directed verification requires a fresh disposable environment');
   const fixture = join(owned, 'empty-model-config.json');
@@ -745,6 +753,8 @@ async function main() {
       'assessment',
       'curriculum',
       'classroom',
+      ...(classGradebook && !unifiedTrial ? ['profile', 'imports', 'finalgrade'] : []),
+      ...(directoryContactEdit ? ['profile', 'finalgrade'] : []),
       ...(attachments ? ['learning-files'] : []),
       ...(unifiedTrial
         ? [
@@ -773,6 +783,7 @@ async function main() {
     ]) {
       const dir = resolve(`lib/zhiban/infrastructure/${ctx}/postgres/migrations`);
       for (const f of (await readdir(dir)).filter((f) => f.endsWith('.sql')).sort()) {
+        if (directoryContactEdit && ctx === 'profile' && f === '0006_directory_contact_edits.sql') continue;
         const file = join(dir, f),
           sql = await readFile(file, 'utf8');
         sourceHashes[file] = hash(sql);
@@ -1087,7 +1098,7 @@ async function main() {
     offering = v7(),
     otherOffering = v7(),
     emptyOffering = v7();
-  if (!trial && !restored) {
+  if (!trial && !restored && !classGradebook && !directoryContactEdit) {
     await admin.query(
       "INSERT INTO zhiban_academic.courses VALUES($1,$2,'M6','机电基础','',NULL,'PUBLISHED',1,1,$3,$3)",
       [t, course, now],
@@ -1127,7 +1138,7 @@ async function main() {
   }
   const extraStudents = actors.slice(5);
   for (const [i, a] of extraStudents.entries()) {
-    if (!trial)
+    if (!trial && !classGradebook && !directoryContactEdit)
       await admin.query(
         "INSERT INTO zhiban_academic.enrollments VALUES($1,$2,$3,$4,'ACTIVE',$5,NULL,1)",
         [t, v7(), offering, a.member, now],
@@ -1242,7 +1253,7 @@ async function main() {
       await loadClassroom(businessPool, unifiedTrial && !!contentInstallation?.jointHash),
       true,
     );
-  const profileEnabled = unifiedTrial && (await loadProfile(businessPool));
+  const profileEnabled = directoryContactEdit || (unifiedTrial && (await loadProfile(businessPool)));
   if (unifiedTrial) assert.equal(profileEnabled, true);
   const identifiersEnabled = unifiedTrial && (await loadLoginIdentifiers(auth));
   const identifiers = new LoginIdentifiers(auth, composition, identifiersEnabled);
@@ -2936,7 +2947,8 @@ async function main() {
           : []),
       ],
     });
-    await verifyManagementHistory({
+    const verify = directoryContactEdit ? verifyDirectoryContactEdit : classGradebook ? verifyClassGradebook : verifyManagementHistory;
+    await verify({
       members,
       browser,
       admin,
@@ -4328,7 +4340,9 @@ try {
         at: new Date().toISOString(),
         node: process.version,
         ...(localPgMajor === 16 ? { pg16: pg } : { pg18: pg }),
-        scope: pg18Acceptance
+        scope: directoryContactEdit ? 'LOCAL_MEMBER_CONTACT_EDIT' : classGradebook
+          ? 'LOCAL_CLASS_GRADEBOOK_HTTP_DOWNLOAD'
+          : pg18Acceptance
           ? 'PG18_FULL_HOST_NATIVE_PUBLICATION_RUNTIME_AND_NEGATIVE_GATES'
           : courseLiveFocus
             ? 'LOCAL_NATIVE_MP4_AND_TEACHER_SHARED_PRESENTATION'

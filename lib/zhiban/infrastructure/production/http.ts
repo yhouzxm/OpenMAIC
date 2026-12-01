@@ -10,6 +10,7 @@ import { interactiveVendorAsset } from './interactive-assets';
 import type { assembleApplication } from './application';
 export async function serveApplication(input: {
   origin: string;
+  directoryPhoneLogin?: boolean;
   address: string;
   port: number;
   key: Buffer;
@@ -30,6 +31,8 @@ export async function serveApplication(input: {
   const {
     httpPlatform,
     httpAccountOpening,
+    httpSmsRecovery,
+    httpAdminPassword,
     httpManagement,
     httpWorkspace,
     httpAcademic,
@@ -331,6 +334,7 @@ export async function serveApplication(input: {
           '/zhiban/attempt-runtime-page.js': ['attempt-runtime-page.js', 'text/javascript'],
           '/zhiban/published-player.js': ['published-player.js', 'text/javascript'],
           '/zhiban/published-player.css': ['published-player.css', 'text/css'],
+          '/zhiban/sms-recovery.js': ['sms-recovery.js', 'text/javascript'],
           '/zhiban/profile.js': ['profile.js', 'text/javascript'],
           '/zhiban/client.js': ['client.js', 'text/javascript'],
           '/zhiban/academic.js': ['academic.js', 'text/javascript'],
@@ -520,7 +524,8 @@ export async function serveApplication(input: {
                 .replace('</head>', '<script src="/zhiban/classrooms.js"></script></head>'),
             );
           if (type === 'text/html')
-            bytes = Buffer.from(presentUiHtml(bytes.toString(), presentationEnvironment));
+            bytes = Buffer.from(presentUiHtml(bytes.toString(), presentationEnvironment,
+              file === 'index.html' && input.directoryPhoneLogin === true));
           outgoing.end(bytes);
           return;
         }
@@ -585,7 +590,11 @@ export async function serveApplication(input: {
             ? { body: Buffer.concat(parts) }
             : {}),
         });
-        const r = url.pathname.startsWith('/api/zhiban/account-opening/')
+        const r = url.pathname.startsWith('/api/zhiban/admin-password/')
+          ? await httpAdminPassword(request, clientIp)
+          : url.pathname.startsWith('/api/zhiban/sms-recovery/')
+          ? await httpSmsRecovery(request, clientIp)
+          : url.pathname.startsWith('/api/zhiban/account-opening/')
           ? await httpAccountOpening(request)
           : url.pathname.startsWith('/api/zhiban/platform')
           ? await httpPlatform(request)

@@ -113,6 +113,7 @@ export class PblPgTransaction {
         );
         return {
           mode: access.mode,
+          canManageContent: access.canManageContent,
           rows: rows.slice(0, 20),
           next: rows.length > 20 ? rows[19].id : null,
         };
@@ -142,6 +143,7 @@ export class PblPgTransaction {
       );
       return {
         mode: access.mode,
+        canManageContent: access.canManageContent,
         project: teacher ? p : { id: p.id, state: p.state, published_version: p.published_version },
         version: v,
         rows: rows.slice(0, 20),
@@ -168,6 +170,7 @@ export class PblPgTransaction {
       );
       return {
         mode: access.mode,
+        canManageContent: access.canManageContent,
         group: { id: g.id, name: g.name },
         version: v,
         submission: s,
@@ -183,6 +186,7 @@ export class PblPgTransaction {
       );
       return {
         mode: access.mode,
+        canManageContent: access.canManageContent,
         rows: rows.slice(0, 20),
         next: rows.length > 20 ? rows[19].work_revision : null,
       };
@@ -200,6 +204,7 @@ export class PblPgTransaction {
         : [];
     return {
       mode: access.mode,
+      canManageContent: access.canManageContent,
       project: { id: p.id, state: p.state },
       version: v,
       group: teacher || mine ? g : { id: g.id, name: g.name, project_id: g.project_id },
@@ -223,6 +228,16 @@ export class PblPgTransaction {
       ),
       t = a.tenantId;
     const digest = pblDigest([o, c]);
+    if (
+      [
+        'CREATE_PROJECT',
+        'SAVE_PROJECT',
+        'PUBLISH_PROJECT',
+        'CLOSE_PROJECT',
+        'REOPEN_PROJECT',
+      ].includes(c.type)
+    )
+      await new LearningPgTransaction(this.c).authorAccess(a, o);
     await this.c.query('SELECT pg_advisory_xact_lock(hashtextextended($1,0))', [`pbl:${t}:${key}`]);
     let p: Row | null = null,
       g: Row | null = null,

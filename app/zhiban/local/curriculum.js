@@ -233,11 +233,20 @@
         const incoming = flow();
         let autoSave = false;
         const returnChapter = new RegExp('^#chapter-(' + uuid + ')$').exec(location.hash)?.[1];
-        if (value.mode === 'TEACHER' && chapters.some((chapter) => chapter.id === returnChapter)) {
+        if (
+          value.mode === 'TEACHER' &&
+          value.canManageContent === true &&
+          chapters.some((chapter) => chapter.id === returnChapter)
+        ) {
           focusChapter = returnChapter;
           root.classList.add('is-editing');
         }
-        if (!received && incoming?.action === 'attach' && value.mode === 'TEACHER') {
+        if (
+          !received &&
+          incoming?.action === 'attach' &&
+          value.mode === 'TEACHER' &&
+          value.canManageContent === true
+        ) {
           received = true;
           root.classList.add('is-editing');
           const chapter = chapters.find((c) => c.id === incoming.chapter);
@@ -535,7 +544,11 @@
         let message;
         try {
           const latest = await request();
-          if (latest.mode !== 'TEACHER' || latest.revision !== revision)
+          if (
+            latest.mode !== 'TEACHER' ||
+            latest.canManageContent !== true ||
+            latest.revision !== revision
+          )
             throw Error('目录或任教权限已变化，请刷新后核对。');
           const current = chapterRelease(chapter, latest);
           if (
@@ -1399,7 +1412,7 @@
       }
       function draw() {
         if (!value) return;
-        const authorizedTeacher = value.mode === 'TEACHER';
+        const authorizedTeacher = value.mode === 'TEACHER' && value.canManageContent === true;
         const editing = root.classList.contains('is-editing');
         const teacher = authorizedTeacher && editing && !preview;
         const displayed = authorizedTeacher && !editing ? (value.published ?? []) : chapters;

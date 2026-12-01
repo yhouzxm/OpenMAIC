@@ -40,6 +40,23 @@ export class PostgresTeacherRelationships implements TeacherRelationships {
   async verify(client: Client, tenant: TenantId, member: MembershipId, grant: RoleGrant) {
     if (grant.roleCode !== 'TEACHER' || !['CLASS', 'COURSE'].includes(grant.scope.type))
       return false;
+    if (grant.scope.type === 'COURSE') {
+      const owner = await client.query(
+        'SELECT * FROM zhiban_teaching.identity_course_responsibility($1,$2,$3)',
+        [tenant, member, grant.scope.scopeId],
+      );
+      const x = owner.rows[0];
+      if (
+        owner.command === 'SELECT' &&
+        owner.rowCount === 1 &&
+        owner.rows.length === 1 &&
+        x.tenant_id === tenant &&
+        x.membership_id === member &&
+        x.course_id === grant.scope.scopeId &&
+        /^[1-9][0-9]*$/.test(String(x.course_revision))
+      )
+        return true;
+    }
     const r = await client.query(
       'SELECT * FROM zhiban_teaching.identity_teacher_relationship($1,$2,$3,$4)',
       [tenant, member, grant.scope.type, grant.scope.scopeId],
@@ -68,14 +85,14 @@ export async function teacherRelationshipPublicProfile(client: Pick<PoolClient, 
     const helper = (
       await client.query(`SELECT pg_get_functiondef(p.oid) AS definition,pg_get_userbyid(p.proowner) AS owner,
     (SELECT jsonb_agg(jsonb_build_object('role',coalesce(r.rolname,'PUBLIC'),'privilege',a.privilege_type,'grantable',a.is_grantable) ORDER BY coalesce(r.rolname,'PUBLIC'),a.privilege_type) FROM aclexplode(coalesce(p.proacl,acldefault('f',p.proowner))) a LEFT JOIN pg_roles r ON r.oid=a.grantee) AS acl
-    FROM pg_proc p WHERE p.oid=to_regprocedure('zhiban_teaching.identity_teacher_relationship(uuid,uuid,text,uuid)')`)
+    FROM pg_proc p WHERE p.oid IN(to_regprocedure('zhiban_teaching.identity_teacher_relationship(uuid,uuid,text,uuid)'),to_regprocedure('zhiban_teaching.identity_course_responsibility(uuid,uuid,uuid)')) ORDER BY p.proname`)
     ).rows;
     const policies = (
       await client.query(
         `SELECT tablename,policyname,roles,cmd,qual,with_check FROM pg_policies WHERE schemaname='zhiban_academic' AND policyname LIKE 'teacher_relationship_owner_%' ORDER BY tablename,policyname`,
       )
     ).rows;
-    if (helper.length !== 1 || policies.length !== 6)
+    if (helper.length !== 2 || policies.length !== 6)
       throw Error('Teacher relationship profile rejected');
     return createHash('sha256').update(JSON.stringify({ helper, policies })).digest('hex');
   } finally {

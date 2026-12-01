@@ -43,7 +43,11 @@ import * as library from '@/app/api/materials/library/route';
 import * as materialFolders from '@/app/api/materials/folders/route';
 import * as materialFolder from '@/app/api/materials/folders/[id]/route';
 import * as materialMove from '@/app/api/materials/move/route';
+import * as verifyModel from '@/app/api/verify-model/route';
+import * as probeModels from '@/app/api/provider/probe-models/route';
 export const nativeRoutes = [
+  { pattern: /^\/api\/verify-model$/, keys: [], handlers: verifyModel },
+  { pattern: /^\/api\/provider\/probe-models$/, keys: [], handlers: probeModels },
   { pattern: /^\/api\/materials\/([^/]+)\/original$/, keys: ['id'], handlers: original },
   { pattern: /^\/api\/materials\/library$/, keys: [], handlers: library },
   { pattern: /^\/api\/materials\/folders$/, keys: [], handlers: materialFolders },

@@ -42,7 +42,7 @@ export function createMaterialHttp(
       if (!['GET', 'POST'].includes(request.method)) return failure(id, 405, 'METHOD_NOT_ALLOWED');
       const filters = query(
         request,
-        request.method === 'GET' && match[3] ? ['source', 'version'] : [],
+        request.method === 'GET' ? (match[3] ? ['source', 'version'] : ['limit', 'cursor']) : [],
       );
       const tenant = academicId(match[1]),
         offering = academicId(match[2]);
@@ -73,7 +73,7 @@ export function createMaterialHttp(
       if (!space) return failure(id, 403, 'FORBIDDEN');
       const context = { handle, tenantId: tenant, actorMembershipId: space.membershipId };
       if (request.method === 'GET') {
-        if (!match[3]) return response(id, 200, await service.list(context, offering));
+        if (!match[3]) return response(id, 200, await service.list(context, offering, filters));
         const value = await service.read(
           context,
           offering,

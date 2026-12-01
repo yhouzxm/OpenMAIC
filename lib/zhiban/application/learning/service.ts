@@ -16,6 +16,8 @@ import type { AcademicActor } from '@/lib/zhiban/domain/academic/model';
 import { academicId, requireAcademic } from '@/lib/zhiban/domain/academic/model';
 import { learningCommand, type LearningCommand } from '@/lib/zhiban/domain/learning/model';
 export interface LearningSnapshot {
+  canManageContent?: boolean;
+  teacherRole?: string | null;
   mode: 'TEACHER' | 'STUDENT';
   offeringId: string;
   activities: Record<string, unknown>[];
@@ -56,10 +58,16 @@ export class LearningService {
     this.quizzes = new QuizService(store);
     this.classrooms = new ClassroomService(store, jointEnabled);
   }
-  materials(context: AcademicContext, offeringId: string) {
-    return this.store.run(context, null, (actor, tx) => {
+  materials(context: AcademicContext, offeringId: string, referenced: readonly string[]) {
+    return this.store.run(context, null, async (actor, tx) => {
       requireAcademic(!!tx.material, 'UNAVAILABLE');
-      return tx.material!.list(actor, offeringId);
+      const head = await tx.material.list(actor, offeringId, null, 100);
+      if (!head.next) return head;
+      const visible = new Set(head.rows.map((row) => row.id));
+      const missing = [...new Set(referenced)].filter((id) => !visible.has(id));
+      if (!missing.length) return head;
+      const linked = await tx.material.list(actor, offeringId, null, missing.length, missing);
+      return { ...head, rows: [...head.rows, ...linked.rows] };
     });
   }
   outline(context: AcademicContext, offeringId: string) {

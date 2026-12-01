@@ -119,18 +119,18 @@
     const headers = { 'x-zhiban-request': 'identity-v1' };
     if (payload) {
       if (!csrf) {
-        const r = await fetch('/api/zhiban/identity/csrf', {
-          headers,
-          credentials: 'same-origin',
-          cache: 'no-store',
-        });
-        if (!r.ok) throw Error('登录已失效');
-        csrf = (await r.json()).csrfToken;
+        if (window.zhibanAdminForms) csrf = await window.zhibanAdminForms.csrfToken();
+        else {
+          const r = await fetch('/api/zhiban/identity/csrf', { headers, credentials: 'same-origin', cache: 'no-store' });
+          if (!r.ok) throw Error(r.status === 401 ? '登录已失效，请重新登录。' : '安全校验服务暂不可用，请稍后重试。尚未提交本次操作。');
+          csrf = (await r.json()).csrfToken;
+        }
       }
       headers['content-type'] = 'application/json';
       headers['x-zhiban-csrf'] = csrf;
     }
-    const r = await fetch(path, {
+    const read = payload ? fetch : (window.zhibanMemberPresentation?.read || fetch);
+    const r = await read(path, {
         method: payload ? 'POST' : 'GET',
         headers,
         credentials: 'same-origin',
@@ -387,32 +387,13 @@
       throw Error('部分行的字段内容过长，请按模板缩短。');
     return csv;
   }
-  // Mirror the server's birthPassword checks for precise feedback before sending the batch.
-  function identityCardProblem(type, number) {
-    if (!type) return '证件类型不能为空，请填写“身份证”。';
-    if (!['身份证', '居民身份证', '中华人民共和国居民身份证'].includes(type))
-      return '证件类型须为“身份证”“居民身份证”或“中华人民共和国居民身份证”。';
-    if (!number) return '证件号码不能为空。';
-    if (!/^[1-9][0-9]{16}[0-9Xx]$/.test(number))
-      return '身份证号码须为 18 位，前 17 位为数字，最后一位为数字或 X。';
-    const birth = number.slice(6, 14);
-    const iso = `${birth.slice(0, 4)}-${birth.slice(4, 6)}-${birth.slice(6)}`;
-    const date = new Date(iso);
-    if (!Number.isFinite(+date) || date.toISOString().slice(0, 10) !== iso)
-      return '身份证第 7 至 14 位不是有效的出生日期，请核对原证件。';
-    if (+date > Date.now()) return '身份证中的出生日期不能晚于今天。';
-    const weights = [7, 9, 10, 5, 8, 4, 2, 1, 6, 3, 7, 9, 10, 5, 8, 4, 2];
-    const sum = weights.reduce((total, weight, index) => total + Number(number[index]) * weight, 0);
-    if (number[17].toUpperCase() !== '10X98765432'[sum % 11])
-      return '身份证校验位不正确，请核对原证件或检查 Excel 是否改变了号码。';
-    return '';
-  }
+  const identityCardProblem = (type, number) => window.zhibanAccountOpening.identityCardProblem(type, number);
   async function sendUsers(commit) {
     const result = { rows: [], blocked: false };
     for (const part of segments(userRows, openingAccess?.mode === 'DIRECT' ? 20 : requestRows)) {
       notice.textContent = `正在${commit ? '提交' : '核对'}开户申请（${part.offset} / ${userRows.length}）…`;
       const direct = openingAccess?.mode === 'DIRECT';
-      const publicRows = part.rows.map(({ identityType: _type, identityNumber: _number, ...row }) => row);
+      const publicRows = part.rows.map(({ identityType: _type, identityNumber: _number, phone: _phone, email: _email, ...row }) => row);
       let response;
       try {
         if (openingAccess) {
@@ -447,7 +428,7 @@
     if (!unit) throw Error('无法确认当前机构，请刷新后重试。');
     const logins = new Set();
     return sheet.slice(1).map((row, index) => {
-      const [organization, name, loginName, , , identityType, identityNumber, role, status] = row.map((value) => value.trim());
+      const [organization, name, loginName, phone, email, identityType, identityNumber, role, status] = row.map((value) => value.trim());
       const fail = (message) => { throw Error(`第 ${index + 2} 行：${message}`); };
       if (organization !== unit) fail(`所属机构须填写当前机构“${unit}”。`);
       if (!name || name.length > 80) fail('姓名须为 1–80 个字符。');
@@ -460,8 +441,10 @@
       if (openingAccess?.mode === 'DIRECT') {
         const problem = identityCardProblem(identityType, identityNumber);
         if (problem) fail(problem);
+        const contactProblem = window.zhibanAccountOpening.contactProblem(phone, email);
+        if (contactProblem) fail(contactProblem);
       }
-      return { organization, name, loginName, role, status, ...(openingAccess ? { identityType, identityNumber } : {}) };
+      return { organization, name, loginName, role, status, ...(openingAccess ? { identityType, identityNumber, phone, email } : {}) };
     });
   }
   function showUsers(result, committed) {
@@ -499,10 +482,6 @@
     if (openingAccess && committed) {
       window.zhibanAccountOpening.delivery(actions, result.rows.map((row) => ({ ...row, name: userRows[row.line - 2].name })));
     } else if (!openingAccess && !result.blocked && (committed || result.rows.every((row) => row.state === 'SKIP'))) {
-      const requests = el('a', '查看开户申请');
-      requests.className = 'button';
-      requests.href = '/zhiban/admin/onboarding?tenant=' + encodeURIComponent(tenant);
-      actions.append(requests);
       const requestIds = result.rows.map((row) => row.requestId).filter(Boolean);
       if (requestIds.length)
         actions.append(button('下载平台核验清单', () => save(
@@ -556,7 +535,7 @@
       show(b);
       notice.textContent = '已读取数据库中的原批次结果。';
     } catch (e) {
-      notice.textContent = e.message;
+      notice.textContent = window.zhibanAdminForms?.message(e) || e.message;
     } finally {
       controls(false);
     }
@@ -815,7 +794,7 @@
           notice.textContent = '请填写新学期的实际起止日期，再生成预览。';
         } else showRegistrations(result);
       } catch (error) {
-        notice.textContent = error.message;
+        notice.textContent = window.zhibanAdminForms?.message(error) || error.message;
       } finally {
         apply.disabled = false;
         controls(false);
@@ -1001,7 +980,7 @@
       notice.textContent = '已保存批次预览；尚未写入教务业务数据。';
       await list(false);
     } catch (e) {
-      notice.textContent = e.message;
+      notice.textContent = window.zhibanAdminForms?.message(e) || e.message;
     } finally {
       controls(false);
     }
@@ -1116,7 +1095,7 @@
     controls(false);
     if (params.get('batch')) await read(params.get('batch'));
   } catch (e) {
-    notice.textContent = e.message;
+    notice.textContent = window.zhibanAdminForms?.message(e) || e.message;
   } finally {
     root.setAttribute('aria-busy', 'false');
   }

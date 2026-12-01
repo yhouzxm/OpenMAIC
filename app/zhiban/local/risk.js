@@ -40,6 +40,7 @@
     cleanups = [],
     dirtyForms = new Map();
   const controller = new AbortController();
+  const pagination = window.zhibanPagination.create();
   const date = (v) =>
     v === null || v === undefined ? '未设置' : new Date(Number(v)).toLocaleString('zh-CN');
   const button = (name, action, parent = root) => {
@@ -130,6 +131,7 @@
       button(
         n,
         () => {
+          pagination.cancel();
           view = v;
           page = 0;
           cursors = [null];
@@ -399,6 +401,7 @@
       filter.append(submit);
       filter.onsubmit = (e) => {
         e.preventDefault();
+        pagination.cancel();
         filters = { code: code.value, decision: decision.value, q: q.value.trim() };
         page = 0;
         cursors = [null];
@@ -448,16 +451,18 @@
         }
         root.append(box);
       }
-      const prev = button('上一页审阅事项', () => {
-          page--;
-          void listing();
-        }),
-        next = button('下一页审阅事项', () => {
-          cursors[++page] = data.next;
-          void listing();
-        });
-      prev.disabled = page === 0;
-      next.disabled = !data.next;
+      const nav = el('nav');
+      nav.setAttribute('aria-label', '风险审阅分页');
+      root.append(nav);
+      pagination.render(nav, {
+        key: JSON.stringify([view, filters]), page: page + 1,
+        knownPages: cursors.length, hasNext: !!data.next,
+        move: (target) => {
+          if (target === page + 2) cursors[target - 1] = data.next;
+          page = target - 1;
+          return listing();
+        },
+      });
       button('刷新审阅事项', () => {
         page = 0;
         cursors = [null];

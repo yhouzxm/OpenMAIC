@@ -8,29 +8,31 @@ import { LearningPgTransaction } from '../../learning/postgres/transaction';
 export class MaterialPgTransaction implements MaterialTransaction {
   constructor(private readonly client: PoolClient) {}
   async access(a: AcademicActor, o: string, write = false) {
-    const result = await new LearningPgTransaction(this.client).access(
-      a,
-      o,
-      write ? 'TEACHER' : undefined,
-    );
+    const learning = new LearningPgTransaction(this.client);
+    const result = write ? await learning.authorAccess(a, o) : await learning.access(a, o);
     if (write) requireAcademic(result.offering.status === 'OPEN', 'INVALID_STATE');
   }
-  async list(a: AcademicActor, o: string) {
-    const { mode, offering } = await new LearningPgTransaction(this.client).access(a, o);
-    const teacher = mode === 'TEACHER';
+  async list(a: AcademicActor, o: string, after: string | null, limit: number, targets?: readonly string[]) {
+    const { mode, offering, canManageContent } = await new LearningPgTransaction(
+      this.client,
+    ).access(a, o);
+    const teacher = canManageContent;
     const rows = (
       await this.client.query(
-        `SELECT r.id,r.revision::text,r.publication_no AS "publicationNo",r.archived,r.source_revision::text AS "sourceRevision",r.published_revision::text AS "publishedRevision",r.created_by=$3 AS "owned",v.title,v.name,v.mime,octet_length(v.bytes) AS size,v.digest,v.parser
-   FROM zhiban_material.resources r JOIN zhiban_material.versions v ON v.tenant_id=r.tenant_id AND v.resource_id=r.id AND v.source_revision=CASE WHEN $4 AND r.created_by=$3 THEN r.source_revision ELSE r.published_revision END
-   WHERE r.tenant_id=$1 AND r.offering_id=$2 AND (($4 AND r.created_by=$3) OR (NOT r.archived AND r.publication_no>0)) ORDER BY r.id LIMIT 101`,
-        [a.tenantId, o, a.membershipId, teacher],
+        `SELECT r.id,r.revision::text,r.publication_no AS "publicationNo",r.archived,r.source_revision::text AS "sourceRevision",r.published_revision::text AS "publishedRevision",($4::boolean AND $3::uuid IS NOT NULL) AS "owned",v.title,v.name,v.mime,octet_length(v.bytes) AS size,v.digest,v.parser
+   FROM zhiban_material.resources r JOIN zhiban_material.versions v ON v.tenant_id=r.tenant_id AND v.resource_id=r.id AND v.source_revision=CASE WHEN $4 THEN r.source_revision ELSE r.published_revision END
+   WHERE r.tenant_id=$1 AND r.offering_id=$2 AND (($4) OR (NOT r.archived AND r.publication_no>0))
+     AND ($5::uuid IS NULL OR r.id>$5::uuid)
+     AND ($7::uuid[] IS NULL OR r.id=ANY($7::uuid[]))
+   ORDER BY r.id LIMIT $6`,
+        [a.tenantId, o, a.membershipId, teacher, after, limit + 1, targets ?? null],
       )
     ).rows;
-    requireAcademic(rows.length <= 100, 'UNAVAILABLE');
     return {
       mode,
       canUpload: teacher && offering.status === 'OPEN',
-      rows: rows.map((r) => ({
+      next: rows.length > limit ? String(rows[limit - 1].id) : null,
+      rows: rows.slice(0, limit).map((r) => ({
         ...r,
         revision: teacher && r.owned ? r.revision : null,
         sourceRevision: teacher && r.owned ? r.sourceRevision : null,
@@ -46,7 +48,7 @@ export class MaterialPgTransaction implements MaterialTransaction {
     version: string | null,
     bytes: boolean,
   ) {
-    const { mode } = await new LearningPgTransaction(this.client).access(a, o);
+    const { canManageContent } = await new LearningPgTransaction(this.client).access(a, o);
     const r = (
       await this.client.query(
         'SELECT * FROM zhiban_material.resources WHERE tenant_id=$1 AND offering_id=$2 AND id=$3 FOR SHARE',
@@ -54,7 +56,7 @@ export class MaterialPgTransaction implements MaterialTransaction {
       )
     ).rows[0];
     requireAcademic(!!r, 'NOT_FOUND');
-    if (draft) requireAcademic(mode === 'TEACHER' && r.created_by === a.membershipId, 'FORBIDDEN');
+    if (draft) requireAcademic(canManageContent, 'FORBIDDEN');
     else requireAcademic(!r.archived && r.publication_no > 0, 'NOT_FOUND');
     const pub = draft
       ? null
@@ -142,7 +144,6 @@ export class MaterialPgTransaction implements MaterialTransaction {
     ).rows[0];
     requireAcademic(c.id === null ? !r : !!r, c.id === null ? 'CONFLICT' : 'NOT_FOUND');
     if (r) {
-      requireAcademic(r.created_by === a.membershipId, 'FORBIDDEN');
       requireAcademic(!r.archived && String(r.revision) === c.revision, 'CONFLICT');
     }
     if (c.type === 'UPLOAD_MATERIAL') {

@@ -8,6 +8,12 @@ const entry = {
   'verify-authoring': 'scripts/zhiban-deploy/verify-installed-authoring.ts',
   'verify-first-admin': 'scripts/zhiban-deploy/verify-first-admin.ts',
   'upgrade-openmaic-150-pg16': 'scripts/zhiban-local/upgrade-openmaic-150-pg16.mts',
+  'upgrade-tenant-admin-password': 'scripts/zhiban-deploy/upgrade-tenant-admin-password.mts',
+  'upgrade-admin-password': 'scripts/zhiban-deploy/upgrade-admin-password.mts',
+  'upgrade-imported-contacts': 'scripts/zhiban-deploy/upgrade-imported-contacts.mts',
+  'upgrade-imported-identity-summary': 'scripts/zhiban-deploy/upgrade-imported-identity-summary.mts',
+  'upgrade-academic-codes': 'scripts/zhiban-deploy/upgrade-academic-codes.mts',
+  'upgrade-course-teacher-roles': 'scripts/zhiban-deploy/upgrade-course-teacher-roles.mts',
   'upgrade-openmaic-150': 'scripts/zhiban-deploy/upgrade-openmaic-150-copy.mts',
 }[process.argv[2]];
 if (!entry) throw Error('Use verify-authoring');

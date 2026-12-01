@@ -141,7 +141,7 @@ export class AcademicPgTransaction implements AcademicTransaction {
         this.rosterEnroll(actor, id, member, revision, key),
     };
     this.material = new MaterialPgTransaction(client);
-    this.profile = new ProfilePgTransaction(client, identity);
+    this.profile = new ProfilePgTransaction(client, identity, (m) => this.reminderRecipient(m));
     this.discussion = new DiscussionPgTransaction(client);
     this.quiz = new QuizPgTransaction(client);
     this.learning = new LearningPgTransaction(client);
@@ -270,7 +270,14 @@ export class AcademicPgTransaction implements AcademicTransaction {
     );
   }
   async update(
-    table: 'courses' | 'terms' | 'classes' | 'offerings' | 'assignments' | 'enrollments' | 'class_members',
+    table:
+      | 'courses'
+      | 'terms'
+      | 'classes'
+      | 'offerings'
+      | 'assignments'
+      | 'enrollments'
+      | 'class_members',
     row: Row,
     fields: Row,
   ) {
@@ -355,7 +362,10 @@ export class AcademicPgTransaction implements AcademicTransaction {
           allCourses.some(
             (course) => course.id === row.course_id && course.status !== 'ARCHIVED',
           ) &&
-          ((assigned.some((a) => a.offering_id === row.id) &&
+          (((allCourses.some(
+            (c) => c.id === row.course_id && c.owner_membership_id === actor.membershipId,
+          ) ||
+            assigned.some((a) => a.offering_id === row.id)) &&
             academicTeacher(actor, string(row.course_id), string(row.id))) ||
             (academicStudent(actor) && enrolled.some((e) => e.offering_id === row.id))),
       );
@@ -364,7 +374,10 @@ export class AcademicPgTransaction implements AcademicTransaction {
       offerings
         .filter(
           (row) =>
-            assigned.some((a) => a.offering_id === row.id) &&
+            (allCourses.some(
+              (c) => c.id === row.course_id && c.owner_membership_id === actor.membershipId,
+            ) ||
+              assigned.some((a) => a.offering_id === row.id)) &&
             academicTeacher(actor, string(row.course_id), string(row.id)),
         )
         .map((row) => row.id),
@@ -494,7 +507,10 @@ export class AcademicPgTransaction implements AcademicTransaction {
         }[command.type] as 'terms' | 'courses' | 'classes' | 'offerings';
         const row = (before = await this.one(table, command.id, true));
         equalRevision(row, command.revision);
-        await this.client.query(`DELETE FROM zhiban_academic.${table} WHERE tenant_id=$1 AND id=$2`, [actor.tenantId, row.id]);
+        await this.client.query(
+          `DELETE FROM zhiban_academic.${table} WHERE tenant_id=$1 AND id=$2`,
+          [actor.tenantId, row.id],
+        );
         break;
       }
       case 'CREATE_TERM':
@@ -513,17 +529,24 @@ export class AcademicPgTransaction implements AcademicTransaction {
       case 'SET_TERM_ACTIVE': {
         const row = (before = await this.one('terms', command.id, true));
         equalRevision(row, command.revision);
-        await this.update('terms', row, command.type === 'EDIT_TERM'
-          ? { name: command.name, starts_on: command.startsOn, ends_on: command.endsOn }
-          : { active: command.active });
+        await this.update(
+          'terms',
+          row,
+          command.type === 'EDIT_TERM'
+            ? { ...(command.code !== undefined ? { code: command.code } : {}), name: command.name, starts_on: command.startsOn, ends_on: command.endsOn }
+            : { active: command.active },
+        );
         break;
       }
       case 'EDIT_CLASS':
       case 'SET_CLASS_ACTIVE': {
         const row = (before = await this.one('classes', command.id, true));
         equalRevision(row, command.revision);
-        await this.update('classes', row, command.type === 'EDIT_CLASS'
-          ? { name: command.name } : { active: command.active });
+        await this.update(
+          'classes',
+          row,
+          command.type === 'EDIT_CLASS' ? { name: command.name } : { active: command.active },
+        );
         break;
       }
       case 'CREATE_COURSE':
@@ -542,18 +565,23 @@ export class AcademicPgTransaction implements AcademicTransaction {
         );
         break;
       case 'EDIT_COURSE':
+      case 'ASSIGN_COURSE_TEACHER':
       case 'PUBLISH_COURSE':
       case 'ARCHIVE_COURSE': {
         const course = (before = await this.one('courses', command.id, true));
         equalRevision(course, command.revision);
         requireAcademic(course.status !== 'ARCHIVED', 'INVALID_STATE');
-        if (command.type === 'EDIT_COURSE') {
+        if (command.type === 'ASSIGN_COURSE_TEACHER') {
+          if (command.ownerMembershipId !== null) await this.eligible(command.ownerMembershipId, 'TEACHER', course.id);
+          await this.update('courses', course, { owner_membership_id: command.ownerMembershipId, updated_at: actor.now });
+        } else if (command.type === 'EDIT_COURSE') {
           if (command.ownerMembershipId !== null) await this.active(command.ownerMembershipId);
           await this.update('courses', course, {
+            ...(command.code !== undefined ? { code: command.code } : {}),
             name: command.name,
             description: command.description,
             owner_membership_id: command.ownerMembershipId,
-            status: 'DRAFT',
+            status: command.code !== undefined && command.name === course.name && command.description === course.description && command.ownerMembershipId === course.owner_membership_id ? course.status : 'DRAFT',
             updated_at: actor.now,
           });
         } else if (command.type === 'PUBLISH_COURSE') {
@@ -651,6 +679,7 @@ export class AcademicPgTransaction implements AcademicTransaction {
         )[0];
         requireAcademic(Number(command.capacity) >= Number(count.count), 'CAPACITY_FULL');
         await this.update('offerings', row, {
+          ...(command.code !== undefined ? { code: command.code } : {}),
           name: command.name,
           capacity: command.capacity,
           status: command.status,
@@ -835,7 +864,11 @@ export class PostgresAcademicStore implements AcademicStore {
       await business.query('BEGIN');
       await business.query("SELECT set_config('app.tenant_id',$1,true)", [context.tenantId]);
       // Discover immutable participant IDs before taking Identity locks. No business authorization is inferred here.
-      let related: string[] = Array.isArray(relatedMember) ? [...relatedMember] : relatedMember ? [relatedMember] : [];
+      let related: string[] = Array.isArray(relatedMember)
+        ? [...relatedMember]
+        : relatedMember
+          ? [relatedMember]
+          : [];
       // Discovery supplies only participant IDs to the existing Identity lock protocol.
       // The PBL transaction rechecks the locked group, exact enrollment and current role.
       if (pbl) {
@@ -996,9 +1029,11 @@ export class PostgresAcademicStore implements AcademicStore {
       if (error instanceof AcademicError) throw error;
       if (error instanceof BridgeError) throw new AcademicError('FORBIDDEN');
       const code = (error as { code?: string }).code;
+      if (code === '23505' && ['courses_tenant_id_code_key','terms_tenant_id_code_key','offerings_tenant_id_term_id_code_key'].includes(String((error as {constraint?:string}).constraint))) throw new AcademicError('CODE_IN_USE');
       if (code === '23505' || code === '40001' || code === '40P01')
         throw new AcademicError('CONFLICT');
-      if (code === '23503' && command?.type.startsWith('DELETE_')) throw new AcademicError('IN_USE');
+      if (code === '23503' && command?.type.startsWith('DELETE_'))
+        throw new AcademicError('IN_USE');
       if (code === '23503' || code === '23514') throw new AcademicError('INVALID_INPUT');
       throw new AcademicError('UNAVAILABLE');
     } finally {

@@ -20,7 +20,13 @@ import { aggregateUsage } from '@/lib/usage/aggregate';
 import { withServiceTenant } from '@/lib/server/service-scope';
 import { withServiceOperator } from '../authoring/host';
 import { serviceOwner } from './config';
-import { settingsInput, probeInput, auditSummary } from './policy';
+import {
+  settingsInput,
+  probeInput,
+  auditSummary,
+  serviceHistoryBounds,
+  type ServiceHistoryFilters,
+} from './policy';
 import * as llm from '@/app/api/verify-model/route';
 import * as image from '@/app/api/verify-image-provider/route';
 import * as video from '@/app/api/verify-video-provider/route';
@@ -48,15 +54,19 @@ export class ServiceCenter {
   view(x: AcademicContext) {
     return this.guard(x, async () => modelSettingsView(await this.stored(x.tenantId)));
   }
-  history(x: AcademicContext, cursor?: string) {
-    requireAcademic(!cursor || /^[1-9][0-9]{0,17}$/.test(cursor));
+  history(x: AcademicContext, cursor?: string, filters: ServiceHistoryFilters = {}) {
+    requireAcademic(cursor === undefined || /^[1-9][0-9]{0,17}$/.test(cursor));
+    const bounds = serviceHistoryBounds(filters);
     return this.guard(x, async () => {
       const rows = (
         await this.pool.query(
           `SELECT event_id::text AS id,actor_id,event_kind,revision,summary,created_at
         FROM zhiban_service_events WHERE tenant_id=$1 AND ($2::bigint IS NULL OR event_id<$2)
+          AND ($3::text[] IS NULL OR event_kind=ANY($3::text[]))
+          AND ($4::timestamptz IS NULL OR created_at >= $4)
+          AND ($5::timestamptz IS NULL OR created_at < $5)
         ORDER BY event_id DESC LIMIT 26`,
-          [x.tenantId, cursor ?? null],
+          [x.tenantId, cursor ?? null, bounds.kinds, bounds.from, bounds.until],
         )
       ).rows;
       return { items: rows.slice(0, 25), next: rows.length > 25 ? rows[24].id : null };

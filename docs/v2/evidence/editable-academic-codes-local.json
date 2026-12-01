@@ -1,0 +1,80 @@
+{
+  "date": "2026-11-28",
+  "status": "PASS",
+  "evidenceOrigin": "LOCAL",
+  "githubActions": false,
+  "scope": "editable offering/course/term codes",
+  "pg16": {
+    "status": "PASS",
+    "evidenceOrigin": "LOCAL",
+    "githubActions": false,
+    "major": 16,
+    "checks": [
+      "responsible owner without assignment; tutor read; absent/revoked/wrong-scope/cross-tenant denial; workspace capabilities; outline/activity write denial",
+      "assign responsible teacher without changing publication; referenced course delete rejected",
+      "responsible teacher creates and publishes activity",
+      "student submits; tutorial teacher saves and publishes grade",
+      "restricted Bridge helper allows responsible teacher and denies tutor",
+      "helper body, owner, policies and ACL fingerprint attested",
+      "owner-change lock barrier; former owner denied; new owner allowed; withdrawn tutor denied",
+      "three codes editable with leading zero preserved; UUID/history/publication retained; duplicates and stale/concurrent edits rejected",
+      "unused course physically deleted; archive preserves submissions"
+    ]
+  },
+  "pg18": {
+    "status": "PASS",
+    "evidenceOrigin": "LOCAL",
+    "githubActions": false,
+    "major": 18,
+    "checks": [
+      "responsible owner without assignment; tutor read; absent/revoked/wrong-scope/cross-tenant denial; workspace capabilities; outline/activity write denial",
+      "assign responsible teacher without changing publication; referenced course delete rejected",
+      "responsible teacher creates and publishes activity",
+      "student submits; tutorial teacher saves and publishes grade",
+      "restricted Bridge helper allows responsible teacher and denies tutor",
+      "helper body, owner, policies and ACL fingerprint attested",
+      "owner-change lock barrier; former owner denied; new owner allowed; withdrawn tutor denied",
+      "three codes editable with leading zero preserved; UUID/history/publication retained; duplicates and stale/concurrent edits rejected",
+      "unused course physically deleted; archive preserves submissions"
+    ]
+  },
+  "unitTestsPassed": 25,
+  "controlledBrowserForms": [
+    "course code prefill/edit/save",
+    "term code prefill/edit/save"
+  ],
+  "liveBrowser": {
+    "status": "PASS",
+    "evidenceOrigin": "LOCAL",
+    "githubActions": false,
+    "origin": "http://192.168.0.103:3489",
+    "systemAdministratorLogin": true,
+    "platformPage": true,
+    "tenantSelector": true,
+    "loopbackRedirect": true
+  },
+  "historyPreservation": {
+    "status": "PASS",
+    "mode": "compare",
+    "evidenceOrigin": "LOCAL",
+    "tables": 303,
+    "rows": 4435,
+    "allHistoricalRowsRetained": true,
+    "operationalTablesExcluded": [
+      "zhiban_identity.admission_gate"
+    ],
+    "differences": []
+  },
+  "upgrade": {
+    "status": "READY",
+    "evidenceOrigin": "LOCAL",
+    "githubActions": false,
+    "profilePin": "b7aeb32cd52b544a29116885ca0b45b237e3d273db1160f0ae4d142fa2f2fb93",
+    "backupPin": "be7956efdda0a26d90d148ca3a5eed2b6982a2766bb1d0938e6f90d310c931d1"
+  },
+  "sqlSha256": "4e4a6a3aa4e05e8e11b4ee80b15af250664a13e78c434f73b2f54684e7f65395",
+  "liveMasterCodesChanged": false,
+  "commit": false,
+  "push": false,
+  "ciDispatch": false
+}

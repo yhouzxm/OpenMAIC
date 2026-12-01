@@ -177,7 +177,7 @@ export class FinalgradePgTransaction implements FinalGradeTransaction {
   }
   async read(a: AcademicActor, o: string, q: FinalQuery): Promise<Record<string, unknown>> {
     await progressBarrier(this.db, a, o);
-    const { mode } = await new LearningPgTransaction(this.db).access(a, o),
+    const { mode, canManageContent } = await new LearningPgTransaction(this.db).access(a, o),
       teacher = mode === 'TEACHER';
     requireAcademic(teacher || !q.member || q.member === a.membershipId, 'FORBIDDEN');
     const member = teacher ? q.member : a.membershipId,
@@ -185,6 +185,7 @@ export class FinalgradePgTransaction implements FinalGradeTransaction {
       items = await this.rule(a, o, config.published_version);
     const common = {
       mode,
+      canManageContent,
       ruleVersion: config.published_version,
       items,
       ...(teacher ? { revision: config.revision, draft: config.draft } : {}),
@@ -246,6 +247,8 @@ export class FinalgradePgTransaction implements FinalGradeTransaction {
   ): Promise<Record<string, unknown>> {
     await progressBarrier(this.db, a, o);
     const student = c.type === 'OPEN_APPEAL';
+    if (['SAVE_WEIGHTS', 'PUBLISH_WEIGHTS'].includes(c.type))
+      await new LearningPgTransaction(this.db).authorAccess(a, o);
     const access = await new LearningPgTransaction(this.db).access(
       a,
       o,

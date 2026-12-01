@@ -34,7 +34,13 @@ export function courseResultsHttp(
       const tenant = academicId(m[1]),
         offering = academicId(m[2]);
       headers(request, origin, request.method === 'POST');
-      if (u.searchParams.size > 1 || [...u.searchParams.keys()].some((k) => k !== 'before'))
+      if (
+        u.searchParams.size > 3 ||
+        [...u.searchParams.keys()].some(
+          (k) => !['before', 'labBefore', 'sharedBefore'].includes(k),
+        ) ||
+        new Set(u.searchParams.keys()).size !== u.searchParams.size
+      )
         return failure(trace, 400, 'INVALID_INPUT');
       const before = u.searchParams.has('before')
         ? academicId(u.searchParams.get('before'))
@@ -52,7 +58,21 @@ export function courseResultsHttp(
       if (!member) return failure(trace, 403, 'FORBIDDEN');
       const x = { handle, tenantId: tenant, actorMembershipId: member };
       if (request.method === 'GET')
-        return response(trace, 200, await service.list(x, offering, before));
+        return response(
+          trace,
+          200,
+          await service.list(
+            x,
+            offering,
+            before,
+            u.searchParams.has('labBefore')
+              ? academicId(u.searchParams.get('labBefore'))
+              : undefined,
+            u.searchParams.has('sharedBefore')
+              ? academicId(u.searchParams.get('sharedBefore'))
+              : undefined,
+          ),
+        );
       if (u.search) throw new AcademicError('INVALID_INPUT');
       const csrf = request.headers.get('x-zhiban-csrf');
       if (!csrf || !/^[A-Za-z0-9_-]{43}$/.test(csrf)) throw new AcademicError('FORBIDDEN');

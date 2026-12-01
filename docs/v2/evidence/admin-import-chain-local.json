@@ -1,0 +1,99 @@
+{
+  "status": "PASS",
+  "evidenceOrigin": "LOCAL",
+  "githubActions": false,
+  "isolated": true,
+  "origin": "http://127.0.0.1:3498",
+  "scope": [
+    "XLSX users -> 17-field classes -> course registrations actual UI writes",
+    "fixed class mapping reused",
+    "term dates explicitly supplied",
+    "head teacher matched by employee number",
+    "default student login and course visibility",
+    "duplicate registrations skipped",
+    "wrong student name rejected"
+  ],
+  "expected": {
+    "classMembers": 2,
+    "enrollments": 2,
+    "offeringCode": "99112800002401",
+    "offeringName": "合成连续导入二课程 · 2027春季"
+  },
+  "businessOn3489Mutated": false,
+  "checkpointHead": "ff4861a99ee6079e98e7e65bcf2ec39df340f77c",
+  "setup": "Existing stopped PG18 snapshot restored to owned loopback-only disposable cluster; applied existing academic 0005 in the copy; independent installed catalog/receipt verified",
+  "data": "Explicitly synthetic users, class archives and registration XLSX; no real roster imported into 3489",
+  "foundAndFixed": "Raw startup and CSRF reads bypassed existing shared read queue; an occasional 503 was incorrectly called an expired login",
+  "fixFiles": [
+    "app/zhiban/local/admin-shell.js",
+    "app/zhiban/local/imports.js",
+    "app/zhiban/local/account-opening.js"
+  ],
+  "fix": "Reuse existing serialized reads; coalesce in-flight CSRF reads; retry only CSRF GET 503 up to 3 attempts; never retry POST automatically",
+  "diagnosis": {
+    "sequentialCsrfStatuses": [
+      200,
+      200,
+      200,
+      200,
+      200,
+      200
+    ],
+    "concurrentCsrfStatuses": [
+      200,
+      503,
+      503,
+      200,
+      200,
+      200
+    ]
+  },
+  "faultInjection": {
+    "scope": "Browser READ-response faults only; real positive import journey had no mocked business responses",
+    "coalescedCallers": 6,
+    "max503Attempts": 3,
+    "401Attempts": 1,
+    "writeRequests": 0,
+    "installed3489AssetsVerified": true
+  },
+  "release": "/home/zxm/.local/state/zhiban-import-read-fix.2h5tg2dy/release",
+  "profileSha256": "e89fff250f955fa25241de1c0358c6ae8e46f5253690b3e9b5e62cb1d0740075",
+  "cleanup": {
+    "disposableClusterStopped": true,
+    "privateCloneAndCredentialsRemoved": true,
+    "removed": [
+      "data",
+      "logical-data-unused",
+      "physical",
+      "instance",
+      "body",
+      "proxy",
+      "fastcgi",
+      "uwsgi",
+      "scgi",
+      "bridge.env",
+      "worker.env",
+      "control.env",
+      "authoring.env",
+      "business.env",
+      "tenant.env",
+      "auth.env",
+      "native.env",
+      "zhiban_fresh_content.dump",
+      "zhiban_fresh_business.dump",
+      "zhiban_fresh_authoring.dump",
+      "globals.private.sql",
+      "restore-roles.private.sql",
+      "runtime.json",
+      "setup.private.json",
+      "shadow-proxy.inc"
+    ],
+    "live3489ClusterUntouched": true
+  },
+  "boundaries": [
+    "LOCAL PG18 disposable copy with real application APIs and browser uploads",
+    "User/class/registration UI and database linkage only; not full teaching regression",
+    "No Identity schema, lock, credential or authorization semantics changed",
+    "No commit, push, CI or RDS acceptance"
+  ]
+}

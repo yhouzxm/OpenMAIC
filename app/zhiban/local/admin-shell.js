@@ -34,11 +34,14 @@
           let timer;
           try {
             const moved = c.move(next);
-            if (moved === false) break;
-            await Promise.race([
-              Promise.resolve(moved).then(() => rendered),
+            const completed = await Promise.race([
+              Promise.resolve(moved).then((result) => result === false ? false : rendered),
               new Promise((_, reject) => { timer = setTimeout(() => reject(Error('分页未完成，请检查未保存内容或重试。')), 15000); }),
             ]);
+            if (completed === false) {
+              if (version === generation) announce('');
+              break;
+            }
           } finally {
             clearTimeout(timer);
             waiters = waiters.filter((item) => item !== finish);
@@ -259,8 +262,165 @@
       delete account.dataset.spaceMenu;
     }
   }
+  let csrfReading = null;
+  window.zhibanAdminForms = {
+    csrfToken() {
+      if (!csrfReading) csrfReading = (async () => {
+        let response;
+        // Only this read is retried. A command is never replayed here.
+        for (let attempt = 0; attempt < 3; attempt++) {
+          response = await window.zhibanMemberPresentation.read('/api/zhiban/identity/csrf', {
+            headers: { 'x-zhiban-request': 'identity-v1' },
+            credentials: 'same-origin', cache: 'no-store', signal: AbortSignal.timeout(5000),
+          });
+          if (response.status !== 503 || attempt === 2) break;
+          await new Promise((resolve) => setTimeout(resolve, 80 * (attempt + 1)));
+        }
+        if (!response.ok) throw Error(response.status === 401 ? '登录已失效，请重新登录。' :
+          response.status === 403 ? '无法取得安全校验信息，请确认当前权限。' :
+          response.status === 429 ? '操作较频繁，请稍后重试。' : '安全校验服务暂不可用，请稍后重试。尚未提交本次操作。');
+        const value = await response.json();
+        if (typeof value.csrfToken !== 'string' || !/^[A-Za-z0-9_-]{43}$/.test(value.csrfToken))
+          throw Error('安全校验信息无效，请刷新后重试。尚未提交本次操作。');
+        return value.csrfToken;
+      })().finally(() => { csrfReading = null; });
+      return csrfReading;
+    },
+    message(error) {
+      if (error?.name === 'AbortError') return '请求超时或连接已中断。若已提交保存，请先核对结果，再决定是否重试。';
+      if (/failed to fetch|fetch failed|networkerror|network request failed|load failed/i.test(error?.message || ''))
+        return '无法连接服务，请检查网络。若已提交保存，请先核对结果，避免重复操作。';
+      return error?.message || '操作未完成，请稍后核对结果。';
+    },
+  };
+  // Local presentation checks supplement, and never replace, server validation.
+  let validationId = 0;
+  function fieldName(control) {
+    const label = control.labels?.[0]?.cloneNode(true);
+    label?.querySelectorAll('input, select, textarea, .admin-field-error').forEach((node) => node.remove());
+    return control.getAttribute('aria-label') || label?.textContent.trim().replace(/^[*＊\s]+/, '') || '此项';
+  }
+  function fieldIssue(control) {
+    const name = fieldName(control), value = control.value, validity = control.validity;
+    if (control.required && (validity.valueMissing || value === '' || (control.type !== 'password' && !value.trim())))
+      return `请${control.type === 'checkbox' ? '勾选' : control.tagName === 'SELECT' || ['radio', 'file'].includes(control.type) ? '选择' : '填写'}${name}。`;
+    if (validity.badInput) return `${name}请输入有效数字。`;
+    if (validity.typeMismatch) return control.type === 'email' ? `${name}格式不正确，例如 name@example.com。` : `${name}格式不正确。`;
+    if (value && control.minLength > 0 && value.length < control.minLength) return `${name}至少需要 ${control.minLength} 个字符。`;
+    if (control.maxLength >= 0 && value.length > control.maxLength) return `${name}最多允许 ${control.maxLength} 个字符。`;
+    if (validity.patternMismatch) return control.dataset.validationMessage || `${name}格式不正确。${control.title || ''}`;
+    if (validity.rangeUnderflow) return `${name}不能小于 ${control.min}。`;
+    if (validity.rangeOverflow) return `${name}不能大于 ${control.max}。`;
+    if (validity.stepMismatch) return `${name}请填写符合步长要求的数字${control.step === '1' || !control.step ? '（整数）' : ''}。`;
+    if (validity.customError) return control.validationMessage;
+    if (!validity.valid) return `${name}格式不正确，请检查后重试。`;
+    return '';
+  }
+  function validateAdminForm(form, focus = false) {
+    const controls = [...form.elements].filter((control) => control.matches('input,select,textarea'));
+    const problems = new Map(controls.map((control) => [control, control.willValidate ? fieldIssue(control) : '']));
+    const start = controls.find((control) => control.willValidate && control.type === 'date' && fieldName(control) === '开始日期');
+    const end = controls.find((control) => control.willValidate && control.type === 'date' && fieldName(control) === '结束日期');
+    if (start?.value && end?.value && end.value < start.value)
+      problems.set(end, '结束日期不能早于开始日期。');
+    let first, count = 0;
+    for (const control of controls) {
+      const issue = problems.get(control);
+      let error = control.parentElement?.querySelector(`.admin-field-error[data-field="${control.dataset.adminErrorId}"]`);
+      if (issue) {
+        if (!control.dataset.adminErrorId) control.dataset.adminErrorId = `admin-field-error-${++validationId}`;
+        if (!error) {
+          error = document.createElement('span');
+          error.className = 'admin-field-error';
+          error.id = error.dataset.field = control.dataset.adminErrorId;
+          control.after(error);
+        }
+        error.textContent = issue;
+        // An error nested in a wrapping label must not rename the input.
+        if (!control.hasAttribute('aria-label') && !control.hasAttribute('aria-labelledby')) {
+          control.setAttribute('aria-label', fieldName(control));
+          control.dataset.adminGeneratedLabel = 'true';
+        }
+        control.setAttribute('aria-invalid', 'true');
+        const descriptions = new Set((control.getAttribute('aria-describedby') || '').split(/\s+/).filter(Boolean));
+        descriptions.add(error.id);control.setAttribute('aria-describedby', [...descriptions].join(' '));
+        first ||= control;count++;
+      } else if (control.dataset.adminErrorId) {
+        control.removeAttribute('aria-invalid');
+        const descriptions = (control.getAttribute('aria-describedby') || '').split(/\s+/).filter((id) => id && id !== control.dataset.adminErrorId);
+        if (descriptions.length) control.setAttribute('aria-describedby', descriptions.join(' '));else control.removeAttribute('aria-describedby');
+        error?.remove();
+        if (control.dataset.adminGeneratedLabel) {
+          control.removeAttribute('aria-label');delete control.dataset.adminGeneratedLabel;
+        }
+      }
+    }
+    let summary = form.querySelector(':scope > .admin-validation-summary');
+    if (count && !summary) {
+      summary = document.createElement('p');summary.className = 'admin-validation-summary';
+      summary.setAttribute('role', 'alert');form.prepend(summary);
+    }
+    if (summary) { summary.hidden = !count;summary.textContent = count ? `有 ${count} 项需要修改，请查看下方标红字段。` : ''; }
+    if (focus && first) first.focus();
+    return count === 0;
+  }
+  document.addEventListener('submit', (event) => {
+    const form = event.target;
+    if (!document.body.classList.contains('admin-portal') || form.tagName !== 'FORM' || form.method === 'dialog' || form.dataset.adminSkipValidation || event.submitter?.formNoValidate) return;
+    form.dataset.adminValidated = 'true';
+    if (!validateAdminForm(form, true)) { event.preventDefault();event.stopImmediatePropagation(); }
+  }, true);
+  for (const eventName of ['input', 'change']) document.addEventListener(eventName, (event) => {
+    if (event.target.form?.dataset.adminValidated) validateAdminForm(event.target.form);
+  });
+  document.addEventListener('reset', (event) => {
+    const form = event.target;
+    if (!form.dataset.adminValidated) return;
+    delete form.dataset.adminValidated;
+    form.querySelector('.admin-validation-summary')?.remove();
+    form.querySelectorAll('.admin-field-error').forEach((node) => node.remove());
+    for (const control of form.elements) if (control.dataset?.adminErrorId) {
+      control.removeAttribute('aria-invalid');
+      if (control.dataset.adminGeneratedLabel) {control.removeAttribute('aria-label');delete control.dataset.adminGeneratedLabel;}
+      const ids=(control.getAttribute('aria-describedby') || '').split(/\s+/).filter((id)=>id && id!==control.dataset.adminErrorId);
+      if(ids.length)control.setAttribute('aria-describedby',ids.join(' '));else control.removeAttribute('aria-describedby');
+    }
+  });
+  function decorateAdminActions() {
+    if (!document.body.classList.contains('admin-portal')) return;
+    for (const form of document.querySelectorAll('form')) if (!form.dataset.adminValidationReady) {
+      form.dataset.adminValidationReady = 'true';
+      if (form.noValidate) form.dataset.adminSkipValidation = 'true';
+      else form.noValidate = true;
+    }
+    for (const button of document.querySelectorAll('button')) {
+      // Navigation, pagination and icon-only dismiss controls keep their own geometry.
+      if (button.closest('.topbar, nav, .management-pagination, .teacher-dialog-paging, .admin-operation-header') ||
+          button.matches('.nav-toggle, [aria-label="关闭"], [aria-label="关闭弹窗"]')) continue;
+      const label = button.textContent.trim();
+      if (!label || /^[×✕<>]|^[0-9]+$/.test(label)) continue;
+      button.classList.add('admin-control');
+      const danger = /^(确认)?(删除|永久删除|移除|批量移除|撤销|撤权)/.test(label);
+      const query = /^(搜索|查询)/.test(label);
+      const footer = button.closest('.management-actions, .teacher-dialog-footer, .member-edit-footer, dialog .platform-user-pagination');
+      const primary = !danger && (query || /^(保存|确认|确定|创建|新建|提交|应用|导入)/.test(label) ||
+        (button.classList.contains('primary') && !/^(取消|关闭|重置|返回)/.test(label)) ||
+        (/^安排/.test(label) && button.closest('.teacher-dialog-toolbar')));
+      button.classList.toggle('admin-control-primary', Boolean(primary));
+      button.classList.toggle('admin-control-danger', danger);
+      button.classList.toggle('admin-control-cancel', /^(取消|关闭|重置)$/.test(label));
+      button.classList.toggle('admin-control-compact', Boolean(button.closest('.offering-row-actions, .class-row-actions, .admin-row-actions, td')));
+      if (footer && /^(取消|关闭)$/.test(label) && footer.children.length > 1 && footer.firstElementChild !== button)
+        footer.prepend(button);
+    }
+    for (const footer of document.querySelectorAll('dialog .management-actions, .teacher-dialog-footer, dialog .platform-user-pagination')) {
+      if ([...footer.children].some((child) => /^(取消|关闭)$/.test(child.textContent.trim())))
+        footer.classList.add('admin-control-footer');
+    }
+  }
   function decorate() {
     if (!document.body.classList.contains('portal')) return;
+    decorateAdminActions();
     const top = document.querySelector('.topbar');
     document.querySelectorAll('.course-stat-icon').forEach((icon, i) => {
       if (!icon.querySelector('svg'))
@@ -383,7 +543,8 @@
       for (const toggle of document.querySelectorAll('.nav-toggle')) {
         if (!toggle.dataset.hamburger) {
           toggle.dataset.hamburger = 'true';
-          toggle.setAttribute('aria-label', '打开或关闭导航菜单');
+          if (!toggle.dataset.adminNavigation)
+            toggle.setAttribute('aria-label', '打开或关闭导航菜单');
           const frame = document
             .getElementById(toggle.getAttribute('aria-controls'))
             ?.closest('.role-shell');
@@ -441,6 +602,15 @@
   }
   decorate();
   const mobileNavigation = matchMedia('(max-width: 800px)');
+  function setAdminNavigation(toggle, open) {
+    const frame = document.getElementById(toggle.getAttribute('aria-controls'))?.closest('.admin-frame');
+    if (!frame) return;
+    frame.classList.toggle('nav-open', open && mobileNavigation.matches);
+    frame.classList.toggle('admin-nav-collapsed', !open && !mobileNavigation.matches);
+    toggle.setAttribute('aria-expanded', String(open));
+    toggle.textContent = open ? '收起管理导航' : '展开管理导航';
+    toggle.setAttribute('aria-label', toggle.textContent);
+  }
   function closeNavigation(returnFocus = false) {
     const expanded = document.querySelector('.topbar .nav-toggle[aria-expanded="true"]');
     document
@@ -448,7 +618,10 @@
       .forEach((frame) => frame.classList.remove('nav-open', 'course-nav-open'));
     document
       .querySelectorAll('.topbar .nav-toggle')
-      .forEach((toggle) => toggle.setAttribute('aria-expanded', 'false'));
+      .forEach((toggle) => {
+        if (toggle.dataset.adminNavigation) setAdminNavigation(toggle, false);
+        else toggle.setAttribute('aria-expanded', 'false');
+      });
     try {
       sessionStorage.setItem('zhiban-nav-open', 'false');
     } catch {}
@@ -461,8 +634,12 @@
   document.addEventListener('keydown', (event) => {
     if (event.key === 'Escape') closeNavigation(true);
   });
-  // Crossing the desktop breakpoint always starts with a collapsed mobile menu.
-  const resetNavigation = () => closeNavigation();
+  // Mobile starts closed; desktop restores the full administrator sidebar.
+  const resetNavigation = () => {
+    closeNavigation();
+    if (!mobileNavigation.matches)
+      document.querySelectorAll('.nav-toggle[data-admin-navigation]').forEach((toggle) => setAdminNavigation(toggle, true));
+  };
   mobileNavigation.addEventListener('change', resetNavigation);
   window.addEventListener(
     'pagehide',
@@ -687,16 +864,13 @@
       main.hidden = false;
       const toggle = el('button', '展开管理导航', 'button secondary nav-toggle');
       toggle.type = 'button';
-      toggle.setAttribute('aria-expanded', 'false');
+      toggle.dataset.adminNavigation = 'true';
       toggle.setAttribute('aria-controls', side.id);
-      toggle.onclick = () => {
-        const open = frame.classList.toggle('nav-open');
-        toggle.setAttribute('aria-expanded', String(open));
-        toggle.textContent = open ? '收起管理导航' : '展开管理导航';
-      };
+      toggle.onclick = () => setAdminNavigation(toggle, toggle.getAttribute('aria-expanded') !== 'true');
       loading.replaceWith(toggle, frame);
       panel.append(main);
       frame.append(side, panel);
+      setAdminNavigation(toggle, !mobileNavigation.matches);
       const channel =
         typeof BroadcastChannel === 'function' ? new BroadcastChannel('zhiban-session') : null;
       if (channel)

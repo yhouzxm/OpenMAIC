@@ -51,6 +51,7 @@ export interface RuntimeInput {
   membershipAuthority?: ControlApprovalPolicy;
   scanner?: { profileFile: string; pin: string };
   serviceEnvironment?: { file: string; pin: string; files: Readonly<Record<string, string>> };
+  directoryPhoneLogin?: true;
 }
 export interface InstallInput {
   kind: 'ZHIBAN_FRESH_INSTALL_INPUT_V1';
@@ -83,6 +84,10 @@ export async function loadRuntime(path: string) {
   check(
     c.kind === 'ZHIBAN_RUNTIME_INPUT_V1' && /^[0-9a-f-]{36}$/.test(c.instanceId),
     'Runtime input rejected',
+  );
+  check(
+    c.directoryPhoneLogin === undefined || c.directoryPhoneLogin === true,
+    'Directory phone login setting rejected',
   );
   const url = new URL(c.origin);
   check(

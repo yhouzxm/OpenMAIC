@@ -1,0 +1,34 @@
+{
+  "status": "PASS",
+  "date": "2026-11-28",
+  "evidenceOrigin": "LOCAL",
+  "githubActions": false,
+  "scope": "course responsible teacher dialogs",
+  "queryTests": {
+    "passed": 11,
+    "file": "tests/zhiban/management/query.test.ts"
+  },
+  "controlledBrowserRendering": [
+    "current teacher dialog",
+    "separate employee/name/school filters",
+    "single choice",
+    "save command",
+    "parent readback"
+  ],
+  "liveBrowser": {
+    "status": "PASS",
+    "evidenceOrigin": "LOCAL",
+    "githubActions": false,
+    "origin": "http://192.168.0.103:3489",
+    "systemAdministratorLogin": true,
+    "platformPage": true,
+    "tenantSelector": true,
+    "loopbackRedirect": true
+  },
+  "profilePin": "cc0ead495f083761cf6d5c691cad0bac1651f55e497e9cf9ab71e4a825f6e468",
+  "databaseChanges": false,
+  "liveTeacherAssignmentsChanged": false,
+  "commit": false,
+  "push": false,
+  "ciDispatch": false
+}

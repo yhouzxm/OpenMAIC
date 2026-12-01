@@ -155,7 +155,9 @@ function Product({
             ? { activity: currentId }
             : null);
     if (!q) {
-      setData({ mode: 'TEACHER' });
+      const outline = await request(`/api/zhiban/learning/${tenant}/offerings/${offering}/outline`);
+      if (outline.canManageContent !== true) throw Error('只有责任教师可以创建测验。');
+      setData({ mode: 'TEACHER', canManageContent: true });
       baseline.current = JSON.stringify({
         draft: empty,
         title: initialTitle,
@@ -293,7 +295,7 @@ function Product({
   }
   if (!data) return <p role="status">{notice || '正在读取测验…'}</p>;
   const teacher = data.mode === 'TEACHER',
-    author = teacher && !submissionId,
+    author = teacher && data.canManageContent === true && !submissionId,
     closed = data.reviewClosed;
   const locked = busy || !!pending.current;
   const expired =
@@ -552,6 +554,11 @@ function Product({
                 </a>
               </>
             )}
+          </>
+        ) : teacher && !submissionId ? (
+          <>
+            {renderQuiz(true)}
+            <p>由责任教师维护测验内容。</p>
           </>
         ) : teacher && submissionId ? (
           <>

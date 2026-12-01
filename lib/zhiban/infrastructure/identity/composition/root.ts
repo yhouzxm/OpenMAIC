@@ -56,7 +56,11 @@ export interface IdentityCompositionConfig {
 export async function createIdentityComposition(
   pools: { auth: TransactionPool; tenant: TransactionPool; control: TransactionPool },
   config: IdentityCompositionConfig,
-  resources: { teacherRelationships?: TeacherRelationships } = {},
+  resources: {
+    teacherRelationships?: TeacherRelationships;
+    verifiedPhoneKey?: Uint8Array;
+    directoryPhoneLogin?: boolean;
+  } = {},
 ) {
   try {
     if (typeof window !== 'undefined') throw new IdentityPortError('UNAVAILABLE');
@@ -171,6 +175,8 @@ export async function createIdentityComposition(
       admission,
       csrf,
       ids,
+      config.deployment === 'SINGLE_PROCESS_HTTPS' ? resources.verifiedPhoneKey : undefined,
+      resources.directoryPhoneLogin,
     );
     const operator =
       config.operator === null

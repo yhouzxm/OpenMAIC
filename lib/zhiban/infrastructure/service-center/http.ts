@@ -42,7 +42,14 @@ export function serviceCenterHttp(
         return json({ error: { code: 'METHOD_NOT_ALLOWED' } }, 405);
       if (
         [...url.searchParams.keys()].some(
-          (k) => !(kind === 'usage' ? ['month'] : kind === 'events' ? ['cursor'] : []).includes(k),
+          (k) =>
+            !(
+              kind === 'usage'
+                ? ['month']
+                : kind === 'events'
+                  ? ['cursor', 'event', 'from', 'through']
+                  : []
+            ).includes(k),
         ) ||
         new Set(url.searchParams.keys()).size !== url.searchParams.size
       )
@@ -79,7 +86,13 @@ export function serviceCenterHttp(
             : await service.view(x),
         );
       if (kind === 'events')
-        return json(await service.history(x, url.searchParams.get('cursor') ?? undefined));
+        return json(
+          await service.history(x, url.searchParams.get('cursor') ?? undefined, {
+            event: url.searchParams.get('event') ?? undefined,
+            from: url.searchParams.get('from') ?? undefined,
+            through: url.searchParams.get('through') ?? undefined,
+          }),
+        );
       if (kind === 'usage')
         return json(
           await service.usage(
@@ -128,7 +141,9 @@ export function serviceCenterHttp(
                 : status === 409
                   ? '配置已变化，请刷新后重试'
                   : status === 400
-                    ? '配置不符合原生服务规则'
+                    ? new URL(request.url).pathname.endsWith('/events')
+                      ? '请核对操作类型、日期和分页。'
+                      : '配置不符合原生服务规则'
                     : '操作未完成，请核对状态',
           },
         },

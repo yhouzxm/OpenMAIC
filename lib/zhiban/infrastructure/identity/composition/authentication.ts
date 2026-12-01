@@ -36,6 +36,7 @@ import type { TransactionPool } from '../postgres/transactions';
 import { verifierMaterial } from '../credentials/verifier-material';
 import { sanitizedCredentialError } from '../credentials/credential-errors';
 import { canonicalLoginIdentifier, accountLoginName } from './identifier';
+import { mainlandMobile, verifiedPhoneDigest } from '../sms-recovery/phone';
 import { IdentityIds } from './ids';
 import { SharedAdmission, type TransportFacts } from './admission';
 import { audit, changed, now, ref, run, reject, type Client } from './support';
@@ -63,6 +64,8 @@ export class IdentityAuthentication implements OwnAuthenticationPort {
     private readonly admission: SharedAdmission,
     private readonly csrf: SessionCsrfPolicy,
     private readonly ids: IdentityIds,
+    private readonly verifiedPhoneKey?: Uint8Array,
+    private readonly directoryPhoneLogin = false,
   ) {}
   static async create(
     pool: TransactionPool,
@@ -72,6 +75,8 @@ export class IdentityAuthentication implements OwnAuthenticationPort {
     admission: SharedAdmission,
     csrf: SessionCsrfPolicy,
     ids: IdentityIds,
+    verifiedPhoneKey?: Uint8Array,
+    directoryPhoneLogin = false,
   ) {
     return new IdentityAuthentication(
       pool,
@@ -82,10 +87,60 @@ export class IdentityAuthentication implements OwnAuthenticationPort {
       admission,
       csrf,
       ids,
+      verifiedPhoneKey,
+      directoryPhoneLogin,
     );
   }
   hashInitialPassword(password: string) {
     return this.hashing.hash(password);
+  }
+
+  /** Internal SMS enrollment proof. Bind the challenge to this session and credential revision. */
+  async smsEnrollment<T>(
+    handle: AuthenticatedRequestHandle,
+    work: (
+      client: Client,
+      subject: { user: string; session: string; revision: string; at: number },
+    ) => Promise<T>,
+    reauthentication?: { password: string; transport: TransportFacts },
+  ): Promise<T> {
+    const binding = this.binding(handle);
+    const proof = reauthentication
+      ? await this.smsPasswordProof(binding, reauthentication.password, reauthentication.transport)
+      : null;
+    return run(this.pool, async (client) => {
+      // Take the stronger User fence before the normal Session/Credential locks.
+      const allowed = await client.query<{ allowed: boolean }>(
+        'SELECT zhiban_account_opening.sms_subject_lock($1) AS allowed',
+        [binding.user],
+      );
+      if (!allowed.rows[0]?.allowed) refuse('POLICY_DENIED');
+      const state = await this.locked(client, binding, 'SHARE');
+      if (
+        proof &&
+        (proof.revision !== state.slot.repository_revision ||
+          proof.epoch !== state.slot.security_epoch ||
+          proof.credentialId !== state.slot.active_credential_id)
+      )
+        refuse('REAUTH_REJECTED');
+      const result = await work(client, {
+        user: binding.user,
+        session: binding.session,
+        revision: state.slot.repository_revision,
+        at: state.at,
+      });
+      await this.finalTime(client, state);
+      return result;
+    });
+  }
+
+  private async smsPasswordProof(binding: Binding, password: string, transport: TransportFacts) {
+    if (!(await this.admission.reserve('REAUTHENTICATE', transport, binding.user, binding.user)))
+      refuse('ADMISSION_DENIED', 'UNAVAILABLE');
+    const proof = await this.credentials.verificationSnapshot(userId(binding.user));
+    if (!proof || (await this.hashing.verify(password, proof.verifier)) !== true)
+      refuse('REAUTH_REJECTED');
+    return proof;
   }
 
   async login(
@@ -100,30 +155,52 @@ export class IdentityAuthentication implements OwnAuthenticationPort {
   > {
     ref(requestId);
     let locator = canonicalLoginIdentifier(identifier);
-    const login = locator === null ? accountLoginName(identifier) : null;
+    const phone =
+      this.verifiedPhoneKey && typeof identifier === 'string' && identifier.length <= 128
+        ? mainlandMobile(identifier)
+        : null;
+    const directoryPhone =
+      this.directoryPhoneLogin && typeof identifier === 'string' && identifier.length <= 128
+        ? mainlandMobile(identifier.replace(/[ ()-]/g, '').replace(/^0086/, '+86'))
+        : null;
+    const login = locator === null ? (phone ?? accountLoginName(identifier)) : null;
     // Invalid bounded input shares the verifier's genuine invalid-locator dummy path.
-    if (!(await this.admission.reserve('LOGIN', transport, locator ?? login ?? 'invalid')))
+    if (
+      !(await this.admission.reserve(
+        'LOGIN',
+        transport,
+        locator ?? directoryPhone ?? login ?? 'invalid',
+      ))
+    )
       refuse('ADMISSION_DENIED', 'UNAVAILABLE');
+    let directoryPhoneUsed = false;
     let issued: Awaited<ReturnType<SessionAuthenticator['issue']>>;
     try {
-      if (login) {
+      if (login || directoryPhone) {
         locator = await run(this.pool, async (client) => {
-          const available = await client.query(
-            "SELECT to_regprocedure('zhiban_account_opening.account_login(text)') IS NOT NULL AS directory, to_regprocedure('zhiban_account_opening.institution_admin_login(text)') IS NOT NULL AS ready",
-          );
-          if (available.rows[0].directory) {
-            const result = await client.query<{ id: string | null }>(
-              'SELECT zhiban_account_opening.account_login($1) AS id',
-              [login],
+          if (login) {
+            const available = await client.query(
+              "SELECT to_regprocedure('zhiban_account_opening.account_login(text)') IS NOT NULL AS directory, to_regprocedure('zhiban_account_opening.institution_admin_login(text)') IS NOT NULL AS ready",
             );
-            return result.rows[0].id;
+            if (available.rows[0].directory || available.rows[0].ready) {
+              const sql = available.rows[0].directory
+                ? 'SELECT zhiban_account_opening.account_login($1) AS id'
+                : 'SELECT zhiban_account_opening.institution_admin_login($1) AS id';
+              const result = await client.query<{ id: string | null }>(sql, [login]);
+              if (result.rows[0].id) return result.rows[0].id;
+            }
           }
-          if (!available.rows[0].ready) return null;
-          const result = await client.query<{ id: string | null }>(
-            'SELECT zhiban_account_opening.institution_admin_login($1) AS id',
-            [login],
-          );
-          return result.rows[0].id;
+          if (phone && this.verifiedPhoneKey) {
+            const result = await client.query<{ id: string }>(
+              'SELECT user_id AS id FROM zhiban_account_opening.sms_phones WHERE phone_digest=$1',
+              [verifiedPhoneDigest(this.verifiedPhoneKey, phone)],
+            );
+            if (result.rows[0]) return result.rows[0].id;
+          }
+          if (!directoryPhone) return null;
+          const target = await this.readDirectoryPhone(client, directoryPhone);
+          directoryPhoneUsed = target !== null;
+          return target;
         });
       }
       issued = await this.authenticator.issue(
@@ -147,6 +224,16 @@ export class IdentityAuthentication implements OwnAuthenticationPort {
       );
       return rejected;
     }
+    if (directoryPhoneUsed && directoryPhone) {
+      const stillBound = await run(this.pool, (client) =>
+        this.readDirectoryPhone(client, directoryPhone),
+      ).catch(() => null);
+      if (stillBound !== locator) {
+        const abandoned = await this.authenticate(bearerForCookie(issued.bearer));
+        if (abandoned) await this.logout(abandoned, requestId);
+        return rejected;
+      }
+    }
     // Never reveal a new bearer if explicit replacement of an old cookie cannot complete.
     if (oldCookie !== undefined) {
       const old = await this.authenticate(oldCookie);
@@ -156,6 +243,13 @@ export class IdentityAuthentication implements OwnAuthenticationPort {
     if (!live) return rejected;
     const identity = await this.me(live);
     return Object.freeze({ status: 'ISSUED', bearer: issued.bearer, identity });
+  }
+  private async readDirectoryPhone(client: Client, phone: string) {
+    const result = await client.query<{ id: string | null }>(
+      'SELECT zhiban_account_opening.directory_phone_login($1) AS id',
+      [phone],
+    );
+    return result.rows[0].id;
   }
   private binding(handle: AuthenticatedRequestHandle) {
     const binding = this.#handles.get(handle);
@@ -478,6 +572,138 @@ export class IdentityAuthentication implements OwnAuthenticationPort {
         }
       },
     );
+  }
+  /** Live system/tenant administrator authority and target binding share the credential transaction. */
+  async adminPasswordTarget(handle: AuthenticatedRequestHandle, tenant: string, member: string) {
+    const binding = this.binding(handle);
+    return run(this.pool, async (client) => {
+      const target = await this.adminPasswordFence(client, binding.user, tenant, member);
+      const actor = await this.locked(client, binding, 'SHARE');
+      const slot = oneRow(
+        await client.query<SlotRow>(
+          `SELECT ${slotColumns} FROM zhiban_identity.credential_slots WHERE user_id=$1 FOR SHARE`,
+          [target],
+        ),
+        'SELECT',
+        true,
+      );
+      if (!slot?.active_credential_id) refuse('TARGET_HIDDEN');
+      await this.finalTime(client, actor);
+      return { revision: slot.repository_revision };
+    });
+  }
+  private async adminPasswordFence(client: Client, actor: string, tenant: string, member: string) {
+    const result = await client.query<{ target: string | null }>(
+      'SELECT zhiban_account_opening.admin_password_target($1,$2,$3) AS target',
+      [actor, tenant, member],
+    );
+    const target = result.rows[0]?.target;
+    if (!target) refuse('POLICY_DENIED');
+    return target;
+  }
+  async resetMemberPassword(
+    handle: AuthenticatedRequestHandle,
+    tenant: string,
+    member: string,
+    expected: string,
+    password: string,
+    transport: TransportFacts,
+    requestId: string,
+  ) {
+    ref(requestId);
+    repositoryRevision(expected);
+    // Reject unauthorized subjects before spending KDF work, then recheck after hashing.
+    await this.adminPasswordTarget(handle, tenant, member);
+    const binding = this.binding(handle);
+    if (!(await this.admission.reserve('PASSWORD_CHANGE', transport, member, binding.user)))
+      refuse('ADMISSION_DENIED', 'UNAVAILABLE');
+    const verifier = await this.hashing.hash(password),
+      newId = this.ids.nextCredentialId();
+    return run(this.pool, async (client) => {
+      const target = await this.adminPasswordFence(client, binding.user, tenant, member);
+      const actor = await this.locked(client, binding, 'SHARE');
+      await client.query(
+        "SELECT pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended('zhiban-session-user:' || $1::text,0))",
+        [target],
+      );
+      const slot = oneRow(
+        await client.query<SlotRow>(
+          `SELECT ${slotColumns} FROM zhiban_identity.credential_slots WHERE user_id=$1 FOR UPDATE`,
+          [target],
+        ),
+        'SELECT',
+        true,
+      );
+      if (!slot?.active_credential_id) refuse('TARGET_HIDDEN');
+      if (slot.repository_revision !== expected) refuse('REQUEST_STALE', 'STALE_WRITE');
+      const before = await client.query<CredentialRow>(
+        `SELECT ${credentialColumns} FROM zhiban_identity.credentials WHERE user_id=$1 ORDER BY generation`,
+        [target],
+      );
+      validateAggregate(slot, before.rows);
+      const revision = nextRevision(repositoryRevision(expected)),
+        epoch = nextRevision(repositoryRevision(slot.security_epoch)),
+        generation = nextRevision(repositoryRevision(slot.generation)),
+        at = await now(client);
+      changed(
+        await client.query(
+          'UPDATE zhiban_identity.credential_slots SET active_credential_id=$1,generation=$2,repository_revision=$3,security_epoch=$4,updated_at=$5 WHERE user_id=$6 AND repository_revision=$7',
+          [newId, generation, revision, epoch, at.toString(), target, expected],
+        ),
+        'UPDATE',
+      );
+      changed(
+        await client.query(
+          "UPDATE zhiban_identity.credentials SET status='REPLACED',verifier_material=NULL,slot_revision=$1,updated_at=$2,replaced_at=$2,replaced_by_credential_id=$3 WHERE user_id=$4 AND credential_id=$5 AND status='ACTIVE'",
+          [revision, at.toString(), newId, target, slot.active_credential_id],
+        ),
+        'UPDATE',
+      );
+      changed(
+        await client.query(
+          "INSERT INTO zhiban_identity.credentials(credential_id,user_id,credential_type,generation,status,slot_revision,verifier_material,created_at,updated_at) VALUES($1,$2,'PASSWORD',$3,'ACTIVE',$4,$5,$6,$6)",
+          [newId, target, generation, revision, verifierMaterial(verifier), at.toString()],
+        ),
+        'INSERT',
+      );
+      await audit(
+        client,
+        'CREDENTIAL_REPLACED',
+        target,
+        at,
+        { user: binding.user },
+        requestId,
+        {
+          priorCredentialId: slot.active_credential_id,
+          credentialId: newId,
+          repositoryRevisionBefore: expected,
+          repositoryRevisionAfter: revision,
+          securityEpochBefore: securityEpoch(slot.security_epoch),
+          securityEpochAfter: securityEpoch(epoch),
+        },
+        'ADMIN_REQUEST',
+      );
+      const post = oneRow(
+        await client.query<SlotRow>(
+          `SELECT ${slotColumns} FROM zhiban_identity.credential_slots WHERE user_id=$1`,
+          [target],
+        ),
+        'SELECT',
+      );
+      integrity(post !== null);
+      validateAggregate(
+        post,
+        (
+          await client.query<CredentialRow>(
+            `SELECT ${credentialColumns} FROM zhiban_identity.credentials WHERE user_id=$1 ORDER BY generation`,
+            [target],
+          )
+        ).rows,
+      );
+      await this.adminPasswordFence(client, binding.user, tenant, member);
+      await this.finalTime(client, actor);
+      return { revision };
+    });
   }
   async changePassword(
     handle: AuthenticatedRequestHandle,

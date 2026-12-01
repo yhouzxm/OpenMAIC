@@ -1,0 +1,156 @@
+{
+  "kind": "ZHIBAN_IMPORTED_IDENTITY_SUMMARY_LOCAL_V1",
+  "at": "2026-11-28T21:48:57.038003+08:00",
+  "evidenceOrigin": "LOCAL",
+  "githubActions": false,
+  "status": "PASS_WITH_21_SOURCE_RECORDS_PENDING",
+  "head": "ff4861a99ee6079e98e7e65bcf2ec39df340f77c",
+  "sourceHashes": {
+    "lib/zhiban/domain/onboarding/birth-password.ts": "77bc5cfb0264fc257ee0eb0fc8682cff99d4917f3341665b51b9faaa866c6434",
+    "lib/zhiban/infrastructure/account-opening/service.ts": "62540274136fa2a85241b9c4a0404edc0f59ca70dd15d08b3e0e449ab2083b3c",
+    "lib/zhiban/infrastructure/profile/postgres/transaction.ts": "598d2e508bb8d479d2555d2b4a7aef20f9fb06384474efc6de8a6012f1ad8cd7",
+    "app/zhiban/local/profile.js": "139ddd73813fd3928ee827f1f4a8a29e0e4b60072c956cddd9f6b3d2e4960e23",
+    "lib/zhiban/infrastructure/profile/postgres/migrations/0003_imported_identity_summary.sql": "8733472659e323c34dda025ec962111a57e4b50f7290f210502ee34608a822a7",
+    "lib/zhiban/infrastructure/account-opening/postgres/migrations/0011_imported_identity_summary.sql": "c916c6b73f3f5a4067293982f690b78b51620bbe51a468eca22269d3571ba7d9",
+    "scripts/zhiban-deploy/upgrade-imported-identity-summary.mts": "f08507d5dad18791bdad541deac9437946c1bb84af0e9133c550c5bdbbd836fc",
+    "scripts/zhiban-deploy/run-production-tool.cjs": "17851c391605ac92b70b796687e3fe256ef31217f8863370d406e22c30c02487"
+  },
+  "scope": {
+    "display": "MASKED_READONLY",
+    "storedRawIdentityNumber": false,
+    "storedBirthDate": false,
+    "ownProfileOrRoleSemanticsChanged": false,
+    "ordinaryDirectoryWriteIncludesIdentity": false
+  },
+  "validation": {
+    "existingProfileContractTests": 9,
+    "identitySummaryContractTests": 3,
+    "targetedTypes": true,
+    "targetedEslint": true,
+    "operatorEntryExistingLintWarningRetained": true,
+    "pg16": {
+      "status": "PASS",
+      "major": 16,
+      "scope": "OWNED_FRESH_BUSINESS_SUBSET_AND_REAL_RESTRICTED_ROLES_NOT_HTTP",
+      "summaryPersisted": true,
+      "repeatAndConcurrentImportStable": true,
+      "passwordUnchanged": true,
+      "foreignActorAndTenantDenied": true,
+      "revokedDelegationDenied": true,
+      "conflictingMaskDenied": true,
+      "rawNumberDenied": true,
+      "ordinaryDirectoryWriteDenied": true,
+      "rlsIsolation": true
+    },
+    "pg18InstalledCopy": {
+      "status": "PASS",
+      "evidenceOrigin": "LOCAL",
+      "githubActions": false,
+      "scope": "PG18_INSTALLED_ISOLATED_COPY_SYNTHETIC_RECORDS_ONLY",
+      "importSummaryRead": true,
+      "legacyMissingBackfill": true,
+      "concurrentRepeatStable": true,
+      "passwordNotReset": true,
+      "studentReadAndWriteDenied": true,
+      "invalidNumberDenied": true,
+      "rawNumberInjectionDenied": true,
+      "browserReadonlyMask": true,
+      "normalEditPreservesMask": true,
+      "refreshRead": true
+    },
+    "live": {
+      "status": "PASS",
+      "evidenceOrigin": "LOCAL",
+      "githubActions": false,
+      "origin": "http://192.168.0.103:3489",
+      "administratorLogin": true,
+      "profileAssetMatches": true,
+      "loopbackRedirect": true
+    }
+  },
+  "authorizedBackfill": {
+    "status": "PASS",
+    "evidenceOrigin": "LOCAL",
+    "githubActions": false,
+    "explicitAuthorization": "251_EXISTING_MASKED_SUMMARIES",
+    "existingAccountsBefore": 272,
+    "existingAccountsAfter": 272,
+    "completed": 251,
+    "remainingWithoutVerifiedSource": 21,
+    "noNewAccounts": true,
+    "passwordSlotsUnchanged": true,
+    "sourcePins": {
+      "用户数据导入模板.xlsx": "692d4aee7ce6f0e4e9744c495bb3d3e693067d1b2404980e66134de229f22b64",
+      "学生用户数据导入模板.xlsx": "a2bb3980c9a2a9a682488ca5203d5ca2ccbc4907a2774cc8f0abec11afb055ef"
+    },
+    "readbackMatched": true
+  },
+  "finalReadback": {
+    "status": "PASS",
+    "total": 272,
+    "withSummary": 251,
+    "remaining": 21,
+    "roles": [
+      {
+        "role": "STUDENT",
+        "total": 250,
+        "with_summary": 250
+      },
+      {
+        "role": "TEACHER",
+        "total": 22,
+        "with_summary": 1
+      }
+    ]
+  },
+  "pendingSource": {
+    "records": 21,
+    "workbook": "用户数据导入模板.xlsx",
+    "identityValidationFailedRows": [
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12,
+      13,
+      14,
+      15,
+      16,
+      17,
+      18,
+      19,
+      20,
+      21,
+      22
+    ],
+    "nonTextIdentityRows": [
+      23
+    ],
+    "action": "Verify against original documents, correct workbook, then reimport. No inferred numbers."
+  },
+  "deployment": {
+    "profilePin": "c691cba7a1a3392f1a5c40271586381371973c6a1f6d3634b22039173b432935",
+    "backupPin": "faa9f4242da1bcdc84df128c52b18f687fb8bcdc38c634962158cd096b70cf9a",
+    "appendedMigrations": [
+      "profile/0003",
+      "account-opening/0011"
+    ],
+    "privateStage": "/home/zxm/.local/state/zhiban-id-summary.rbgpx_64",
+    "copiedShadowCredentialsRemoved": true,
+    "priorAppliedMigrationsEdited": false
+  },
+  "operationalNotes": [
+    "Initial backup restart omitted the dedicated PG options; corrected to original 56778/socket/TLS, final live upgrade and readiness passed.",
+    "Backfill completed and independent readback passed; a client parsing error after successful 204 logout was corrected without replaying the 251 writes."
+  ],
+  "notRun": [
+    "GitHub CI",
+    "full classroom regression",
+    "ECS/RDS acceptance"
+  ]
+}

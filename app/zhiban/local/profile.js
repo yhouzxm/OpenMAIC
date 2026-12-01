@@ -76,6 +76,12 @@
         signal: controller.signal,
       });
       const data = response.status === 204 ? null : await response.json();
+      if (!response.ok && url.startsWith('/api/zhiban/admin-password/'))
+        throw Object.assign(Error(response.status === 403
+          ? '当前无权重置此账户密码，请核对机构归属和管理员权限。'
+          : response.status === 409 ? '密码已被其他操作修改，本次未重置。'
+          : response.status === 400 ? '新密码未通过校验，请使用至少 8 个字符且非常见的密码。'
+          : response.status === 401 ? '登录已失效，请重新登录。' : '无法确认密码重置结果。'), { status: response.status });
       if (!response.ok)
         throw Object.assign(
           Error(
@@ -84,7 +90,9 @@
               FORBIDDEN: '当前无权访问本空间资料或成员目录。',
               NOT_FOUND: '目标成员不属于当前空间。',
               CONFLICT: '资料已改变或业务编号重复；请核对后重试。',
-              INVALID_INPUT: '请检查资料；头像须为不超过96×96、12 KiB的完整PNG。',
+              INVALID_INPUT: members
+                ? '资料格式不正确。请核对证件号、手机号、邮箱和人员编号。'
+                : '请检查资料；头像须为不超过96×96、12 KiB的完整PNG。',
               INVALID_REQUEST: '请求或密码不符合要求。',
               SERVICE_UNAVAILABLE: '资料服务暂不可用或尚未启用。',
             }[data?.error?.code] ?? '操作暂未完成。',
@@ -107,7 +115,11 @@
       image.alt = name + '的头像';
       image.width = image.height = 72;
       frame.append(image);
-    } else frame.append(el('span', '暂无头像'));
+    } else {
+      const icon = window.zhibanMemberPresentation?.icon?.('user', 'portal-avatar-icon');
+      if (icon) frame.append(icon);
+      frame.append(el('span', '暂无头像'));
+    }
     return frame;
   }
   async function load() {
@@ -223,9 +235,9 @@
     });
   }
   function security(parent) {
-    const panel = el('details', undefined, 'academic-form');
+    const panel = el('details', undefined, 'academic-form profile-security');
     panel.append(el('summary', '账户安全'));
-    const form = el('form'),
+    const form = el('form', undefined, 'profile-security-form'),
       password = field(form, '当前密码', '', () => {}, 1024),
       fresh = field(form, '新密码（至少 8 个字符）', '', () => {}, 1024),
       confirmation = field(form, '再次输入新密码', '', () => {}, 1024);
@@ -233,9 +245,13 @@
     password.autocomplete = 'current-password';
     fresh.autocomplete = confirmation.autocomplete = 'new-password';
     password.required = fresh.required = confirmation.required = true;
-    const submit = el('button', '修改本人密码并退出', 'button primary');
+    const submit = el('button', '修改密码并重新登录', 'button primary');
     submit.type = 'submit';
-    form.append(submit);
+    const feedback = el('p', undefined, 'profile-security-feedback');
+    feedback.setAttribute('role', 'status');
+    const actions = el('div', undefined, 'profile-save-actions');
+    actions.append(feedback, submit);
+    form.append(actions);
     const done = () => {
       password.value = fresh.value = confirmation.value = '';
       channel?.postMessage('session-changed');
@@ -244,17 +260,18 @@
     const action = async () => {
       if (busy || pending) return;
       if (dirty()) {
-        notice.textContent = '请先保存或放弃资料修改，再操作账户安全。';
+        feedback.textContent = '请先保存或放弃资料修改，再操作账户安全。';
         return;
       }
       if (
         !password.value ||
         fresh.value !== confirmation.value || [...fresh.value].length < 8
       ) {
-        notice.textContent = '请填写当前密码；新密码须至少 8 个字符且两次输入一致。';
+        feedback.textContent = '请填写当前密码；新密码须至少 8 个字符且两次输入一致。';
         return;
       }
       busy = true;
+      feedback.textContent = '正在修改密码…';
       lock();
       try {
         const v = await request('/api/zhiban/identity/password');
@@ -266,7 +283,7 @@
         done();
       } catch (e) {
         password.value = fresh.value = confirmation.value = '';
-        notice.textContent =
+        feedback.textContent =
           e.message + ' 密码已从表单清空；结果不明时请重新登录核实，不自动重放。';
       } finally {
         busy = false;
@@ -279,12 +296,154 @@
     };
     panel.append(form);
     parent.append(panel);
+    void window.zhibanSmsRecovery?.mount(panel, true);
+  }
+  function reviewStudentLinks() {
+    const dialog = el('dialog', undefined, 'member-edit-dialog');
+    dialog.setAttribute('aria-label', '批量核验学号关联');
+    const header = el('header', undefined, 'member-edit-header');
+    const close = button('关闭', () => dialog.close());
+    header.append(el('h2', '批量核验学号关联'), close);
+    const content = el('div', undefined, 'member-edit-body');
+    const evidence = field(content, '教务核验编号', '', () => {}, 80);
+    const source = field(content, '主学号,关联学号（每行一组）', '', () => {}, 8192, true);
+    source.placeholder = 'ST001,ST002\nST001,ST003';
+    const status = el('p');
+    status.setAttribute('role', 'status');
+    const results = el('ul');
+    const actions = el('div', undefined, 'member-edit-footer');
+    let preview,
+      working = false;
+    function invalidate() {
+      preview = null;
+      confirm.disabled = true;
+      results.replaceChildren();
+      status.textContent = '';
+    }
+    function lockReview(value) {
+      working =
+        evidence.disabled =
+        source.disabled =
+        review.disabled =
+        revoke.disabled =
+        close.disabled =
+          value;
+      confirm.disabled = value || !preview;
+    }
+    function readReview(maxRows) {
+      const evidenceRef = evidence.value.trim();
+      const rows = source.value
+        .split(/\r?\n/)
+        .filter((line) => line.trim())
+        .map((line) => line.split(/[,，]/).map((part) => part.trim()));
+      if (
+        !/^[A-Za-z0-9][A-Za-z0-9._-]{0,79}$/.test(evidenceRef) ||
+        !rows.length ||
+        rows.length > maxRows ||
+        rows.some(
+          (row) =>
+            row.length !== 2 || row.some((no) => !/^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$/.test(no)),
+        )
+      ) {
+        status.textContent =
+          maxRows === 1
+            ? '请填写核验编号及一行要撤销的主学号、关联学号。'
+            : '请填写核验编号及 1 至 50 行主学号、关联学号。';
+        return null;
+      }
+      return { evidenceRef, rows: rows.map(([primary, linked]) => ({ primary, linked })) };
+    }
+    const review = button('核对学号', async () => {
+      invalidate();
+      const payload = readReview(50);
+      if (!payload) return;
+      lockReview(true);
+      try {
+        const result = await request(base + '/student-links', {
+          type: 'PREVIEW_STUDENT_LINKS',
+          ...payload,
+        });
+        for (const { primary, linked } of result.rows) {
+          results.append(
+            el(
+              'li',
+              `${primary.name}（${primary.studentNo}）← ${linked.name}（${linked.studentNo}）`,
+            ),
+          );
+        }
+        preview = { ...payload, preview: result.preview, key: crypto.randomUUID() };
+        status.textContent = '请逐项确认主学号和关联学号均属于同一位学员。';
+      } catch (error) {
+        status.textContent =
+          error.status === 404 ? '部分学号不在本机构有效学生目录内，请核对表单。' : error.message;
+      } finally {
+        lockReview(false);
+      }
+    });
+    const revoke = button('撤销已登记关联', async () => {
+      if (working) return;
+      const payload = readReview(1);
+      if (!payload) return;
+      const [{ primary, linked }] = payload.rows;
+      if (!window.confirm(`确认撤销 ${linked} 与主学号 ${primary} 的关联？`)) return;
+      invalidate();
+      lockReview(true);
+      try {
+        await request(base + '/student-links', {
+          type: 'REVOKE_STUDENT_LINK',
+          primary,
+          target: linked,
+          evidenceRef: payload.evidenceRef,
+        });
+        status.textContent = '关联已撤销。该学号的切换会话已失效。';
+      } catch (error) {
+        status.textContent =
+          error.status === 404 ? '未找到这两个学号之间的已登记关联。' : error.message;
+      } finally {
+        lockReview(false);
+      }
+    });
+    const confirm = button('记录已核验关联', async () => {
+      if (!preview || working) return;
+      const { key, ...payload } = preview;
+      lockReview(true);
+      try {
+        const result = await request(
+          base + '/student-links',
+          { type: 'RECORD_STUDENT_LINKS', ...payload },
+          key,
+        );
+        preview = null;
+        status.textContent = `已记录 ${result.recorded} 条核验关联。`;
+      } catch (error) {
+        if (error.status === 409) invalidate();
+        status.textContent =
+          error.status === 409 ? '资料已变化，或学号已属于另一关联组。请重新核对。' : error.message;
+      } finally {
+        lockReview(false);
+      }
+    });
+    confirm.disabled = true;
+    evidence.oninput = source.oninput = invalidate;
+    content.append(status, results);
+    actions.append(revoke, review, confirm);
+    dialog.append(header, content, actions);
+    dialog.addEventListener('cancel', (event) => {
+      if (working) event.preventDefault();
+    });
+    dialog.addEventListener('close', () => dialog.remove(), { once: true });
+    root.append(dialog);
+    dialog.showModal();
   }
   function memberEditor(row, panel, roleNames, memberStatus, retryControls) {
     const initial = {
       formalName: row.formalName || row.displayName || '',
       studentNo: row.studentNo || '',
       employeeNo: row.employeeNo || '',
+      documentType: row.identityType || '',
+      documentNumber: '',
+      phone: row.phone || '',
+      email: row.email || '',
     };
     if (!edits.has(row.membershipId))
       edits.set(row.membershipId, { draft: initial, baseline: JSON.stringify(initial) });
@@ -294,16 +453,26 @@
     const close = () => {
       if (busy || pending) return;
       dialog.close();
+      clearPasswords();
       dialog.remove();
       root.querySelector('h1')?.after(notice);
       edits.delete(row.membershipId);
       editingMember = null;
       panel.querySelector('[data-member-id="' + row.membershipId + '"] button')?.focus();
     };
-    const closeIcon = button('×', close);
+    const closeIcon = button('', close);
+    const closeSvg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    closeSvg.setAttribute('viewBox', '0 0 24 24');
+    closeSvg.setAttribute('aria-hidden', 'true');
+    const closePath = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+    closePath.setAttribute('d', 'M6 6l12 12M18 6L6 18');
+    closeSvg.append(closePath);
+    closeIcon.append(closeSvg);
     closeIcon.setAttribute('aria-label', '关闭修改');
     const header = el('header', undefined, 'member-edit-header');
-    header.append(el('h2', '修改'), closeIcon);
+    const heading = el('div', undefined, 'member-edit-heading');
+    heading.append(el('h2', '修改用户信息'), el('p', [row.formalName || row.displayName, row.roles.includes('TEACHER') ? row.employeeNo : row.studentNo].filter(Boolean).join(' · ')));
+    header.append(heading, closeIcon);
     const form = el('form');
     const tabs = el('div', undefined, 'member-edit-tabs');
     tabs.setAttribute('role', 'tablist');
@@ -318,6 +487,10 @@
         tab.setAttribute('aria-selected', String(name === key));
         tab.tabIndex = name === key ? 0 : -1;
       }
+      if (key !== 'credentials') clearPasswords();
+      syncPasswordControls();
+      if (key === 'credentials' && resetEligible && passwordRevision === null && !passwordBlocked)
+        void loadCredential();
     }
     for (const [key, title] of [['basic','基本信息'], ['identity','身份信息'], ['credentials','凭证信息']]) {
       const control = button(title, () => activate(key));
@@ -350,19 +523,54 @@
 
     const basic = panes.get('basic');
     const basics = el('div', undefined, 'member-edit-fields');
-    const frozen = (area, title, value, placeholder = '未登记') => {
-      const input = field(area, title, value, () => {});
-      input.readOnly = true;
-      if (!value) input.placeholder = placeholder;
-      return input;
-    };
     const formalName = field(basics, '姓名', edit.draft.formalName, v => { edit.draft.formalName = v; });
     formalName.required = true;
     formalName.parentElement.classList.add('member-edit-required');
-    frozen(basics, '用户ID', row.userId).classList.add('member-edit-user-id');
-    for (const title of ['证件类型', '证件号', '手机号', '邮箱', '过期时间'])
-      frozen(basics, title, '', '—').title = '当前成员目录未提供此字段';
-    basics.lastElementChild.classList.add('member-edit-expiry');
+    const selectField = (title, options, value) => {
+      const label = el('label', title);
+      const select = el('select');
+      select.setAttribute('aria-label', title);
+      for (const [key, name] of options) select.add(new Option(name, key));
+      select.value = value;
+      label.append(select);
+      basics.append(label);
+      return select;
+    };
+    const memberPath = `/zhiban/admin/members?tenant=${tenant}&member=${row.membershipId}`;
+    const roleChoice = selectField('成员角色', [
+      ['', row.roles.map(role => roleNames[role] || role).join(' / ') || '无当前角色'],
+      ['STUDENT', '授予学生角色'],
+      ['TEACHER_CLASS', '授予教师角色（教学班）'],
+      ['TEACHER_COURSE', '授予教师角色（课程）'],
+    ], '');
+    const authorize = el('a', '继续办理角色授权', 'button secondary member-role-action');
+    authorize.hidden = true;
+    roleChoice.onchange = () => {
+      authorize.hidden = !roleChoice.value;
+      authorize.href = memberPath + '&grantRole=' + encodeURIComponent(roleChoice.value);
+    };
+    const documentType = selectField('证件类型', window.zhibanAccountOpening.documentOptions, edit.draft.documentType);
+    const documentNumber = field(basics, '证件号', edit.draft.documentNumber, v => { edit.draft.documentNumber = v; }, 64);
+    documentNumber.autocomplete = 'off';
+    documentNumber.spellcheck = false;
+    function showDocumentHint() {
+      const mask = edit.draft.documentType === row.identityType ? row.identityNumberMask : '';
+      documentNumber.placeholder = mask || '请输入证件号';
+      documentNumber.title = mask ? '当前号码已脱敏。填入新证件号可更新。' : '';
+    }
+    documentType.onchange = () => {
+      edit.draft.documentType = documentType.value;
+      showDocumentHint();
+    };
+    showDocumentHint();
+    basics.append(authorize);
+    const contacts = el('div', undefined, 'member-edit-fields');
+    const phone = field(contacts, '手机号', edit.draft.phone, v => { edit.draft.phone = v; }, 32);
+    const email = field(contacts, '邮箱', edit.draft.email, v => { edit.draft.email = v; }, 254);
+    phone.type = 'tel';
+    phone.placeholder = '请输入手机号';
+    email.inputMode = 'email';
+    email.placeholder = '请输入邮箱';
     const extended = el('div', undefined, 'member-edit-fields');
     const numberFields = row.roles.includes('TEACHER') && !row.roles.includes('STUDENT') && !edit.draft.studentNo
       ? [['employeeNo','工号']]
@@ -371,32 +579,164 @@
         : [['studentNo','学号'], ['employeeNo','工号']];
     for (const [key, title] of numberFields)
       field(extended, title, edit.draft[key], v => { edit.draft[key] = v; }, 64);
-    basic.append(el('h3', '基本属性'), basics, el('h3', '扩展属性'), extended);
+    const group = (title, fields) => {
+      const section = el('section', undefined, 'member-edit-group');
+      section.append(el('h3', title), fields);
+      return section;
+    };
+    basic.append(group('基本资料', basics), group('联系方式', contacts), group('学籍与任职', extended));
 
     const identity = panes.get('identity');
-    const details = el('div', undefined, 'member-edit-fields');
-    frozen(details, '成员角色', row.roles.map(role => roleNames[role] || role).join(' / ') || '无当前角色');
-    frozen(details, '成员状态', memberStatus[row.status] || row.status);
-    const manage = el('a', '管理空间成员', 'button secondary');
-    manage.href = `/zhiban/admin/members?tenant=${tenant}&member=${row.membershipId}`;
-    identity.append(details, manage);
+    identity.classList.add('member-edit-identity');
+    const details = el('dl', undefined, 'member-edit-identity-details');
+    const addDetail = (title, content, className) => {
+      const item = el('div', undefined, className);
+      const value = el('dd');
+      value.append(content);
+      item.append(el('dt', title), value);
+      details.append(item);
+    };
+    addDetail('成员角色', el('span', row.roles.map(role => roleNames[role] || role).join('、') || '无当前角色'));
+    const memberBadge = 'admin-status' + (row.status === 'ACTIVE' ? ' is-active' : row.status === 'DISABLED' ? ' is-disabled' : '');
+    addDetail('成员状态', el('span', memberStatus[row.status] || row.status, memberBadge));
+    addDetail('用户ID', el('code', row.userId), 'member-edit-identity-id');
 
-    const credentialFields = el('div', undefined, 'member-edit-fields');
-    frozen(credentialFields, '全局账户状态', { ACTIVE: '有效', DISABLED: '已停用' }[row.globalStatus] || '暂未读取');
-    panes.get('credentials').append(credentialFields);
+    const actions = el('div', undefined, 'member-edit-identity-actions');
+    const manage = el('a', '管理空间成员', 'button secondary');
+    manage.href = memberPath;
+    actions.append(manage);
+    identity.append(details, actions);
+
+    const credentials = panes.get('credentials');
+    credentials.classList.add('member-edit-credentials');
+    const accountStatus = el('dl', undefined, 'member-edit-account-status');
+    const state = row.globalStatus === 'ACTIVE' ? 'active'
+      : row.globalStatus === 'DISABLED' ? 'disabled'
+        : 'unknown';
+    const value = el('dd');
+    value.append(el('span', { active: '有效', disabled: '已停用', unknown: '暂未读取' }[state],
+      'admin-status is-' + state));
+    accountStatus.append(el('dt', '全局账户状态'), value);
+    credentials.append(accountStatus);
+
+    const resetEligible = row.status === 'ACTIVE' && row.globalStatus !== 'DISABLED' &&
+      row.roles.some(role => role === 'TEACHER' || role === 'STUDENT') && !row.roles.includes('TENANT_ADMIN');
+    const passwordPath = `/api/zhiban/admin-password/${encodeURIComponent(tenant)}/${encodeURIComponent(row.membershipId)}`;
+    let passwordRevision = null, passwordLoading = false, passwordBlocked = false;
+    const passwordNotice = el('p', undefined, 'member-password-status');
+    passwordNotice.setAttribute('role', 'status');
+    const passwordFields = el('div', undefined, 'member-edit-fields member-password-fields');
+    const fresh = field(passwordFields, '新密码', '', () => {}, 1024);
+    const confirmation = field(passwordFields, '确认密码', '', () => {}, 1024);
+    for (const [input, title] of [[fresh, '新密码'], [confirmation, '确认密码']]) {
+      input.type = 'password'; input.autocomplete = 'new-password';
+      const wrapper = el('span', undefined, 'member-password-input');
+      input.replaceWith(wrapper);
+      const toggle = button('', () => {
+        const visible = input.type === 'password';
+        input.type = visible ? 'text' : 'password';
+        toggle.setAttribute('aria-label', (visible ? '隐藏' : '显示') + title);
+        toggle.setAttribute('aria-pressed', String(visible));
+      });
+      toggle.className = 'member-password-toggle';
+      toggle.setAttribute('aria-label', '显示' + title);
+      toggle.setAttribute('aria-pressed', 'false');
+      const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+      svg.setAttribute('viewBox', '0 0 24 24'); svg.setAttribute('aria-hidden', 'true');
+      const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+      path.setAttribute('d', 'M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12m13 0a3 3 0 1 1-6 0 3 3 0 0 1 6 0');
+      svg.append(path); toggle.append(svg); wrapper.append(input, toggle);
+      input.oninput = () => { fresh.setCustomValidity(''); confirmation.setCustomValidity(''); };
+    }
+    function clearPasswords() {
+      fresh.value = confirmation.value = '';
+      fresh.setCustomValidity(''); confirmation.setCustomValidity('');
+      for (const input of [fresh, confirmation]) {
+        input.type = 'password';
+        const toggle = input.nextElementSibling;
+        toggle.setAttribute('aria-label', '显示' + input.getAttribute('aria-label'));
+        toggle.setAttribute('aria-pressed', 'false');
+      }
+    }
+    function syncPasswordControls() {
+      const active = memberTab === 'credentials';
+      fresh.required = confirmation.required = active && resetEligible;
+      submit.textContent = active ? '重置密码' : '保存修改';
+      submit.disabled = busy || !!pending || (active && (!resetEligible || passwordLoading || !passwordRevision || passwordBlocked));
+      fresh.disabled = confirmation.disabled = !resetEligible || passwordBlocked || busy;
+    }
+    async function loadCredential() {
+      if (passwordLoading || passwordBlocked) return;
+      passwordLoading = true; passwordNotice.textContent = '正在核验重置权限…'; syncPasswordControls();
+      try {
+        const result = await request(passwordPath);
+        if (!dialog.isConnected) return;
+        passwordRevision = result.revision;
+        passwordNotice.textContent = '';
+      } catch (error) {
+        if (!dialog.isConnected) return;
+        passwordBlocked = true; clearPasswords();
+        passwordNotice.textContent = error.message + ' 请关闭窗口后重新核对。';
+      } finally {
+        passwordLoading = false;
+        if (dialog.isConnected) syncPasswordControls();
+      }
+    }
+    async function resetPassword() {
+      if (busy || pending || !resetEligible || !passwordRevision || passwordBlocked) return;
+      fresh.setCustomValidity([...fresh.value].length < 8 ? '新密码至少 8 个字符。' : '');
+      confirmation.setCustomValidity(fresh.value !== confirmation.value ? '两次输入的密码不一致。' : '');
+      for (const input of [fresh, confirmation]) if (!input.checkValidity()) { input.reportValidity(); return; }
+      busy = true; lock(); syncPasswordControls(); notice.textContent = '';
+      passwordNotice.textContent = '正在重置密码…';
+      try {
+        const result = await request(passwordPath, { revision: passwordRevision, password: fresh.value });
+        passwordRevision = result.revision;
+        passwordNotice.textContent = '密码已重置，旧会话已失效。';
+      } catch (error) {
+        passwordRevision = null; passwordBlocked = true;
+        passwordNotice.textContent = error.message + ' 请关闭窗口后重新核对；不会自动重试。';
+      } finally {
+        clearPasswords(); busy = false; lock(); syncPasswordControls();
+      }
+    }
+    if (resetEligible) credentials.append(
+      group('重置账户密码', passwordFields),
+      el('p', '至少 8 个字符。重置后，该账户在所有设备和机构的旧会话立即失效。', 'member-password-hint'), passwordNotice,
+    );
+    else credentials.append(el('p', '仅可重置本机构普通教师和学生的密码。', 'member-password-hint'));
+
 
     const footer = el('div', undefined, 'member-edit-footer');
     footer.setAttribute('role', 'group');
     footer.setAttribute('aria-label', '修改操作');
-    const submit = el('button', '确认', 'button primary');
+    const submit = el('button', '保存修改', 'button primary');
     submit.type = 'submit';
     footer.append(button('取消', close), submit);
     notice.classList.add('member-edit-status');
-    form.append(tabs, ...panes.values(), notice);
-    if (retryControls) form.append(retryControls);
+    const body = el('div', undefined, 'member-edit-body');
+    body.append(...panes.values(), notice);
+    if (retryControls) body.append(retryControls);
+    form.append(tabs, body);
     form.append(footer);
     form.onsubmit = event => {
       event.preventDefault();
+      if (memberTab === 'credentials') { void resetPassword(); return; }
+      const { documentType, documentNumber: rawNumber, phone: draftPhone, email: draftEmail, ...fields } = edit.draft;
+      const number = rawNumber.trim();
+      const newPhone = draftPhone.trim();
+      const newEmail = draftEmail.trim();
+      const phoneChanged = newPhone !== (row.phone || '');
+      const emailChanged = newEmail !== (row.email || '');
+      let numberProblem = '';
+      if (number) {
+        if (!documentType) numberProblem = '请先选择证件类型。';
+        else if (documentType === '身份证') numberProblem = window.zhibanAccountOpening.identityCardProblem(documentType, number);
+        else if (!/^[A-Za-z0-9][A-Za-z0-9.-]{0,63}$/.test(number)) numberProblem = '请填写有效证件号，可使用字母、数字、点和连字符。';
+      }
+      documentNumber.setCustomValidity(numberProblem);
+      phone.setCustomValidity(phoneChanged ? window.zhibanAccountOpening.contactProblem(newPhone, '') : '');
+      email.setCustomValidity(emailChanged ? window.zhibanAccountOpening.contactProblem('', newEmail) : '');
       const invalid = Array.from(form.elements).find(input => !input.validity?.valid && input.willValidate);
       if (invalid) {
         activate('basic');
@@ -407,7 +747,13 @@
         close();
         return;
       }
-      void save({ type: 'SAVE_DIRECTORY', membershipId: row.membershipId, revision: row.revision, ...edit.draft });
+      void save({
+        type: 'SAVE_DIRECTORY', membershipId: row.membershipId, revision: row.revision, ...fields,
+        ...(number || documentType !== (row.identityType || '') ? { documentType } : {}),
+        ...(number ? { documentNumber: number } : {}),
+        ...(phoneChanged ? { phone: newPhone } : {}),
+        ...(emailChanged ? { email: newEmail } : {}),
+      });
     };
     form.noValidate = true;
     dialog.addEventListener('cancel', event => { event.preventDefault(); close(); });
@@ -419,6 +765,7 @@
   }
   function draw() {
     if (dead) return;
+    root.classList.toggle('personal-settings', !members);
     root.replaceChildren(el('h1', members ? '成员账户目录' : '个人设置'), notice);
     const toolbar = el('div', undefined, 'profile-toolbar');
     if (pending) {
@@ -434,7 +781,8 @@
       const overview = el('div', undefined, 'profile-overview');
       const identity = el('section', undefined, 'profile-identity');
       identity.append(el('h2', '基本信息'));
-      const identityFields = el('div', undefined, 'profile-basic-rows');
+      const identityBody = el('div', undefined, 'profile-identity-body');
+      const identityFields = el('dl', undefined, 'profile-basic-rows');
       const roleNames = {
         ADMIN: '机构管理员',
         TENANT_ADMIN: '机构管理员',
@@ -443,16 +791,14 @@
       };
       const basicRow = (title, value) => {
         const row = el('div', undefined, 'profile-basic-row');
-        row.append(el('span', title, 'profile-row-label'), el('span', value, 'profile-row-value'));
+        row.append(el('dt', title, 'profile-row-label'), el('dd', value, 'profile-row-value'));
         return row;
       };
       const nameRow = basicRow('姓名', current.formalName || current.displayName || '未登记');
       identityFields.append(nameRow);
-      identity.append(identityFields);
-      const avatar = el('section', undefined, 'profile-avatar-panel');
+      const avatar = el('div', undefined, 'profile-avatar-panel');
       avatar.append(
-        avatarView(current.avatar, current.displayName),
-        el('p', '支持 PNG，最大 96×96 像素、12 KiB。'),
+        avatarView(current.avatar, current.formalName || current.displayName),
       );
       const avatarLabel = el('label', '选择PNG头像'),
         avatarInput = el('input');
@@ -479,16 +825,17 @@
       const uploadButton = button('上传头像', () => avatarInput.click());
       uploadButton.classList.add('primary');
       uploadButton.title = '支持 PNG，最大 96×96 像素、12 KiB。';
-      avatar.append(uploadButton);
+      const avatarActions = el('div', undefined, 'profile-avatar-actions');
+      avatarActions.append(uploadButton);
       if (current.avatar?.png)
-        avatar.append(
+        avatarActions.append(
           button('移除本人头像', () =>
             save({ type: 'SAVE_AVATAR', revision: current.avatar.revision, png: null }),
           ),
         );
-      const avatarRow = el('div', undefined, 'profile-basic-row profile-avatar-row');
-      avatarRow.append(el('span', '当前头像', 'profile-row-label'), avatar);
-      identityFields.append(avatarRow);
+      avatar.append(avatarActions, el('p', 'PNG，最大 96×96 像素、12 KiB'));
+      identityBody.append(avatar, identityFields);
+      identity.append(identityBody);
       for (const [title, value] of [
         [
           '平台角色',
@@ -499,12 +846,13 @@
           current.adminLogin || [current.studentNo, current.employeeNo].filter(Boolean).join(' / ') || '未登记',
         ],
         ['所属单位', unitName || '未登记'],
+        ['手机号', current.phone || '未登记'],
       ])
         identityFields.append(basicRow(title, value));
       overview.append(identity);
       root.append(overview);
       const form = el('form', undefined, 'academic-form profile-editor');
-      form.append(el('h2', '账号绑定'));
+      form.append(el('h2', '个人资料'));
       const fields = el('div', undefined, 'profile-fields');
       form.append(fields);
       for (const [key, title, max] of [
@@ -526,7 +874,9 @@
         ).required = key === 'displayName';
       const submit = el('button', '保存个人资料', 'button primary');
       submit.type = 'submit';
-      form.append(submit);
+      const saveActions = el('div', undefined, 'profile-save-actions');
+      saveActions.append(submit);
+      form.append(saveActions);
       form.onsubmit = (e) => {
         e.preventDefault();
         if (form.reportValidity())
@@ -534,8 +884,7 @@
       };
       root.append(form);
       security(root);
-      if (toolbar.childNodes.length) root.append(toolbar);
-      root.append(notice);
+      if (toolbar.childNodes.length) notice.after(toolbar);
     }
     if (members && page) {
       const panel = el('section', undefined, 'admin-panel account-directory');
@@ -547,11 +896,11 @@
           ? `全局状态更新于 ${new Date(page.globalStatusAsOf).toLocaleString('zh-CN')}。`
           : '全局状态尚未查证。'),
       );
-      const filters = el('form', undefined, 'admin-query-fields');
-      let search = q;
-      field(filters, '搜索姓名、学号或工号', q, (v) => {
-        search = v;
-      });
+      const searchToolbar = el('div', undefined, 'academic-filter-toolbar');
+      const filters = el('form', undefined, 'management-filters academic-filters account-directory-filters');
+      const search = field(filters, '搜索姓名、学号或工号', q, () => {});
+      search.type = 'search';
+      search.placeholder = '姓名、学号或工号';
       const select = (label, value, values) => {
         const l = el('label', label),
           n = el('select');
@@ -587,12 +936,14 @@
       ]);
       const query = el('button', '查询成员', 'button primary');
       query.type = 'submit';
-      filters.append(query);
+      const actions = el('div', undefined, 'academic-filter-actions');
+      actions.append(query, button('批量核验学号关联', reviewStudentLinks));
+      filters.append(actions);
       filters.onsubmit = async (e) => {
         e.preventDefault();
         if (!leave()) return;
         edits.clear();
-        q = search;
+        q = search.value;
         state = status.value;
         role = kind.value;
         limit = size.value;
@@ -600,7 +951,8 @@
         index = 0;
         await refresh();
       };
-      panel.append(filters);
+      searchToolbar.append(filters);
+      panel.append(searchToolbar);
       const table = el('table', undefined, 'admin-data-table account-table');
       table.setAttribute('aria-label', '成员账户列表');
       const head = el('thead');

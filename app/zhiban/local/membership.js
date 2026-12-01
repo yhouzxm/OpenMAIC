@@ -453,9 +453,13 @@
       }),
     );
     panel.append(resourcePanel);
+    const preferredRole = q.get('grantRole');
+    if (!join && ['STUDENT', 'TEACHER_CLASS', 'TEACHER_COURSE'].includes(preferredRole))
+      grantSelect.value = preferredRole;
     grantSelect.onchange = () => {
       resourcePanel.hidden = !grantSelect.value.startsWith('TEACHER_');
     };
+    grantSelect.onchange();
     const specs = () => {
       const teacher = grantSelect.value.startsWith('TEACHER_');
       if (teacher && !selectedOffering)

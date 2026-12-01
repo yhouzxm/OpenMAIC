@@ -333,6 +333,9 @@ function Root() {
               <I18nProvider initialLocale="zh-CN" initialResources={zh}>
                 <ModelSettingsInit />
                 <AgentRegistryInit />
+                <p className="px-4 py-2 text-sm text-muted-foreground">
+                  服务设置仅保存到本人当前课程备课工作区。机构服务显示为只读共享默认；个人服务及密钥不对其他教师或学生公开，部署锁定项优先。
+                </p>
                 <Adoption />
                 <WorkspaceShell />
                 <Toaster />

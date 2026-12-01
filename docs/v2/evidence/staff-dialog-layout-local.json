@@ -1,0 +1,33 @@
+{
+  "date": "2026-11-28",
+  "status": "PASS",
+  "evidenceOrigin": "LOCAL",
+  "githubActions": false,
+  "scope": "shared teaching-class and course staff dialog layout",
+  "controlledBrowserRendering": {
+    "desktopDialogWidth": 760,
+    "radioSize": 15,
+    "footerButtonHeights": [
+      32,
+      32
+    ],
+    "mobileViewportWidth": 390,
+    "mobileDialogWidth": 368
+  },
+  "liveBrowser": {
+    "status": "PASS",
+    "evidenceOrigin": "LOCAL",
+    "githubActions": false,
+    "origin": "http://192.168.0.103:3489",
+    "systemAdministratorLogin": true,
+    "platformPage": true,
+    "tenantSelector": true,
+    "loopbackRedirect": true
+  },
+  "profilePin": "d97ef3303efc18e03cbc226cefc648d393ae0fec6602a788cb60eb9bf893750b",
+  "authorizationChanges": false,
+  "databaseChanges": false,
+  "ciDispatch": false,
+  "commit": false,
+  "push": false
+}

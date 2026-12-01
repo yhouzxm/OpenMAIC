@@ -1,0 +1,93 @@
+{
+  "date": "2026-11-28",
+  "timezone": "Asia/Shanghai",
+  "status": "PASS",
+  "evidenceOrigin": "LOCAL",
+  "githubActions": false,
+  "pg16": {
+    "status": "PASS",
+    "evidenceOrigin": "LOCAL",
+    "githubActions": false,
+    "major": 16,
+    "checks": [
+      "responsible owner without assignment; tutor read; absent/revoked/wrong-scope/cross-tenant denial; workspace capabilities; outline/activity write denial",
+      "responsible teacher creates and publishes activity",
+      "student submits; tutorial teacher saves and publishes grade",
+      "restricted Bridge helper allows responsible teacher and denies tutor",
+      "helper body, owner, policies and ACL fingerprint attested",
+      "owner-change lock barrier; former owner denied; new owner allowed; withdrawn tutor denied"
+    ]
+  },
+  "pg18": {
+    "status": "PASS",
+    "evidenceOrigin": "LOCAL",
+    "githubActions": false,
+    "major": 18,
+    "checks": [
+      "responsible owner without assignment; tutor read; absent/revoked/wrong-scope/cross-tenant denial; workspace capabilities; outline/activity write denial",
+      "responsible teacher creates and publishes activity",
+      "student submits; tutorial teacher saves and publishes grade",
+      "restricted Bridge helper allows responsible teacher and denies tutor",
+      "helper body, owner, policies and ACL fingerprint attested",
+      "owner-change lock barrier; former owner denied; new owner allowed; withdrawn tutor denied"
+    ]
+  },
+  "isolatedHttpJourney": {
+    "profilePin": "8b0ac001cda1adc82f07400aa0d8d96dd69bddffd9875a0ad441bfe652f102a6",
+    "status": "PASS",
+    "evidenceOrigin": "LOCAL",
+    "githubActions": false,
+    "transport": "HTTP",
+    "scope": [
+      "three-role browser login",
+      "responsible teacher publish without tutorial assignment",
+      "tutorial teacher outline/activity/content mutation denied",
+      "tutorial teacher grade save and publication",
+      "student reads published content",
+      "responsible/tutor browser labels and controls"
+    ]
+  },
+  "live": {
+    "profilePin": "ec72b592a68870e5b9230de28b5ea2770966820f863ab2cc699b301c16a54ecd",
+    "backupSha256": "e82ca3a52139a2dba336345cd8bebaaf95e196f80688f3a54e044996b4fa7fd8",
+    "receiptSha256": "36735079fe805856f10e9b2772d5bf3f6a7370b0065bb5c0305239e8d2428800",
+    "browser": {
+      "status": "PASS",
+      "evidenceOrigin": "LOCAL",
+      "githubActions": false,
+      "origin": "http://192.168.0.103:3489",
+      "systemAdministratorLogin": true,
+      "platformPage": true,
+      "tenantSelector": true,
+      "loopbackRedirect": true
+    },
+    "historyPreservation": {
+      "status": "PASS",
+      "mode": "compare",
+      "evidenceOrigin": "LOCAL",
+      "tables": 302,
+      "rows": 4383,
+      "allHistoricalRowsRetained": true,
+      "operationalTablesExcluded": [
+        "zhiban_identity.admission_gate"
+      ],
+      "differences": []
+    },
+    "activeCoursesWithoutResponsibility": 2
+  },
+  "finalPresentationDelta": [
+    "responsible teacher selector explanation",
+    "declarative teacher relationship policy metadata"
+  ],
+  "authorizationHandlersUnchangedAcrossFinalPresentationDelta": true,
+  "disposableInstances": "STOPPED_AND_REMOVED",
+  "gitActions": {
+    "commit": false,
+    "push": false,
+    "ciDispatch": false
+  },
+  "sqlSources": {
+    "lib/zhiban/infrastructure/teaching/postgres/migrations/0002_course_responsibility.sql": "6031f101bbee2117079812f0327c03a6e736f4b1947bf2ad8e05df30db870b56",
+    "docs/v2/candidates/course-teacher-roles/0006-course-teacher-roles.sql": "1ec202dcb36b216b0c4dda0166e21e318ded6c96a929eb815b609e1d3798ecd9"
+  }
+}

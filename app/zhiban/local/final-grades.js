@@ -28,9 +28,11 @@
     dead = false,
     member = null,
     view = 'TOTALS',
-    after = null,
+    page = 0,
+    cursors = [null],
     pending = null,
     controller = null;
+  const pagination = window.zhibanPagination.create();
   const notes = {};
   let notice = '';
   const el = (tag, text) => {
@@ -76,7 +78,7 @@
     n.onchange = () => change(n.value);
     return label(text, n);
   }
-  async function request(body = null, key = null) {
+  async function request(body = null, key = null, selection = { member, view, page, cursors }) {
     controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), 12000);
     try {
@@ -92,8 +94,9 @@
         headers['content-type'] = 'application/json';
         headers['x-zhiban-command'] = key;
       }
-      const q = new URLSearchParams({ view });
-      if (member) q.set('member', member);
+      const q = new URLSearchParams({ view: selection.view });
+      if (selection.member) q.set('member', selection.member);
+      const after = selection.cursors[selection.page];
       if (after) q.set('after', after);
       const r = await fetch(base + (body ? '' : '?' + q), {
           method: body ? 'POST' : 'GET',
@@ -123,16 +126,22 @@
       controller = null;
     }
   }
-  async function load() {
-    if (busy || dead) return;
+  async function load(selection = { member, view, page, cursors }, discardDraft = false) {
+    if (busy || dead) return false;
     busy = true;
     root.querySelectorAll('input,button,select,textarea').forEach((n) => (n.disabled = true));
     try {
-      data = await request();
-      if (dead) return;
+      const result = await request(null, null, selection);
+      if (dead) return false;
+      ({ member, view, page, cursors } = selection);
+      data = result;
       if (data.activities) choices = data.activities;
+      if (discardDraft && dirty) {
+        dirty = false;
+        window.zhibanCoursePage?.setDirty('finalgrade', false);
+      }
       if (!dirty) draft = structuredClone(data.draft ?? []);
-      draw();
+      return true;
     } catch (e) {
       notice = e.message;
       if ([401, 403].includes(e.status)) {
@@ -143,7 +152,7 @@
         pending = null;
         window.zhibanCoursePage?.setDirty('finalgrade', false);
       }
-      draw();
+      return false;
     } finally {
       busy = false;
       if (!dead) draw();
@@ -175,15 +184,12 @@
       else draw();
     }
   }
-  async function navigate(nextMember, nextView, nextAfter = null) {
-    if (pending) return;
-    if (dirty && !confirm('权重草稿未保存，放弃未保存的修改并切换？')) return;
-    dirty = false;
-    window.zhibanCoursePage?.setDirty('finalgrade', false);
-    member = nextMember;
-    view = nextView;
-    after = nextAfter;
-    await load();
+  function navigate(nextMember, nextView) {
+    if (busy || dead || pending) return false;
+    if (dirty && !confirm('权重草稿未保存，放弃未保存的修改并切换？')) return false;
+    pagination.cancel();
+    notice = '';
+    return load({ member: nextMember, view: nextView, page: 0, cursors: [null] }, true);
   }
   function draw() {
     if (dead) return;
@@ -215,7 +221,7 @@
       button('刷新总评与申诉', () => navigate(member, view)),
     );
     root.append(views);
-    if (teacher && view === 'TOTALS' && !member) {
+    if (teacher && data.canManageContent === true && view === 'TOTALS' && !member) {
       const config = el('section');
       config.append(el('h3', '教学班总评权重'));
       config.append(
@@ -437,8 +443,24 @@
       }
     }
     if (!data.rows?.length) root.append(el('p', '当前没有记录。'));
-    if (after) root.append(button('返回总评或申诉第一页', () => navigate(member, view)));
-    if (data.next) root.append(button('下一页总评或申诉', () => navigate(member, view, data.next)));
+    const nav = el('nav');
+    nav.setAttribute('aria-label', view === 'APPEALS' ? '成绩申诉分页' : '课程总评分页');
+    nav.inert = busy || !!pending;
+    root.append(nav);
+    pagination.render(nav, {
+      key: JSON.stringify([member, view]),
+      page: page + 1,
+      knownPages: cursors.length,
+      hasNext: !!data.next,
+      move: (target) => {
+        if (busy || dead || pending) return false;
+        if (dirty && !confirm('权重草稿未保存，放弃未保存的修改并翻页？')) return false;
+        notice = '';
+        const next = [...cursors];
+        if (target === page + 2) next[target - 1] = data.next;
+        return load({ member, view, page: target - 1, cursors: next }, true);
+      },
+    });
     root.querySelectorAll('input,select,textarea').forEach((n) => (n.disabled = busy || !!pending));
   }
   window.addEventListener('beforeunload', (e) => {
@@ -452,6 +474,7 @@
   if (channel)
     channel.onmessage = () => {
       dead = true;
+      pagination.cancel();
       controller?.abort();
       data = null;
       pending = null;
@@ -463,6 +486,7 @@
   });
   window.addEventListener('pagehide', () => {
     dead = true;
+    pagination.cancel();
     controller?.abort();
     root.replaceChildren();
     channel?.close();

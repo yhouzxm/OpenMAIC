@@ -1,3 +1,4 @@
+import { requireAcademic } from '@/lib/zhiban/domain/academic/model';
 import { z } from 'zod';
 const id = z.string().min(1).max(128);
 const assignment = z.union([z.string().min(1), z.null(), z.record(z.string(), z.unknown())]);
@@ -44,3 +45,43 @@ export const auditSummary = (change: z.infer<typeof settingsInput>['change']) =>
           ? { preset: change.preset, keyChanged: change.apiKey !== undefined }
           : {}),
       };
+
+const historyKinds = {
+  CONFIG_CHANGED: ['CONFIG_CHANGED'],
+  CONNECTION_CHECK: ['CHECK_STARTED', 'CHECK_FINISHED'],
+} as const;
+
+export type ServiceHistoryFilters = {
+  event?: string;
+  from?: string;
+  through?: string;
+};
+
+function historyDay(value?: string) {
+  if (value === undefined) return null;
+  requireAcademic(/^\d{4}-\d{2}-\d{2}$/.test(value));
+  const midnight = Date.parse(value + 'T00:00:00.000Z');
+  requireAcademic(
+    Number.isFinite(midnight) &&
+      midnight >= 0 &&
+      new Date(midnight).toISOString().slice(0, 10) === value,
+  );
+  return midnight;
+}
+
+export function serviceHistoryBounds(filters: ServiceHistoryFilters) {
+  const { event } = filters;
+  requireAcademic(event === undefined || event === 'ALL' || Object.hasOwn(historyKinds, event));
+  const from = historyDay(filters.from);
+  const through = historyDay(filters.through);
+  requireAcademic(from === null || through === null || from <= through);
+  const hour = 60 * 60 * 1000;
+  return {
+    kinds:
+      event === undefined || event === 'ALL'
+        ? null
+        : historyKinds[event as keyof typeof historyKinds],
+    from: from === null ? null : new Date(from - 8 * hour).toISOString(),
+    until: through === null ? null : new Date(through + 16 * hour).toISOString(),
+  };
+}

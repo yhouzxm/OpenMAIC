@@ -15,7 +15,18 @@ export interface MaterialTransaction {
     key: string,
   ): Promise<Record<string, unknown> | null>;
   access(a: AcademicActor, offering: string, write?: boolean): Promise<void>;
-  list(a: AcademicActor, offering: string): Promise<Record<string, unknown>>;
+  list(
+    a: AcademicActor,
+    offering: string,
+    after: string | null,
+    limit: number,
+    targets?: readonly string[],
+  ): Promise<{
+    rows: Record<string, unknown>[];
+    mode: string;
+    canUpload: boolean;
+    next: string | null;
+  }>;
   read(
     a: AcademicActor,
     offering: string,
@@ -39,12 +50,34 @@ export class MaterialService {
     private readonly scanner: SubmissionFileClearance | null,
     private readonly parserProfile: MaterialParserProfile = {},
   ) {}
-  list(x: AcademicContext, o: string) {
+  list(x: AcademicContext, o: string, input: Record<string, string> = {}) {
     academicId(o);
+    // Requests without a page size retain the previous list capacity.
+    const size = input.limit ?? '100';
+    requireAcademic(['10', '20', '50', '100'].includes(size));
+    const binding = createHash('sha256')
+      .update(JSON.stringify(['material', x.tenantId, x.actorMembershipId, o, size]))
+      .digest('hex');
+    let after = null;
+    if (input.cursor !== undefined) {
+      requireAcademic(/^[A-Za-z0-9_-]{1,160}$/.test(input.cursor));
+      const raw = Buffer.from(input.cursor, 'base64url').toString('utf8');
+      const [version, id, scope, ...extra] = raw.split(':');
+      requireAcademic(
+        Buffer.from(raw).toString('base64url') === input.cursor &&
+          version === '1' &&
+          scope === binding &&
+          !extra.length,
+      );
+      after = academicId(id);
+    }
     return this.store.run(x, null, (a, tx) => {
       requireAcademic(!!tx.material, 'UNAVAILABLE');
-      return tx.material!.list(a, o).then((value) => ({
+      return tx.material!.list(a, o, after, Number(size)).then(({ next, ...value }) => ({
         ...value,
+        nextCursor: next
+          ? Buffer.from(`1:${academicId(next)}:${binding}`).toString('base64url')
+          : null,
         upload: {
           scannerReady: this.scanner?.mode === 'TRUSTED_SCANNER',
           accept: fileAccept,

@@ -14,6 +14,8 @@ export interface RecordQuery {
   after: string | null;
 }
 export interface RecordPage {
+  canManageContent?: boolean;
+  teacherRole?: string | null;
   mode: 'TEACHER' | 'STUDENT';
   offeringId: string;
   rows: Record<string, unknown>[];

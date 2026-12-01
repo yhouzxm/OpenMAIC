@@ -1,0 +1,39 @@
+{
+  "status": "PASS",
+  "evidenceOrigin": "LOCAL",
+  "githubActions": false,
+  "date": "2026-11-28",
+  "scope": "course management actions",
+  "pg16": {
+    "status": "PASS",
+    "evidenceOrigin": "LOCAL",
+    "githubActions": false,
+    "major": 16,
+    "checks": [
+      "responsible owner without assignment; tutor read; absent/revoked/wrong-scope/cross-tenant denial; workspace capabilities; outline/activity write denial",
+      "assign responsible teacher without changing publication; referenced course delete rejected",
+      "responsible teacher creates and publishes activity",
+      "student submits; tutorial teacher saves and publishes grade",
+      "restricted Bridge helper allows responsible teacher and denies tutor",
+      "helper body, owner, policies and ACL fingerprint attested",
+      "owner-change lock barrier; former owner denied; new owner allowed; withdrawn tutor denied",
+      "unused course physically deleted; archive preserves submissions"
+    ]
+  },
+  "browserRendering": "four actions and arrange-teacher dialog opening passed",
+  "liveBrowser": {
+    "status": "PASS",
+    "evidenceOrigin": "LOCAL",
+    "githubActions": false,
+    "origin": "http://192.168.0.103:3489",
+    "systemAdministratorLogin": true,
+    "platformPage": true,
+    "tenantSelector": true,
+    "loopbackRedirect": true
+  },
+  "profilePin": "6e0741281fcf257bf1ccda79c078cbc0ceb4ec6cd2f32ca1e89d8ca272df1c02",
+  "schemaChanges": false,
+  "commit": false,
+  "push": false,
+  "ciDispatch": false
+}

@@ -273,6 +273,7 @@
           definitive: r.status >= 400 && r.status < 500,
         },
       );
+    if (mode === 'TEACHER' && typeof data.canManageContent === 'boolean') policyBox.hidden = !data.canManageContent;
     return data;
   }
   const uncertainKeys = new Map();

@@ -320,6 +320,8 @@ async function main() {
               '--admin-workspace',
               '--course-owner',
               '--history',
+              '--class-gradebook',
+              '--directory-contact-edit',
               '--trial',
               '--uat-fixes',
               '--uat-round2',

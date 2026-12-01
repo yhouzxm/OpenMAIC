@@ -1,5 +1,5 @@
 import { verifyInstalledSchema } from '@/lib/persistence/installed-schema';
-import { registerServiceOwner } from '../service-center/config';
+import { registerServiceOwner, withInstitutionSettings } from '../service-center/config';
 import { currentServiceTenant, withServiceTenant } from '@/lib/server/service-scope';
 /** Course-bound host over the existing OpenMAIC workspace APIs, stores and workers. */
 import { configureConversationTitleScheduler } from '@/lib/server/agent-runtime/conversation-title-task';
@@ -287,7 +287,7 @@ export async function nativeAuthoringRequest(
   const target = nativeRoutes.find((r) => r.pattern.test(pathname));
   requireContent(target, 'NOT_FOUND', 404);
   if (
-    (tail.startsWith('/api/model-config') ||
+    (tail.startsWith('/api/model-config/import') ||
       tail.startsWith('/api/server-providers') ||
       tail.startsWith('/api/usage')) &&
     request.method !== 'GET'
@@ -319,26 +319,47 @@ export async function nativeAuthoringRequest(
     signal: request.signal,
     ...(!['GET', 'HEAD'].includes(request.method) ? { body: await request.arrayBuffer() } : {}),
   });
+  const settingsScope = <T>(work: () => Promise<T>) =>
+    pathname === '/api/model-config' ? withInstitutionSettings(x.tenant, work) : work();
   const response = await content.authoring(x, () =>
-    scope.run(owner, async () => {
-      if (pathname.startsWith('/api/stage-meta/')) {
-        const { getServerPersistenceProvider } = await import('@/lib/persistence/server-provider');
-        const { pool } = await getServerPersistenceProvider(process.env.DATABASE_URL ?? '');
-        const row = await pool.query(
-          'SELECT 1 FROM stage_meta WHERE stage_id=$1 AND owner_id=$2 AND deleted_at IS NULL',
-          [params.stageId, owner],
-        );
-        requireContent(row.rowCount, 'NOT_FOUND', 404);
-      }
-      // Every request resolves its owner from this verified host scope, never from an id in the body.
-      const response = await (fn as (r: NextRequest, c: unknown) => Promise<Response>)(native, {
-        params: Promise.resolve(params),
-      });
-      response.headers.delete('set-cookie');
-      response.headers.set('Cache-Control', 'private, no-store');
-      response.headers.set('X-Content-Type-Options', 'nosniff');
-      return response;
-    }),
+    settingsScope(() =>
+      withNativeOwner(owner, async () => {
+        if (['/api/verify-model', '/api/provider/probe-models'].includes(pathname)) {
+          const input = await native
+            .clone()
+            .json()
+            .catch(() => null);
+          requireContent(
+            input &&
+              typeof input === 'object' &&
+              !Array.isArray(input) &&
+              Object.keys(input).every((key) => ['provider', 'model'].includes(key)) &&
+              typeof input.provider === 'string' &&
+              /^[a-z0-9][a-z0-9-]{0,62}$/.test(input.provider),
+            'INVALID_INPUT',
+            400,
+          );
+        }
+        if (pathname.startsWith('/api/stage-meta/')) {
+          const { getServerPersistenceProvider } =
+            await import('@/lib/persistence/server-provider');
+          const { pool } = await getServerPersistenceProvider(process.env.DATABASE_URL ?? '');
+          const row = await pool.query(
+            'SELECT 1 FROM stage_meta WHERE stage_id=$1 AND owner_id=$2 AND deleted_at IS NULL',
+            [params.stageId, owner],
+          );
+          requireContent(row.rowCount, 'NOT_FOUND', 404);
+        }
+        // Every request resolves its owner from this verified host scope, never from an id in the body.
+        const response = await (fn as (r: NextRequest, c: unknown) => Promise<Response>)(native, {
+          params: Promise.resolve(params),
+        });
+        response.headers.delete('set-cookie');
+        response.headers.set('Cache-Control', 'private, no-store');
+        response.headers.set('X-Content-Type-Options', 'nosniff');
+        return response;
+      }),
+    ),
   );
   if (response.headers.get('content-type')?.includes('text/event-stream') && response.body) {
     const reader = response.body.getReader();

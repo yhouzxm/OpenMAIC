@@ -301,7 +301,7 @@
       copy.append(
         back,
         el('h1', o.course_name),
-        el('p', `课程代码：${o.code}　学期：${o.term_name}`),
+        el('p', `课程代码：${o.course_code ?? o.code}　学期：${o.term_name}`),
       );
       copy.querySelectorAll('a').forEach((a) => {
         if (a !== back) a.remove();
@@ -310,10 +310,18 @@
       const titleBadges = el('span', undefined, 'course-title-badges');
       titleBadges.append(
         el('span', o.status === 'OPEN' ? '进行中' : '已结束', 'course-status'),
-        el('span', role === 'teacher' ? '授课教师' : '学生', 'course-role'),
+        el(
+          'span',
+          role === 'teacher'
+            ? o.teacher_role === 'RESPONSIBLE'
+              ? '责任教师'
+              : '辅导教师'
+            : '学生',
+          'course-role',
+        ),
       );
       copy.querySelector('h1').append(titleBadges);
-      if (role === 'teacher') {
+      if (role === 'teacher' && o.can_manage_content) {
         const settings = el('a', '课程设置', 'button secondary course-settings-link');
         settings.href = `/zhiban/teacher/courses/${course}/settings?space=${tenant}&offering=${o.id}`;
         hero.append(settings);
@@ -370,6 +378,8 @@
               ['tools', 'AI 学习辅导'],
             ];
       for (const [part, label] of items) {
+        if (!o.can_manage_content && ['agents', 'settings', 'auto-grading', 'classroom-plan'].includes(part))
+          continue;
         const a = el('a', label);
         a.href =
           part === 'course-results'

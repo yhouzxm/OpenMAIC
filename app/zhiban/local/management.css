@@ -33,6 +33,169 @@
 .management-card h3 {
   margin-top: 0;
 }
+.academic-filter-toolbar {
+  container: academic-filters / inline-size;
+  min-width: 0;
+  margin: 0 0 16px;
+}
+.portal.admin-portal .academic-filter-toolbar .academic-filters {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1.15fr) minmax(0, 1fr) auto;
+  align-items: end;
+  gap: 12px 16px;
+  margin: 0;
+  padding: 16px;
+  background: #fff;
+  border: 1px solid #dfe6f0;
+  border-radius: 8px;
+}
+.portal.admin-portal .academic-filter-toolbar .history-filters {
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1.15fr) minmax(0, 2fr) auto;
+}
+.portal.admin-portal .academic-filter-toolbar .class-query {
+  grid-template-columns: repeat(3, minmax(0, 1fr)) auto;
+}
+.portal.admin-portal .academic-filter-toolbar .account-directory-filters {
+  grid-template-columns: minmax(0, 2.2fr) repeat(2, minmax(0, 1fr)) minmax(0, .8fr) auto;
+}
+.class-query > label:nth-child(4) { grid-column: 1; }
+.portal .academic-filters label {
+  display: grid;
+  gap: 6px;
+  min-width: 0;
+  margin: 0;
+  color: #344054;
+  font-size: 13px;
+  font-weight: 600;
+}
+.portal .academic-filter-toolbar .academic-filters :is(input, select) {
+  width: 100%;
+  min-width: 0;
+  height: 38px;
+  margin: 0;
+  box-sizing: border-box;
+  font-weight: 400;
+}
+.history-filter-dates,
+.academic-filter-actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  min-width: 0;
+}
+:is(.catalog-query, .account-directory-filters) .academic-filter-actions { grid-template-columns: minmax(0, 1fr); }
+.portal.admin-portal .academic-filter-actions button {
+  width: 100%;
+  min-width: 72px;
+  height: 38px;
+  box-sizing: border-box;
+  margin: 0;
+  white-space: nowrap;
+}
+@container academic-filters (max-width: 879px) {
+  .portal.admin-portal .academic-filter-toolbar .academic-filters {
+    grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
+  }
+  .class-query > label:nth-child(4) { grid-column: auto; }
+  :is(.class-query, .account-directory-filters) > .academic-filter-actions { grid-column: 1 / -1; }
+  .academic-filter-actions { justify-self: end; }
+}
+@container academic-filters (max-width: 510px) {
+  .portal.admin-portal .academic-filter-toolbar .academic-filters {
+    grid-template-columns: minmax(0, 1fr);
+    padding: 12px;
+  }
+  .academic-filter-actions { justify-self: stretch; }
+}
+@container academic-filters (max-width: 320px) {
+  .history-filter-dates { grid-template-columns: minmax(0, 1fr); }
+}
+.history-results {
+  min-width: 0;
+  container-type: inline-size;
+  background: #fff;
+  border: 1px solid #dfe6f0;
+  border-radius: 8px;
+}
+.history-meta {
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  padding: 12px 16px;
+  color: #52637b;
+  font-size: 13px;
+}
+.history-meta p { margin: 0; }
+.history-table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+  font-size: 14px;
+}
+.history-table th, .history-table td {
+  padding: 10px 12px;
+  border-block-end: 1px solid #e4e9ef;
+  overflow-wrap: anywhere;
+}
+.history-table th {
+  background: #f3f5f8;
+  color: #344054;
+  font-weight: 600;
+}
+.history-table small {
+  display: block;
+  color: #52637b;
+}
+.history-table td:first-child {
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.history-table button { white-space: nowrap; }
+.history-results .management-pagination { margin: 12px 16px; }
+.history-details {
+  display: grid;
+  grid-template-columns: minmax(0, auto) minmax(0, 1fr);
+  gap: 12px 18px;
+}
+.history-details dt { color: #52637b; }
+.history-details dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 560px) {
+  .history-details { grid-template-columns: minmax(0, 1fr); gap: 4px; }
+  .history-details dd { margin-block-end: 8px; }
+}
+@container (max-width: 620px) {
+  .history-table thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .history-table, .history-table tbody { display: block; }
+  .history-table tr {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    padding: 6px 12px;
+    border-block-end: 1px solid #e4e9ef;
+  }
+  .history-table td {
+    padding: 6px;
+    border: 0;
+    min-width: 0;
+  }
+  .history-table td::before {
+    content: attr(data-label);
+    display: block;
+    margin-block-end: 2px;
+    color: #52637b;
+    font-size: 12px;
+  }
+  .history-table td:first-child { white-space: normal; }
+}
 .management-card small {
   display: block;
   overflow-wrap: anywhere;
@@ -148,6 +311,50 @@
 }
 .management-selector-results {
   min-width: 0;
+}
+.admin-gradebook-dialog {
+  width: min(720px, calc(100vw - 32px));
+}
+.admin-gradebook-dialog fieldset {
+  min-width: 0;
+  border: 0;
+  padding: 0;
+  margin: 0;
+}
+.admin-gradebook-dialog .management-selectors {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 250px), 1fr));
+}
+.admin-gradebook-dialog .management-selector label {
+  display: grid;
+  gap: 6px;
+}
+.admin-gradebook-dialog .management-selector select {
+  width: 100%;
+}
+.admin-gradebook-search {
+  display: flex;
+  gap: 8px;
+  margin-top: 12px;
+}
+.admin-gradebook-search input {
+  flex: 1;
+  min-width: 0;
+}
+.admin-gradebook-threshold {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 16px;
+}
+.admin-gradebook-threshold input {
+  width: 7rem;
+}
+.admin-gradebook-dialog .management-selector p:empty {
+  display: none;
+}
+.admin-gradebook-dialog .management-actions {
+  justify-content: flex-end;
 }
 .management-actions [aria-current='page'] {
   background: #183b65;
@@ -815,7 +1022,7 @@ dialog.teacher-picker { width: min(760px, calc(100vw - 24px)); }
 .teacher-assignment-table { font-variant-numeric: tabular-nums; font-size: 13px; }
 .teacher-assignment-table th { position: sticky; top: 0; z-index: 1; }
 .teacher-assignment-table th:first-child { width: 44px; }
-.teacher-assignment-table input[type=checkbox] { width: 15px; height: 15px; min-height: 0; margin: 0; accent-color: #2563dc; }
+.teacher-assignment-table input:is([type=checkbox], [type=radio]) { width: 15px; height: 15px; min-height: 0; padding: 0; margin: 0; accent-color: #2563dc; }
 .teacher-assignment-table tr:has(td input:checked) { background: #e7f1ff; }
 .teacher-dialog-list > p { padding: 16px; text-align: center; color: #617286; }
 .teacher-dialog-paging { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; padding: 10px 0; }
@@ -834,26 +1041,18 @@ dialog.teacher-picker { width: min(760px, calc(100vw - 24px)); }
   .teacher-picker .teacher-dialog-toolbar label { display: grid; grid-template-columns: 5em minmax(0,1fr); }
   .teacher-picker .teacher-dialog-toolbar :is(input, select) { width: 100%; }
 }
-.admin-catalog .management-filters.class-query { display: flex; flex-wrap: wrap; align-items: end; gap: 12px; }
-.class-query label { flex: 1 1 160px; }
 .class-management-table { min-width: 1080px; }
 .class-management-table th { white-space: nowrap; }
 .class-management-table tbody tr:nth-child(even) { background: #f6f9fc; }
 .class-management-table tbody tr:hover { background: #edf5ff; }
 
-.admin-catalog .management-filters.class-query { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)) auto; gap:14px 18px; padding:16px; }
-.admin-catalog .class-query label { display:grid; grid-template-columns:auto minmax(0,1fr); align-items:center; gap:6px; font-size:13px; }
-.admin-catalog .class-query :is(input,select) { width:100%; min-width:0; height:32px; }
-.class-filter-actions,.class-action-bar,.class-row-actions { display:flex; gap:6px; align-items:center; }
+.class-action-bar,.class-row-actions { display:flex; gap:6px; align-items:center; }
 .class-action-bar { flex-wrap:wrap; padding:8px 0 12px; }
-.class-action-bar button,.class-filter-actions button { padding:5px 10px; min-height:32px; border:1px solid #326add; border-radius:3px; background:#326add; color:white; font-size:13px; }
-.class-action-bar button:last-child,.class-filter-actions button:last-child { background:white;color:#26354a;border-color:#cbd3df; }
+.class-action-bar button { padding:5px 10px; min-height:32px; border:1px solid #326add; border-radius:3px; background:#326add; color:white; font-size:13px; }
+.class-action-bar button:last-child { background:white;color:#26354a;border-color:#cbd3df; }
 .class-action-bar button:disabled { opacity:.55; cursor:not-allowed; }
 .class-row-actions { justify-content:center; white-space:nowrap; }
 .class-row-actions button { background:transparent; border:0; color:#235dc7; padding:4px; }
-@media(max-width:900px){.admin-catalog .management-filters.class-query {grid-template-columns:repeat(2,minmax(0,1fr));}}
-@media(max-width:550px){.admin-catalog .management-filters.class-query {grid-template-columns:1fr;}}
-.class-assignment-note { margin:0 0 10px; padding:8px 12px; border:1px solid #b9ddf5; border-radius:4px; background:#edf7ff; color:#31516c; font-size:13px; }
 
 /* Administrative register: query, commands, notice, ledger and paging share one surface. */
 .admin-catalog .admin-catalog-results.class-register {
@@ -862,37 +1061,62 @@ dialog.teacher-picker { width: min(760px, calc(100vw - 24px)); }
   border-radius: 2px;
   background: #fff;
 }
-.class-register.admin-catalog-results > form.management-filters.class-query {
-  grid-template-columns: repeat(3, minmax(0, 1fr)) auto;
-  gap: 14px 12px;
-  padding: 4px 0 16px;
-}
-.class-register .class-query label { grid-template-columns: minmax(6em, auto) minmax(0, 1fr); text-align: right; }
 .class-register .class-action-bar { gap: 6px; padding: 6px 0 8px; }
 .class-register .class-action-bar button { font-size: 12px; padding: 3px 10px; min-height: 28px; }
-.class-register .class-assignment-note { margin-bottom: 6px; padding: 6px 10px; }
 .class-register .class-management-table { min-width: 1190px; font-size: 12px; }
 .class-register .class-management-table :is(th, td) { padding: 7px 6px; border: 1px solid #e4e7eb; line-height: 1.45; }
 .class-register .class-management-table th { background: #f2f3f5; }
+.class-register .class-management-table :is(th, td):first-child:not([colspan]) {
+  width: 36px;
+  text-align: center;
+}
+.class-register .class-management-table input[type=checkbox] {
+  appearance: auto;
+  width: 16px;
+  height: 16px;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  vertical-align: middle;
+  accent-color: #2563dc;
+}
 .class-register .class-management-table tbody tr:nth-child(even) { background: #f7f9fc; }
-.class-register .class-management-table tbody tr:hover { background: #edf6ff; }
+.class-register .class-management-table tbody tr:hover,
+.class-register .class-management-table tbody tr:has(input:checked) { background: #edf6ff; }
 .class-register .class-management-table td:last-child:not([colspan]) { position: sticky; right: 0; background: #fff; }
 .class-register .class-management-table th:last-child { position: sticky; right: 0; }
 .class-register .class-management-table .class-table-empty { padding: 26px 8px; color: #64748b; }
 .class-register-footer { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; padding: 12px 0 0; color: #475569; font-size: 12px; }
 .class-register-footer .management-pagination { margin: 0; }
-@media (max-width: 900px) {
-  .class-register.admin-catalog-results > form.management-filters.class-query { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-}
-@media (max-width: 550px) {
-  .class-register.admin-catalog-results > form.management-filters.class-query { grid-template-columns: minmax(0, 1fr); }
-  .class-register .class-filter-actions { grid-row: 7; justify-content: end; }
-}
 
 dialog.head-teacher-dialog { width: min(750px, calc(100vw - 24px)); }
 .head-teacher-dialog .admin-operation-header { background: #f7f8fa; }
 .head-teacher-dialog .teacher-assignment-table :is(th, td) { padding: 5px 8px; }
-.head-teacher-dialog .teacher-assignment-table input[type=radio] { margin: 0; accent-color: #2563dc; }
+.head-teacher-dialog .teacher-assignment-table input[type=radio] {
+  appearance: none;
+  vertical-align: middle;
+  box-sizing: border-box;
+  border: 1px solid #64748b;
+  border-radius: 2px;
+  background-color: #fff;
+}
+.head-teacher-dialog .teacher-assignment-table input[type=radio]:checked {
+  border-color: #1769d2;
+  background-color: #1769d2;
+  box-shadow: inset 0 0 0 2px #fff;
+}
+.head-teacher-dialog .teacher-assignment-table input[type=radio]:focus-visible {
+  outline: 2px solid #1769d2;
+  outline-offset: 2px;
+}
+@media (forced-colors: active) {
+  .head-teacher-dialog .teacher-assignment-table input[type=radio]:checked {
+    forced-color-adjust: none;
+    border-color: Highlight;
+    background-color: Highlight;
+    box-shadow: inset 0 0 0 2px Canvas;
+  }
+}
 .head-teacher-dialog.teacher-current .teacher-dialog-toolbar button:nth-child(2) {
   background: #c93142; border-color: #c93142; color: white;
 }
@@ -916,3 +1140,29 @@ dialog.student-roster-picker { width: min(800px, calc(100vw - 24px)); }
 @media (max-width: 600px) {
   .student-roster-filters :is(input, select) { flex: 1; min-width: 0; }
 }
+
+/* Shared staff dialogs: keep empty request messages out of the table layout. */
+.teacher-roster-dialog :is(.management-message, [role=status]):empty { display: none; }
+.teacher-roster-dialog .teacher-dialog-footer { flex-shrink: 0; }
+.teacher-roster-dialog .teacher-dialog-paging { font-size: 12px; color: #586c80; }
+.teacher-roster-dialog .teacher-dialog-toolbar :is(input,select) { box-sizing: border-box; }
+
+/* Term rows share course list geometry; keep every action visible. */
+.term-management-table :is(th, td) { vertical-align: middle; }
+.term-management-table .term-state-cell { white-space: nowrap; width: 88px; line-height: 30px; }
+.term-management-table td:last-child { width: 222px; white-space: nowrap; }
+.term-management-table .offering-row-actions { align-items: center; vertical-align: middle; }
+.term-management-table .offering-row-actions button { margin-top: 0; margin-bottom: 0; }
+
+.platform-portal .platform-password-dialog {
+  width: min(100% - 32px, 520px);
+  padding: 24px;
+  box-sizing: border-box;
+}
+.platform-password-dialog form { display: grid; gap: 16px; min-width: 0; }
+.platform-password-dialog label { display: grid; gap: 8px; min-width: 0; }
+.platform-password-dialog input { width: 100%; min-width: 0; box-sizing: border-box; }
+.platform-password-dialog p { overflow-wrap: anywhere; }
+.platform-password-dialog .button { min-height: 38px; margin: 0; }
+.platform-password-dialog .platform-user-pagination .button { min-width: 96px; }
+.platform-password-dialog form > .button { justify-self: start; }

@@ -91,7 +91,7 @@ export class CourseResultsService {
   ) {
     return this.store.run(x, null, async (a, t) => {
       const l = t.learning as LearningPgTransaction,
-        access = await l.access(a, o, kind);
+        access = kind === 'TEACHER' ? await l.authorAccess(a, o) : await l.access(a, o, kind);
       return work(a, l, access.mode === 'TEACHER');
     });
   }
@@ -187,7 +187,13 @@ export class CourseResultsService {
     }
     return { source: 'LEARNER_REFLECTION', formalGrade: null };
   }
-  async list(x: AcademicContext, o: string, before?: string) {
+  async list(
+    x: AcademicContext,
+    o: string,
+    before?: string,
+    labBefore?: string,
+    sharedBefore?: string,
+  ) {
     const access = await this.tx(x, o, async (a, l, teacher) => {
       const [course] = await l.rows(
         'SELECT course_id,name FROM zhiban_academic.offerings WHERE tenant_id=$1 AND id=$2',
@@ -219,13 +225,14 @@ export class CourseResultsService {
          FROM zhiban_flow.simulation_report_runs ref JOIN zhiban_flow.simulation_runs run ON run.tenant_id=ref.tenant_id AND run.id=ref.run_id WHERE ref.tenant_id=r.tenant_id AND ref.submission_id=r.submission_id) AS runs,
         p.score_points,p.max_points,p.feedback FROM zhiban_flow.reports r JOIN zhiban_flow.notebooks n ON n.tenant_id=r.tenant_id AND n.id=r.notebook_id JOIN zhiban_classroom.sessions s ON s.tenant_id=n.tenant_id AND s.id=n.classroom_id
         LEFT JOIN LATERAL(SELECT score_points,max_points,feedback FROM zhiban_assessment.publications WHERE tenant_id=r.tenant_id AND submission_id=r.submission_id ORDER BY version DESC LIMIT 1)p ON true
-        WHERE r.tenant_id=$1 AND n.offering_id=$2 AND ($3::uuid IS NULL OR n.membership_id=$3) ORDER BY r.submission_id DESC LIMIT 25`,
-        [a.tenantId, o, teacher ? null : a.membershipId],
+        WHERE r.tenant_id=$1 AND n.offering_id=$2 AND ($3::uuid IS NULL OR n.membership_id=$3) AND ($4::uuid IS NULL OR r.submission_id<$4) ORDER BY r.submission_id DESC LIMIT 26`,
+        [a.tenantId, o, teacher ? null : a.membershipId, labBefore ?? null],
       );
       return {
         teacher,
         progress: teacher ? null : await l.progress(a, o),
-        labReports,
+        labReports: labReports.slice(0, 25),
+        labNext: labReports.length > 25 ? labReports[24].submission_id : null,
         courseId: course.course_id,
         courseName: course.name,
         activities: rows,
@@ -277,13 +284,20 @@ export class CourseResultsService {
     }
     const shared = (
       await this.pool.query(
-        `SELECT id,resource_id,publication_id,title,summary,whiteboard,source_digest,created_at FROM zhiban_course_shared_results s WHERE tenant_id=$1 AND offering_id=$2 AND NOT EXISTS(SELECT 1 FROM zhiban_course_result_events e WHERE e.tenant_id=s.tenant_id AND e.offering_id=s.offering_id AND e.event_kind='RETRACT_SHARED' AND e.payload->>'sharedId'=s.id::text) ORDER BY id DESC LIMIT 20`,
-        [x.tenantId, o],
+        `SELECT id,resource_id,publication_id,title,summary,whiteboard,source_digest,created_at FROM zhiban_course_shared_results s WHERE tenant_id=$1 AND offering_id=$2 AND ($3::uuid IS NULL OR s.id<$3) AND NOT EXISTS(SELECT 1 FROM zhiban_course_result_events e WHERE e.tenant_id=s.tenant_id AND e.offering_id=s.offering_id AND e.event_kind='RETRACT_SHARED' AND e.payload->>'sharedId'=s.id::text) ORDER BY id DESC LIMIT 21`,
+        [x.tenantId, o, sharedBefore ?? null],
       )
     ).rows;
     // Copy-only shared notes remain course-qualified, with no private learner chat or generated grade.
     await this.tx(x, o, async () => {});
-    return { ...access, tasks, proofs, choices, shared };
+    return {
+      ...access,
+      tasks,
+      proofs,
+      choices,
+      shared: shared.slice(0, 20),
+      sharedNext: shared.length > 20 ? shared[19].id : null,
+    };
   }
   async execute(x: AcademicContext, o: string, c: ResultCommand, key: string) {
     requireAcademic(/^[A-Za-z0-9_-]{16,80}$/.test(key));

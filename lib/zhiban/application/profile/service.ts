@@ -10,6 +10,8 @@ import {
 } from '../../domain/academic/model';
 import { canonicalLoginAlias } from '../../domain/login-identifiers/model';
 import { profileCommand, type ProfileCommand } from '../../domain/profile/model';
+import { studentLinkBatch, type ReviewedStudent } from './student-links';
+import { requireStudent, studentLinkRevocation, studyIdentityInput, studyLease } from './study-identity';
 export type MemberQuery = {
   q: string;
   state: string;
@@ -19,6 +21,29 @@ export type MemberQuery = {
   loginUserId?: string;
 };
 export interface ProfileTransaction {
+  studyIdentities?(
+    actor: AcademicActor,
+  ): Promise<{ membershipId: string; studentNo: string; primary: boolean }[]>;
+  studyRecords?(
+    actor: AcademicActor,
+    target: string,
+    after: string | null,
+  ): Promise<{
+    studentNo: string;
+    courses: Record<string, unknown>[];
+    next: string | null;
+  }>;
+  revokeStudentLink?(
+    actor: AcademicActor,
+    primary: string,
+    target: string,
+    evidenceRef: string,
+  ): Promise<void>;
+  reviewStudents?(actor: AcademicActor, numbers: string[], recording: boolean): Promise<ReviewedStudent[]>;
+  recordStudentLinks?(
+    actor: AcademicActor, key: string, digest: string, evidenceRef: string,
+    members: { membershipId: string; primaryId: string }[],
+  ): Promise<void>;
   own(actor: AcademicActor): Promise<Record<string, unknown>>;
   members(
     actor: AcademicActor,
@@ -49,6 +74,76 @@ export class ProfileService {
     return this.store.run(context, null, (a, tx) => {
       requireAcademic(!!tx.profile, 'UNAVAILABLE');
       return tx.profile!.own(a);
+    });
+  }
+  studentLinks(context: AcademicContext, input: unknown, key: string) {
+    if ((input as { type?: string } | null)?.type === 'REVOKE_STUDENT_LINK') {
+      const { primary, target, evidenceRef } = studentLinkRevocation(input);
+      return this.store.run(context, null, async (actor, tx) => {
+        requireAcademic(academicAdmin(actor), 'FORBIDDEN');
+        requireAcademic(tx.profile?.revokeStudentLink, 'UNAVAILABLE');
+        await tx.profile.revokeStudentLink(actor, primary, target, evidenceRef);
+        return { revoked: true };
+      });
+    }
+    const batch = studentLinkBatch(input);
+    requireAcademic(!batch.preview || /^[A-Za-z0-9_-]{16,80}$/.test(key));
+    return this.store.run(context, null, async (actor, tx) => {
+      requireAcademic(academicAdmin(actor), 'FORBIDDEN');
+      requireAcademic(tx.profile?.reviewStudents && tx.profile.recordStudentLinks, 'UNAVAILABLE');
+      const students = await tx.profile.reviewStudents(
+        actor,
+        batch.numbers,
+        batch.preview !== null,
+      );
+      const byNumber = new Map(
+        students.map((student) => [student.studentNo.toLowerCase(), student]),
+      );
+      requireAcademic(students.length === batch.numbers.length, 'NOT_FOUND');
+      const rows = batch.pairs.map(([linked, primary]) => ({
+        primary: byNumber.get(primary)!,
+        linked: byNumber.get(linked)!,
+      }));
+      const digest = createHmac('sha256', this.key)
+        .update(
+          JSON.stringify([context.tenantId, context.actorMembershipId, batch.evidenceRef, rows]),
+        )
+        .digest('hex');
+      if (!batch.preview) return { rows, preview: digest };
+      requireAcademic(timingSafeEqual(Buffer.from(digest), Buffer.from(batch.preview)), 'CONFLICT');
+      const members = new Map<string, string>();
+      for (const { primary, linked } of rows) {
+        members.set(primary.membershipId, primary.membershipId);
+        members.set(linked.membershipId, primary.membershipId);
+      }
+      await tx.profile.recordStudentLinks(
+        actor,
+        key,
+        digest,
+        batch.evidenceRef,
+        [...members].map(([membershipId, primaryId]) => ({ membershipId, primaryId })),
+      );
+      return { recorded: rows.length };
+    });
+  }
+  studyIdentities(context: AcademicContext) {
+    return this.store.run(context, null, async (actor, tx) => {
+      requireStudent(actor);
+      requireAcademic(tx.profile?.studyIdentities, 'UNAVAILABLE');
+      return { identities: await tx.profile.studyIdentities(actor) };
+    });
+  }
+  switchStudyIdentity(context: AcademicContext, sourceSession: string, input: unknown) {
+    const { target, lease, after } = studyIdentityInput(input);
+    requireAcademic(/^[0-9a-f]{64}$/.test(sourceSession), 'FORBIDDEN');
+    requireAcademic(this.store.runForRelated, 'UNAVAILABLE');
+    return this.store.runForRelated(context, target, async (actor, tx) => {
+      requireStudent(actor);
+      requireAcademic(tx.profile?.studyRecords, 'UNAVAILABLE');
+      const bound = studyLease(this.key, actor, sourceSession, target, lease);
+      const records = await tx.profile.studyRecords(actor, target, after);
+      requireAcademic(Date.now() < Number(bound.split('.')[0]), 'FORBIDDEN');
+      return { lease: bound, ...records };
     });
   }
   members(context: AcademicContext, input: Record<string, string>) {

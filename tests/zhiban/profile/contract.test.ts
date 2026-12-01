@@ -57,3 +57,19 @@ describe('P3 strict business profile contract', () => {
     expect(() => profileCommand({ ...directory, status: 'DISABLED' })).toThrow();
   });
 });
+
+
+it('accepts only known document classifications on directory saves', () => {
+  const command = {
+    type: 'SAVE_DIRECTORY', revision: null,
+    membershipId: '018f0000-0000-7000-8000-000000000001',
+    formalName: '测试成员', studentNo: 'S001', employeeNo: '',
+  };
+  for (const documentType of ['身份证', '护照', '']) {
+    expect(profileCommand({ ...command, documentType })).toEqual({ ...command, documentType });
+  }
+  for (const documentType of [null, '任意文本', '110101200001011234']) {
+    expect(() => profileCommand({ ...command, documentType })).toThrow();
+  }
+  expect(() => profileCommand({ ...command, role: 'TENANT_ADMIN' })).toThrow();
+});

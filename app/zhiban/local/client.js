@@ -219,7 +219,9 @@
     id.type = 'text';
     id.required = true;
     id.autocomplete = 'username';
-    id.placeholder = '学号、手机号、工号或管理员账号';
+    id.placeholder = document.documentElement.dataset.directoryPhoneLogin === 'true'
+      ? '学号、工号、手机号或管理员账号'
+      : '学号、工号或管理员账号';
     idLabel.htmlFor = id.id;
     const accountField = node('div', undefined, 'login-account-field');
     if (icon) accountField.append(icon('account', 'login-account-icon'));
@@ -288,6 +290,9 @@
     submit.className = 'button primary';
     form.append(idLabel, accountField, passwordLabel, passwordField, submit);
     card.append(form);
+    void window.zhibanSmsRecovery?.mount(card, false, () => {
+      id.placeholder = '学号、工号、管理员账号或已验证手机号';
+    });
     form.onsubmit = async (event) => {
       event.preventDefault();
       if (pending) return;
@@ -346,6 +351,154 @@
     } finally {
       pending = false;
     }
+  }
+  async function mountStudyIdentities(parent, tenant) {
+    const url = '/api/zhiban/profile/' + encodeURIComponent(tenant) + '/study-identities';
+    async function request(payload) {
+      const headers = { 'x-zhiban-request': 'identity-v1' };
+      if (payload) {
+        headers['Content-Type'] = 'application/json';
+        headers['x-zhiban-csrf'] = (await api('csrf')).csrfToken;
+      }
+      const response = await fetch(url, {
+        method: payload ? 'POST' : 'GET',
+        headers,
+        credentials: 'same-origin',
+        cache: 'no-store',
+        ...(payload ? { body: JSON.stringify(payload) } : {}),
+        signal: AbortSignal.timeout(10000),
+      });
+      if (!response.ok) throw new ApiError(response.status);
+      return response.json();
+    }
+    let data;
+    try {
+      data = await request();
+    } catch {
+      return;
+    }
+    if (!data.identities.length || !parent.isConnected) return;
+    const switcher = button(
+      '切换学号',
+      async () => {
+        switcher.disabled = true;
+        try {
+          data = await request();
+        } catch {
+          return message(root, '暂时无法读取可切换的学号，请重试。');
+        } finally {
+          switcher.disabled = false;
+        }
+        if (!parent.isConnected) return;
+        if (!data.identities.length) {
+          switcher.remove();
+          return message(root, '当前没有可切换的关联学号。');
+        }
+        const dialog = node('dialog', undefined, 'admin-operation-dialog');
+        dialog.setAttribute('aria-label', '学号课程与成绩');
+        const head = node('header', undefined, 'admin-operation-header');
+        head.append(
+          node('h2', '学号课程与成绩'),
+          button('关闭', () => dialog.close()),
+        );
+        const body = node('div', undefined, 'admin-operation-body');
+        const choose = node('label', '学号');
+        const selector = node('select');
+        selector.setAttribute('aria-label', '学号');
+        selector.append(new Option('选择学号', ''));
+        for (const identity of data.identities)
+          selector.append(
+            new Option(
+              identity.studentNo + (identity.primary ? '（主学号）' : ''),
+              identity.membershipId,
+            ),
+          );
+        choose.append(selector);
+        const status = node('p');
+        status.setAttribute('role', 'status');
+        const results = node('div');
+        const controls = node('div', undefined, 'management-actions');
+        let lease,
+          next,
+          page = 0,
+          cursors = [null];
+        const refresh = button('刷新成绩', () => void load(false, page));
+        const previous = button('上一页', () => void load(false, page - 1));
+        const more = button('下一页', async () => {
+          cursors[page + 1] = next;
+          await load(false, page + 1);
+        });
+        function buttons() {
+          refresh.disabled = !lease;
+          previous.disabled = !lease || page === 0;
+          more.disabled = !lease || !next;
+        }
+        async function load(switching, following) {
+          const target = selector.value;
+          if (switching) {
+            lease = next = null;
+            page = 0;
+            cursors = [null];
+          }
+          results.replaceChildren();
+          if (!target) {
+            status.textContent = '';
+            buttons();
+            return;
+          }
+          status.textContent = '正在读取课程与成绩…';
+          selector.disabled = refresh.disabled = previous.disabled = more.disabled = true;
+          try {
+            const value = await request(
+              switching
+                ? { type: 'SWITCH_STUDY_IDENTITY', target }
+                : { type: 'READ_STUDY_IDENTITY', target, lease, after: cursors[following] },
+            );
+            if (!dialog.open) return;
+            lease = value.lease;
+            next = value.next;
+            page = following;
+            status.textContent = `当前查看学号 ${value.studentNo}`;
+            if (!value.courses.length) results.append(node('p', '该学号暂无有效选课。'));
+            for (const course of value.courses) {
+              const row = node('article', undefined, 'management-card');
+              row.append(
+                node('h3', course.courseName),
+                node('p', `${course.termName} · ${course.offeringName} · ${course.courseCode}`),
+                node(
+                  'p',
+                  course.totalPoints === null
+                    ? '总评待发布'
+                    : `已发布总评 ${(course.totalPoints / 100).toFixed(2)} 分`,
+                ),
+              );
+              results.append(row);
+            }
+          } catch (error) {
+            lease = next = null;
+            selector.value = '';
+            if (dialog.open)
+              status.textContent =
+                error.status === 403
+                  ? '学号关联已撤销或切换已过期。请重新选择学号。'
+                  : '暂时无法读取，请重新选择学号。';
+          } finally {
+            selector.disabled = false;
+            buttons();
+          }
+        }
+        selector.onchange = () => void load(true, 0);
+        buttons();
+        controls.append(previous, more, refresh);
+        body.append(choose, status, results, controls);
+        dialog.append(head, body);
+        dialog.addEventListener('close', () => dialog.remove(), { once: true });
+        parent.append(dialog);
+        dialog.showModal();
+      },
+      'button secondary',
+    );
+    parent.append(switcher);
   }
   function workspace(identity, spaces) {
     document.body.classList.remove('admin-portal');
@@ -472,6 +625,7 @@
     toggle.setAttribute('aria-controls', sidebar.id);
     root.append(toggle, shell);
     shell.append(sidebar, pane);
+    let studyIdentitiesLoaded = false;
     academic.addEventListener('workspace-context', (event) => {
       const roles = event.detail.roles || [];
       const role = roles.includes('ADMIN')
@@ -532,6 +686,10 @@
         return;
       }
       if (role === 'STUDENT') {
+        if (!studyIdentitiesLoaded) {
+          studyIdentitiesLoaded = true;
+          void mountStudyIdentities(topActions,current.tenantId);
+        }
         const a = node('a', '校内证书与学分', 'role-nav-item');
         a.href = '/zhiban/attainment?tenant=' + current.tenantId + '&mode=STUDENT';
         nav.append(a);

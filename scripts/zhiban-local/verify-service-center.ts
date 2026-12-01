@@ -101,6 +101,77 @@ export async function verifyServiceCenter(input: Parameters<typeof verifyClassro
     ).status,
     403,
   );
+  // Teacher settings use the same current-course authorization and native encrypted store.
+  const personalPath = `/api/zhiban/authoring/${tenant}/offerings/${input.trial.offeringId}/native/api/model-config`;
+  for (const actor of [student, foreign, manager])
+    assert.equal((await http(personalPath, actor)).status, 403);
+  const personalView = await http(personalPath, teacher);
+  assert.equal(personalView.status, 200);
+  const pv = personalView.json as any;
+  assert.ok(
+    pv.providers.some((p: any) => p.id === 'local-center-proof' && p.source === 'deployment'),
+  );
+  assert.ok(!JSON.stringify(pv).includes(secret));
+  const ownBody = {
+    revision: pv.revision,
+    change: {
+      kind: 'provider',
+      id: 'teacher-local-proof',
+      preset: 'openai',
+      apiKey: 'PERSONAL-LOCAL-NEVER-SENT',
+      models: ['gpt-4o-mini'],
+    },
+  };
+  const own = await wire(personalPath, ownBody, randomUUID(), teacher);
+  assert.equal(own.status, 200, JSON.stringify(own.json));
+  assert.ok(!JSON.stringify(own.json).includes('PERSONAL-LOCAL-NEVER-SENT'));
+  assert.equal((await wire(personalPath, ownBody, randomUUID(), teacher)).status, 409);
+  assert.equal(
+    (
+      await wire(
+        personalPath,
+        {
+          revision: own.json.revision,
+          change: {
+            kind: 'provider',
+            id: 'local-center-proof',
+            preset: 'openai',
+            apiKey: 'overwrite',
+          },
+        },
+        randomUUID(),
+        teacher,
+      )
+    ).status,
+    400,
+  );
+  assert.equal(
+    (
+      await wire(
+        personalPath,
+        {
+          revision: own.json.revision,
+          change: { kind: 'remove-provider', id: 'teacher-local-proof' },
+        },
+        randomUUID(),
+        teacher,
+        'wrong',
+      )
+    ).status,
+    403,
+  );
+  const sharedAfter = await http(base + '/config', manager);
+  assert.ok(!(sharedAfter.json as any).providers.some((p: any) => p.id === 'teacher-local-proof'));
+  const storedPersonal = (
+    await native.query(
+      "SELECT config::text,secrets::text FROM workspace_model_config WHERE owner_id LIKE 'course-author:%' AND config::text LIKE '%teacher-local-proof%'",
+    )
+  ).rows;
+  assert.equal(storedPersonal.length, 1);
+  assert.ok(!JSON.stringify(storedPersonal).includes('PERSONAL-LOCAL-NEVER-SENT'));
+  record(
+    'PASS personal current-course model settings: teacher only, shared provider readonly, encrypted secrets, stale revision and CSRF refusal; institution row unchanged',
+  );
   // Audit failure must roll back the configuration in the same native transaction.
   await native.query(
     `CREATE FUNCTION local_service_audit_failure() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN RAISE EXCEPTION 'LOCAL_AUDIT_FAULT'; END $$`,

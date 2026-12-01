@@ -54,7 +54,7 @@ export async function verifyProductionTeaching(input: {
     await tenants.create(
       Tenant.create(
         id,
-        id === t ? 'installation' : 'foreign',
+        (id === t ? 'installation-' : 'foreign-') + id.slice(-8),
         '正式宿主合成验收',
         instant(Date.now()),
       ),

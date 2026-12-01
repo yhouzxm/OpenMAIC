@@ -4,7 +4,8 @@ import { academicId, academicRevision, AcademicError, requireAcademic } from '..
 export const learningPolicy = Object.freeze({
   version: 'learning-v1',
   activityType: 'TEXT_RESPONSE',
-  teacherRequiresAssignment: true,
+  teacherRequiresAssignmentOrCourseResponsibility: true,
+  teacherContentRequiresCourseResponsibility: true,
   studentRequiresEnrollment: true,
   deadline: 'EXCLUSIVE_SERVER_TIME',
   attemptLimit: 'PER_ACTIVITY_ACROSS_VERSIONS',

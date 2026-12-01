@@ -9,6 +9,7 @@
  * deprecated) counts only where that walk finds nothing, or a default
  * translated from the legacy variables (see {@link requestMayChoose}).
  */
+import { AsyncLocalStorage } from 'node:async_hooks';
 import { ModelAuthorizationError } from './model-authorization';
 import { slotForStage, type SlotCapability, type SlotId } from '@/lib/config/model-slots';
 import { createLogger } from '@/lib/logger';
@@ -39,7 +40,14 @@ const globalState = globalThis as typeof globalThis & { [STATE_KEY]?: Deployment
  * this so that a broken file or a leftover MODEL_ROUTES stops the server
  * before it serves anything, and prints the notices once.
  */
+const scopedDeployment = new AsyncLocalStorage<DeploymentLayer>();
+/** Trusted embedded host only: never populated from request headers or body. */
+export const withModelSettingsDeployment = <T>(layer: DeploymentLayer, work: () => T): T =>
+  scopedDeployment.run(layer, work);
+
 export function deploymentConfig(): DeploymentLayer {
+  const scoped = scopedDeployment.getStore();
+  if (scoped) return scoped;
   const cached = globalState[STATE_KEY];
   if (cached) return cached;
   const loaded = loadDeploymentLayer();

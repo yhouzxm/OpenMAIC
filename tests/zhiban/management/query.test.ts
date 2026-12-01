@@ -251,6 +251,14 @@ it('validates audit event/UTC date ranges and binds history continuation without
     state: 'ALL',
   });
   expect(managementQuery(context, 'history', { ...input, cursor }).after).not.toBeNull();
+  const beijing = { ...input, timeZone: 'UTC+08:00' };
+  expect(managementQuery(context, 'history', beijing)).toMatchObject({
+    from: Date.parse('2026-10-09T16:00:00Z'),
+    through: Date.parse('2026-10-10T16:00:00Z'),
+  });
+  expect(() => managementQuery(context, 'history', { ...beijing, cursor })).toThrow();
+  for (const event of ['ASSIGN_COURSE_TEACHER', 'NORMALIZE_IMPORTED_OFFERING'])
+    expect(managementQuery(context, 'history', { event })).toMatchObject({ event });
   for (const change of [
     { event: 'ALL' },
     { from: '2026-10-09' },
@@ -261,6 +269,7 @@ it('validates audit event/UTC date ranges and binds history continuation without
     expect(() => managementQuery(context, 'history', { ...input, cursor, ...change })).toThrow();
   for (const bad of [
     { event: 'LOGIN' },
+    { timeZone: 'Asia/Tokyo' },
     { from: '2026-02-30' },
     { from: '2026-2-01' },
     { from: '' },
@@ -286,4 +295,28 @@ it('validates audit event/UTC date ranges and binds history continuation without
   expect(
     localRequestTarget(`/api/zhiban/management/${context.tenantId}/commands?q=%E5%8E%86`),
   ).toBe(false);
+});
+
+it('binds course teacher employee/name/school filters to the course cursor', () => {
+  const input={purpose:'EDIT_COURSE',courseId:v7(),employeeNo:'001',teacherName:'张',localSchool:'YES',limit:'10'};
+  const query=managementQuery(context,'owner-candidates',input);
+  expect(query).toMatchObject({employeeNo:'001',teacherName:'张',localSchool:'YES'});
+  const cursor=managementCursor(context,query,v7());
+  expect(managementQuery(context,'owner-candidates',{...input,cursor}).after).toBeTruthy();
+  for(const change of [{employeeNo:'002'},{teacherName:'李'},{localSchool:'NO'}])expect(()=>managementQuery(context,'owner-candidates',{...input,...change,cursor})).toThrow();
+  expect(()=>managementQuery(context,'owner-candidates',{...input,purpose:'CREATE_COURSE',courseId:undefined} as never)).toThrow();
+});
+
+it('passes course teacher filters through the HTTP boundary and rejects unknown query keys', async () => {
+  const {createManagementHttp}=await import('@/lib/zhiban/infrastructure/management/http');
+  const seen: unknown[]=[];
+  const security={authenticate:async()=>({}),spaces:async()=>[{tenantId:context.tenantId,membershipId:context.actorMembershipId}]};
+  const pages={read:async(ctx:AcademicContext,kind:never,filters:Record<string,string>)=>{const parsed=managementQuery(ctx,kind,filters);seen.push(parsed);return {rows:[],nextCursor:null};}};
+  const http=createManagementHttp({} as never,pages as never,security as never,'http://localhost');
+  const input=new URLSearchParams({purpose:'EDIT_COURSE',courseId:v7(),employeeNo:'001',teacherName:'张',localSchool:'YES',limit:'10'});
+  const request=(query:string)=>new Request('http://localhost/api/zhiban/management/'+context.tenantId+'/owner-candidates?'+query,{headers:{'x-zhiban-request':'identity-v1',cookie:'zhiban_session_http='+ 'a'.repeat(43)}});
+  const response=await http(request(input.toString()));
+  expect(response.status).toBe(200);
+  expect(seen[0]).toMatchObject({employeeNo:'001',teacherName:'张',localSchool:'YES'});
+  expect((await http(request(input+'&unexpected=1'))).status).toBe(400);
 });

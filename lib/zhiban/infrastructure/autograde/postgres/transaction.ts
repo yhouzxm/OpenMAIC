@@ -62,6 +62,8 @@ export class AutoGradePgTransaction {
   ) {
     await progressBarrier(this.db, a, o);
     const student = c.type === 'OPEN_APPEAL';
+    if (['ENABLE', 'DISABLE'].includes(c.type))
+      await new LearningPgTransaction(this.db).authorAccess(a, o);
     await new LearningPgTransaction(this.db).access(a, o, student ? 'STUDENT' : 'TEACHER');
     await this.db.query('SELECT pg_advisory_xact_lock(hashtextextended($1,0))', [
       `auto-command:${a.tenantId}:${key}`,

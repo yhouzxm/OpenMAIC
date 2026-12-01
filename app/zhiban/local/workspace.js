@@ -230,26 +230,29 @@
       }
       function filterForm(
         parent,
-        { searchLabel, sizeLabel, statusLabel, query, size, status, submit },
+        { searchLabel, sizeLabel, statusLabel, query, size, status, submit, teacher, icon },
       ) {
-        const f = el('form', undefined, 'course-filters');
+        const f = el(
+          'form',
+          undefined,
+          teacher ? 'course-filters teacher-catalog-filters' : 'course-filters',
+        );
         const label = el('label', searchLabel),
           input = el('input');
         input.value = query;
         input.maxLength = 120;
         input.setAttribute('aria-label', searchLabel);
-        label.append(input);
-        f.append(label);
-        const sizeSelect = el('select'),
-          sl = el('label', sizeLabel);
-        sizeSelect.setAttribute('aria-label', sizeLabel);
-        for (const v of ['10', '20', '50']) {
-          const o = el('option', v);
-          o.value = v;
-          sizeSelect.append(o);
+        if (teacher) {
+          label.classList.add('teacher-catalog-keyword');
+          input.type = 'search';
+          const field = el('span', undefined, 'teacher-catalog-field');
+          if (icon) field.append(icon('search', 'catalog-search-icon'));
+          field.append(input);
+          label.append(field);
+        } else {
+          label.append(input);
         }
-        sizeSelect.value = size;
-        sl.append(sizeSelect);
+        f.append(label);
         let stateSelect = null;
         if (statusLabel) {
           const st = el('label', statusLabel);
@@ -257,8 +260,8 @@
           stateSelect.setAttribute('aria-label', statusLabel);
           for (const [v, t] of [
             ['ALL', '全部'],
-            ['OPEN', '开放'],
-            ['CLOSED', '关闭'],
+            ['OPEN', teacher ? '进行中' : '开放'],
+            ['CLOSED', teacher ? '已结束' : '关闭'],
           ]) {
             const o = el('option', t);
             o.value = v;
@@ -268,10 +271,36 @@
           st.append(stateSelect);
           f.append(st);
         }
+        const sizeSelect = el('select');
+        sizeSelect.setAttribute('aria-label', sizeLabel);
+        for (const value of ['10', '20', '50']) {
+          const option = el('option', value);
+          option.value = value;
+          sizeSelect.append(option);
+        }
+        sizeSelect.value = size;
+        const sl = el('label', sizeLabel);
+        sl.append(sizeSelect);
         f.append(sl);
-        const b = el('button', '搜索', 'button secondary');
+        const b = el('button', '搜索', teacher ? 'button primary' : 'button secondary');
         b.type = 'submit';
-        f.append(b);
+        if (teacher) {
+          const actions = el('div', undefined, 'teacher-catalog-actions');
+          const reset = button('重置', () => {
+            if (loading) return;
+            if (query || status !== 'ALL') {
+              submit('', size, 'ALL');
+            } else {
+              input.value = '';
+              stateSelect.value = 'ALL';
+              sizeSelect.value = size;
+            }
+          });
+          actions.append(reset, b);
+          f.append(actions);
+        } else {
+          f.append(b);
+        }
         f.addEventListener('submit', (e) => {
           e.preventDefault();
           submit(input.value.trim(), sizeSelect.value, stateSelect?.value);
@@ -348,16 +377,24 @@
         heading.append(
           link('← 返回', listUrl),
           el('h1', o.course_name),
-          el('p', `课程代码：${o.code}　学期：${o.term_name}`),
+          el('p', `课程代码：${o.course_code ?? o.code}　学期：${o.term_name}`),
         );
         hero.append(heading);
         const titleBadges = el('span', undefined, 'course-title-badges');
         titleBadges.append(
           el('span', o.status === 'OPEN' ? '进行中' : '已结束', 'course-status'),
-          el('span', route.role === 'teacher' ? '授课教师' : '学生', 'course-role'),
+          el(
+            'span',
+            route.role === 'teacher'
+              ? o.teacher_role === 'RESPONSIBLE'
+                ? '责任教师'
+                : '辅导教师'
+              : '学生',
+            'course-role',
+          ),
         );
         heading.querySelector('h1').append(titleBadges);
-        if (route.role === 'teacher') {
+        if (route.role === 'teacher' && o.can_manage_content) {
           const settings = el('a', '课程设置', 'button secondary course-settings-link');
           settings.href = `/zhiban/teacher/courses/${o.course_id}/settings?space=${tenant}&offering=${o.id}`;
           hero.append(settings);
@@ -415,6 +452,8 @@
                 ['tools', 'AI 学习辅导'],
               ];
         for (const [section, title] of items) {
+          if (!o.can_manage_content && ['agents', 'settings', 'auto-grading', 'classroom-plan'].includes(section))
+            continue;
           const a = el('a', title);
           a.href =
             section === 'course-results'
@@ -661,9 +700,25 @@
               });
               next.disabled = !data.nextCursor;
               rosterPagination.render(pager, {
-                key: JSON.stringify([o.id, query, pageSize]), page: page + 1, knownPages: cursors.length, hasNext: !!data.nextCursor, size: pageSize,
-                move: (target) => { if (busy || !active()) return false; if (target > page + 1 && !cursors[target - 1]) cursors[target - 1] = data.nextCursor; page = target - 1; return read(); },
-                resize: (value) => { if (busy || !active()) return; pageSize = value; page = 0; cursors = [null]; return read(); },
+                key: JSON.stringify([o.id, query, pageSize]),
+                page: page + 1,
+                knownPages: cursors.length,
+                hasNext: !!data.nextCursor,
+                size: pageSize,
+                move: (target) => {
+                  if (busy || !active()) return false;
+                  if (target > page + 1 && !cursors[target - 1])
+                    cursors[target - 1] = data.nextCursor;
+                  page = target - 1;
+                  return read();
+                },
+                resize: (value) => {
+                  if (busy || !active()) return;
+                  pageSize = value;
+                  page = 0;
+                  cursors = [null];
+                  return read();
+                },
               });
               results.append(pager);
               exportButton.disabled = !data.rows.length;
@@ -695,7 +750,13 @@
               if (!active()) return;
               const rows = [
                 ['学生姓名', '成员编号', '机构', '教学班', '课程角色'],
-                ...data.rows.map((row) => [row.name ?? '', row.membership_id, name, o.name, '学生']),
+                ...data.rows.map((row) => [
+                  row.name ?? '',
+                  row.membership_id,
+                  name,
+                  o.name,
+                  '学生',
+                ]),
               ];
               const csv = rows
                 .map((row) =>
@@ -748,6 +809,7 @@
             '/zhiban/student/classrooms',
           ].includes(location.pathname);
         const icon = window.zhibanMemberPresentation?.icon;
+        const teacher = !globalClassroom && data.roles?.includes('TEACHER');
         const header = el('div', undefined, 'workspace-header catalog-header');
         header.append(el('h2', globalClassroom ? '课堂入口 · 选择教学班' : '我的课程'));
         root.append(header);
@@ -758,6 +820,8 @@
           query: q,
           size: limit,
           status: state,
+          teacher,
+          icon,
           submit: (v, l, s) => {
             if (loading) return;
             q = v;
@@ -773,9 +837,7 @@
         const searchInput = searchLabel.querySelector('input');
         searchInput.placeholder = '课程名称 / 课程代码';
         header.append(el('p', '选择课程进入教学工作区', 'catalog-subtitle'));
-        if (!globalClassroom && data.roles?.includes('TEACHER')) {
-          catalogFilters.classList.add('teacher-catalog-filters');
-        } else {
+        if (!teacher) {
           searchInput.setAttribute('form', catalogFilters.id);
           searchLabel.classList.add('catalog-search');
           if (icon) searchLabel.prepend(icon('search', 'catalog-search-icon'));
@@ -799,7 +861,7 @@
           );
           const badges = el('div', undefined, 'course-list-badges');
           const meta = el('div', undefined, 'course-list-meta');
-          meta.append(el('span', `课程代码：${o.code || '—'}`), el('span', `学期：${o.term_name}`));
+          meta.append(el('span', `课程代码：${o.course_code || o.code || '—'}`), el('span', `学期：${o.term_name}`));
           summary.append(titleRow, badges, meta);
           const stateBadge = el(
             'span',
@@ -860,10 +922,24 @@
         prev.disabled = index === 0;
         next.disabled = !data.nextCursor;
         paginationUI.render(nav, {
-          key: JSON.stringify([tenant, q, state, limit]), page: index + 1, knownPages: cursors.length,
-          hasNext: !!data.nextCursor, size: limit,
-          move: (target) => { if (loading || destroyed) return false; if (target > index + 1 && !cursors[target - 1]) cursors[target - 1] = data.nextCursor; index = target - 1; return load(); },
-          resize: (value) => { if (loading || destroyed) return; limit = value; index = 0; cursors = [null]; return load(); },
+          key: JSON.stringify([tenant, q, state, limit]),
+          page: index + 1,
+          knownPages: cursors.length,
+          hasNext: !!data.nextCursor,
+          size: limit,
+          move: (target) => {
+            if (loading || destroyed) return false;
+            if (target > index + 1 && !cursors[target - 1]) cursors[target - 1] = data.nextCursor;
+            index = target - 1;
+            return load();
+          },
+          resize: (value) => {
+            if (loading || destroyed) return;
+            limit = value;
+            index = 0;
+            cursors = [null];
+            return load();
+          },
         });
         root.append(nav);
       }
@@ -890,11 +966,7 @@
               content = el('section');
             message.setAttribute('role', 'status');
             message.setAttribute('aria-live', 'polite');
-            admin.append(
-              el('h2', '教务管理'),
-              message,
-              content,
-            );
+            admin.append(el('h2', '教务管理'), message, content);
             root.append(admin);
             children.add(window.zhibanManagement.mount(tenant, content, message));
             return true;

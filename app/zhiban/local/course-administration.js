@@ -21,12 +21,16 @@
     a.href = shell.href(part);
     return a;
   };
+  if (!teachers && !info.can_manage_content) {
+    root.append(el('h1', '课程设置'), el('p', '课程内容和教学设置由责任教师管理。'));
+    return;
+  }
   if (!teachers) {
     root.append(
       el('h1', '课程设置'),
       el(
         'p',
-        '课程及教学班基础配置由管理员维护。这里展示本教学班引用的课程版本与当前配置；教师不在此修改课程负责人、容量、状态或任教关系。',
+        '责任教师可编辑课程目录、教学内容和教学设置；教务基础信息与任教安排由机构管理员维护。',
       ),
     );
     const list = el('dl');
@@ -140,7 +144,10 @@
     if (busy || dead || dialog.open) return;
     const hero = el('div', undefined, 'course-teacher-detail-hero');
     const identity = el('div');
-    identity.append(el('strong', row.name || '未登记姓名'), el('p', '任教教师'));
+    identity.append(
+      el('strong', row.name || '未登记姓名'),
+      el('p', row.teacher_role === 'RESPONSIBLE' ? '责任教师' : '辅导教师'),
+    );
     hero.append(avatar(), identity);
     const section = el('section');
     const facts = el('dl');
@@ -176,7 +183,11 @@
     const content = grid.createTBody();
     for (const row of rows) {
       const tr = content.insertRow();
-      const trigger = button(row.name || '未登记姓名', () => openDetail(row, trigger), 'course-teacher-name');
+      const trigger = button(
+        row.name || '未登记姓名',
+        () => openDetail(row, trigger),
+        'course-teacher-name',
+      );
       trigger.setAttribute('aria-haspopup', 'dialog');
       trigger.prepend(avatar());
       tr.onclick = (event) => {
@@ -187,7 +198,7 @@
       unitCell.className = 'course-teacher-organization';
       unitCell.textContent = organization.textContent;
       tr.insertCell().textContent = info.name;
-      tr.insertCell().textContent = '当前任教';
+      tr.insertCell().textContent = row.teacher_role === 'RESPONSIBLE' ? '责任教师' : '辅导教师';
     }
     scroll.append(grid);
     return scroll;
@@ -215,13 +226,16 @@
     if (event.persisted && dead) location.reload();
   });
 
-  void member?.spaceName(tenant).then((name) => {
-    if (dead || !name) return;
-    organization.textContent = name;
-    root.querySelectorAll('.course-teacher-organization').forEach((node) => {
-      node.textContent = name;
-    });
-  }).catch(() => {});
+  void member
+    ?.spaceName(tenant)
+    .then((name) => {
+      if (dead || !name) return;
+      organization.textContent = name;
+      root.querySelectorAll('.course-teacher-organization').forEach((node) => {
+        node.textContent = name;
+      });
+    })
+    .catch(() => {});
 
   function applyFilters() {
     if (busy || dead) return;
@@ -264,14 +278,27 @@
       if (dead) return;
       status.textContent = '';
       results.append(
-        data.rows.length ? table(data.rows) : el('p', '暂无匹配的任教关系。', 'course-roster-empty'),
+        data.rows.length
+          ? table(data.rows)
+          : el('p', '暂无匹配的任教关系。', 'course-roster-empty'),
       );
       pageLabel.textContent = `第 ${index + 1} 页 · 本页 ${data.rows.length} 条`;
       paginationUI.render(pager, {
-        key: JSON.stringify([search.value, size.value]), page: index + 1, knownPages: cursors.length,
-        hasNext: !!data.nextCursor, size: size.value,
-        move: (target) => { if (busy || dead) return false; if (target > index + 1 && !cursors[target - 1]) cursors[target - 1] = data.nextCursor; index = target - 1; return load(); },
-        resize: (value) => { size.value = value; return applyFilters(); },
+        key: JSON.stringify([search.value, size.value]),
+        page: index + 1,
+        knownPages: cursors.length,
+        hasNext: !!data.nextCursor,
+        size: size.value,
+        move: (target) => {
+          if (busy || dead) return false;
+          if (target > index + 1 && !cursors[target - 1]) cursors[target - 1] = data.nextCursor;
+          index = target - 1;
+          return load();
+        },
+        resize: (value) => {
+          size.value = value;
+          return applyFilters();
+        },
       });
       cursors[index + 1] = data.nextCursor;
       previous.disabled = index === 0;

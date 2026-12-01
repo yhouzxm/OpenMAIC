@@ -19,7 +19,9 @@ export class CurriculumPgTransaction {
   constructor(private readonly client: PoolClient) {}
   async read(actor: AcademicActor, offering: string) {
     await progressBarrier(this.client, actor, offering);
-    const { mode } = await new LearningPgTransaction(this.client).access(actor, offering);
+    const { mode, canManageContent, teacherRole } = await new LearningPgTransaction(
+      this.client,
+    ).access(actor, offering);
     const row = (
       await this.client.query(
         'SELECT revision::text,publication_no,draft,published FROM zhiban_curriculum.outlines WHERE tenant_id=$1 AND offering_id=$2',
@@ -28,12 +30,12 @@ export class CurriculumPgTransaction {
     ).rows[0];
     const activities = (await new LearningPgTransaction(this.client).read(actor, offering))
       .activities;
-    const chapters: CurriculumChapter[] = row
-      ? row[mode === 'TEACHER' ? 'draft' : 'published']
-      : [];
+    const chapters: CurriculumChapter[] = row ? row[canManageContent ? 'draft' : 'published'] : [];
     return {
       mode,
-      revision: mode === 'TEACHER' ? (row?.revision ?? '1') : null,
+      canManageContent,
+      teacherRole,
+      revision: canManageContent ? (row?.revision ?? '1') : null,
       publicationNo: row?.publication_no ?? 0,
       chapters,
       progress: mode === 'STUDENT' ? await progressSnapshot(this.client, actor, offering) : null,
@@ -43,7 +45,7 @@ export class CurriculumPgTransaction {
         status: a.status,
         publishedVersion: a.published_version,
         activityType: a.activity_type,
-        ...(mode === 'TEACHER' ? { revision: a.revision } : {}),
+        ...(canManageContent ? { revision: a.revision } : {}),
       })),
       published: mode === 'TEACHER' ? (row?.published ?? []) : undefined,
     };
@@ -67,7 +69,7 @@ export class CurriculumPgTransaction {
     offering: string,
     selection: { version: number } | { before: number | null },
   ) {
-    await new LearningPgTransaction(this.client).access(actor, offering, 'TEACHER');
+    await new LearningPgTransaction(this.client).authorAccess(actor, offering);
     if ('version' in selection) return this.publication(actor, offering, selection.version);
     const { rows } = await this.client.query(
       `SELECT ${publicationVersion} AS version, occurred_at AS "publishedAt",
@@ -87,10 +89,9 @@ export class CurriculumPgTransaction {
     materialsEnabled = true,
   ) {
     await progressBarrier(this.client, actor, offering);
-    const { offering: o } = await new LearningPgTransaction(this.client).access(
+    const { offering: o } = await new LearningPgTransaction(this.client).authorAccess(
       actor,
       offering,
-      'TEACHER',
     );
     requireAcademic(o.status === 'OPEN', 'INVALID_STATE');
     const digest = createHash('sha256').update(JSON.stringify({ offering, command })).digest('hex');

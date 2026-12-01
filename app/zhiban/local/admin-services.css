@@ -136,3 +136,115 @@ body {
   min-width: 170px;
   overflow-wrap: anywhere;
 }
+
+.service-history {
+  container: service-history / inline-size;
+}
+.service-history-header,
+.service-history-pagination {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px 16px;
+}
+.portal .service-history-header h2 {
+  margin: 0 0 5px;
+  font-size: 18px;
+  color: #172b46;
+}
+.service-history-header p,
+.service-history-status,
+.service-history-pagination span {
+  margin: 0;
+  color: #52637b;
+  font-size: 13px;
+}
+.service-history-status { padding: 14px 0 10px; }
+.service-history-table {
+  width: 100%;
+  table-layout: fixed;
+  border-collapse: collapse;
+  text-align: left;
+  font-size: 14px;
+}
+.service-history-table :is(th, td) {
+  padding: 11px 12px;
+  border-bottom: 1px solid #e4ebf3;
+  text-align: left;
+  vertical-align: top;
+  overflow-wrap: anywhere;
+}
+.service-history-table th {
+  background: #f2f6fb;
+  color: #344054;
+  font-weight: 600;
+}
+.service-history-table th:first-child { width: 165px; }
+.service-history-table th:nth-child(2) { width: 92px; }
+.service-history-table th:nth-child(4) { width: 140px; }
+.service-history-table th:last-child { width: 84px; }
+.service-history-time { font-variant-numeric: tabular-nums; }
+.service-history-summary { margin-inline-end: 8px; font-weight: 600; }
+.service-history-actor code { color: #52637b; font-size: 12px; }
+.service-history-tag {
+  display: inline-block;
+  padding: 2px 7px;
+  border-radius: 5px;
+  background: #edf6ef;
+  color: #176639;
+  font-size: 12px;
+}
+.service-history-tag[data-tone='failure'] { background: #fff0ef; color: #a32127; }
+.service-history-tag[data-tone='pending'] { background: #fff5de; color: #80520a; }
+.service-history-content details { margin-top: 6px; }
+.service-history-content summary { color: #175db8; cursor: pointer; font-size: 13px; }
+.service-history-content dl { margin: 6px 0 0; }
+.service-history-content dt { color: #52637b; font-size: 12px; }
+.service-history-content dd { margin: 0 0 6px; }
+.service-history-pagination { justify-content: flex-end; padding-top: 14px; }
+.service-history-mobile-label { display: none; }
+@container service-history (max-width: 720px) {
+  .service-history-table thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .service-history-table,
+  .service-history-table tbody { display: block; }
+  .service-history-table tbody tr {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 6px 12px;
+    padding: 12px 8px;
+    border-top: 1px solid #e4ebf3;
+  }
+  .service-history-table tbody td { padding: 0; border: 0; }
+  .service-history-table tbody td.service-history-kind { text-align: right; }
+  .service-history-content,
+  .service-history-actor { grid-column: 1 / -1; }
+  .service-history-version { grid-column: 1 / -1; }
+  .service-history-mobile-label {
+    display: inline;
+    margin-inline-end: 8px;
+    color: #52637b;
+    font-size: 12px;
+  }
+}
+
+.portal.admin-portal .service-history-toolbar { margin: 14px 0 0; }
+.portal.admin-portal .academic-filter-toolbar .service-history-filters {
+  grid-template-columns: minmax(130px, 1fr) minmax(0, 2fr) auto;
+}
+.service-history-filter-error {
+  color: #a32127;
+  font-size: 13px;
+  margin: 8px 0 0;
+}
+@container academic-filters (max-width: 640px) {
+  .portal.admin-portal .academic-filter-toolbar .service-history-filters {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

@@ -25,6 +25,13 @@
       body: value ? JSON.stringify(value) : undefined,
     });
     if (!r.ok) {
+      if (path.startsWith('/api/zhiban/admin-password/')) {
+        const error = Error(r.status === 409 ? '密码已被其他操作修改，本次未重置。'
+          : r.status === 403 ? '当前管理员无权重置此用户密码，请核对用户所属机构及当前权限。'
+          : r.status === 400 ? '新密码未通过校验，请使用至少 8 个字符且非常见的密码。'
+          : r.status === 401 ? '登录已失效，请重新登录。' : '无法确认重置结果。');
+        throw error;
+      }
       if (r.status === 409) {
         const code = (await r.json().catch(() => null))?.error?.code;
         if (code === 'DUPLICATE_CODE') throw Error('机构编码已使用，请更换编码。');
@@ -34,7 +41,7 @@
       }
       throw Error(
         r.status === 400
-          ? '请核对填写的内容。'
+          ? (value?.action === 'TENANT_CREATE' ? '机构未创建：请检查机构编码（1 至 7 位数字）和机构名称（最多 128 个字符）。' : '本次数据未被接受，请检查必填项和字段格式后重试。')
           : r.status === 404
             ? '找不到当前机构，请重新查询。'
             : r.status === 401
@@ -134,7 +141,7 @@
         }
         location.assign('/zhiban');
       } catch (e) {
-        notice.textContent = e.message;
+        notice.textContent = window.zhibanAdminForms?.message(e) || e.message;
       } finally {
         submit.disabled = false;
       }
@@ -195,7 +202,7 @@
         institution.disabled = !rows.length;
         status.textContent = rows.length ? '请选择机构。' : '暂无机构。';
       } catch (error) {
-        status.textContent = error.message;
+        status.textContent = window.zhibanAdminForms?.message(error) || error.message;
         const retry = button('重新加载机构');
         retry.onclick = loadTenants;
         results.append(retry);
@@ -238,7 +245,7 @@
           permission.disabled = false;
           notice.textContent = '';
         } catch (error) {
-          notice.textContent = error.message;
+          notice.textContent = window.zhibanAdminForms?.message(error) || error.message;
         }
       };
       permission.onchange = () => {
@@ -273,13 +280,74 @@
           await load(page, enabled ? '已授予直接开户权限。' : '已撤销直接开户权限。');
         } catch (error) {
           await refresh();
-          notice.textContent = error.message;
+          notice.textContent = window.zhibanAdminForms?.message(error) || error.message;
         } finally {
           busy = cancel.disabled = false;
         }
       };
       dialog.showModal();
       void refresh();
+    }
+
+    function passwordDialog(tenant, user) {
+      const dialog = el('dialog');
+      dialog.className = 'admin-operation-dialog platform-password-dialog';
+      dialog.setAttribute('aria-labelledby', 'platform-password-title');
+      const title = el('h2', '重置密码');
+      title.id = 'platform-password-title';
+      const subject = el('p', (user.name || '未设置姓名') + ' · ' + (user.login || ''));
+      const form = el('form');
+      const secret = el('input'), confirm = el('input');
+      for (const input of [secret, confirm]) {
+        input.type = 'password'; input.required = true; input.minLength = 8;
+        input.maxLength = 1024; input.autocomplete = 'new-password';
+      }
+      secret.setAttribute('aria-label', '新密码'); confirm.setAttribute('aria-label', '确认新密码');
+      const show = button('显示密码');
+      show.setAttribute('aria-pressed', 'false');
+      show.onclick = () => {
+        const visible = secret.type === 'password';
+        secret.type = confirm.type = visible ? 'text' : 'password';
+        show.textContent = visible ? '隐藏密码' : '显示密码';
+        show.setAttribute('aria-pressed', String(visible));
+      };
+      const notice = el('p', '正在核验账户权限…'); notice.setAttribute('role', 'status');
+      const hint = el('p', '至少 8 个字符。重置后，该用户的旧会话将立即失效。');
+      const cancel = button('取消'), save = button('确认重置', true);
+      save.type = 'submit'; save.disabled = true;
+      const actions = el('div'); actions.className = 'platform-user-pagination';
+      actions.append(cancel, save);
+      form.append(label('新密码', secret), label('确认新密码', confirm), show, hint, notice, actions);
+      dialog.append(title, subject, form); card.append(dialog);
+      const path = '/api/zhiban/admin-password/' + encodeURIComponent(tenant) + '/' + encodeURIComponent(user.memberId);
+      let revision = null, busy = false;
+      cancel.onclick = () => dialog.close();
+      dialog.addEventListener('cancel', event => { if (busy) event.preventDefault(); });
+      dialog.addEventListener('close', () => { form.reset(); dialog.remove(); }, { once: true });
+      form.onsubmit = async event => {
+        event.preventDefault(); confirm.setCustomValidity('');
+        if (secret.value !== confirm.value) confirm.setCustomValidity('两次输入的密码不一致。');
+        if (busy || !revision || !form.reportValidity()) return;
+        busy = true; save.disabled = cancel.disabled = show.disabled = secret.disabled = confirm.disabled = true;
+        notice.textContent = '正在重置密码…';
+        try {
+          await call(path, { revision, password: secret.value });
+          dialog.close();
+          status.textContent = '密码已重置，旧会话已失效。';
+        } catch (error) {
+          // Do not automatically retry a credential write after an uncertain network result.
+          revision = null; secret.value = confirm.value = '';
+          notice.textContent = error.message + ' 请关闭窗口，重新核对后操作。';
+        } finally {
+          busy = false; cancel.disabled = false;
+        }
+      };
+      secret.oninput = confirm.oninput = () => confirm.setCustomValidity('');
+      dialog.showModal();
+      call(path).then(result => {
+        if (!dialog.isConnected) return;
+        revision = result.revision; save.disabled = false; notice.textContent = ''; secret.focus();
+      }).catch(error => { if (dialog.isConnected) notice.textContent = error.message; });
     }
 
     function render(rows, tenant) {
@@ -312,6 +380,13 @@
           edit.setAttribute('aria-label', '设置权限：' + (user.name || user.userId));
           edit.onclick = () => permissionDialog(tenant, user);
           action.append(edit);
+        }
+        if (user.accountStatus === 'ACTIVE' && user.membershipStatus === 'ACTIVE' &&
+            user.roles.some(role => role === 'TEACHER' || role === 'STUDENT') && !user.roles.includes('TENANT_ADMIN')) {
+          const reset = button('重置密码');
+          reset.setAttribute('aria-label', '重置密码：' + (user.name || user.login));
+          reset.onclick = () => passwordDialog(tenant, user);
+          action.append(reset);
         }
         if (user.deletable) {
           const remove = button('删除用户');
@@ -430,7 +505,7 @@
         rows.forEach((tenant) => selector.append(new Option(tenant.name, tenant.id)));
         selector.disabled = !rows.length;
         if (rows.length) {
-          empty('请选择开户机构', '选择后可查看申请、直接开户或设置机构管理员的开户权限。');
+          empty('请选择开户机构', '选择后可开通账户或批量导入用户。');
         } else {
           const action = controlsEnabled ? link('前往机构管理', '#organizations') : null;
           if (action) {
@@ -453,7 +528,7 @@
     selector.onchange = async () => {
       const tenant = selector.value;
       if (!tenant) {
-        empty('请选择开户机构', '选择后可查看申请、直接开户或设置机构管理员的开户权限。');
+        empty('请选择开户机构', '选择后可开通账户或批量导入用户。');
         return;
       }
       panel.replaceChildren(el('p', '正在加载机构权限…'));
@@ -465,8 +540,11 @@
           '/zhiban/admin/import?tenant=' + encodeURIComponent(tenant) + '&kind=users&platform=1',
         );
         imports.className = 'button secondary';
-        panel.replaceChildren(imports);
-        window.zhibanAccountOpening.panel(panel, tenant, access, { showPermissions: false });
+        panel.replaceChildren();
+        window.zhibanAccountOpening.panel(panel, tenant, access, {
+          showPermissions: false,
+          importLink: imports,
+        });
       } catch (error) {
         if (selector.value === tenant) panel.replaceChildren(el('p', error.message));
       }
@@ -595,7 +673,7 @@
           onChange();
           await load(creating || action === 'TENANT_ARCHIVE' ? 0 : currentPage, titles[action] + '已完成。');
         } catch (error) {
-          feedback.textContent = error.message;
+          feedback.textContent = window.zhibanAdminForms?.message(error) || error.message;
         } finally {
           saving = save.disabled = cancel.disabled = false;
         }
@@ -746,7 +824,7 @@
         }
         location.assign('/zhiban');
       } catch (error) {
-        status.textContent = error.message;
+        status.textContent = window.zhibanAdminForms?.message(error) || error.message;
         logout.disabled = false;
       }
     };
@@ -759,8 +837,8 @@
   try {
     const state = await call('/api/zhiban/platform');
     const { openings, users, commands, profile } = mount();
-    const opening = screen(openingTitle, '按机构开户或处理开户申请。');
-    const directory = screen(usersTitle, '查看机构用户，为机构管理员设置开户权限。');
+    const opening = screen(openingTitle, '按机构开通用户账户。');
+    const directory = screen(usersTitle, '管理机构用户、开户权限及教师与学生密码。');
     const operations = screen(commandTitle);
     const account = screen('账户资料与密码');
     const accountForm = mountAccount(account.card, state.userId);

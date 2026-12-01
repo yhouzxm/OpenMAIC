@@ -15,13 +15,21 @@ export class WorkspacePgTransaction implements WorkspaceTransaction {
       await new LearningPgTransaction(this.client).access(actor, q.offering!, 'TEACHER');
       rows = (
         await this.client.query(
-          `SELECT a.id,p.display_name AS name,a.valid_from
-         FROM zhiban_academic.assignments a
-         LEFT JOIN zhiban_academic.people p ON p.tenant_id=a.tenant_id AND p.membership_id=a.membership_id
-         WHERE a.tenant_id=$1 AND a.offering_id=$2 AND a.status='ACTIVE' AND a.valid_from<=$3 AND a.valid_until IS NULL
-         AND ($4::uuid IS NULL OR a.id>$4)
-         AND ($5='' OR strpos(lower(p.display_name),lower($5))>0)
-         ORDER BY a.id LIMIT $6`,
+          `WITH teachers AS (
+           SELECT c.id,p.display_name AS name,c.created_at AS valid_from,'RESPONSIBLE'::text AS teacher_role
+           FROM zhiban_academic.offerings o JOIN zhiban_academic.courses c ON c.tenant_id=o.tenant_id AND c.id=o.course_id
+           LEFT JOIN zhiban_academic.people p ON p.tenant_id=c.tenant_id AND p.membership_id=c.owner_membership_id
+           WHERE o.tenant_id=$1 AND o.id=$2 AND c.owner_membership_id IS NOT NULL
+           UNION ALL
+           SELECT a.id,p.display_name AS name,a.valid_from,'TUTOR'::text AS teacher_role
+           FROM zhiban_academic.assignments a
+           JOIN zhiban_academic.offerings o ON o.tenant_id=a.tenant_id AND o.id=a.offering_id
+           JOIN zhiban_academic.courses c ON c.tenant_id=o.tenant_id AND c.id=o.course_id
+           LEFT JOIN zhiban_academic.people p ON p.tenant_id=a.tenant_id AND p.membership_id=a.membership_id
+           WHERE a.tenant_id=$1 AND a.offering_id=$2 AND a.status='ACTIVE' AND a.valid_from<=$3 AND a.valid_until IS NULL
+           AND a.membership_id IS DISTINCT FROM c.owner_membership_id
+         ) SELECT * FROM teachers WHERE ($4::uuid IS NULL OR id>$4)
+           AND ($5='' OR strpos(lower(name),lower($5))>0) ORDER BY id LIMIT $6`,
           [actor.tenantId, q.offering, actor.now, q.after, q.q, q.limit + 1],
         )
       ).rows;
@@ -51,18 +59,21 @@ export class WorkspacePgTransaction implements WorkspaceTransaction {
       rows = (
         await this.client.query(
           `WITH visible AS (
-       SELECT o.*,cv.name AS course_name,cv.description AS course_description,t.name AS term_name,
+       SELECT o.*,c.code AS course_code,cv.name AS course_name,cv.description AS course_description,t.name AS term_name,
         (EXISTS(SELECT 1 FROM jsonb_to_recordset($4::jsonb) AS g(kind text,id uuid)
           WHERE (g.kind='TENANT' AND g.id IS NULL) OR (g.kind='COURSE' AND g.id=o.course_id) OR (g.kind='CLASS' AND g.id=o.id))
-         AND EXISTS(SELECT 1 FROM zhiban_academic.assignments a WHERE a.tenant_id=o.tenant_id AND a.offering_id=o.id AND a.membership_id=$2 AND a.status='ACTIVE' AND a.valid_from<=$3 AND a.valid_until IS NULL)) AS teacher,
+         AND (c.owner_membership_id=$2 OR EXISTS(SELECT 1 FROM zhiban_academic.assignments a WHERE a.tenant_id=o.tenant_id AND a.offering_id=o.id AND a.membership_id=$2 AND a.status='ACTIVE' AND a.valid_from<=$3 AND a.valid_until IS NULL))) AS teacher,
+        c.owner_membership_id=$2 AS responsible,
         ($5::boolean AND EXISTS(SELECT 1 FROM zhiban_academic.enrollments e WHERE e.tenant_id=o.tenant_id AND e.offering_id=o.id AND e.membership_id=$2 AND e.status='ACTIVE' AND e.valid_from<=$3 AND e.valid_until IS NULL)) AS student
        FROM zhiban_academic.offerings o JOIN zhiban_academic.courses c ON c.tenant_id=o.tenant_id AND c.id=o.course_id AND c.status<>'ARCHIVED'
        JOIN zhiban_academic.course_versions cv ON cv.tenant_id=o.tenant_id AND cv.id=o.course_id AND cv.version=o.course_version
        JOIN zhiban_academic.terms t ON t.tenant_id=o.tenant_id AND t.id=o.term_id
        WHERE o.tenant_id=$1 AND ($6::uuid IS NULL OR o.id>$6) AND ($7='ALL' OR o.status=$7)
-       AND ($8='' OR strpos(lower(o.name),lower($8))>0 OR strpos(lower(o.code),lower($8))>0 OR strpos(lower(cv.name),lower($8))>0 OR strpos(lower(t.name),lower($8))>0 OR o.id::text=$8)
-     ) SELECT v.id,v.code,v.name,v.capacity,v.status,v.revision::text,v.course_id,v.course_version,v.course_name,v.course_description,v.term_name,
+       AND ($8='' OR strpos(lower(o.name),lower($8))>0 OR strpos(lower(o.code),lower($8))>0 OR strpos(lower(c.code),lower($8))>0 OR strpos(lower(cv.name),lower($8))>0 OR strpos(lower(t.name),lower($8))>0 OR o.id::text=$8)
+     ) SELECT v.id,v.code,v.name,v.capacity,v.status,v.revision::text,v.course_id,v.course_code,v.course_version,v.course_name,v.course_description,v.term_name,
        CASE WHEN v.teacher THEN 'TEACHER' ELSE 'STUDENT' END AS mode,
+       (v.teacher AND v.responsible) AS can_manage_content,
+       CASE WHEN v.teacher THEN CASE WHEN v.responsible THEN 'RESPONSIBLE' ELSE 'TUTOR' END ELSE NULL END AS teacher_role,
        (SELECT count(*)::int FROM zhiban_academic.enrollments e WHERE e.tenant_id=$1 AND e.offering_id=v.id AND e.status='ACTIVE') AS enrolled_count
        FROM visible v WHERE v.teacher OR v.student ORDER BY v.id LIMIT $9`,
           [

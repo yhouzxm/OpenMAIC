@@ -6,7 +6,7 @@ import { Client } from 'pg';
 import { parseEnv } from 'node:util';
 import { verifiedInstallation, deploymentLock, verifyDatabaseSet } from './deployment';
 import { connection, boundedFactory } from './connection';
-import { check, privateBytes, saveJson } from './files';
+import { check, digest, privateBytes, saveJson } from './files';
 import { configureInstalledSchema } from '@/lib/persistence/installed-schema';
 import { getServerPersistenceProvider } from '@/lib/persistence/server-provider';
 import {
@@ -20,6 +20,7 @@ import { assembleApplication } from './application';
 import { serveApplication } from './http';
 import { catalogFingerprint, official } from '../openmaic/catalog';
 import { verifyNativeSchemaState } from '../openmaic/schema-state';
+import { smsProvider } from '../identity/sms-recovery/aliyun';
 export async function startInstalled(runtimeFile: string) {
   check(process.getuid?.() !== 0, 'Formal host requires a non-root service user');
   check(!process.env.DATABASE_URL, 'Formal root refuses inherited DATABASE_URL');
@@ -133,8 +134,15 @@ export async function startInstalled(runtimeFile: string) {
     await mkdir(materialRoot, { recursive: true, mode: 0o700 });
     const scanner = c.scanner ? await loadClamAv(c.scanner.profileFile, c.scanner.pin) : null;
     const membership = c.identity.membership;
+    const serviceEnvironment = c.serviceEnvironment ? await privateBytes(c.serviceEnvironment.file) : null;
+    if (serviceEnvironment)
+      check(digest(serviceEnvironment) === c.serviceEnvironment?.pin, 'SERVICE_ENVIRONMENT_PIN_REJECTED');
     application = await assembleApplication({
       origin: c.origin,
+      directoryPhoneLogin: c.directoryPhoneLogin,
+      recoverySms: serviceEnvironment
+        ? smsProvider(parseEnv(serviceEnvironment.toString()), c.origin)
+        : null,
       identity: {
         ...c.identity,
         operator: null,
@@ -186,6 +194,7 @@ export async function startInstalled(runtimeFile: string) {
     check(!lockLost, 'HOST_LIFECYCLE_LOCK_LOST');
     http = await serveApplication({
       origin: c.origin,
+      directoryPhoneLogin: c.directoryPhoneLogin,
       address: c.address,
       port: c.port,
       key: await privateBytes(c.tls.privateKeyFile),

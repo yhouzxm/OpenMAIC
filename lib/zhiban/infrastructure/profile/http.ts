@@ -3,6 +3,7 @@ import { AcademicError, academicId } from '@/lib/zhiban/domain/academic/model';
 import type { IdentityAuthentication } from '@/lib/zhiban/infrastructure/identity/composition/authentication';
 import { academicSessionAuthentication } from '../academic/session-authentication';
 import { observeOperation } from '@/lib/zhiban/infrastructure/identity/composition/refusals';
+import { digestBearer } from '../identity/sessions/session-material';
 import {
   body,
   query,
@@ -34,9 +35,10 @@ export function createProfileHttp(
       headers(request, allowedOrigin, request.method === 'POST');
       if (!enabled) return failure(id, 503, 'SERVICE_UNAVAILABLE');
       const url = new URL(request.url),
-        match = /^\/api\/zhiban\/profile\/([^/]+)\/(me|members)$/.exec(url.pathname);
+        match = /^\/api\/zhiban\/profile\/([^/]+)\/(me|members|student-links|study-identities)$/.exec(url.pathname);
       if (!match) return failure(id, 404, 'NOT_FOUND');
       if (!['GET', 'POST'].includes(request.method)) return failure(id, 405, 'METHOD_NOT_ALLOWED');
+      if (match[2] === 'student-links' && request.method !== 'POST') return failure(id, 405, 'METHOD_NOT_ALLOWED');
       const filters = query(
         request,
         request.method === 'GET' && match[2] === 'members'
@@ -70,7 +72,9 @@ export function createProfileHttp(
         return response(
           id,
           200,
-          match[2] === 'me' ? await service.own(context) : await service.members(context, filters),
+          match[2] === 'me' ? await service.own(context)
+            : match[2] === 'study-identities' ? await service.studyIdentities(context)
+            : await service.members(context, filters),
         );
       if (request.headers.get('content-type') !== 'application/json')
         return failure(id, 415, 'UNSUPPORTED_MEDIA_TYPE');
@@ -81,14 +85,22 @@ export function createProfileHttp(
       } catch {
         return failure(id, 403, 'FORBIDDEN');
       }
+      const payload = await body(request, 24576, 3000);
+      const key = request.headers.get('x-zhiban-command') ?? '';
+      if (match[2] === 'student-links') return response(id, 200, await service.studentLinks(context,payload,key));
+      if (match[2] === 'study-identities') {
+        const sourceSession = digestBearer(token);
+        if (!sourceSession) return failure(id,401,'UNAUTHENTICATED');
+        return response(id,200,await service.switchStudyIdentity(context,sourceSession,payload));
+      }
       return response(
         id,
         200,
         await service.command(
           context,
           match[2] as 'me' | 'members',
-          await body(request, 24576, 3000),
-          request.headers.get('x-zhiban-command') ?? '',
+          payload,
+          key,
         ),
       );
     } catch (error) {

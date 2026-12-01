@@ -39,25 +39,34 @@ export class LearningPgTransaction implements LearningTransaction {
     return (await this.client.query(sql, args)).rows;
   }
   async access(actor: AcademicActor, offeringId: string, kind?: 'TEACHER' | 'STUDENT') {
-    const offerings = await this.rows(
-      'SELECT * FROM zhiban_academic.offerings WHERE tenant_id=$1 AND id=$2 FOR SHARE',
+    // Discover only the immutable course locator, then use course -> offering -> relationship
+    // locks. Owner changes and assignment withdrawal serialize with the whole business write.
+    const [locator] = await this.rows(
+      'SELECT course_id FROM zhiban_academic.offerings WHERE tenant_id=$1 AND id=$2',
       [actor.tenantId, offeringId],
     );
-    requireAcademic(offerings.length === 1, 'FORBIDDEN');
-    const offering = offerings[0];
-    const courses = await this.rows(
-      'SELECT status FROM zhiban_academic.courses WHERE tenant_id=$1 AND id=$2 FOR SHARE',
-      [actor.tenantId, offering.course_id],
+    requireAcademic(locator, 'FORBIDDEN');
+    const [course] = await this.rows(
+      'SELECT status,owner_membership_id FROM zhiban_academic.courses WHERE tenant_id=$1 AND id=$2 FOR SHARE',
+      [actor.tenantId, locator.course_id],
     );
-    requireAcademic(courses.length === 1 && courses[0].status !== 'ARCHIVED', 'FORBIDDEN');
+    requireAcademic(course && course.status !== 'ARCHIVED', 'FORBIDDEN');
+    const [offering] = await this.rows(
+      'SELECT * FROM zhiban_academic.offerings WHERE tenant_id=$1 AND id=$2 AND course_id=$3 FOR SHARE',
+      [actor.tenantId, offeringId, locator.course_id],
+    );
+    requireAcademic(offering, 'FORBIDDEN');
+    const scopedTeacher = academicTeacher(actor, String(offering.course_id), offeringId);
+    const responsible = scopedTeacher && course.owner_membership_id === actor.membershipId;
     const teacher =
-      academicTeacher(actor, String(offering.course_id), offeringId) &&
-      (
-        await this.rows(
-          "SELECT id FROM zhiban_academic.assignments WHERE tenant_id=$1 AND offering_id=$2 AND membership_id=$3 AND status='ACTIVE' AND valid_from<=$4 AND valid_until IS NULL FOR SHARE",
-          [actor.tenantId, offeringId, actor.membershipId, actor.now],
-        )
-      ).length === 1;
+      scopedTeacher &&
+      (responsible ||
+        (
+          await this.rows(
+            "SELECT id FROM zhiban_academic.assignments WHERE tenant_id=$1 AND offering_id=$2 AND membership_id=$3 AND status='ACTIVE' AND valid_from<=$4 AND valid_until IS NULL FOR SHARE",
+            [actor.tenantId, offeringId, actor.membershipId, actor.now],
+          )
+        ).length === 1);
     const enrollments = academicStudent(actor)
       ? await this.rows(
           "SELECT id FROM zhiban_academic.enrollments WHERE tenant_id=$1 AND offering_id=$2 AND membership_id=$3 AND status='ACTIVE' AND valid_from<=$4 AND valid_until IS NULL FOR SHARE",
@@ -66,10 +75,21 @@ export class LearningPgTransaction implements LearningTransaction {
       : [];
     const mode = kind ?? (teacher ? 'TEACHER' : 'STUDENT');
     requireAcademic(mode === 'TEACHER' ? teacher : enrollments.length === 1, 'FORBIDDEN');
-    return { mode, offering, enrollmentId: enrollments[0]?.id };
+    return {
+      mode,
+      offering,
+      enrollmentId: enrollments[0]?.id,
+      teacherRole: mode === 'TEACHER' ? (responsible ? 'RESPONSIBLE' : 'TUTOR') : null,
+      canManageContent: mode === 'TEACHER' && responsible,
+    };
+  }
+  async authorAccess(actor: AcademicActor, offeringId: string) {
+    const access = await this.access(actor, offeringId, 'TEACHER');
+    requireAcademic(access.canManageContent, 'FORBIDDEN');
+    return access;
   }
   async read(actor: AcademicActor, offeringId: string): Promise<LearningSnapshot> {
-    const { mode } = await this.access(actor, offeringId);
+    const { mode, canManageContent, teacherRole } = await this.access(actor, offeringId);
     const teacher = mode === 'TEACHER';
     // One statement snapshot. Student draft data never enters the returned JSON.
     const [snapshot] = await this.rows(
@@ -91,6 +111,8 @@ export class LearningPgTransaction implements LearningTransaction {
       requireAcademic((snapshot[name] as Row[]).length <= 500, 'UNAVAILABLE');
     return {
       mode,
+      canManageContent,
+      teacherRole,
       offeringId,
       activities: snapshot.activities as Row[],
       attempts: snapshot.attempts as Row[],
@@ -98,7 +120,7 @@ export class LearningPgTransaction implements LearningTransaction {
     };
   }
   async page(actor: AcademicActor, offeringId: string, query: RecordQuery): Promise<RecordPage> {
-    const { mode } = await this.access(actor, offeringId),
+    const { mode, canManageContent, teacherRole } = await this.access(actor, offeringId),
       teacher = mode === 'TEACHER';
     let rows: Row[];
     if (query.kind === 'activities') {
@@ -196,7 +218,14 @@ export class LearningPgTransaction implements LearningTransaction {
     }
     const more = rows.length > query.limit;
     rows = rows.slice(0, query.limit);
-    return { mode, offeringId, rows, next: more ? String(rows.at(-1)!.id) : null };
+    return {
+      mode,
+      canManageContent,
+      teacherRole,
+      offeringId,
+      rows,
+      next: more ? String(rows.at(-1)!.id) : null,
+    };
   }
   async files(
     actor: AcademicActor,
@@ -240,7 +269,9 @@ export class LearningPgTransaction implements LearningTransaction {
       'PUBLISH_ACTIVITY',
       'WITHDRAW_ACTIVITY',
     ].includes(command.type);
-    const access = await this.access(actor, offeringId, author ? 'TEACHER' : 'STUDENT');
+    const access = author
+      ? await this.authorAccess(actor, offeringId)
+      : await this.access(actor, offeringId, 'STUDENT');
     const digest = createHash('sha256')
       .update(JSON.stringify({ offeringId, command: extension?.command ?? command }))
       .digest('hex');

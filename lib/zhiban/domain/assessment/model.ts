@@ -4,7 +4,7 @@ export const assessmentPolicy = Object.freeze({
   version: 'assessment-v1',
   scorePrecision: 2,
   maxScoreExplicit: true,
-  teacherRequiresAssignment: true,
+  teacherRequiresAssignmentOrCourseResponsibility: true,
   studentPublishedOwnOnly: true,
   publishRequiresLatestSubmission: true,
   correctionRequiresPublicReason: true,

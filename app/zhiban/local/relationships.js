@@ -333,7 +333,6 @@
       function locked() { return writing || !!retry; }
       function flags() {
         for (const n of host.querySelectorAll('input,button,select')) n.disabled = reading || locked();
-        for (const box of list.querySelectorAll('input[data-read-only]')) box.disabled = true;
         apply.disabled = reading || writing || !selected.size;
         apply.textContent = retry ? '重试未确认操作' : applyLabel;
       }
@@ -413,7 +412,6 @@
             }] : detail.archived_head_teacher_name ? [{
               name: detail.archived_head_teacher_name,
               employee_no: detail.head_teacher_no,
-              archiveOnly: true,
             }] : [];
             data.nextCursor = null;
           }
@@ -443,16 +441,17 @@
             const label = '选择' + (row.name || '教师');
             box.setAttribute('aria-label', singleChoice && row.employee_no
               ? label + '，工号 ' + row.employee_no : label);
-            box.checked = selected.has(row.membership_id);
+            // An imported name has no member ID, but can be cleared from this class.
+            const selectionKey = row.membership_id ?? classId;
+            box.checked = selected.has(selectionKey);
             box.onchange = () => {
               if (box.checked) {
                 if (singleChoice) selected.clear();
-                selected.set(row.membership_id, row);
-              } else selected.delete(row.membership_id);
+                selected.set(selectionKey, row);
+              } else selected.delete(selectionKey);
               update();
             };
-            if (!row.archiveOnly) boxes.push(box);
-            else box.dataset.readOnly = '';
+            boxes.push(box);
             tr.insertCell().append(box);
             for (const value of [
               ...(singleChoice ? [] : [page * Number(size) + i + 1]),

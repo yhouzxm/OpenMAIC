@@ -1,0 +1,29 @@
+{
+  "status": "PASS",
+  "date": "2026-11-28",
+  "evidenceOrigin": "LOCAL",
+  "githubActions": false,
+  "rootCause": "owner-candidates HTTP query whitelist omitted employeeNo/teacherName/localSchool",
+  "testsPassed": 12,
+  "readonlyActualTeacherCount": 22,
+  "actualRestrictedProbe": {
+    "validFiltersWithoutSession": 401,
+    "unknownParameter": 400
+  },
+  "profilePin": "fe6fb1cbb255cf241b038f3e5f5c9b504ddf10970439f6e7fdd0172a9786e244",
+  "liveBrowser": {
+    "status": "PASS",
+    "evidenceOrigin": "LOCAL",
+    "githubActions": false,
+    "origin": "http://192.168.0.103:3489",
+    "systemAdministratorLogin": true,
+    "platformPage": true,
+    "tenantSelector": true,
+    "loopbackRedirect": true
+  },
+  "institutionAdministratorClickAcceptance": false,
+  "dataChanged": false,
+  "commit": false,
+  "push": false,
+  "ciDispatch": false
+}

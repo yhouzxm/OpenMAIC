@@ -80,13 +80,18 @@ export class TutorPgTransaction {
         "SELECT id,position,question,answer,CASE WHEN state='RUNNING' AND expires_at<=$3 THEN 'EXPIRED' ELSE state END AS state,error_code,model,created_at,finished_at FROM zhiban_tutor.turns WHERE tenant_id=$1 AND session_id=$2 ORDER BY position",
         [a.tenantId, id, a.now],
       );
-      return { policy, session, rows, next: null };
+      return { policy, session, rows, next: null, canManageContent: access.canManageContent };
     }
     const rows = await this.rows(
       "SELECT id,title,style,state,revision::text,source,created_at,updated_at FROM zhiban_tutor.sessions WHERE tenant_id=$1 AND offering_id=$2 AND membership_id=$3 AND mode=$4 AND ($4='TEACHER' OR (enrollment_id=$5 AND EXISTS(SELECT 1 FROM zhiban_academic.enrollments e WHERE e.tenant_id=$1 AND e.id=enrollment_id AND e.valid_from<=zhiban_tutor.sessions.created_at))) AND ($6::uuid IS NULL OR id<$6) ORDER BY id DESC LIMIT 21",
       [a.tenantId, o, a.membershipId, mode, access.enrollmentId ?? null, after],
     );
-    return { policy, rows: rows.slice(0, 20), next: rows.length > 20 ? rows[19].id : null };
+    return {
+      policy,
+      canManageContent: access.canManageContent,
+      rows: rows.slice(0, 20),
+      next: rows.length > 20 ? rows[19].id : null,
+    };
   }
   async execute(
     a: AcademicActor,
@@ -97,6 +102,7 @@ export class TutorPgTransaction {
     canStart = true,
   ) {
     const access = await this.access(a, o, c.mode);
+    if (c.type === 'SET_POLICY') await new LearningPgTransaction(this.c).authorAccess(a, o);
     await this.c.query('SELECT pg_advisory_xact_lock(hashtextextended($1,0))', [
       `tutor:${a.tenantId}:${o}`,
     ]);

@@ -90,6 +90,7 @@ export class QuizPgTransaction {
     );
     const base: Row = {
       mode: access.mode,
+      canManageContent: access.canManageContent,
       activityId: a.id,
       title: version?.title ?? a.title,
       status: a.status,
@@ -214,7 +215,7 @@ export class QuizPgTransaction {
   }
   async authorizeGenerated(actor: AcademicActor, offering: string) {
     await progressBarrier(this.client, actor, offering);
-    const access = await this.learning.access(actor, offering, 'TEACHER');
+    const access = await this.learning.authorAccess(actor, offering);
     requireAcademic(access.offering.status === 'OPEN', 'INVALID_STATE');
   }
   async execute(

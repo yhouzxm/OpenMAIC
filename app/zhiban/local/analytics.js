@@ -33,6 +33,8 @@
   let followFilters = { q: '', state: 'ALL_PENDING', limit: '20' },
     followCursors = [null],
     followPage = 0;
+  const followPagination = window.zhibanPagination.create();
+  const casePagination = window.zhibanPagination.create();
   function el(tag, text, className) {
     const node = document.createElement(tag);
     if (text !== undefined) node.textContent = text;
@@ -273,6 +275,8 @@
     b.type = 'button';
     b.onclick = () => {
       if (view === key) return;
+      followPagination.cancel();
+      casePagination.cancel();
       const selection = state?.selected ?? null;
       view = key;
       syncView();
@@ -340,16 +344,6 @@
     }
     select.value = followFilters.state;
     stateLabel.append(select);
-    const limitLabel = el('label', '待跟进每页条数'),
-      limit = el('select');
-    limit.setAttribute('aria-label', '待跟进每页条数');
-    for (const n of ['20', '50']) {
-      const option = el('option', n);
-      option.value = n;
-      limit.append(option);
-    }
-    limit.value = followFilters.limit;
-    limitLabel.append(limit);
     const submit = el('button', '查询待跟进名单', 'button secondary');
     submit.type = 'submit';
     const refresh = el('button', '刷新待跟进名单', 'button secondary');
@@ -359,10 +353,11 @@
       followCursors = [null];
       void loadFollowups();
     };
-    form.append(searchLabel, stateLabel, limitLabel, submit, refresh);
+    form.append(searchLabel, stateLabel, submit, refresh);
     form.onsubmit = (e) => {
       e.preventDefault();
-      followFilters = { q: input.value.trim(), state: select.value, limit: limit.value };
+      followPagination.cancel();
+      followFilters = { ...followFilters, q: input.value.trim(), state: select.value };
       followPage = 0;
       followCursors = [null];
       void loadFollowups();
@@ -465,21 +460,25 @@
       tr.append(td);
       body.append(tr);
     }
-    const pager = el('div', undefined, 'analytics-tools'),
-      prev = el('button', '上一页待跟进', 'button secondary'),
-      next = el('button', '下一页待跟进', 'button secondary');
-    prev.disabled = followPage === 0;
-    next.disabled = !data.next;
-    prev.onclick = () => {
-      followPage--;
-      void loadFollowups();
-    };
-    next.onclick = () => {
-      followCursors[++followPage] = data.next;
-      void loadFollowups();
-    };
-    pager.append(prev, next);
+    const pager = el('nav');
+    pager.setAttribute('aria-label', '待跟进分页');
     root.append(pager);
+    followPagination.render(pager, {
+      key: JSON.stringify(followFilters), page: followPage + 1,
+      knownPages: followCursors.length, hasNext: !!data.next, size: followFilters.limit,
+      sizes: [20, 50],
+      move: (target) => {
+        if (target === followPage + 2) followCursors[target - 1] = data.next;
+        followPage = target - 1;
+        return loadFollowups();
+      },
+      resize: (limit) => {
+        followFilters = { ...followFilters, limit };
+        followCursors = [null];
+        followPage = 0;
+        return loadFollowups();
+      },
+    });
   }
   async function loadFollowups() {
     const current = ++generation;
@@ -750,6 +749,7 @@
       form.append(qLabel, stateLabel, submit);
       form.onsubmit = (e) => {
         e.preventDefault();
+        casePagination.cancel();
         caseFilters = { q: q.value.trim(), state: state.value };
         caseCursors = [null];
         casePage = 0;
@@ -772,19 +772,18 @@
         root.append(card);
       }
       if (!data.rows.length) root.append(el('p', '暂无匹配的人工跟进记录。'));
-      const prev = el('button', '上一页跟进记录', 'button secondary'),
-        next = el('button', '下一页跟进记录', 'button secondary');
-      prev.disabled = casePage === 0;
-      next.disabled = !data.next;
-      prev.onclick = () => {
-        casePage--;
-        void loadCases();
-      };
-      next.onclick = () => {
-        caseCursors[++casePage] = data.next;
-        void loadCases();
-      };
-      root.append(el('p', `跟进记录第 ${casePage + 1} 页`), prev, next);
+      const pager = el('nav');
+      pager.setAttribute('aria-label', '跟进记录分页');
+      root.append(pager);
+      casePagination.render(pager, {
+        key: JSON.stringify(caseFilters), page: casePage + 1,
+        knownPages: caseCursors.length, hasNext: !!data.next,
+        move: (target) => {
+          if (target === casePage + 2) caseCursors[target - 1] = data.next;
+          casePage = target - 1;
+          return loadCases();
+        },
+      });
     } catch (e) {
       if (current === generation) error(e.message);
     } finally {

@@ -122,7 +122,11 @@ export function authoringHttp(
       if (unsafe) {
         const csrf = request.headers.get('x-zhiban-csrf');
         requireContent(csrf && /^[A-Za-z0-9_-]{43}$/.test(csrf), 'FORBIDDEN', 403);
-        await security.assertUnsafe(handle, origin, csrf);
+        try {
+          await security.assertUnsafe(handle, origin, csrf);
+        } catch {
+          throw new ContentError('FORBIDDEN', 403);
+        }
       }
       const x: ContentContext = { handle, tenant, offering, member: space.membershipId };
       if (tail === 'video/capability' && request.method === 'GET')

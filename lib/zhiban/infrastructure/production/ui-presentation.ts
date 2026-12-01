@@ -10,10 +10,15 @@ export function uiEnvironment(
   throw new Error('ZHIBAN_UI_ENVIRONMENT must be local, test or production');
 }
 
-export function presentUiHtml(html: string, environment: UiEnvironment): string {
+export function presentUiHtml(
+  html: string,
+  environment: UiEnvironment,
+  directoryPhoneLogin = false,
+): string {
   const page = html.replace(
     /<html\b([^>]*)>/i,
-    (_, attributes: string) => `<html${attributes} data-zhiban-environment="${environment}">`,
+    (_, attributes: string) =>
+      `<html${attributes} data-zhiban-environment="${environment}"${directoryPhoneLogin ? ' data-directory-phone-login="true"' : ''}>`,
   );
   if (environment === 'production') return page;
   const label = environment === 'local' ? '本地体验环境' : '测试环境';

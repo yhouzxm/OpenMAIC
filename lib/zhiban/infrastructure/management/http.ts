@@ -35,39 +35,45 @@ export function createManagementHttp(
       headers(request, allowedOrigin, request.method === 'POST');
       const url = new URL(request.url),
         match =
-          /^\/api\/zhiban\/management\/([^/]+)\/(offerings|enrollments|courses|terms|classes|assignments|class-members|teachers|owner-candidates|history|commands)$/.exec(
+          /^\/api\/zhiban\/management\/([^/]+)\/(offerings|enrollments|courses|terms|classes|assignments|class-members|teachers|owner-candidates|history|class-gradebook\.csv|commands)$/.exec(
             url.pathname,
           );
       if (!match) return failure(id, 404, 'NOT_FOUND');
       const kind = match[2];
       if (request.method !== (kind === 'commands' ? 'POST' : 'GET'))
         return failure(id, 405, 'METHOD_NOT_ALLOWED');
+      const isExport = kind === 'class-gradebook.csv';
       const filters = query(
         request,
         kind === 'commands'
           ? []
-          : [
-              'q',
-              'state',
-              'limit',
-              'cursor',
-              ...(kind === 'offerings'
-                ? ['source']
-            : kind === 'classes' ? ['admission', 'center', 'branch', 'college', 'major']
-                : kind === 'enrollments'
-                  ? ['offering', 'member', 'admission', 'studentType', 'major']
-                : kind === 'assignments'
-                  ? ['offering', 'member']
-                  : kind === 'class-members'
-                    ? ['classId', 'member']
-                    : kind === 'teachers'
-                      ? ['offering', 'classId', 'employeeNo', 'teacherName', 'localSchool']
-                      : kind === 'owner-candidates'
-                        ? ['purpose', 'courseId']
-                        : kind === 'history'
-                          ? ['event', 'from', 'through']
-                          : []),
-            ],
+          : isExport
+            ? ['classes', 'term', 'course', 'report', 'passingScore']
+            : [
+                'q',
+                'state',
+                'limit',
+                'cursor',
+                ...(kind === 'offerings'
+                  ? ['source']
+                  : kind === 'classes'
+                    ? ['admission', 'center', 'branch', 'college', 'major']
+                    : kind === 'enrollments'
+                      ? ['offering', 'member', 'admission', 'studentType', 'major']
+                      : kind === 'assignments'
+                        ? ['offering', 'member']
+                        : kind === 'class-members'
+                          ? ['classId', 'member']
+                          : kind === 'teachers'
+                            ? ['offering', 'classId', 'employeeNo', 'teacherName', 'localSchool']
+                            : kind === 'owner-candidates'
+                              ? ['purpose', 'courseId', 'employeeNo', 'teacherName', 'localSchool']
+                              : kind === 'history'
+                                ? ['event', 'from', 'through', 'timeZone']
+                                : []),
+              ],
+        // 50 class UUIDs with encoded separators, plus the optional report and filters.
+        isExport ? 2200 : undefined,
       );
       const tenant = academicId(match[1]);
       const token = cookie(request);
@@ -92,6 +98,24 @@ export function createManagementHttp(
       } while (!space && cursor);
       if (!space) return failure(id, 403, 'FORBIDDEN');
       const context = { handle, tenantId: tenant, actorMembershipId: space.membershipId };
+      if (isExport) {
+        const file = await pages.exportClassGradebook(context, filters);
+        if (file === null)
+          return new Response(null, {
+            status: 204,
+            headers: { 'Cache-Control': 'no-store', 'X-Request-Id': id },
+          });
+        return new Response(file.csv, {
+          headers: {
+            'Content-Type': 'text/csv; charset=utf-8',
+            'Content-Disposition': `attachment; filename="${file.filename}"`,
+            'Cache-Control': 'no-store',
+            'Cross-Origin-Resource-Policy': 'same-origin',
+            'X-Content-Type-Options': 'nosniff',
+            'X-Request-Id': id,
+          },
+        });
+      }
       if (
         kind === 'offerings' ||
         kind === 'enrollments' ||
@@ -129,13 +153,15 @@ export function createManagementHttp(
         const status =
           error.code === 'INVALID_INPUT'
             ? 400
-            : error.code === 'FORBIDDEN' || error.code === 'INACTIVE_MEMBER'
-              ? 403
-              : error.code === 'NOT_FOUND'
-                ? 404
-                : error.code === 'UNAVAILABLE'
-                  ? 503
-                  : 409;
+            : error.code === 'EXPORT_LIMIT'
+              ? 413
+              : error.code === 'FORBIDDEN' || error.code === 'INACTIVE_MEMBER'
+                ? 403
+                : error.code === 'NOT_FOUND'
+                  ? 404
+                  : error.code === 'UNAVAILABLE'
+                    ? 503
+                    : 409;
         return failure(id, status, error.code);
       }
       const code = (error as { code?: string }).code;

@@ -1,4 +1,6 @@
 import { managementAuditEvents } from '@/lib/zhiban/application/management/service';
+import type { ClassGradebookQuery } from '@/lib/zhiban/application/management/class-gradebook';
+import { readClassGradebook } from './class-gradebook';
 import type { PoolClient } from 'pg';
 import type {
   ManagementQuery,
@@ -38,6 +40,10 @@ export class ManagementPgTransaction implements ManagementTransaction {
     private readonly client: PoolClient,
     private readonly identity: PoolClient,
   ) {}
+  classGradebook(actor: AcademicActor, query: ClassGradebookQuery) {
+    requireAcademic(academicAdmin(actor), 'FORBIDDEN');
+    return readClassGradebook(this.client, actor, query);
+  }
   private async teachers(actor: AcademicActor, q: ManagementQuery, exactName = false) {
     let course: string | null = q.courseId ?? null;
     let offerings: string[] = [];
@@ -52,7 +58,7 @@ export class ManagementPgTransaction implements ManagementTransaction {
       course = row.course_id;
       offerings = [q.offering];
     } else if (course) {
-      // Owner candidacy is metadata, never a teaching permission or scope conversion.
+      // Current course scope restricts eligible responsibility candidates.
       offerings = (
         await this.client.query(
           'SELECT id FROM zhiban_academic.offerings WHERE tenant_id=$1 AND course_id=$2 ORDER BY id LIMIT 2001',
@@ -187,14 +193,16 @@ export class ManagementPgTransaction implements ManagementTransaction {
         FROM zhiban_academic.audit_events a
         LEFT JOIN zhiban_academic.people p ON p.tenant_id=a.tenant_id AND p.membership_id=a.actor_id
         CROSS JOIN LATERAL (SELECT
-          CASE WHEN a.event_type IN ('EDIT_TERM','SET_TERM_ACTIVE','DELETE_TERM','EDIT_CLASS','SET_CLASS_ACTIVE','DELETE_CLASS','EDIT_COURSE','PUBLISH_COURSE','ARCHIVE_COURSE','DELETE_COURSE','CLASS_HEAD_TEACHER','UPDATE_OFFERING','DELETE_OFFERING','END_TEACHER','WITHDRAW','TRANSFER') THEN left(a.facts->'command'->>'id',36)
+          CASE WHEN a.event_type IN ('EDIT_TERM','SET_TERM_ACTIVE','DELETE_TERM','EDIT_CLASS','SET_CLASS_ACTIVE','DELETE_CLASS','EDIT_COURSE','ASSIGN_COURSE_TEACHER','PUBLISH_COURSE','ARCHIVE_COURSE','DELETE_COURSE','CLASS_HEAD_TEACHER','UPDATE_OFFERING','NORMALIZE_IMPORTED_OFFERING','DELETE_OFFERING','END_TEACHER','WITHDRAW','TRANSFER') THEN left(a.facts->'command'->>'id',36)
             WHEN a.event_type='CLASS_MEMBER' THEN left(a.facts->'command'->>'classId',36)
             WHEN a.event_type IN ('PREPARE_TEACHER','ASSIGN_TEACHER','ENROLL') THEN left(a.facts->'command'->>'offeringId',36) ELSE NULL END AS target_id,
-          CASE WHEN a.event_type IN ('DELETE_TERM','DELETE_COURSE','DELETE_CLASS','DELETE_OFFERING') THEN left(a.facts->'before'->>'code',40) WHEN a.event_type IN ('CREATE_TERM','CREATE_COURSE','CREATE_CLASS','CREATE_OFFERING') THEN left(a.facts->'command'->>'code',40) ELSE NULL END AS object_code,
-          CASE WHEN a.event_type IN ('DELETE_TERM','DELETE_COURSE','DELETE_CLASS','DELETE_OFFERING') THEN left(a.facts->'before'->>'name',120) WHEN a.event_type IN ('CREATE_TERM','EDIT_TERM','CREATE_COURSE','EDIT_COURSE','CREATE_CLASS','EDIT_CLASS','CREATE_OFFERING','UPDATE_OFFERING') THEN left(a.facts->'command'->>'name',120) ELSE NULL END AS object_name,
-          CASE WHEN a.event_type IN ('CLASS_MEMBER','ASSIGN_TEACHER','ENROLL') THEN a.facts->'command'->>'membershipId'
+          CASE WHEN a.event_type IN ('CREATE_TERM','EDIT_TERM','SET_TERM_ACTIVE','DELETE_TERM','CREATE_COURSE','EDIT_COURSE','ASSIGN_COURSE_TEACHER','PUBLISH_COURSE','ARCHIVE_COURSE','DELETE_COURSE','CREATE_CLASS','EDIT_CLASS','SET_CLASS_ACTIVE','DELETE_CLASS','CLASS_HEAD_TEACHER','CREATE_OFFERING','UPDATE_OFFERING','NORMALIZE_IMPORTED_OFFERING','DELETE_OFFERING')
+            THEN left(coalesce(a.facts->'command'->>'code',a.facts->'before'->>'code'),40) END AS object_code,
+          CASE WHEN a.event_type IN ('CREATE_TERM','EDIT_TERM','SET_TERM_ACTIVE','DELETE_TERM','CREATE_COURSE','EDIT_COURSE','ASSIGN_COURSE_TEACHER','PUBLISH_COURSE','ARCHIVE_COURSE','DELETE_COURSE','CREATE_CLASS','EDIT_CLASS','SET_CLASS_ACTIVE','DELETE_CLASS','CLASS_HEAD_TEACHER','CREATE_OFFERING','UPDATE_OFFERING','NORMALIZE_IMPORTED_OFFERING','DELETE_OFFERING')
+            THEN left(coalesce(a.facts->'command'->>'name',a.facts->'before'->>'name'),120) END AS object_name,
+          CASE WHEN a.event_type IN ('CLASS_MEMBER','PREPARE_TEACHER','ASSIGN_TEACHER','ENROLL') THEN a.facts->'command'->>'membershipId'
             WHEN a.event_type='CLASS_HEAD_TEACHER' THEN coalesce(a.facts->'command'->>'membershipId',a.facts->'before'->>'head_teacher_id')
-            WHEN a.event_type IN ('CREATE_COURSE','EDIT_COURSE') THEN coalesce(a.facts->'command'->>'ownerMembershipId',a.facts->'before'->>'owner_membership_id')
+            WHEN a.event_type IN ('CREATE_COURSE','EDIT_COURSE','ASSIGN_COURSE_TEACHER') THEN coalesce(a.facts->'command'->>'ownerMembershipId',a.facts->'before'->>'owner_membership_id')
             WHEN a.event_type IN ('END_TEACHER','WITHDRAW','TRANSFER') THEN a.facts->'before'->>'membership_id' ELSE NULL END AS member_ref
         ) d
         CROSS JOIN LATERAL (SELECT CASE WHEN lower(d.member_ref) ~ '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$' THEN lower(d.member_ref)::uuid ELSE NULL END AS member_id) m
@@ -388,7 +396,7 @@ export class ManagementPgTransaction implements ManagementTransaction {
       // Closed source-code map: no user-provided table or projection identifiers.
       const projections = {
         courses:
-          'id,code,name,description,owner_membership_id,(SELECT p.display_name FROM zhiban_academic.people p WHERE p.tenant_id=courses.tenant_id AND p.membership_id=courses.owner_membership_id) AS owner_name,status,published_version,revision',
+          'id,code,name,description,owner_membership_id,(SELECT p.display_name FROM zhiban_academic.people p WHERE p.tenant_id=courses.tenant_id AND p.membership_id=courses.owner_membership_id) AS owner_name,(SELECT d.employee_no FROM zhiban_profile.directory_records d WHERE d.tenant_id=courses.tenant_id AND d.membership_id=courses.owner_membership_id) AS owner_no,status,published_version,revision',
         terms: 'id,code,name,starts_on::text,ends_on::text,active,revision',
       };
       rows = (

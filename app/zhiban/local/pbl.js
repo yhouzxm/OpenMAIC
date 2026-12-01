@@ -472,7 +472,7 @@
   const loadProjects = async () => {
     const data = await api(current.after ? '?after=' + current.after : '');
     body.replaceChildren();
-    if (teacher) projectForm();
+    if (teacher && data.canManageContent === true) projectForm();
     const list = panel('课程项目');
     for (const x of data.rows) {
       const card = panel('', list);
@@ -509,7 +509,7 @@
         'pbl-note',
       ),
     );
-    if (teacher) {
+    if (teacher && data.canManageContent === true) {
       const controls = el('div', undefined, 'pbl-row');
       box.append(controls);
       button(

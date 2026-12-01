@@ -120,13 +120,323 @@ const names: Record<string, string> = {
   asr: '语音识别',
   document: '文档解析',
 };
+const eventTime = new Intl.DateTimeFormat('zh-CN', {
+  dateStyle: 'medium',
+  timeStyle: 'medium',
+  timeZone: 'Asia/Shanghai',
+});
+const eventKinds: Record<string, string> = {
+  CONFIG_CHANGED: '配置变更',
+  CHECK_STARTED: '连接检查',
+  CHECK_FINISHED: '连接检查',
+};
+const eventStates: Record<string, { label: string; tone: string }> = {
+  PASS: { label: '通过', tone: 'success' },
+  FAILED: { label: '失败', tone: 'failure' },
+  UNKNOWN: { label: '待查证', tone: 'pending' },
+  RUNNING_OR_UNKNOWN: { label: '进行中／待查证', tone: 'pending' },
+};
+
+function eventDescription(event: EventRow) {
+  const summary = event.summary;
+  const kind = typeof summary.kind === 'string' ? summary.kind : '';
+  const provider = typeof summary.provider === 'string' ? summary.provider : '';
+  const slots = Array.isArray(summary.slots)
+    ? [...new Set(summary.slots.filter((value): value is string => typeof value === 'string'))]
+    : [];
+  if (event.event_kind === 'CONFIG_CHANGED') {
+    const action =
+      kind === 'slots'
+        ? '调整教学模型分配'
+        : kind === 'remove-provider'
+          ? '移除服务商'
+          : kind === 'provider'
+            ? '更新服务商配置'
+            : '更新配置';
+    return {
+      headline: [action, provider].filter(Boolean).join(' · '),
+      details: [
+        ...(slots.length ? [['涉及模型槽位', slots.join('、')]] : []),
+        ...(typeof summary.preset === 'string' ? [['服务商预设', summary.preset]] : []),
+        ...(summary.keyChanged === true ? [['密钥', '已更新']] : []),
+      ],
+    };
+  }
+  if (event.event_kind === 'CHECK_STARTED' || event.event_kind === 'CHECK_FINISHED') {
+    const models = Array.isArray(summary.models)
+      ? summary.models.flatMap((model) => (typeof model?.id === 'string' ? [model.id] : []))
+      : null;
+    return {
+      headline:
+        [kind === 'catalogue' ? '模型目录' : names[kind], provider].filter(Boolean).join(' · ') ||
+        '连接检查',
+      details: [
+        ...(typeof summary.model === 'string' ? [['模型', summary.model]] : []),
+        ...(models ? [['返回模型', models.length ? models.join('、') : '无']] : []),
+      ],
+    };
+  }
+  return { headline: '服务变更', details: [] };
+}
+
+type HistoryPage = { items: EventRow[]; next: string | null };
+const blankHistoryFilters = { event: 'ALL', from: '', through: '' };
+type HistoryRequest = { cursors: (string | null)[]; filters: typeof blankHistoryFilters };
+function ServiceHistory() {
+  const [request, setRequest] = useState<HistoryRequest>({
+    cursors: [null],
+    filters: blankHistoryFilters,
+  });
+  const [draft, setDraft] = useState(blankHistoryFilters);
+  const [filterError, setFilterError] = useState('');
+  const [page, setPage] = useState<(HistoryPage & HistoryRequest) | null>(null);
+  const [error, setError] = useState('');
+  const [loading, setLoading] = useState(true);
+  useEffect(() => {
+    const controller = new AbortController();
+    async function load() {
+      try {
+        const cursor = request.cursors.at(-1);
+        const query = new URLSearchParams();
+        if (cursor) query.set('cursor', cursor);
+        for (const [key, value] of Object.entries(request.filters))
+          if (value && value !== 'ALL') query.set(key, value);
+        const r = await wire('/events' + (query.size ? '?' + query : ''), {
+          signal: AbortSignal.any([controller.signal, AbortSignal.timeout(12000)]),
+        });
+        if (!r.ok) {
+          if (!controller.signal.aborted && (r.status === 401 || r.status === 403)) {
+            setPage(null);
+            setError(r.status === 401 ? '登录已到期，请重新登录。' : '当前账号无权查看变更记录。');
+            return;
+          }
+          if (!controller.signal.aborted && r.status === 400) {
+            setError('请核对操作类型、日期和分页。');
+            return;
+          }
+          throw Error('读取记录失败');
+        }
+        const data: HistoryPage = await r.json();
+        if (!controller.signal.aborted) setPage({ ...data, ...request });
+      } catch {
+        if (!controller.signal.aborted) setError('读取记录失败，请重试。');
+      } finally {
+        if (!controller.signal.aborted) setLoading(false);
+      }
+    }
+    void load();
+    return () => controller.abort();
+  }, [request]);
+  function loadPage(selection: HistoryRequest) {
+    setError('');
+    setLoading(true);
+    setRequest({ cursors: selection.cursors, filters: selection.filters });
+  }
+  function applyFilters(event: React.FormEvent) {
+    event.preventDefault();
+    if (loading) return;
+    if (draft.from && draft.through && draft.from > draft.through) {
+      setFilterError('结束日期不能早于开始日期。');
+      return;
+    }
+    setFilterError('');
+    loadPage({ cursors: [null], filters: draft });
+  }
+  const filtered =
+    page && (page.filters.event !== 'ALL' || page.filters.from || page.filters.through);
+  const pageNumber = page?.cursors.length ?? 1;
+  const description = loading
+    ? '正在读取变更记录…'
+    : error ||
+      (page?.items.length
+        ? `第 ${pageNumber} 页 · 本页 ${page.items.length} 条`
+        : filtered
+          ? '没有符合筛选条件的记录。'
+          : '当前空间暂无记录。');
+  return (
+    <section className="admin-panel service-history" aria-labelledby="service-history-title">
+      <header className="service-history-header">
+        <div>
+          <h2 id="service-history-title">变更记录</h2>
+          <p>配置变更与连接检查 · 北京时间</p>
+        </div>
+        <button
+          type="button"
+          className="button secondary"
+          disabled={loading}
+          onClick={() => loadPage(error ? request : { ...request, cursors: [null] })}
+        >
+          {error ? '重试' : '刷新最新记录'}
+        </button>
+      </header>
+      <div className="academic-filter-toolbar service-history-toolbar">
+        <form
+          className="management-filters academic-filters service-history-filters"
+          onSubmit={applyFilters}
+        >
+          <label>
+            操作类型
+            <select
+              value={draft.event}
+              disabled={loading}
+              onChange={(e) => setDraft({ ...draft, event: e.target.value })}
+            >
+              <option value="ALL">全部操作</option>
+              <option value="CONFIG_CHANGED">配置变更</option>
+              <option value="CONNECTION_CHECK">连接检查</option>
+            </select>
+          </label>
+          <div className="history-filter-dates">
+            {(
+              [
+                ['from', '开始日期'],
+                ['through', '结束日期'],
+              ] as const
+            ).map(([key, label]) => (
+              <label key={key}>
+                {label}
+                <input
+                  type="date"
+                  min="1970-01-01"
+                  max="9999-12-31"
+                  value={draft[key]}
+                  disabled={loading}
+                  aria-invalid={key === 'through' && !!filterError}
+                  onChange={(e) => {
+                    setFilterError('');
+                    setDraft({ ...draft, [key]: e.target.value });
+                  }}
+                />
+              </label>
+            ))}
+          </div>
+          <div className="academic-filter-actions">
+            <button type="submit" disabled={loading}>
+              查询
+            </button>
+            <button
+              type="button"
+              className="admin-control"
+              disabled={loading}
+              onClick={() => {
+                setDraft(blankHistoryFilters);
+                setFilterError('');
+                loadPage({ cursors: [null], filters: blankHistoryFilters });
+              }}
+            >
+              重置
+            </button>
+          </div>
+        </form>
+        {filterError && (
+          <p className="service-history-filter-error" role="alert">
+            {filterError}
+          </p>
+        )}
+      </div>
+      <p className="service-history-status" role="status">
+        {description}
+      </p>
+      <div aria-busy={loading}>
+        {!!page?.items.length && (
+          <table className="service-history-table" role="table" aria-label="服务变更记录">
+            <thead role="rowgroup">
+              <tr role="row">
+                {['时间', '操作', '内容', '操作者成员 ID', '配置版本'].map((label) => (
+                  <th key={label} role="columnheader" scope="col">
+                    {label}
+                  </th>
+                ))}
+              </tr>
+            </thead>
+            <tbody role="rowgroup">
+              {page.items.map((event) => {
+                const date = new Date(event.created_at);
+                const { headline, details } = eventDescription(event);
+                const state =
+                  typeof event.summary.state === 'string'
+                    ? eventStates[event.summary.state]
+                    : undefined;
+                return (
+                  <tr key={event.id} role="row">
+                    <td role="cell" className="service-history-time">
+                      {Number.isFinite(date.getTime()) ? (
+                        <time dateTime={date.toISOString()}>{eventTime.format(date)}</time>
+                      ) : (
+                        '时间未知'
+                      )}
+                    </td>
+                    <td role="cell" className="service-history-kind">
+                      {eventKinds[event.event_kind] ?? '其他操作'}
+                    </td>
+                    <td role="cell" className="service-history-content">
+                      <span className="service-history-summary">{headline}</span>
+                      {state && (
+                        <span className="service-history-tag" data-tone={state.tone}>
+                          {state.label}
+                        </span>
+                      )}
+                      {!!details.length && (
+                        <details>
+                          <summary>查看详情</summary>
+                          <dl>
+                            {details.map(([label, value]) => (
+                              <div key={label}>
+                                <dt>{label}</dt>
+                                <dd>{value}</dd>
+                              </div>
+                            ))}
+                          </dl>
+                        </details>
+                      )}
+                    </td>
+                    <td role="cell" className="service-history-actor">
+                      <span className="service-history-mobile-label" aria-hidden="true">
+                        操作者成员 ID
+                      </span>
+                      <code>{event.actor_id}</code>
+                    </td>
+                    <td role="cell" className="service-history-version">
+                      <span className="service-history-mobile-label" aria-hidden="true">
+                        配置版本
+                      </span>
+                      {event.revision ?? '部署默认'}
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        )}
+      </div>
+      {page && (pageNumber > 1 || page.next) && (
+        <nav className="service-history-pagination" aria-label="变更记录分页">
+          <button
+            type="button"
+            disabled={loading || pageNumber === 1}
+            onClick={() => loadPage({ ...page, cursors: page.cursors.slice(0, -1) })}
+          >
+            上一页
+          </button>
+          <span>第 {pageNumber} 页</span>
+          <button
+            type="button"
+            disabled={loading || !page.next}
+            onClick={() => loadPage({ ...page, cursors: [...page.cursors, page.next] })}
+          >
+            下一页
+          </button>
+        </nav>
+      )}
+    </section>
+  );
+}
+
 function Center() {
   const [section, setSection] = useState('status'),
     [tab, setTab] = useState<ServiceTab>('providers'),
     [view, setView] = useState<ModelSettingsView | null>(null),
     [notice, setNotice] = useState('正在核对管理员权限…'),
-    [events, setEvents] = useState<EventRow[]>([]),
-    [next, setNext] = useState<string | null>(null),
     [month, setMonth] = useState(new Date().toISOString().slice(0, 7)),
     [probeKind, setProbeKind] = useState('llm'),
     [probeProvider, setProbeProvider] = useState(''),
@@ -142,19 +452,6 @@ function Center() {
     void Promise.resolve().then(reload);
     return client.subscribe(() => setView(client.getState().view));
   }, [reload]);
-  async function history(cursor?: string) {
-    const r = await wire('/events' + (cursor ? '?cursor=' + cursor : ''));
-    if (!r.ok) {
-      setNotice('读取记录失败，权限可能已变化');
-      return;
-    }
-    const d = await r.json();
-    setEvents(d.items);
-    setNext(d.next);
-  }
-  useEffect(() => {
-    if (section === 'history') void Promise.resolve().then(() => history());
-  }, [section]);
   async function check() {
     setChecking(true);
     try {
@@ -354,6 +651,9 @@ function Center() {
             )}
             {(section === 'providers' || section === 'models') && (
               <section className="service-panel admin-panel">
+                <p>
+                  机构统一配置：供本机构教学使用。教师在本人课程备课工作区保存的个人配置仅供本人使用，不修改此处的机构密钥；部署锁定项仍优先。
+                </p>
                 <ServerSettingsGate client={client}>
                   {(v, apply) =>
                     section === 'providers' ? (
@@ -382,49 +682,7 @@ function Center() {
                 <UsageDashboard key={month} fetchUsage={usage} />
               </section>
             )}
-            {section === 'history' && (
-              <section className="admin-panel">
-                <h2>配置与连接检查记录</h2>
-                <button onClick={() => void history()}>刷新最新记录</button>
-                <div className="service-scroll">
-                  <table>
-                    <thead>
-                      <tr>
-                        <th>时间</th>
-                        <th>操作</th>
-                        <th>操作者（成员标识）</th>
-                        <th>版本</th>
-                        <th>内容</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {events.map((e) => (
-                        <tr key={e.id}>
-                          <td>{new Date(e.created_at).toLocaleString('zh-CN')}</td>
-                          <td>
-                            {e.event_kind === 'CONFIG_CHANGED'
-                              ? '配置变更'
-                              : e.event_kind === 'CHECK_FINISHED'
-                                ? '连接检查结果'
-                                : '检查中／结果待查证'}
-                          </td>
-                          <td>{e.actor_id}</td>
-                          <td>{e.revision ?? '部署默认'}</td>
-                          <td>
-                            <details>
-                              <summary>查看内容</summary>
-                              <pre>{JSON.stringify(e.summary, null, 2)}</pre>
-                            </details>
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-                {!events.length && <p>当前空间暂无记录。</p>}
-                {next && <button onClick={() => void history(next)}>更早记录</button>}
-              </section>
-            )}
+            {section === 'history' && <ServiceHistory />}
           </>
         )}
       </div>

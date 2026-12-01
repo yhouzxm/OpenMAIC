@@ -1,0 +1,34 @@
+{
+  "evidenceOrigin": "LOCAL",
+  "githubActions": false,
+  "scope": "Shared admin action presentation",
+  "sources": [
+    "app/zhiban/local/admin-shell.js",
+    "app/zhiban/local/workspace.css"
+  ],
+  "liveRelease": "/home/zxm/.local/state/zhiban-admin-actions-final.6oapnrv6/release",
+  "profileSha256": "e3c8ba27dea2cd94d9bc4e5672631edaac4866eb6851995942a62ea15c048c16",
+  "verification": {
+    "jsSyntax": true,
+    "targetedEslint": true,
+    "actualInstitutionQuery": true,
+    "actualCreateDialogOpenCancel": true,
+    "actualDeleteConfirmationOpenCancel": true,
+    "actualWriteSubmitted": false,
+    "equalFooterButtonSizesAndOrder": true,
+    "primaryComputedColor": "rgb(22, 100, 204)",
+    "dangerComputedColor": "rgb(180, 35, 50)",
+    "desktopWidth": 1440,
+    "mobileWidth": 390,
+    "legacyFooterDynamicPresentationFixture": true
+  },
+  "visualComparison": [
+    "Primary blue / secondary white / destructive red",
+    "Footer equal size",
+    "Cancel before save in DOM order",
+    "Compact row buttons",
+    "Mobile dialog actions within viewport"
+  ],
+  "copyChanges": false,
+  "boundary": "Presentation-only; no schema or authorization changes. Other admin pages share the rule without individual authenticated business journeys. No commit, push or CI. Chromium fallback after IAB had no accessible tabs."
+}

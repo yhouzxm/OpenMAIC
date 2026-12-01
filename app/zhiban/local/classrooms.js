@@ -101,7 +101,9 @@
       const history = el('section', undefined, 'classroom-history');
       history.setAttribute('aria-label', role === 'teacher' ? '课堂结果汇总' : '我的课堂历史');
       root.append(history);
+      const historyPagination = window.zhibanPagination.create();
       let historyPage = 0,
+        knownHistoryPages = 1,
         historyEpoch = 0;
       async function loadHistory(page = historyPage) {
         const version = ++historyEpoch;
@@ -111,7 +113,7 @@
             null,
             base.replace(/classrooms$/, 'classroom-results') + '?page=' + page,
           );
-          if (!live() || version !== historyEpoch) return;
+          if (!live() || version !== historyEpoch) return false;
           historyPage = data.page;
           history.replaceChildren(
             el('h3', data.mode === 'TEACHER' ? '课堂结果汇总' : '我的课堂历史'),
@@ -167,15 +169,27 @@
             } else card.append(el('p', '已进入；此记录不提供历史讲义内容，也不创建新尝试。'));
             history.append(card);
           }
-          const controls = el('div', undefined, 'outline-toolbar');
-          const prev = button('上一页课堂记录', () => loadHistory(historyPage - 1));
-          prev.disabled = historyPage === 0;
-          const next = button('下一页课堂记录', () => loadHistory(historyPage + 1));
-          next.disabled = !data.hasMore || historyPage >= 9999;
-          const refresh = button('刷新课堂记录', () => loadHistory());
+          const nav = el('nav');
+          nav.setAttribute('aria-label', data.mode === 'TEACHER' ? '课堂结果分页' : '课堂历史分页');
+          history.append(nav);
+          const hasNext = data.hasMore && historyPage < 9999;
+          knownHistoryPages = hasNext
+            ? Math.max(knownHistoryPages, historyPage + 2)
+            : historyPage + 1;
+          historyPagination.render(nav, {
+            key: base,
+            page: historyPage + 1,
+            knownPages: knownHistoryPages,
+            hasNext,
+            move: (target) => loadHistory(target - 1),
+          });
+          const refresh = button('刷新课堂记录', () => {
+            historyPagination.cancel();
+            return loadHistory();
+          });
           refresh.disabled = false;
-          controls.append(prev, el('span', `课堂记录第 ${historyPage + 1} 页`), next, refresh);
-          history.append(controls);
+          history.append(refresh);
+          return true;
         } catch (e) {
           if (live() && version === historyEpoch) {
             history.replaceChildren(
@@ -183,6 +197,7 @@
               button('重试课堂记录', () => loadHistory()),
             );
           }
+          return false;
         }
       }
       const live = () => !dead && root.isConnected;
@@ -375,7 +390,7 @@
           retry.disabled = busy;
           tools.append(retry);
         }
-        if (value.mode === 'TEACHER') {
+        if (value.mode === 'TEACHER' && value.canManageContent === true) {
           create.querySelectorAll('input,button').forEach((n) => (n.disabled = busy || !!pending));
           tools.append(create);
         }
@@ -399,7 +414,8 @@
                 `开放：${s.opens_at === null ? '不限' : new Date(Number(s.opens_at)).toLocaleString()}；关闭：${s.closes_at === null ? '不限' : new Date(Number(s.closes_at)).toLocaleString()}`,
               ),
             );
-          const teacher = value.mode === 'TEACHER';
+          const teacher = value.mode === 'TEACHER',
+            canManage = value.canManageContent === true;
           const planLink = el(
             'a',
             teacher ? '编辑／运行课堂教案与实验' : '查看本课堂教案与实验',
@@ -501,14 +517,14 @@
               card.append(form);
             }
           }
-          if (teacher && s.state === 'DRAFT')
+          if (canManage && s.state === 'DRAFT')
             card.append(
               button('发布课堂', () =>
                 act({ type: 'PUBLISH_CLASSROOM', id: s.id, revision: s.revision }),
               ),
             );
           if (
-            teacher &&
+            canManage &&
             s.state === 'PUBLISHED' &&
             !['RUNNING', 'PAUSED'].includes(s.flow?.state)
           ) {
@@ -617,7 +633,7 @@
               ),
             );
             if (!d.available) task.append(el('p', '目标版本已失效，请教师重新派发。', 'notice'));
-            if (teacher && d.kind === 'LECTURE' && d.state === 'ACTIVE' && d.available) {
+            if (canManage && d.kind === 'LECTURE' && d.state === 'ACTIVE' && d.available) {
               const position = el('div', undefined, 'outline-toolbar');
               position.append(el('p', `课堂讲义同步：第 ${d.current_page} / ${d.page_count} 页`));
               for (const [label, page] of [
@@ -652,7 +668,7 @@
                   act({ type: 'ENTER_TASK', id: s.id, revision: s.revision, dispatchId: d.id }),
                 ),
               );
-            if (teacher && d.joint) {
+            if (canManage && d.joint) {
               const records = el('a', '查看联合任务可信记录', 'button secondary');
               records.href = `/api/zhiban/content/${tenant}/offerings/${offering.id}/resources/${d.joint.resourceId}/records`;
               task.append(
@@ -660,7 +676,7 @@
                 el('p', '学生进入会固定关联此活动版本；互动操作不直接计为完成或成绩。', 'muted'),
               );
             }
-            if (teacher) {
+            if (canManage) {
               task.append(el('p', `已进入 ${d.participants.length} 人（进入记录，不代表完成）`));
               d.participants.forEach((p) =>
                 task.append(
@@ -709,6 +725,7 @@
                 notice.textContent = e.message;
                 value = null;
                 historyEpoch++;
+                historyPagination.cancel();
                 history.replaceChildren();
                 list.replaceChildren();
                 tools.replaceChildren(
@@ -727,6 +744,7 @@
         dead = true;
         epoch++;
         historyEpoch++;
+        historyPagination.cancel();
         clearInterval(timer);
         controllers.forEach((c) => c.abort());
         document.removeEventListener('click', leaveGuard, true);

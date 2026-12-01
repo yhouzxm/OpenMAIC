@@ -193,7 +193,11 @@ export async function collectSourceHashes() {
     ...Object.values(preparationFiles).flat(),
   ])
     hashes[p] = digest(await readFile(p));
-  for (const folder of ['docs/v2/candidates/m5-content', 'docs/v2/candidates/pg18-provider-v1']) {
+  for (const folder of [
+    'docs/v2/candidates/m5-content',
+    'docs/v2/candidates/pg18-provider-v1',
+    'docs/v2/candidates/course-teacher-roles',
+  ]) {
     for (const f of await readdir(folder))
       if (f.endsWith('.sql')) hashes[join(folder, f)] = digest(await readFile(join(folder, f)));
   }

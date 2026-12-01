@@ -1,0 +1,26 @@
+{
+  "evidenceOrigin": "LOCAL",
+  "githubActions": false,
+  "scope": "Admin query toolbar visual emphasis",
+  "source": "app/zhiban/local/workspace.css",
+  "designReference": "Existing admin layout; small UI fix, no new concept",
+  "liveRelease": "/home/zxm/.local/state/zhiban-search-buttons.bzsartfm/release",
+  "verified": {
+    "systemAdminLogin": true,
+    "institutionQuery": true,
+    "desktopWidth": 1440,
+    "mobileWidth": 390,
+    "buttonBlueWhite": true,
+    "mobileButtonWithinViewport": true,
+    "viewImageComparedBeforeAfter": true
+  },
+  "visualReview": [
+    "Blue background and white text",
+    "80px minimum button width",
+    "14px semibold label",
+    "Query and secondary action hierarchy",
+    "Mobile query button remains visible"
+  ],
+  "copyChanges": false,
+  "boundary": "Other admin toolbars share scoped CSS; not separately authenticated end-to-end. No business-data changes, migration, commit, push or CI."
+}

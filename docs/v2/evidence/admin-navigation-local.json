@@ -1,0 +1,63 @@
+{
+  "kind": "ZHIBAN_ADMIN_NAVIGATION_LOCAL_V1",
+  "at": "2026-11-28T21:20:06.300724+08:00",
+  "evidenceOrigin": "LOCAL",
+  "githubActions": false,
+  "status": "PASS",
+  "sourceHashes": {
+    "app/zhiban/local/admin-shell.js": "1e9d5aae15464e4de48ddf35f6f4bd2ca097791e2b10a37c038e797aa502618a",
+    "app/zhiban/local/workspace.css": "08a78051307d84163324489133d2e4dd5a30298938d2662165190c0cd2532363"
+  },
+  "regression": {
+    "before": "Desktop sidebar visible with aria-expanded=false; click only changed a mobile-only nav-open class. Header toggle also inherited form-button styles before moving to header.",
+    "after": "Desktop default expanded; collapse hides sidebar and enlarges content. Mobile default collapsed, menu stays in document flow and closes on item selection or Escape. State resets at desktop/mobile boundary."
+  },
+  "verification": {
+    "applicationBrowserLayoutTest": {
+      "scope": "REAL_SHARED_JS_CSS_WITH_EXPLICIT_ADMIN_API_AND_BODY_FIXTURES_NOT_IDENTITY_OR_BUSINESS_DATA_ACCEPTANCE",
+      "widths": [
+        1440,
+        801,
+        800,
+        390,
+        320
+      ],
+      "desktopCollapseAndExpand": true,
+      "contentWidthChanges": true,
+      "mobileInlineLayout": true,
+      "mobileProfileHidden": true,
+      "itemSelectionCloses": true,
+      "escapeCloses": true,
+      "resizeResets": true,
+      "noHorizontalOverflow": true,
+      "headerButtonRetainsHeaderStyle": true
+    },
+    "visualInspection": [
+      "desktop header and sidebar",
+      "mobile inline menu"
+    ],
+    "nodeSyntax": true,
+    "targetedEslint": true,
+    "diffWhitespace": true,
+    "live3489": {
+      "status": "PASS",
+      "evidenceOrigin": "LOCAL",
+      "githubActions": false,
+      "origin": "http://192.168.0.103:3489",
+      "administratorLogin": true,
+      "navigationAssetsMatch": true,
+      "loopbackRedirect": true
+    }
+  },
+  "delivery": {
+    "profilePin": "8d283d611cb87b49cbd5bb54d2c403e225042b6617d61597aa1333e86cdf34eb",
+    "runtimeAndInstallationMetadataBackup": "/home/zxm/.local/state/zhiban-admin-nav.fttgb_mz/pre-live",
+    "databaseMigration": false,
+    "previousDatabaseBackupsRetained": true
+  },
+  "notRun": [
+    "GitHub CI",
+    "full classroom regression",
+    "new database/authentication regression suites"
+  ]
+}

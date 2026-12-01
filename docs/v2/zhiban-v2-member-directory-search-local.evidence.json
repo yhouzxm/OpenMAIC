@@ -1,0 +1,37 @@
+{
+  "evidenceOrigin": "LOCAL",
+  "githubActions": false,
+  "rootCause": "Name filtering occurred after the first 200 role-filtered memberships",
+  "change": "Tenant-scoped name/student/employee matching precedes the bounded Identity window; source search cursor retained",
+  "checks": {
+    "pg16RestrictedRoles": true,
+    "nameAfterFirst200": true,
+    "roleAllAndStudent": true,
+    "wrongRoleExcluded": true,
+    "numberSearch": true,
+    "noMatch": true,
+    "pagination205NoDuplicatesOrOmissions": true,
+    "nonAdminAndForeignTenantBoundaries": true,
+    "targetedTypes": true,
+    "eslint": true
+  },
+  "liveQuery": {
+    "status": "PASS",
+    "evidenceOrigin": "LOCAL",
+    "scope": "LIVE_PG18_READ_ONLY_QUERY_WITH_EXISTING_ADMIN_AND_SET_LOCAL_RUNTIME_ROLES_NOT_HTTP",
+    "targetBeyondFirst200": true,
+    "allRoleNameSearchFirstPage": true,
+    "matchedCount": 1,
+    "noDataWrites": true
+  },
+  "boundary": "Live PG18 verification uses read-only transactions with an existing administrator context and SET LOCAL runtime roles; not an authenticated institution-admin HTTP journey",
+  "noMigration": true,
+  "noBusinessDataWrites": true,
+  "deployment": {
+    "status": "PASS",
+    "origin": "http://192.168.88.101:3489",
+    "profilePin": "e583fe13e89b509f1607ae6e3bcbd6768ad05592f40bf6149f1461c942d11b46",
+    "configReceiptBackup": true,
+    "platformLoginAndServedAssets": true
+  }
+}

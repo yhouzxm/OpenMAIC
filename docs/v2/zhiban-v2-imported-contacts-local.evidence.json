@@ -1,0 +1,50 @@
+{
+  "evidenceOrigin": "LOCAL",
+  "githubActions": false,
+  "scope": "IMPORTED_CONTACTS_3489",
+  "pg16": {
+    "restrictedRoles": true,
+    "contactsPersisted": true,
+    "adminProjection": true,
+    "ownReadAndPersonalEmailPrecedence": true,
+    "concurrentRepeatStable": true,
+    "foreignTenantActorAndRevokedDelegationDenied": true,
+    "ordinaryContactMutationDenied": true
+  },
+  "pg18": {
+    "independentSourceProfile": true,
+    "backedUpBeforeUpgrade": true,
+    "firstAttemptSourceDriftRejected": true,
+    "rollbackExecuted": true,
+    "finalUpgradeReady": true,
+    "profilePin": "9d6534a5b3a7866db1c6595af2a387d84df21d069dd06dbc1b59667b3daa2b00"
+  },
+  "live": {
+    "status": "PASS",
+    "evidenceOrigin": "LOCAL",
+    "completed": 252,
+    "remainingInvalidIdentity": 21,
+    "credentialsUnchanged": true,
+    "noNewAccounts": true,
+    "readbackMatched": true
+  },
+  "browser": {
+    "realTeacherOwnContactRead": true,
+    "realRepeatFormSubmit": true,
+    "adminDialogSyntheticResponseOnly": true,
+    "desktopAndMobileDialog": true,
+    "noAuthenticatedInstitutionAdminBrowserSessionAvailable": true
+  },
+  "checks": {
+    "unitTests": 5,
+    "targetedTypes": true,
+    "fullLegacyProfileHarnessTypes": "existing errors in account-authority and verify-onboarding; not changed"
+  },
+  "boundary": {
+    "remainingSourceIdentityRows": 21,
+    "contactsReadOnlyInMemberDialog": true,
+    "noExistingContactOverwrite": true,
+    "noPasswordReset": true,
+    "noNewAccountsFromBackfill": true
+  }
+}

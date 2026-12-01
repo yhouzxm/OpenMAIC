@@ -261,31 +261,33 @@ export async function verifyManagementHistory(input: {
   page.on('request', (r) => paths.push(new URL(r.url()).pathname));
   await page.goto(origin + `/zhiban?space=${t}`);
   await page.getByRole('button', { name: '操作历史', exact: true }).click();
-  await expect(page.locator('.management-list > article')).toHaveCount(20);
-  await expect(page.locator('.management-list > article').first()).toContainText('编辑课程');
-  assert.equal(await page.locator('.management-list button').count(), 0);
+  await expect(page.locator('.history-table tbody tr')).toHaveCount(20);
+  await expect(page.locator('.history-table tbody tr').first()).toContainText('修改课程');
+  assert.equal(await page.getByRole('button', { name: '查看详情' }).count(), 20);
   assert.equal(await page.getByLabel('新建课程', { exact: true }).count(), 0);
   await page
     .getByRole('navigation', { name: '操作历史分页' })
-    .getByRole('button', { name: '下一页', exact: true })
+    .getByRole('button', { name: '下一页 >', exact: true })
     .click();
   await expect(page.getByText('第 2 页 · 本页 20 条', { exact: true })).toBeVisible();
   await page
     .getByRole('navigation', { name: '操作历史分页' })
-    .getByRole('button', { name: '上一页', exact: true })
+    .getByRole('button', { name: '< 上一页', exact: true })
     .click();
-  await expect(page.locator('.management-list > article').first()).toContainText('编辑课程');
-  await page.getByLabel('每页条数', { exact: true }).selectOption('10');
-  await page.getByRole('button', { name: '搜索', exact: true }).click();
-  await expect(page.locator('.management-list > article')).toHaveCount(10);
+  await expect(page.locator('.history-table tbody tr').first()).toContainText('修改课程');
+  await page.getByLabel('操作历史分页每页条数', { exact: true }).selectOption('10');
+  await expect(page.locator('.history-table tbody tr')).toHaveCount(10);
   await page.getByLabel('操作类型', { exact: true }).selectOption('CREATE_COURSE');
-  await page.getByLabel('开始日期（UTC）', { exact: true }).fill('2026-10-10');
-  await page.getByLabel('结束日期（UTC）', { exact: true }).fill('2026-10-10');
+  await page.getByLabel('开始日期', { exact: true }).fill('2026-10-10');
+  await page.getByLabel('结束日期', { exact: true }).fill('2026-10-10');
   await page.getByLabel('搜索操作历史', { exact: true }).fill(literal);
-  await page.getByRole('button', { name: '搜索', exact: true }).click();
-  await expect(page.locator('.management-list > article')).toHaveCount(1);
-  await expect(page.locator('.management-list')).toContainText(literal);
-  assert.equal(await page.locator('.management-list img').count(), 0);
+  await page.getByRole('button', { name: '查询', exact: true }).click();
+  await expect(page.locator('.history-table tbody tr')).toHaveCount(1);
+  await expect(page.locator('.history-results')).toContainText(literal);
+  assert.equal(await page.locator('.history-table img').count(), 0);
+  await page.getByRole('button', { name: '查看详情', exact: true }).click();
+  await expect(page.getByRole('dialog', { name: '操作记录详情' })).toContainText('记录 ID');
+  await page.keyboard.press('Escape');
   assert.ok(!paths.some((p) => p.startsWith('/api/zhiban/academic/')));
   const rechecked = page.waitForResponse(
     (r) => new URL(r.url()).pathname === `/api/zhiban/workspace/${t}/courses`,
@@ -294,7 +296,7 @@ export async function verifyManagementHistory(input: {
   await rechecked;
   await expect(page.getByLabel('搜索操作历史', { exact: true })).toHaveValue(literal);
   record(
-    'inline admin history paginates, filters event/date/literal text safely and survives qualified periodic refresh; no mutation controls or snapshot fallback',
+    'inline admin history paginates, filters by Beijing date and literal text, and retains filters after periodic refresh',
   );
   await page.route(
     `**${base}/history?**`,
@@ -306,11 +308,11 @@ export async function verifyManagementHistory(input: {
       }),
     { times: 1 },
   );
-  await page.getByRole('button', { name: '刷新本页', exact: true }).click();
+  await page.getByRole('button', { name: '查询', exact: true }).click();
   await expect(page.getByRole('button', { name: '重试操作历史', exact: true })).toBeVisible();
-  await expect(page.locator('.management-list')).toHaveCount(0);
+  await expect(page.locator('.history-results')).toHaveCount(0);
   await page.getByRole('button', { name: '重试操作历史', exact: true }).click();
-  await expect(page.locator('.management-list > article')).toHaveCount(1);
+  await expect(page.locator('.history-table tbody tr')).toHaveCount(1);
   await page.setViewportSize({ width: 390, height: 844 });
   assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
   assert.deepEqual(errors, []);
@@ -330,7 +332,7 @@ export async function verifyManagementHistory(input: {
     },
     { times: 1 },
   );
-  await page.getByRole('button', { name: '刷新本页', exact: true }).click();
+  await page.getByRole('button', { name: '查询', exact: true }).click();
   await started;
   // Space switch is outside the disabled management controls and destroys the old component.
   await page.getByRole('button', { name: 'analytics analytics', exact: true }).click();
@@ -341,10 +343,10 @@ export async function verifyManagementHistory(input: {
     'destroying the management root while history is delayed discards stale results and filters',
   );
   await page.getByRole('button', { name: '操作历史', exact: true }).click();
-  await expect(page.locator('.management-list > article')).toHaveCount(20);
+  await expect(page.locator('.history-table tbody tr')).toHaveCount(20);
   await page.getByRole('button', { name: '退出登录', exact: true }).click();
   await expect(page.getByRole('heading', { name: '登录智伴', exact: true })).toBeVisible();
-  await expect(page.locator('.management-list')).toHaveCount(0);
+  await expect(page.locator('.history-results')).toHaveCount(0);
   assert.equal((await http(`${base}/history`, manager)).status, 401);
   assert.equal(await count(), 622);
   record(

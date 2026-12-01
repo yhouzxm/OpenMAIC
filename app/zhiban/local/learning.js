@@ -531,7 +531,13 @@ const fileMime = (name) => attachmentMimeByExtension[name.split('.').pop().toLow
             parent.replaceChildren();
             displayed = { cursor: [...cursor], index, q, state, member, limit };
             const isTeacher = data.mode === 'TEACHER';
-            if (kind === 'activities' && focusedEditor && isTeacher && authorFlow) {
+            if (
+              kind === 'activities' &&
+              focusedEditor &&
+              isTeacher &&
+              data.canManageContent === true &&
+              authorFlow
+            ) {
               if (!authoredTarget) {
                 if (authorFlow.quiz)
                   children.add(
@@ -550,12 +556,17 @@ const fileMime = (name) => attachmentMimeByExtension[name.split('.').pop().toLow
               }
               return;
             }
-            if (kind === 'activities' && isTeacher && authorFlow) {
+            if (
+              kind === 'activities' &&
+              isTeacher &&
+              data.canManageContent === true &&
+              authorFlow
+            ) {
               if (authorFlow.action === 'compose' && !authoredTarget)
                 notice.textContent = '为原章节新建活动，保存后可返回并加入目录。';
               updateReturn();
             }
-            if (kind === 'activities' && isTeacher) {
+            if (kind === 'activities' && isTeacher && data.canManageContent === true) {
               authorForm(parent);
               const quizCreate = el('details');
               quizCreate.append(el('summary', '新建课程测验'));
@@ -679,9 +690,24 @@ const fileMime = (name) => attachmentMimeByExtension[name.split('.').pop().toLow
             prev.disabled = index === 0;
             next.disabled = !data.nextCursor;
             paginationUI.render(nav, {
-              key: JSON.stringify([kind, q, state, member, limit]), page: index + 1, knownPages: cursor.length, hasNext: !!data.nextCursor, size: limit,
-              move: (target) => { if (loading || busy || pending) return false; if (target > index + 1 && !cursor[target - 1]) cursor[target - 1] = data.nextCursor; index = target - 1; return load(); },
-              resize: (value) => { if (loading || busy || pending) return; limit = value; cursor = [null]; index = 0; return load(); },
+              key: JSON.stringify([kind, q, state, member, limit]),
+              page: index + 1,
+              knownPages: cursor.length,
+              hasNext: !!data.nextCursor,
+              size: limit,
+              move: (target) => {
+                if (loading || busy || pending) return false;
+                if (target > index + 1 && !cursor[target - 1]) cursor[target - 1] = data.nextCursor;
+                index = target - 1;
+                return load();
+              },
+              resize: (value) => {
+                if (loading || busy || pending) return;
+                limit = value;
+                cursor = [null];
+                index = 0;
+                return load();
+              },
             });
             parent.append(nav);
           } catch (e) {
@@ -1079,7 +1105,7 @@ const fileMime = (name) => attachmentMimeByExtension[name.split('.').pop().toLow
           ),
           el('p', a.prompt, 'learning-text'),
         );
-        if (teacher) {
+        if (teacher && data.canManageContent === true) {
           authorForm(card, a);
           card.append(
             button('发布新版本', () =>
@@ -1093,7 +1119,11 @@ const fileMime = (name) => attachmentMimeByExtension[name.split('.').pop().toLow
               ),
             );
           card.append(el('p', '编辑只改草稿；已开始的尝试仍使用原发布版本。', 'muted'));
-        } else if (a.status === 'PUBLISHED' && !(pinnedAttempt && classroomActivity[1] === a.id)) {
+        } else if (
+          !teacher &&
+          a.status === 'PUBLISHED' &&
+          !(pinnedAttempt && classroomActivity[1] === a.id)
+        ) {
           const previous = Number(a.latest_attempt_no),
             active = a.has_active_attempt;
           if (previous > 0)

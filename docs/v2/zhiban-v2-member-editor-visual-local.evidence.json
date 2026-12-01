@@ -1,0 +1,54 @@
+{
+  "status": "PASS",
+  "evidenceOrigin": "LOCAL",
+  "githubActions": false,
+  "origin": "http://192.168.88.101:3489",
+  "profilePin": "280adcba6578ffd3caeb67400d675a4de900748b552c24236b879aa5f10eee10",
+  "render": "ACTUAL_COMPONENT_SYNTHETIC_DIRECTORY_RESPONSE",
+  "viewports": [
+    [
+      1440,
+      1000
+    ],
+    [
+      1024,
+      768
+    ],
+    [
+      768,
+      800
+    ],
+    [
+      390,
+      844
+    ],
+    [
+      320,
+      640
+    ]
+  ],
+  "checks": [
+    "readonly contacts",
+    "equal action sizes",
+    "visible footer",
+    "no horizontal overflow",
+    "keyboard tabs",
+    "draft retention",
+    "cancel discard",
+    "required validation",
+    "save refresh",
+    "view_image reference and final comparison"
+  ],
+  "liveSmoke": {
+    "status": "PASS",
+    "evidenceOrigin": "LOCAL",
+    "githubActions": false,
+    "origin": "http://192.168.88.101:3489",
+    "administratorLogin": true,
+    "accountAssetsMatch": true,
+    "loopbackRedirect": true
+  },
+  "noBusinessDataWrites": true,
+  "noMigration": true,
+  "referenceAndDeliveryDirectory": "/home/zxm/.codex/visualizations/2026/10/07/01a1161b-115e-7081-89b5-0573e1860b14/member-editor-20261201"
+}

@@ -1,0 +1,96 @@
+{
+  "kind": "ZHIBAN_PERSONAL_MODEL_SERVICES_LOCAL_V1",
+  "at": "2026-11-28T21:10:09.373864+08:00",
+  "evidenceOrigin": "LOCAL",
+  "githubActions": false,
+  "status": "LOCAL_WIRING_ACCEPTED_EXTERNAL_GENERATION_PENDING",
+  "head": "ff4861a99ee6079e98e7e65bcf2ec39df340f77c",
+  "sourceHashes": {
+    "lib/server/model-config/runtime.ts": "604cd002aa013aa8fa627c88034f1a570853851812dfc44d73371554da324eb8",
+    "lib/zhiban/infrastructure/service-center/config.ts": "9243bf3276142b42995659d282ba7fba11c21cf1bcc9af7eb190cc087e98c447",
+    "lib/zhiban/infrastructure/authoring/host.ts": "e745b47baee90a0b89cb8a4f4de314703590812222d3392c1a97ae59254236c8",
+    "lib/zhiban/infrastructure/authoring/routes.ts": "a656afc5c2113a008673c3acbe9eee3bab28b9d3f599e22ea31f40413ccc8c96",
+    "lib/zhiban/infrastructure/authoring/http.ts": "08824c58065d29edaa4e33d50e37d53de6b1661fd03afd07b3ae833a88d86616",
+    "app/zhiban/local/native-workbench.tsx": "668a55e3d28242e34a5bd906ea53f3903c6ca3e649abbba37c491db055ff87c6",
+    "app/zhiban/local/admin-services.tsx": "de8236820500703a4b7ae0da7a737de9170f8be4535b4792fc77a16400a10296",
+    "scripts/zhiban-local/verify-service-center.ts": "0c6914cecf3805a01dbe087791f15c3f840b868ad60ea717a4cd21552bec9ee2",
+    "scripts/zhiban-deploy/verify-production-teaching.ts": "a999335cd22a22cd0185b46ce31cf30da3aed63253c750c33412311afcd65eaa",
+    "tests/server/model-config/scoped-deployment.test.ts": "dcaf1d3c8228e85a7138ed185d503708e5fd5ca024d6f52aca4d79e5bffc79da"
+  },
+  "checks": {
+    "nativeSettingsTests": {
+      "files": 4,
+      "passed": 57,
+      "database": "settings-route uses PGlite"
+    },
+    "institutionPolicyTests": {
+      "passed": 5
+    },
+    "targetedTypecheck": true,
+    "targetedEslint": true,
+    "pg16": {
+      "disposable": true,
+      "scope": "NATIVE_SETTINGS_STORAGE_ONLY",
+      "encrypted": true,
+      "ownerIsolation": true,
+      "concurrentCasOneWinner": true
+    },
+    "pg18IsolatedInstalledCopy": {
+      "institutionReadonly": true,
+      "teacherCannotManageInstitution": true,
+      "studentAndNonTeacherDenied": true,
+      "secretsMaskedAndEncrypted": true,
+      "staleRevisionDenied": true,
+      "studentWriteDenied": true,
+      "csrfDenied": true,
+      "unsavedProbeEndpointDenied": true,
+      "courseResponsibilityRevokeAndRestore": true,
+      "browserAddAddressAndKey": true,
+      "browserAddModel": true,
+      "browserSelectModelAndRefreshRead": true
+    },
+    "live3489": {
+      "status": "PASS",
+      "evidenceOrigin": "LOCAL",
+      "githubActions": false,
+      "origin": "http://192.168.0.103:3489",
+      "administratorLogin": true,
+      "newWorkbenchAssetServed": true,
+      "loopbackRedirect": true
+    }
+  },
+  "delivery": {
+    "profilePin": "8eacfe1297f9c0ff203a08953a23308e40174da860ff7bd13555a338070e5add",
+    "runtimeBinding": "f9da3910b55a349db244099e66fb1bce19ee82904da545ef79101e585d3003e5",
+    "receiptSha256": "9ad9a5523d8ac78f797082509af69e4a39acc2d705f94db3cff24ce93663d9e6",
+    "allowUserKeys": true,
+    "databaseMigration": false,
+    "threeDatabaseDumps": "created and pg_restore --list readable; no new restore rehearsal claimed",
+    "rollback": "old runtime, receipt, installation journal and original policy files retained"
+  },
+  "externalProvider": {
+    "savedProviderReachedUpstream": true,
+    "httpStatus": 429,
+    "providerCode": "1113",
+    "reason": "NO_BALANCE_OR_RESOURCE_PACKAGE",
+    "successfulGeneration": false,
+    "adoptAndPublishNewAiResult": false
+  },
+  "deferred": [
+    "Successful external connection and actual AI generation/adopt/publish await available quota or another credential configuration."
+  ],
+  "notPassed": [
+    "Generic legacy PG16 service-center harness stopped at earlier catalog collect/read 503 before new checks."
+  ],
+  "notRun": [
+    "GitHub CI",
+    "ECS/RDS production acceptance"
+  ],
+  "privateStage": "/home/zxm/.local/state/zhiban-personal-services.lx2mcipq",
+  "cleanup": {
+    "ownedShadowDatabaseStoppedAndRemoved": true,
+    "copiedCredentialsRemoved": true,
+    "liveInstanceRetained": true,
+    "backupRetained": true
+  }
+}

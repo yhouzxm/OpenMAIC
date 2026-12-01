@@ -1,0 +1,39 @@
+{
+  "evidenceOrigin": "LOCAL",
+  "githubActions": false,
+  "scope": "Shared admin field validation and error wording",
+  "liveRelease": "/home/zxm/.local/state/zhiban-admin-validation-final.t2_qons0/release",
+  "profileSha256": "ffc69414894e1c22ddcdb6e32f681be56a6537a76bdfadd7067d112e9ae7357c",
+  "sources": [
+    "admin-shell.js",
+    "workspace.css",
+    "management-catalog.js",
+    "management.js",
+    "platform.js",
+    "account-opening.js",
+    "imports.js"
+  ],
+  "validation": {
+    "actualLocalLoginAndDialog": true,
+    "invalidInputNoWriteRequest": true,
+    "firstFieldFocused": true,
+    "inputAndLabelPreserved": true,
+    "errorClearsOnCorrection": true,
+    "resetAriaCleanup": true,
+    "duplicateResponse": "SIMULATED_409_UI_ONLY",
+    "dateCapacityEmailPassword": "CONTROLLED_PRESENTATION_FIXTURE",
+    "desktopWidth": 1440,
+    "mobileWidth": 390,
+    "jsSyntaxAndTargetedEslint": true,
+    "networkTextUtility": true,
+    "liveBusinessWrites": false
+  },
+  "visualReview": [
+    "Existing dialog layout retained",
+    "Red field border and adjacent concrete reason",
+    "Summary error count",
+    "Stable field names / descriptions",
+    "Mobile footer and messages fit"
+  ],
+  "boundary": "Shared UI rules, not a per-role full business regression. Server authorization/schema unchanged; import row reasons and partial success preserved; unknown-save-result command retry semantics preserved. No database migration, commit, push or CI."
+}

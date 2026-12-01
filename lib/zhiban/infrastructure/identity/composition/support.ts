@@ -58,8 +58,10 @@ export async function audit(
     | { system: true },
   requestId: string,
   payload: Readonly<Record<string, string | null>>,
+  credentialReason?: 'ACCOUNT_RECOVERY' | 'ADMIN_REQUEST',
 ) {
   ref(requestId);
+  integrity(!credentialReason || type === 'CREDENTIAL_REPLACED');
   const row = oneRow(
     await client.query<{ id: string }>(
       "SELECT nextval('zhiban_identity.audit_events_event_id_seq'::regclass)::text AS id",
@@ -84,11 +86,11 @@ export async function audit(
         'user' in actor ? actor.user : null,
         service ? actor.service : null,
         requestId,
-        service
+        credentialReason ?? (service
           ? 'ADMIN_REQUEST'
           : type === 'AUTHENTICATION_REJECTED'
             ? 'CREDENTIAL_REJECTED'
-            : 'USER_REQUEST',
+            : 'USER_REQUEST'),
         subject,
         JSON.stringify(payload),
       ],

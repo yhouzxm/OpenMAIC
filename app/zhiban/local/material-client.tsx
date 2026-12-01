@@ -24,6 +24,11 @@ type Preview = {
   publicationNo: number | null;
   digest: string;
 };
+function listUrl(base: string, limit: string, cursor: string | null = null) {
+  const query = new URLSearchParams({ limit });
+  if (cursor) query.set('cursor', cursor);
+  return `${base}?${query}`;
+}
 async function request(path: string, command?: unknown, key?: string) {
   const controller = new AbortController(),
     timer = setTimeout(() => controller.abort(), 110000);
@@ -154,6 +159,7 @@ export function MaterialPreview({
 export function CourseMaterials({ tenant, offering }: { tenant: string; offering: string }) {
   const base = `/api/zhiban/materials/${tenant}/offerings/${offering}`;
   const active = useRef(true);
+  const pageRequest = useRef(0);
   const root = useRef<HTMLElement | null>(null);
   const flow = (
     window as Window & {
@@ -163,8 +169,15 @@ export function CourseMaterials({ tenant, offering }: { tenant: string; offering
     }
   ).zhibanCurriculum?.flow();
   const [lastId, setLastId] = useState<string | null>(null);
+  const [pagination, setPagination] = useState({
+    limit: '20',
+    index: 0,
+    cursors: [null] as (string | null)[],
+  });
+  const [paging, setPaging] = useState(false);
   const [list, setList] = useState<{
       rows: Material[];
+      nextCursor: string | null;
       canUpload: boolean;
       upload?: {
         scannerReady: boolean;
@@ -194,25 +207,28 @@ export function CourseMaterials({ tenant, offering }: { tenant: string; offering
   useEffect(() => {
     let live = true;
     active.current = true;
-    request(base)
+    setPagination({ limit: '20', index: 0, cursors: [null] });
+    setList(null);
+    setPaging(false);
+    request(listUrl(base, '20'))
       .then((v) => {
         if (live) {
           setList(v);
           const target = /^#material-([0-9a-f-]{36})$/.exec(location.hash)?.[1];
-          if (target) {
-            const row = v.rows.find((r: Material) => r.id === target);
-            if (row)
-              void request(
-                `${base}/${target}${row.status !== 'PUBLISHED' && row.owned ? '?source=draft' : ''}`,
-              )
-                .then((value) => {
-                  if (active.current) setPreview(value);
-                })
-                .catch((e) => {
-                  if (active.current) setNotice(e.message);
+          if (target)
+            void request(`${base}/${target}`)
+              .catch((error) => {
+                if (error.status !== 404 || v.mode !== 'TEACHER') throw error;
+                return request(`${base}/${target}?source=draft`).catch((draftError) => {
+                  throw draftError.status === 403 ? error : draftError;
                 });
-            else setNotice('此资源不属于当前可访问的课程资源。');
-          }
+              })
+              .then((value) => {
+                if (live) setPreview(value);
+              })
+              .catch((error) => {
+                if (live) setNotice(error.message);
+              });
         }
       })
       .catch((e) => {
@@ -231,6 +247,7 @@ export function CourseMaterials({ tenant, offering }: { tenant: string; offering
     return () => {
       live = false;
       active.current = false;
+      pageRequest.current++;
       channel.close();
     };
   }, [base]);
@@ -245,17 +262,25 @@ export function CourseMaterials({ tenant, offering }: { tenant: string; offering
       setTitle('');
     }
   };
-  const refresh = async () => {
+  const refresh = async (page = pagination) => {
+    const current = ++pageRequest.current;
+    setPaging(true);
     try {
-      const v = await request(base);
-      if (active.current) setList(v);
+      const v = await request(listUrl(base, page.limit, page.cursors[page.index]));
+      if (active.current && current === pageRequest.current) {
+        setList(v);
+        setPagination(page);
+      }
     } catch (e) {
+      if (!active.current || current !== pageRequest.current) return;
       clearRejected(e);
       setNotice((e as Error).message);
+    } finally {
+      if (active.current && current === pageRequest.current) setPaging(false);
     }
   };
   const execute = async (command: unknown, retry = false) => {
-    if (busy || dead || (pending && !retry)) return;
+    if (busy || paging || dead || (pending && !retry)) return;
     const work = retry ? pending! : { command, key: crypto.randomUUID() };
     setPending(work);
     setBusy(true);
@@ -285,7 +310,7 @@ export function CourseMaterials({ tenant, offering }: { tenant: string; offering
   };
   const upload = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!file || busy || pending) return;
+    if (!file || busy || paging || pending) return;
     const mime = fileMime(file.name, file.type);
     if (!mime || !list?.upload?.formats.some((f) => f.mime === mime && f.configured)) {
       setNotice('此格式尚未配置解析服务，请使用TXT／Markdown／CSV／文本PDF。');
@@ -346,7 +371,7 @@ export function CourseMaterials({ tenant, offering }: { tenant: string; offering
         </a>
       )}
       <p role="status">{notice}</p>
-      <button disabled={busy || !!pending} onClick={() => void refresh()}>
+      <button disabled={busy || paging || !!pending} onClick={() => void refresh()}>
         读取最新上传资源
       </button>
       {pending && (
@@ -425,6 +450,12 @@ export function CourseMaterials({ tenant, offering }: { tenant: string; offering
                 查看已发布资源 {r.title}
               </button>
             )}
+            {flow?.kind === 'MATERIAL' && r.status === 'PUBLISHED' && list.canUpload &&
+              !dirty && !pending && !busy && (
+                <a className="button secondary" href={flow.returnUrl(r.id)}>
+                  加入原章节 {r.title}
+                </a>
+              )}
             {r.owned && list.canUpload && r.status !== 'ARCHIVED' && (
               <>
                 <button
@@ -462,6 +493,46 @@ export function CourseMaterials({ tenant, offering }: { tenant: string; offering
           </article>
         ))}
       </div>
+      {list && (
+        <nav aria-label="课程上传资源分页" className="reference-pagination" aria-busy={paging}>
+          <button
+            type="button"
+            disabled={paging || busy || !!pending || pagination.index === 0}
+            onClick={() => void refresh({ ...pagination, index: pagination.index - 1 })}
+          >
+            上一页
+          </button>
+          <span>第 {pagination.index + 1} 页</span>
+          <button
+            type="button"
+            disabled={paging || busy || !!pending || !list.nextCursor}
+            onClick={() => {
+              if (!list.nextCursor) return;
+              const cursors = pagination.cursors.slice(0, pagination.index + 1);
+              cursors.push(list.nextCursor);
+              void refresh({ ...pagination, index: pagination.index + 1, cursors });
+            }}
+          >
+            下一页
+          </button>
+          <label>
+            每页条数
+            <select
+              value={pagination.limit}
+              disabled={paging || busy || !!pending}
+              onChange={(e) =>
+                void refresh({ limit: e.currentTarget.value, index: 0, cursors: [null] })
+              }
+            >
+              {[10, 20, 50].map((size) => (
+                <option key={size} value={size}>
+                  {size}
+                </option>
+              ))}
+            </select>
+          </label>
+        </nav>
+      )}
       {preview && (
         <section aria-label="资源解析预览">
           <h3>{preview.title}</h3>

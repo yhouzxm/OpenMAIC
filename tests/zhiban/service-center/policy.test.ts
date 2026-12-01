@@ -3,6 +3,7 @@ import {
   settingsInput,
   probeInput,
   auditSummary,
+  serviceHistoryBounds,
 } from '@/lib/zhiban/infrastructure/service-center/policy';
 import { currentServiceTenant, withServiceTenant } from '@/lib/server/service-scope';
 import { applyModelSettingsChange } from '@/lib/server/model-config/settings';
@@ -90,5 +91,40 @@ describe('service center boundary', () => {
       requests: 1,
       llmTokens: 6,
     });
+  });
+});
+
+describe('service history filters', () => {
+  it('groups both check phases and includes the entire final Beijing day', () => {
+    expect(
+      serviceHistoryBounds({
+        event: 'CONNECTION_CHECK',
+        from: '2024-02-29',
+        through: '2024-02-29',
+      }),
+    ).toEqual({
+      kinds: ['CHECK_STARTED', 'CHECK_FINISHED'],
+      from: '2024-02-28T16:00:00.000Z',
+      until: '2024-02-29T16:00:00.000Z',
+    });
+  });
+
+  it('supports one date bound and keeps an empty query unrestricted', () => {
+    expect(serviceHistoryBounds({ event: 'CONFIG_CHANGED', through: '2026-12-01' })).toEqual({
+      kinds: ['CONFIG_CHANGED'],
+      from: null,
+      until: '2026-12-01T16:00:00.000Z',
+    });
+    expect(serviceHistoryBounds({})).toEqual({ kinds: null, from: null, until: null });
+  });
+
+  it('rejects unknown types, impossible dates and reversed date ranges', () => {
+    for (const filters of [
+      { event: 'toString' },
+      { from: '2026-02-29' },
+      { from: '2026-12-2' },
+      { from: '2026-12-02', through: '2026-12-01' },
+    ])
+      expect(() => serviceHistoryBounds(filters)).toThrow();
   });
 });

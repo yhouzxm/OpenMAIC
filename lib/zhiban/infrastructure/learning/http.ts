@@ -220,8 +220,12 @@ export function createLearningHttp(
         }
         const value = await service.outline(context, offering);
         const resources = await lectures();
+        const chapters: typeof value.chapters = [...value.chapters, ...(value.published ?? [])];
+        const references = chapters.flatMap((chapter) =>
+          chapter.units.filter((unit) => unit.kind === 'MATERIAL').map((unit) => unit.target),
+        );
         const materials = materialsEnabled
-          ? ((await service.materials(context, offering)).rows as { id: string; status: string }[])
+          ? (await service.materials(context, offering, references)).rows
           : [];
         const materialTargets = new Set(
           materials.filter((m) => m.status === 'PUBLISHED').map((m) => m.id),

@@ -30,17 +30,10 @@
     page = 0,
     busy = false,
     blocked = false;
-  root.append(
-    el('h1', '普通账户开通'),
-    el(
-      'p',
-      '提交申请后，由独立平台操作人核验并批准全局开户，再向本人交付一次性密码设置凭证。本页不创建密码、不代本人同意，也不自动赋予空间角色或课程权限。',
-      'account-notice',
-    ),
-  );
-  const importLink = el('a', '批量导入用户数据', 'button');
+  const title = el('h1', '普通账户开通');
+  root.append(title);
+  const importLink = el('a', '批量导入用户数据', 'button secondary');
   importLink.href = `/zhiban/admin/import?tenant=${tenant}&kind=users`;
-  root.append(importLink);
   const alert = el('p');
   alert.setAttribute('role', 'alert');
   root.append(alert);
@@ -57,12 +50,7 @@
     }
   }
   if (access) {
-    root.querySelector('.account-notice').textContent = access.mode === 'DIRECT'
-      ? '当前机构已开放直接开户。' : '提交后由系统管理员审批。';
-    const history = el('a', '查看旧开户申请', 'button');
-    history.href = '/zhiban/admin/onboarding?tenant=' + encodeURIComponent(tenant) + '&legacy=1';
-    root.append(history);
-    window.zhibanAccountOpening.panel(root, tenant, access);
+    window.zhibanAccountOpening.panel(root, tenant, access, { importLink });
     root.setAttribute('aria-busy', 'false');
     return;
   }
@@ -99,8 +87,10 @@
     label('拟加入身份', role),
     create,
   );
-  if (!legacy) root.append(form);
-  else { root.querySelector('.account-notice').textContent = ''; importLink.remove(); }
+  if (!legacy) {
+    title.after(el('p', '提交后由平台管理员核验并批准开户，再向用户交付一次性设密凭证。', 'account-notice'), importLink);
+    root.append(form);
+  }
   const list = el('section'),
     pager = el('div'),
     prev = button('上一页', async () => {

@@ -115,6 +115,10 @@ async function harness() {
     }
     if (sql === 'COMMIT') return result('COMMIT');
     if (sql.includes('identity_admission_reserve')) return result('SELECT', [{ allowed: true }]);
+    if (sql.startsWith("SELECT to_regprocedure('zhiban_account_opening.account_login(text)')"))
+      return result('SELECT', [{ directory: true, ready: true }]);
+    if (sql.startsWith('SELECT zhiban_account_opening.account_login('))
+      return result('SELECT', [{ id: null }]);
     if (sql.includes('identity_auth_user_anchor'))
       return result('SELECT', [
         { user_id: uid, user_status: state.anchorStatus, user_revision: state.anchorRevision },

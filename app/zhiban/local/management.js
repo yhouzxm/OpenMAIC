@@ -1,5 +1,22 @@
 /* Shared bounded administration view; the server determines every permission. */
 (() => {
+  const classReports = {
+    roster: {
+      title: '导出在籍正常学生名单',
+      filename: '在籍学生名单.csv',
+      empty: '所选行政班暂无在籍学生。',
+    },
+    'below-passing': {
+      title: '导出成绩不及格/为空学生',
+      filename: '未达标成绩名单.csv',
+      empty: '当前范围内没有低于及格线或总评未发布的记录。',
+    },
+    gradebook: {
+      title: '导出班级成绩册',
+      filename: '行政班成绩册.csv',
+      empty: '所选行政班在当前筛选条件下没有有效选课。',
+    },
+  };
   window.addEventListener('pageshow', (e) => {
     if (e.persisted) location.reload();
   });
@@ -25,12 +42,14 @@
       const codes = {
         FORBIDDEN: '没有管理员权限或授权已失效',
         CONFLICT: '数据已变化，请刷新后重试',
+        CODE_IN_USE: '编号已存在，请使用未占用的编号',
         CAPACITY_FULL: '目标教学班容量已满',
         INVALID_STATE: '当前状态不允许此操作',
         IN_USE: '该记录已有关联数据，不能删除，请关闭或停用',
         INACTIVE_MEMBER: '成员不可用',
         NOT_FOUND: '记录不存在',
-        INVALID_INPUT: '输入无效',
+        EXPORT_LIMIT: '超过单次导出上限，请分批选择行政班，或缩小学期、课程范围（最多 500 名学生、1 万条记录）',
+        INVALID_INPUT: '服务端未接受本次数据，请检查必填项、编号格式、日期和容量后重试',
         INVALID_REQUEST: '请求内容无效或过长',
         UNAUTHENTICATED: '登录已失效，请返回工作台重新登录',
       };
@@ -43,7 +62,8 @@
         EDIT_TERM: '修改学期',
         SET_TERM_ACTIVE: '启停学期',
         CREATE_COURSE: '新建课程',
-        EDIT_COURSE: '编辑课程',
+        EDIT_COURSE: '修改课程',
+        ASSIGN_COURSE_TEACHER: '安排课程责任教师',
         PUBLISH_COURSE: '发布课程',
         ARCHIVE_COURSE: '归档课程',
         CREATE_CLASS: '新建行政班',
@@ -61,6 +81,9 @@
         WITHDRAW: '移出学生',
         TRANSFER: '转班',
       };
+      const auditTime = new Intl.DateTimeFormat('sv-SE', {
+        timeZone: 'Etc/GMT-8', dateStyle: 'short', timeStyle: 'medium',
+      });
       let event = 'ALL',
         from = '',
         through = '';
@@ -207,6 +230,135 @@
           return dispose;
         });
       }
+      function gradebookFilter(parent, kind, title, dialog) {
+        const section = el('section', undefined, 'management-selector');
+        const search = el('form', undefined, 'admin-gradebook-search');
+        const keyword = el('input');
+        keyword.type = 'search';
+        keyword.maxLength = 120;
+        keyword.placeholder = `${title}名称或编号`;
+        keyword.setAttribute('aria-label', `搜索${title}`);
+        const find = el('button', '查询');
+        find.type = 'submit';
+        find.setAttribute('aria-label', `查询${title}`);
+        search.append(keyword, find);
+        const field = el('label', title);
+        const select = el('select');
+        const all = new Option(`全部${title}`, '');
+        select.append(all);
+        field.append(select);
+        const result = el('p', undefined, 'muted');
+        result.setAttribute('role', 'status');
+        const more = button(`加载更多${title}`, () => load(true));
+        section.append(field, search, result);
+        parent.append(section);
+        let queryText = '', cursor = null, loading = false;
+
+        async function load(append) {
+          if (loading || closed) return;
+          loading = find.disabled = more.disabled = true;
+          result.textContent = `正在读取${title}…`;
+          try {
+            const data = await request(kind, { q: queryText, state: 'ALL', limit: '20', cursor: append ? cursor : null });
+            if (closed || !dialog.open) return;
+            const chosen = select.selectedOptions[0];
+            if (!append) select.replaceChildren(all, ...(chosen?.value ? [chosen] : []));
+            const loaded = new Set(Array.from(select.options, option => option.value));
+            for (const row of data.rows) {
+              if (!loaded.has(row.id)) select.append(new Option(`${row.name} · ${row.code}`, row.id));
+            }
+            if (chosen) select.value = chosen.value;
+            cursor = data.nextCursor;
+            if (cursor) section.append(more);
+            else more.remove();
+            result.textContent = data.rows.length ? '' : `未找到匹配的${title}。`;
+          } catch (error) {
+            if (dialog.open && !closed) result.textContent = `${title}读取失败。${error.message}`;
+          } finally {
+            loading = find.disabled = more.disabled = false;
+          }
+        }
+        search.onsubmit = event => {
+          event.preventDefault();
+          if (loading) return;
+          queryText = keyword.value.trim();
+          cursor = null;
+          more.remove();
+          void load(false);
+        };
+        void load(false);
+        return select;
+      }
+      function exportClassReport(classes, report) {
+        const { title, filename, empty } = classReports[report];
+        openDialog(title, (body, status, dialog) => {
+          dialog.classList.add('admin-gradebook-dialog');
+          const controls = el('fieldset');
+          controls.append(el('p', `已选 ${classes.length} 个行政班`));
+          let term, course, threshold;
+          if (report === 'roster') {
+            controls.append(el('p', '按行政班当前有效名单导出，每名学生一行。', 'muted'));
+          } else {
+            const filters = el('div', undefined, 'management-selectors');
+            term = gradebookFilter(filters, 'terms', '学期', dialog);
+            course = gradebookFilter(filters, 'courses', '课程', dialog);
+            controls.append(filters);
+          }
+          if (report === 'below-passing') {
+            const rule = el('label', '及格线（百分制）', 'admin-gradebook-threshold');
+            threshold = el('input');
+            threshold.type = 'number';
+            threshold.min = '0';
+            threshold.max = '100';
+            threshold.step = '0.01';
+            threshold.value = '60';
+            threshold.required = true;
+            rule.append(threshold);
+            controls.append(rule, el('p', '列出有效选课中，已发布总评低于及格线或总评尚未发布的记录。', 'muted'));
+          }
+          const actions = el('div', undefined, 'management-actions');
+          let exporting = false;
+          actions.append(
+            button('下载 CSV', async () => {
+              if (exporting || closed || (threshold && !threshold.reportValidity())) return;
+              exporting = controls.disabled = true;
+              status.textContent = '正在生成 CSV…';
+              try {
+                const file = await request('class-gradebook.csv', {
+                  classes: classes.map(row => row.id).join(','),
+                  report,
+                  term: term?.value || null,
+                  course: course?.value || null,
+                  passingScore: threshold ? threshold.valueAsNumber.toFixed(2) : null,
+                });
+                if (!dialog.open || closed) return;
+                if (!file) {
+                  status.textContent = empty;
+                  return;
+                }
+                const url = URL.createObjectURL(file);
+                const link = el('a');
+                link.href = url;
+                link.download = filename;
+                link.click();
+                setTimeout(() => URL.revokeObjectURL(url), 1000);
+                message.textContent = `${filename}已开始下载。`;
+                dialog.close();
+              } catch (error) {
+                if (dialog.open && !closed) status.textContent = '导出失败。' + error.message;
+              } finally {
+                exporting = controls.disabled = false;
+              }
+            }),
+            button('取消', () => dialog.close()),
+          );
+          controls.append(actions);
+          body.append(controls);
+          const dispose = () => {};
+          dispose.canClose = () => !exporting;
+          return dispose;
+        });
+      }
       async function request(kind, filters = {}, command = null, key = null) {
         const controller = new AbortController();
         controllers.add(controller);
@@ -244,9 +396,15 @@
               ...(command ? { body: JSON.stringify(command) } : {}),
             },
           );
+          if (kind === 'class-gradebook.csv' && response.ok) {
+            if (response.status === 204) return null;
+            if (!response.headers.get('content-type')?.startsWith('text/csv'))
+              throw new Error('服务未返回成绩册文件');
+            return await response.blob();
+          }
           const data = await response.json();
           if (!response.ok)
-            throw Object.assign(new Error(codes[data.error?.code] || '服务暂不可用'), {
+            throw Object.assign(new Error(data.error?.code === 'CODE_IN_USE' ? ({ CREATE_COURSE: '课程编号已被占用，请更换编号。', EDIT_COURSE: '课程编号已被占用，请更换编号。', CREATE_TERM: '学期编号已被占用，请更换编号。', EDIT_TERM: '学期编号已被占用，请更换编号。', CREATE_OFFERING: '本学期已存在相同教学班号，请更换编号。', UPDATE_OFFERING: '本学期已存在相同教学班号，请更换编号。' }[command?.type] || codes.CODE_IN_USE) : codes[data.error?.code] || (response.status >= 500 ? '服务暂不可用，请稍后核对结果。' : '请求未完成，请重新加载后重试。')), {
               definitive: response.status >= 400 && response.status < 500,
             });
           return data;
@@ -319,30 +477,163 @@
         cursors = [null];
         page = 0;
       }
+      function historyFilters(parent) {
+        const toolbar = el('div', undefined, 'academic-filter-toolbar history-toolbar');
+        const form = el('form', undefined, 'management-filters academic-filters history-filters');
+        const field = (label, control, target = form) => {
+          const wrapper = el('label', label);
+          control.setAttribute('aria-label', label);
+          wrapper.append(control);
+          target.append(wrapper);
+          return control;
+        };
+        const keyword = field('搜索操作历史', el('input'));
+        keyword.value = q;
+        keyword.maxLength = 120;
+        keyword.type = 'search';
+        keyword.placeholder = '姓名、对象名称、编号或完整 ID';
+        const action = field('操作类型', el('select'));
+        action.append(new Option('全部操作', 'ALL'));
+        for (const [value, title] of Object.entries(auditLabels)) action.append(new Option(title, value));
+        action.value = event;
+        const dates = el('div', undefined, 'history-filter-dates');
+        const start = field('开始日期', el('input'), dates);
+        const end = field('结束日期', el('input'), dates);
+        form.append(dates);
+        start.type = end.type = 'date';
+        start.value = from;
+        end.value = through;
+        const actions = el('div', undefined, 'academic-filter-actions');
+        const submit = el('button', '查询');
+        submit.type = 'submit';
+        const clear = button('重置', () => {
+          q = from = through = '';
+          event = 'ALL';
+          keyword.value = start.value = end.value = '';
+          action.value = event;
+          reset();
+          void load();
+        });
+        clear.className = 'admin-control';
+        actions.append(submit, clear);
+        form.append(actions);
+        form.onsubmit = (e) => {
+          e.preventDefault();
+          if (busy || closed) return;
+          if (start.value && end.value && start.value > end.value) {
+            message.textContent = '结束日期不能早于开始日期。';
+            end.focus();
+            return;
+          }
+          q = keyword.value.trim();
+          event = action.value;
+          from = start.value;
+          through = end.value;
+          reset();
+          void load();
+        };
+        toolbar.append(form);
+        parent.append(toolbar);
+      }
+      function historyResults(data) {
+        const results = el('section', undefined, 'history-results');
+        const meta = el('div', undefined, 'history-meta');
+        meta.append(
+          el('p', `第 ${page + 1} 页 · 本页 ${data.rows.length} 条`),
+          el('p', '北京时间（UTC+8）'),
+        );
+        results.append(meta);
+        if (!data.rows.length) {
+          results.append(el('p', page ? '本页已无记录，请返回上一页。'
+            : q || from || through || event !== 'ALL'
+              ? '没有匹配的记录，请调整筛选条件。'
+              : '暂无操作记录。', 'admin-catalog-empty'));
+        } else {
+          const table = el('table', undefined, 'history-table');
+          table.setAttribute('role', 'table');
+          table.setAttribute('aria-label', '教务操作记录');
+          const titles = ['操作时间', '操作类型', '操作人', '对象', '涉及成员', '详情'];
+          const head = table.createTHead();
+          head.setAttribute('role', 'rowgroup');
+          const header = head.insertRow();
+          header.setAttribute('role', 'row');
+          for (const title of titles) {
+            const th = el('th', title);
+            th.scope = 'col';
+            th.setAttribute('role', 'columnheader');
+            header.append(th);
+          }
+          const body = table.createTBody();
+          body.setAttribute('role', 'rowgroup');
+          for (const row of data.rows) {
+            const date = new Date(Number(row.occurred_at));
+            const time = Number.isFinite(date.getTime()) ? auditTime.format(date) : '时间不可用';
+            const operation = auditLabels[row.event_type] || '教务操作';
+            const actor = row.actor_name || '未登记姓名';
+            const member = row.member_name || (row.member_id ? '未登记姓名' : '—');
+            const object = row.object_name || row.object_code || '—';
+            const tr = body.insertRow();
+            tr.setAttribute('role', 'row');
+            for (const [i, value] of [time, operation, actor, object, member].entries()) {
+              const cell = tr.insertCell();
+              cell.setAttribute('role', 'cell');
+              cell.dataset.label = titles[i];
+              cell.append(el('span', value));
+              if (i === 3 && row.object_name && row.object_code) cell.append(el('small', row.object_code));
+            }
+            const detail = button('查看详情', () => openDialog('操作记录详情', (area) => {
+              const fields = el('dl', undefined, 'history-details');
+              for (const [label, value] of [
+                ['操作时间（北京时间）', time], ['操作类型', operation], ['操作人', actor],
+                ['操作人 ID', row.actor_id], ['对象名称', row.object_name], ['对象编号', row.object_code],
+                ['对象 ID', row.target_id], ['涉及成员', row.member_name], ['成员 ID', row.member_id],
+                ['记录 ID', row.id],
+              ]) {
+                if (value) fields.append(el('dt', label), el('dd', value));
+              }
+              area.append(fields);
+            }));
+            const cell = tr.insertCell();
+            cell.setAttribute('role', 'cell');
+            cell.dataset.label = titles[5];
+            cell.append(detail);
+          }
+          results.append(table);
+        }
+        pagination(results, data, load);
+        root.append(results);
+      }
       function filters(parent, kind, reload) {
-        const form = el('form', undefined, 'management-filters');
+        const standardLayout = kind !== 'enrollments';
+        const form = el('form', undefined, standardLayout ? 'management-filters academic-filters catalog-query' : 'management-filters');
+        function mountFilters() {
+          if (!standardLayout) {
+            parent.append(form);
+            return;
+          }
+          const toolbar = el('div', undefined, 'academic-filter-toolbar');
+          toolbar.append(form);
+          parent.append(toolbar);
+        }
         const label = {
           offerings: '教学班',
           enrollments: '学生',
           courses: '课程',
           terms: '学期',
           classes: '行政班',
-          history: '操作历史',
         }[kind];
         const searchLabel = el('label', kind === 'classes' ? '班级编码／班级名称' : '搜索' + label),
           input = el('input');
         input.value = q;
         input.maxLength = 120;
         input.placeholder =
-          kind === 'history'
-            ? '操作人／涉及成员姓名或完整 ID、对象名称／编号／完整 ID、记录 ID'
-            : kind === 'enrollments'
+          kind === 'enrollments'
               ? '姓名或完整成员 ID'
               : '名称、编号或完整 ID';
         searchLabel.append(input);
         form.append(searchLabel);
         if (kind === 'classes') {
-          form.classList.add('class-query');
+          form.classList.replace('catalog-query', 'class-query');
           const field = (title, value, max) => {
             const wrapper = el('label', title), control = el('input');
             control.value = value; control.maxLength = max; wrapper.append(control); form.append(wrapper);
@@ -356,15 +647,22 @@
             for (const season of ['春季','秋季']) term.append(new Option(year + season));
           term.value = admission;
           const majorInput = field('专业名称', major, 120); majorInput.placeholder = '专业名称或代码';
-          const buttons = el('div',undefined,'class-filter-actions');
-          const submit = el('button', '查询'); submit.type = 'submit';
-          buttons.append(submit, button('重置', () => {
-            q = admission = center = major = branch = college = ''; searched = false; reset(); void reload();
-          }));
-          form.append(buttons);
           const branchInput = field('所属分部', branch, 120); branchInput.placeholder = '分校代码';
           const collegeInput = field('所属学院', college, 120); collegeInput.placeholder = '学院名称';
           const site = field('所属学习中心', center, 120); site.placeholder = '中心名称或教学点代码';
+          const buttons = el('div', undefined, 'academic-filter-actions');
+          const submit = el('button', '查询');
+          submit.type = 'submit';
+          const clear = button('重置', () => {
+            if (busy || pending || closed) return;
+            q = admission = center = major = branch = college = '';
+            searched = false;
+            reset();
+            void reload();
+          });
+          clear.className = 'admin-control';
+          buttons.append(submit, clear);
+          form.append(buttons);
 
           form.onsubmit = (event) => {
             event.preventDefault(); if (busy || pending || closed) return;
@@ -372,14 +670,13 @@
             major = majorInput.value.trim(); branch = branchInput.value.trim(); college = collegeInput.value.trim();
             searched = true; reset(); void reload();
           };
-          parent.append(form); return;
+          mountFilters();
+          return;
         }
-        const stateLabel = el('label', kind === 'history' ? '操作类型' : '状态'),
+        const stateLabel = el('label', '状态'),
           select = el('select');
-        select.setAttribute('aria-label', kind === 'history' ? '操作类型' : '状态');
-        for (const [v, text] of kind === 'history'
-          ? [['ALL', '全部操作'], ...Object.entries(auditLabels)]
-          : kind === 'offerings'
+        select.setAttribute('aria-label', '状态');
+        for (const [v, text] of kind === 'offerings'
             ? [
                 ['ALL', '全部'],
                 ['OPEN', '开放'],
@@ -403,23 +700,9 @@
           option.value = v;
           select.append(option);
         }
-        select.value = kind === 'history' ? event : state;
+        select.value = state;
         stateLabel.append(select);
         form.append(stateLabel);
-        const dates = [];
-        if (kind === 'history')
-          for (const [label, value] of [
-            ['开始日期（UTC）', from],
-            ['结束日期（UTC）', through],
-          ]) {
-            const l = el('label', label),
-              input = el('input');
-            input.type = 'date';
-            input.value = value;
-            l.append(input);
-            form.append(l);
-            dates.push(input);
-          }
         const sizeLabel = el('label', '每页条数'),
           size = el('select');
         size.setAttribute('aria-label', '每页条数');
@@ -433,23 +716,22 @@
         form.append(sizeLabel);
         const submit = el('button', '搜索');
         submit.type = 'submit';
-        form.append(submit);
+        if (standardLayout) {
+          const actions = el('div', undefined, 'academic-filter-actions');
+          actions.append(submit);
+          form.append(actions);
+        } else form.append(submit);
         form.addEventListener('submit', (e) => {
           e.preventDefault();
           if (busy || pending || closed) return;
           q = input.value.trim();
-          if (kind === 'history') {
-            event = select.value;
-            from = dates[0].value;
-            through = dates[1].value;
-            state = 'ALL';
-          } else state = select.value;
+          state = select.value;
           limit = size.value;
-          if (kind !== 'history' && kind !== 'enrollments') searched = true;
+          if (kind !== 'enrollments') searched = true;
           reset();
           void reload();
         });
-        parent.append(form);
+        mountFilters();
       }
       function pagination(parent, data, reload) {
         const nav = el('nav', undefined, 'management-pagination');
@@ -494,9 +776,13 @@
       async function load() {
         if (busy || pending || closed) return;
         const epoch = ++generation;
+        const kind = offering ? 'enrollments' : section;
+        if (kind === 'history') {
+          if (!root.querySelector('.history-filters')) historyFilters(root);
+          message.textContent = '正在查询操作记录…';
+        }
         disable(true);
         try {
-          const kind = offering ? 'enrollments' : section;
           const data =
             !offering && kind !== 'history' && !searched
               ? (kind === 'classes' ? {rows: [], nextCursor: null} : null)
@@ -509,11 +795,11 @@
                   ...(offering ? { offering } : {}),
                   ...(rosterDialog ? { admission, studentType, major } : {}),
                   ...(kind === 'history'
-                    ? { event, ...(from ? { from } : {}), ...(through ? { through } : {}) }
+                    ? { event, timeZone: 'UTC+08:00', ...(from ? { from } : {}), ...(through ? { through } : {}) }
                     : {}),
                 });
           if (epoch !== generation || closed) return;
-          clean();
+          if (kind !== 'history') clean();
           if (options.route) {
             window.history.replaceState(
               null,
@@ -528,6 +814,14 @@
                 detail: { section, offering },
               }),
             );
+          if (kind === 'history') {
+            root.querySelectorAll('.history-results,.history-retry').forEach((node) => node.remove());
+            historyResults(data);
+            message.textContent = '';
+            readError = false;
+            disable(false);
+            return;
+          }
           const disposers = [];
           const retain = (fn) => {
             if (typeof fn === 'function') disposers.push(fn);
@@ -562,14 +856,6 @@
               retain(window.zhibanCatalog.createMaster(toolbar, kind, catalogActions));
             root.append(toolbar);
           }
-          if (kind === 'history')
-            root.append(
-              el(
-                'p',
-                '仅显示本空间已完成的教务操作；操作人姓名使用当前目录名称，时间按 UTC 显示。',
-                'muted',
-              ),
-            );
           if (rosterDialog) {
             renderStudentRoster(data);
             disable(false);
@@ -578,8 +864,8 @@
           if (data?.offering) renderDetail(data.offering);
           const results = catalog ? el('section', undefined, 'admin-catalog-results') : root;
           if (kind === 'classes') results.classList.add('class-register');
+          filters(root, kind, load);
           if (catalog) root.append(results);
-          filters(results, kind, load);
           let classActions;
           if (kind === 'classes') {
             const bar = el('div',undefined,'class-action-bar');
@@ -598,15 +884,19 @@
               const control = el('button',label); control.type='button';control.disabled=true;
               control.title='当前版本尚未提供此功能'; bar.append(control);
             };
-            for (const label of ['导出在籍正常学生名单','导出成绩不及格/为空学生','导出班级成绩册','导出班级成绩册(新)']) unavailable(label);
+            const reports = Object.entries(classReports).map(([report, { title }]) =>
+              command(title, () => {
+                if (!busy && !closed && !pending && selected.size) exportClassReport([...selected], report);
+              }),
+            );
             const download = el('button','导出班级信息'); download.type='button';download.disabled=true;bar.append(download);
             unavailable('导入班主任安排');
             const create = el('div');
             retain(window.zhibanCatalog.createMaster(create,kind,catalogActions));
             const createButton = create.querySelector('button');createButton.textContent='新建班级';bar.append(createButton);
             const del = command('删除',()=>deleteRecord('DELETE_CLASS',chosen(),'行政班'));
-            results.append(bar, el('p', '安排班主任时可查询当前教学空间的教师。', 'class-assignment-note'));
-            classActions = {selected,manage,remove,download,del};
+            results.append(bar);
+            classActions = {selected,manage,remove,download,reports,del};
           }
           if (!data) {
             results.append(el('p', kind === 'classes' ? '点击查询后显示行政班。' : '点击搜索后显示结果。', 'admin-catalog-empty'));
@@ -623,7 +913,7 @@
             list.classList.add('offering-table-scroll');
             const table = el('table', undefined, 'offering-management-table class-management-table');
             table.setAttribute('aria-label','行政班列表');
-            const {selected,manage,remove,download,del} = classActions;
+            const {selected,manage,remove,download,reports,del} = classActions;
             const columns = ['序号', '入学年度', '学期', '班级编码', '班级名称', '班主任', '班级人数',
               '学生类别', '所属学院', '所属学习中心', '专业代码', '专业名称'];
             const extraColumns = ['学生类别代码', '专业层次代码', '专业层次', '分校代码', '教学点代码', '培养方案号'];
@@ -657,7 +947,11 @@
             }
             const boxes = [];
             const update = () => {
-              manage.disabled=del.disabled=selected.size!==1; remove.disabled=manage.disabled || ![...selected][0]?.head_teacher_id; download.disabled=!selected.size;
+              manage.disabled=del.disabled=selected.size!==1;
+              const head = selected.values().next().value;
+              remove.disabled = manage.disabled || !(head?.head_teacher_id || head?.archived_head_teacher_name);
+              download.disabled=!selected.size;
+              for (const report of reports) report.disabled = !selected.size;
               all.disabled=!data.rows.length; all.checked=!!data.rows.length && selected.size===data.rows.length; all.indeterminate=selected.size>0 && !all.checked;
             };
             all.onchange=()=>{const value=all.checked; for(const box of boxes){box.checked=value; box.onchange();}};
@@ -705,7 +999,32 @@
             offeringBody = table.createTBody();
             list.append(table);
           }
+          let courseBody;
+          if (['courses','terms'].includes(kind)) {
+            list.classList.add('offering-table-scroll');
+            const table = el('table', undefined, 'offering-management-table');
+            table.setAttribute('aria-label', kind === 'courses' ? '课程管理' : '学期管理');
+            if(kind === 'terms') table.classList.add('term-management-table');
+            const head = table.createTHead().insertRow();
+            for (const title of (kind === 'courses' ? ['序号', '课程编号', '课程名称', '责任教师', '状态', '操作'] : ['序号','学期编号','学期名称','开始日期','结束日期','状态','操作'])) { const th = el('th', title); th.scope = 'col'; head.append(th); }
+            courseBody = table.createTBody(); list.append(table);
+          }
           for (const [index, row] of data.rows.entries()) {
+            if (courseBody) {
+              const tr = courseBody.insertRow();
+              const values = kind === 'courses' ? [page * Number(limit) + index + 1, row.code, row.name, row.owner_name || '未安排', {DRAFT:'草稿', PUBLISHED:'已发布', ARCHIVED:'已归档'}[row.status]] : [page * Number(limit) + index + 1,row.code,row.name,row.starts_on,row.ends_on,row.active?'启用':'停用'];
+              for (const value of values) tr.insertCell().textContent = String(value);
+              if(kind === 'terms') tr.lastElementChild.classList.add('term-state-cell');
+              const source = el('div'); retain(window.zhibanCatalog.master(source,kind,row,catalogActions));
+              const controls = el('div', undefined, 'offering-row-actions');
+              for (const label of (kind === 'courses' ? ['修改课程', '安排教师', '删除', '归档'] : ['修改','删除',row.active?'停用':'启用'])) {
+                let control = [...source.querySelectorAll('button')].find(b => b.textContent === label);
+                if (!control) {control = button(label, () => {}); control.disabled = true;}
+                controls.append(control);
+              }
+              tr.insertCell().append(controls); continue;
+            }
+
             if (offeringBody) {
               const tr = offeringBody.insertRow();
               // CREATE_OFFERING generates a UUIDv7 when it inserts the class.
@@ -726,29 +1045,7 @@
             }
             const card = el('article', undefined, 'management-card');
             list.append(card);
-            if (kind === 'history') {
-              const date = new Date(Number(row.occurred_at));
-              card.append(
-                el('h2', auditLabels[row.event_type] || '教务操作'),
-                el(
-                  'p',
-                  Number.isFinite(date.getTime())
-                    ? date.toISOString().replace('T', ' ').replace('.000Z', ' UTC')
-                    : '时间不可用',
-                ),
-                el('p', '操作人：' + (row.actor_name || '未填写姓名')),
-                el('small', row.actor_id),
-              );
-              if (row.member_id)
-                card.append(
-                  el('p', '涉及成员：' + (row.member_name || '未记录姓名')),
-                  el('small', row.member_id),
-                );
-              if (row.object_name) card.append(el('p', '对象名称：' + row.object_name));
-              if (row.object_code) card.append(el('p', '对象编号：' + row.object_code));
-              if (row.target_id) card.append(el('small', '对象 ID：' + row.target_id));
-              card.append(el('small', '记录 ID：' + row.id), el('p', '已完成', 'muted'));
-            } else if (!offering && kind !== 'offerings') {
+            if (!offering && kind !== 'offerings') {
               retain(window.zhibanCatalog.master(card, kind, row, catalogActions));
             } else {
               card.append(
@@ -783,23 +1080,26 @@
           if (epoch === generation && !closed) {
             disable(false);
             readError = true;
-            message.textContent = `${error.message}。已完成的操作仍保留。`;
-            if (section === 'history' && !offering) {
+            if (kind === 'history') {
+              message.textContent = '操作历史读取失败。' + error.message;
               root
-                .querySelectorAll('.management-list,.management-pagination,.history-retry')
+                .querySelectorAll('.history-results,.history-retry')
                 .forEach((n) => n.remove());
               const retry = button('重试操作历史', load);
               retry.classList.add('history-retry');
               root.append(retry);
-            } else if (!root.childElementCount) root.append(button('重试加载', load));
+            } else {
+              message.textContent = `${window.zhibanAdminForms?.message(error) || error.message}。已完成的操作仍保留。`;
+              if (!root.childElementCount) root.append(button('重试加载', load));
+            }
           }
         }
       }
       function offeringActions(card, o, compact = false) {
         if (!compact) card.append(button('删除教学班', () => deleteRecord('DELETE_OFFERING', o, '教学班')));
-        const update = (name, capacity, status) =>
+        const update = (name, capacity, status, code = o.code) =>
           mutate(
-            { type: 'UPDATE_OFFERING', id: o.id, revision: o.revision, name, capacity, status },
+            { type: 'UPDATE_OFFERING', id: o.id, revision: o.revision, name, capacity, status, code },
             () => currentDialog?.close(),
           );
         let currentDialog = null;
@@ -810,6 +1110,7 @@
               const form = el('form');
               const values = {};
               for (const [key, label, type, value] of [
+                ['code', '教学班号', 'text', o.code],
                 ['name', '教学班名称', 'text', o.name],
                 ['capacity', '容量', 'number', o.capacity],
               ]) {
@@ -821,7 +1122,11 @@
                 if (type === 'number') {
                   input.min = '1';
                   input.max = '1000';
-                } else input.maxLength = 120;
+                } else input.maxLength = key === 'code' ? 40 : 120;
+                if (key === 'code') {
+                  input.pattern = '[A-Za-z0-9][A-Za-z0-9._\\-]{0,39}';
+                  input.dataset.validationMessage = '教学班号须以字母或数字开头，仅可包含字母、数字、点、下划线、短横线，最长 40 位。';
+                }
                 l.append(input);
                 form.append(l);
                 values[key] = input;
@@ -840,7 +1145,7 @@
               form.append(save);
               form.addEventListener('submit', (e) => {
                 e.preventDefault();
-                void update(values.name.value.trim(), Number(values.capacity.value), state.value);
+                void update(values.name.value.trim(), Number(values.capacity.value), state.value, values.code.value.trim());
               });
               const placeholder = document.createComment('operation status');
               message.replaceWith(placeholder);

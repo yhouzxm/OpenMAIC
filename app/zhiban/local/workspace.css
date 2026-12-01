@@ -4026,6 +4026,17 @@ html:has(body.portal) {
 }
 
 /* The account is already visible in the header of standalone admin pages. */
+@media (min-width: 801px) {
+  .portal.admin-portal .topbar > .nav-toggle[data-admin-navigation] {
+    display: inline-flex;
+  }
+  .portal.admin-portal .admin-frame.admin-nav-collapsed {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .portal.admin-portal .admin-frame.admin-nav-collapsed > .role-sidebar {
+    display: none;
+  }
+}
 .portal.admin-portal .admin-frame .role-sidebar > .role-title {
   display: none;
 }
@@ -4856,37 +4867,72 @@ html:has(body.portal) {
 
 .portal #catalog-filters.teacher-catalog-filters {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr));
+  grid-template-columns: minmax(0, 1fr) minmax(8rem, 11rem) minmax(6rem, 8rem) auto;
   align-items: end;
-  gap: 12px;
-  padding: 16px;
+  gap: 12px 16px;
+  padding: 16px 20px;
 }
 .portal #catalog-filters.teacher-catalog-filters label {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: 6px;
   min-width: 0;
+  font-size: 14px;
+  color: var(--member-ink);
+}
+.portal .teacher-catalog-field {
+  position: relative;
+  display: block;
 }
 .portal #catalog-filters.teacher-catalog-filters :is(input, select) {
   width: 100%;
   min-width: 0;
-  min-height: 40px;
+  min-height: 44px;
+  box-sizing: border-box;
+  background: #fff;
   border-color: var(--member-line);
   border-radius: 7px;
   font-size: 14px;
 }
-.portal #catalog-filters.teacher-catalog-filters > button {
-  justify-self: end;
+.portal #catalog-filters .teacher-catalog-field input {
+  padding-inline-start: 40px;
+}
+.portal .teacher-catalog-actions {
+  display: flex;
+  gap: 8px;
+}
+.portal #catalog-filters .teacher-catalog-actions .button {
+  min-width: 64px;
+  min-height: 44px;
   margin: 0;
+  padding: 8px 14px;
   font-size: 14px;
   font-weight: 600;
 }
+.portal #catalog-filters .teacher-catalog-actions .button.primary {
+  background: var(--member-blue);
+  border-color: var(--member-blue);
+  color: #fff;
+}
+.portal #catalog-filters .teacher-catalog-actions .button.primary:hover:not(:disabled) {
+  background: #0b4c9c;
+}
+@media (max-width: 1050px) {
+  .portal #catalog-filters.teacher-catalog-filters {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .portal #catalog-filters .teacher-catalog-keyword {
+    grid-column: 1 / -1;
+  }
+  .portal #catalog-filters .teacher-catalog-actions {
+    grid-column: 1 / -1;
+    justify-self: end;
+  }
+}
 @media (max-width: 550px) {
   .portal #catalog-filters.teacher-catalog-filters {
-    grid-template-columns: minmax(0, 1fr);
-  }
-  .portal #catalog-filters.teacher-catalog-filters > button {
-    justify-self: stretch;
+    padding: 14px;
+    column-gap: 10px;
   }
 }
 
@@ -5510,127 +5556,757 @@ nav.reference-pagination :focus-visible { outline: 2px solid #216de3; outline-of
   nav.reference-pagination .pagination-status:not(:empty) { text-align: left; }
 }
 
+/* Member editor: uses the existing white/blue admin palette; scoped against action decoration. */
 .member-edit-dialog {
   --member-dialog-ink: #253347;
-  --member-dialog-line: #dce3ed;
+  --member-dialog-line: #e3e9f1;
   --member-dialog-accent: #1769d2;
   box-sizing: border-box;
-  width: min(800px, calc(100% - 28px));
-  max-height: calc(100dvh - 28px);
+  width: min(880px, calc(100% - 48px));
+  max-width: none;
+  max-height: calc(100dvh - 48px);
   padding: 0;
   border: 1px solid var(--member-dialog-line);
-  border-radius: 8px;
+  border-radius: 10px;
   background: #fff;
   color: var(--member-dialog-ink);
-  box-shadow: 0 16px 56px rgb(26 41 59 / 20%);
+  box-shadow: 0 20px 64px rgb(26 41 59 / 20%);
 }
+.member-edit-dialog[open] { display: flex; flex-direction: column; overflow: hidden; }
 .member-edit-dialog::backdrop { background: rgb(19 34 52 / 42%); }
-.member-edit-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  padding: 12px 16px 14px 20px;
+.portal.admin-portal .member-edit-header {
+  display: flex; justify-content: space-between; align-items: flex-start; gap: 16px;
+  flex: none; margin: 0; padding: 22px 24px 18px;
 }
-.member-edit-header h2 { margin: 0; font-size: 18px; font-weight: 600; }
-.member-edit-header .button {
-  min-height: 30px;
-  width: 30px;
-  padding: 0;
-  border: 0;
-  background: transparent;
-  color: #687588;
-  font-size: 21px;
+.portal.admin-portal .member-edit-heading { min-width: 0; }
+.portal.admin-portal .member-edit-heading h2 { margin: 0; font-size: 19px; line-height: 28px; font-weight: 650; }
+.portal.admin-portal .member-edit-heading p { margin: 4px 0 0; color: #718096; font-size: 13px; line-height: 20px; overflow-wrap: anywhere; }
+.portal.admin-portal .member-edit-header .button {
+  display: grid; place-items: center; flex: none; box-sizing: border-box;
+  width: 36px; height: 36px; min-width: 36px; min-height: 36px; margin: 0; padding: 0;
+  border: 0; border-radius: 6px; background: transparent; color: #687588; box-shadow: none;
 }
-.member-edit-header .button:hover { background: #f0f5fb; color: var(--member-dialog-ink); }
-.member-edit-dialog form { padding: 8px 36px 16px; }
-.member-edit-tabs { display: flex; gap: 34px; border-bottom: 1px solid var(--member-dialog-line); }
-.member-edit-tabs .button {
-  min-height: 41px;
-  margin-bottom: -1px;
-  padding: 0;
-  border: 0;
-  border-bottom: 2px solid transparent;
-  border-radius: 0;
-  background: transparent;
-  color: #49576a;
-  font-size: 14px;
-  font-weight: 500;
+.member-edit-header svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; }
+.portal.admin-portal .member-edit-header .button:hover { background: #f0f5fb; color: var(--member-dialog-ink); }
+.portal.admin-portal .member-edit-dialog form { display: flex; flex-direction: column; min-height: 0; padding: 0; gap: 0; margin: 0; overflow: hidden; }
+.portal.admin-portal .member-edit-tabs { display: flex; flex: none; gap: 28px; margin: 0; padding: 0 24px; border-bottom: 1px solid var(--member-dialog-line); }
+.portal.admin-portal .member-edit-tabs .button {
+  box-sizing: border-box; display: inline-flex; align-items: center; justify-content: center;
+  width: auto; min-width: 0; height: 44px; min-height: 44px; margin: 0 0 -1px; padding: 0 2px;
+  border: 0; border-bottom: 2px solid transparent; border-radius: 0; box-shadow: none;
+  background: transparent; color: #657388; font-family: inherit; font-size: 14px; line-height: 20px; font-weight: 500;
   white-space: nowrap;
 }
-.member-edit-tabs .button[aria-selected=true] {
-  color: var(--member-dialog-accent);
-  border-bottom-color: var(--member-dialog-accent);
-  font-weight: 650;
+.portal.admin-portal .member-edit-tabs .button[aria-selected=true] { color: var(--member-dialog-accent); border-bottom-color: var(--member-dialog-accent); font-weight: 650; background: transparent; }
+.portal.admin-portal .member-edit-body { min-height: 0; overflow: auto; overscroll-behavior: contain; padding: 24px; }
+.portal.admin-portal .member-edit-pane { min-height: 288px; margin: 0; }
+.member-edit-pane[hidden] { display: none; }
+
+.portal.admin-portal .member-edit-pane:is(.member-edit-credentials, .member-edit-identity) { min-height: 0; }
+.member-edit-identity-details {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 14px 24px;
+  margin: 0;
+  padding: 16px;
+  border: 1px solid var(--member-dialog-line);
+  border-radius: 6px;
+  background: #f8fafd;
 }
-.member-edit-pane { min-height: 320px; }
-.member-edit-pane h3 { margin: 16px 0 10px; font-size: 14px; font-weight: 650; }
-.member-edit-fields {
+.member-edit-identity-details dt { margin-bottom: 6px; color: #657388; font-size: 13px; }
+.member-edit-identity-details dd { min-width: 0; margin: 0; font-size: 14px; overflow-wrap: anywhere; }
+.member-edit-identity-id {
+  grid-column: 1 / -1;
+  padding-top: 12px;
+  border-top: 1px solid var(--member-dialog-line);
+}
+.member-edit-identity-id code { font: 13px/1.5 ui-monospace, monospace; user-select: all; }
+.member-edit-identity-actions { display: flex; justify-content: flex-end; margin-top: 14px; }
+.member-edit-identity-actions .button { min-height: 40px; margin: 0; text-decoration: none; }
+@media (max-width: 620px) {
+  .member-edit-identity-details { gap: 12px; padding: 12px; }
+  .member-edit-identity-actions .button { width: 100%; min-height: 44px; text-align: center; }
+}
+.member-edit-account-status {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+  margin: 0;
+  padding: 14px 16px;
+  border: 1px solid var(--member-dialog-line);
+  border-radius: 6px;
+  background: #f8fafd;
+  font-size: 14px;
+}
+.member-edit-account-status dt { font-weight: 600; }
+.member-edit-account-status dd { margin: 0; }
+.admin-portal :is(.member-edit-account-status, .member-edit-identity-details) .admin-status.is-disabled {
+  background: #fbecec;
+  color: #982a38;
+}
+
+.portal.admin-portal .member-edit-group { margin: 0 0 24px; padding: 0; border: 0; background: transparent; }
+.portal.admin-portal .member-edit-group:last-child { margin-bottom: 0; }
+.portal.admin-portal .member-edit-group h3 { margin: 0 0 14px; padding: 0; font-size: 14px; line-height: 22px; font-weight: 650; color: #253347; }
+.portal.admin-portal .member-edit-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px 24px; margin: 0; }
+.portal.admin-portal .member-edit-fields label {
+  box-sizing: border-box; position: relative; display: grid; grid-template-columns: 68px minmax(0, 1fr);
+  align-items: center; gap: 10px; min-width: 0; margin: 0; padding: 0 0 0 10px; text-align: end;
+  font-size: 14px; font-weight: 400; line-height: 22px; color: #657388;
+}
+.portal.admin-portal .member-edit-required::before { content: '*'; position: absolute; left: 42px; top: 9px; color: #c63d45; }
+.portal.admin-portal .member-edit-fields :is(input, select) {
+  box-sizing: border-box; display: block; min-width: 0; width: 100%; height: 40px; min-height: 40px; margin: 0; padding: 8px 11px;
+  border: 1px solid #d8e0eb; border-radius: 6px; background: #fff; color: var(--member-dialog-ink);
+  font: inherit; font-size: 14px; line-height: 22px; box-shadow: none;
+}
+.portal.admin-portal .member-edit-fields :is(input, select):focus-visible { outline: 2px solid #a4caff; outline-offset: 1px; border-color: #1769d2; }
+.portal.admin-portal .member-edit-fields .member-role-action { grid-column: 1 / -1; justify-self: end; margin: 0; }
+.portal.admin-portal .member-edit-fields input[readonly] { background: #f6f8fb; color: #536174; border-color: #e6ebf2; }
+.portal.admin-portal .member-edit-fields input::placeholder { color: #8793a4; }
+.portal.admin-portal .member-edit-pane > .button { margin-top: 20px; }
+.member-edit-dialog .member-edit-status:empty { display: none; }
+.portal.admin-portal .member-edit-status { margin: 16px 0 0; font-size: 13px; line-height: 22px; }
+.portal.admin-portal .member-edit-footer {
+  display: flex; flex: none; align-items: center; justify-content: flex-end; gap: 12px;
+  margin: 0; padding: 16px 24px; border-top: 1px solid var(--member-dialog-line); background: #fff;
+}
+.portal.admin-portal .member-edit-footer .button {
+  box-sizing: border-box; display: inline-flex; align-items: center; justify-content: center;
+  flex: 0 0 96px; width: 96px; height: 40px; min-width: 96px; min-height: 40px; margin: 0; padding: 8px 14px;
+  border: 1px solid #d8e0eb; border-radius: 6px; background: #fff; color: #536174;
+  font-family: inherit; font-size: 14px; line-height: 22px; font-weight: 500; box-shadow: none;
+}
+.portal.admin-portal .member-edit-footer .button.primary { border-color: var(--member-dialog-accent); background: var(--member-dialog-accent); color: #fff; }
+.portal.admin-portal .member-edit-footer .button:hover:not(:disabled) { border-color: #1769d2; background: #f2f7ff; color: #1769d2; }
+.portal.admin-portal .member-edit-footer .button.primary:hover:not(:disabled) { background: #105bbd; color: #fff; }
+@media (max-width: 620px) {
+  .member-edit-dialog { width: calc(100% - 24px); max-height: calc(100dvh - 24px); }
+  .portal.admin-portal .member-edit-header { padding: 18px 16px 12px; }
+  .portal.admin-portal .member-edit-tabs { padding: 0 16px; gap: 24px; }
+  .portal.admin-portal .member-edit-body { padding: 20px 16px; }
+  .portal.admin-portal .member-edit-pane { min-height: 260px; }
+  .portal.admin-portal .member-edit-fields { grid-template-columns: minmax(0, 1fr); gap: 14px; }
+  .portal.admin-portal .member-edit-fields label { grid-template-columns: 62px minmax(0, 1fr); gap: 8px; padding-left: 8px; }
+  .portal.admin-portal .member-edit-required::before { left: 34px; }
+  .portal.admin-portal .member-edit-footer { padding: 14px 16px; }
+  .portal.admin-portal .member-edit-footer .button { flex: 1 1 0; width: auto; min-width: 0; height: 44px; min-height: 44px; }
+}
+@media (max-width: 360px) {
+  .portal.admin-portal .member-edit-fields label { grid-template-columns: minmax(0, 1fr); text-align: start; gap: 6px; padding-left: 0; }
+  .portal.admin-portal .member-edit-required::before { left: 31px; top: 0; }
+}
+
+/* Search is the primary action within admin query toolbars. */
+.admin-portal :is(.management-filters, .platform-user-filters, .platform-organization-tools,
+  .directory-search, .admin-query-fields, .teacher-dialog-toolbar, .student-roster-filters,
+  form:has(input[type="search"])) button[type="submit"] {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 80px;
+  min-height: 36px;
+  padding: 8px 18px;
+  border: 1px solid #1664cc;
+  border-radius: 4px;
+  background: #1664cc;
+  color: #fff;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 20px;
+  cursor: pointer;
+}
+.admin-portal :is(.management-filters, .platform-user-filters, .platform-organization-tools,
+  .directory-search, .admin-query-fields, .teacher-dialog-toolbar, .student-roster-filters,
+  form:has(input[type="search"])) button[type="submit"]:hover:not(:disabled) {
+  background: #1053ad;
+  border-color: #1053ad;
+}
+.admin-portal :is(.management-filters, .platform-user-filters, .platform-organization-tools,
+  .directory-search, .admin-query-fields, .teacher-dialog-toolbar, .student-roster-filters,
+  form:has(input[type="search"])) button[type="submit"]:focus-visible {
+  outline: 3px solid #89b8f7;
+  outline-offset: 2px;
+}
+.admin-portal :is(.management-filters, .platform-user-filters, .platform-organization-tools,
+  .directory-search, .admin-query-fields, .teacher-dialog-toolbar, .student-roster-filters,
+  form:has(input[type="search"])) button[type="submit"]:disabled {
+  opacity: .5;
+  cursor: not-allowed;
+}
+
+/* Shared admin operation hierarchy, including dynamically mounted dialogs. */
+.portal.admin-portal button.admin-control {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  min-height: 36px;
+  padding: 7px 14px;
+  margin-block: 0;
+  border: 1px solid #cbd5e1;
+  border-radius: 4px;
+  background: #fff;
+  color: #33465a;
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 20px;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.portal.admin-portal button.admin-control.admin-control-primary {
+  background: #1664cc;
+  border-color: #1664cc;
+  color: #fff;
+  font-weight: 600;
+}
+.portal.admin-portal button.admin-control.admin-control-danger {
+  color: #b42332;
+  border-color: #e7b5bc;
+  background: #fff;
+}
+.portal.admin-portal button.admin-control-compact {
+  min-height: 30px;
+  padding: 4px 10px;
+  font-size: 13px;
+  line-height: 20px;
+}
+.portal.admin-portal button.admin-control:hover:not(:disabled) {
+  background: #f0f5fb;
+  border-color: #8ba9cd;
+}
+.portal.admin-portal button.admin-control.admin-control-primary:hover:not(:disabled) {
+  background: #1053ad;
+  border-color: #1053ad;
+}
+.portal.admin-portal button.admin-control.admin-control-danger:hover:not(:disabled) {
+  background: #fff1f2;
+  border-color: #b42332;
+}
+.portal.admin-portal button.admin-control:focus-visible {
+  outline: 3px solid #89b8f7;
+  outline-offset: 2px;
+}
+.portal.admin-portal button.admin-control:disabled {
+  opacity: .5;
+  cursor: not-allowed;
+}
+.portal.admin-portal .admin-control-footer {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 8px;
+}
+.portal.admin-portal .admin-control-footer > button.admin-control {
+  min-width: 80px;
+  min-height: 36px;
+  margin: 0;
+  padding: 7px 14px;
+  font-size: 14px;
+  line-height: 20px;
+}
+.portal.admin-portal :is(.management-filters, .teacher-dialog-toolbar, .platform-user-filters,
+  .platform-organization-tools, .student-roster-filters, .directory-search) :is(input:not([type=checkbox]):not([type=radio]), select) {
+  box-sizing: border-box;
+  min-height: 36px;
+}
+
+/* Admin validation stays with its field; summaries never include entered secrets. */
+.portal.admin-portal :is(input, select, textarea)[aria-invalid="true"] {
+  border-color: #b42332;
+  background: #fff8f8;
+}
+.portal.admin-portal .admin-field-error {
+  display: block;
+  width: 100%;
+  color: #b42332;
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 1.6;
+  margin-top: 4px;
+  overflow-wrap: anywhere;
+}
+.portal.admin-portal .admin-validation-summary {
+  padding: 10px 12px;
+  margin: 0 0 14px;
+  border: 1px solid #efc3c9;
+  border-radius: 4px;
+  background: #fff1f2;
+  color: #912330;
+  font-size: 14px;
+  line-height: 1.6;
+}
+.portal.admin-portal .admin-validation-summary[hidden] { display: none; }
+
+/* Shared ordinary account form in institution and platform administration. */
+.ordinary-opening {
+  --opening-border: #dce5ef;
+  --opening-accent: #1769d2;
+  container: ordinary-opening / inline-size;
+  display: block;
+  max-width: 960px;
+  margin: 16px 0 0;
+  padding: 0;
+  border: 1px solid var(--opening-border);
+  border-radius: 10px;
+  background: #fff;
+  color: #253347;
+}
+
+.ordinary-opening-header,
+.ordinary-opening-footer {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 20px;
+  padding: 16px 24px;
+}
+
+.ordinary-opening-header { border-bottom: 1px solid var(--opening-border); }
+
+.ordinary-opening .ordinary-opening-header h2 {
+  margin: 0;
+  font-size: 18px;
+  line-height: 1.5;
+}
+
+.ordinary-opening-header .button {
+  display: inline-flex;
+  align-items: center;
+  min-height: 40px;
+  margin: 0;
+  padding: 8px 12px;
+  font-size: 14px;
+  text-decoration: none;
+}
+
+.ordinary-opening-fields {
+  min-inline-size: 0;
+  margin: 0;
+  padding: 20px 24px;
+  border: 0;
+}
+
+.ordinary-opening-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 17px 20px;
-  margin: 0 0 19px;
+  align-items: start;
+  gap: 16px 24px;
 }
-.member-edit-pane:not(:has(h3)) .member-edit-fields { margin-top: 18px; }
-.member-edit-fields label {
-  position: relative;
-  display: grid;
-  grid-template-columns: 5.5em minmax(0, 1fr);
-  align-items: center;
-  gap: 10px;
-  text-align: end;
-  font-size: 14px;
-  color: #536174;
-}
-.member-edit-required::before {
-  content: '*';
-  position: absolute;
-  right: calc(100% - 3.3em);
-  color: #c63d45;
-}
-.member-edit-fields input {
-  box-sizing: border-box;
+
+:is(#onboarding, .platform-opening-content) .ordinary-opening-grid label {
+  display: block;
   min-width: 0;
+  margin: 0;
+  color: #36465d;
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+:is(#onboarding, .platform-opening-content) .ordinary-opening-grid :is(input, select) {
+  box-sizing: border-box;
+  display: block;
   width: 100%;
-  height: 34px;
-  min-height: 34px;
-  padding: 5px 10px;
-  border: 1px solid var(--member-dialog-line);
-  border-radius: 5px;
+  min-width: 0;
+  height: 42px;
+  min-height: 42px;
+  margin: 6px 0 0;
+  padding: 8px 10px;
+  border: 1px solid #cbd7e5;
+  border-radius: 6px;
   background: #fff;
-  color: var(--member-dialog-ink);
+  color: #253347;
   font: inherit;
 }
-.member-edit-fields input[readonly] { background: #f3f6fa; color: #536174; }
-.member-edit-fields .member-edit-user-id { font-family: ui-monospace, monospace; font-size: 11px; }
-.member-edit-fields input::placeholder { color: #748399; }
-.member-edit-expiry input { max-width: 222px; }
-.member-edit-dialog .member-edit-status:empty { display: none; }
-.member-edit-footer {
-  display: flex;
-  justify-content: end;
-  gap: 12px;
-  margin: 0 -18px;
-  padding-top: 5px;
+
+:is(#onboarding, .platform-opening-content) .ordinary-opening-grid :is(input, select):focus-visible {
+  border-color: var(--opening-accent);
+  outline: 2px solid #a4caff;
+  outline-offset: 1px;
 }
-.member-edit-footer .button {
-  min-width: 62px;
-  min-height: 34px;
-  padding: 4px 13px;
-  border: 1px solid var(--member-dialog-line);
+
+:is(#onboarding, .platform-opening-content) .ordinary-opening-grid [aria-invalid="true"] {
+  border-color: #b42332;
+}
+
+.ordinary-opening-fields h3 {
+  margin: 22px 0 14px;
+  padding-top: 18px;
+  border-top: 1px solid var(--opening-border);
+  font-size: 14px;
+  font-weight: 650;
+}
+
+.ordinary-opening .ordinary-opening-hint {
+  margin: 14px 0 0;
+  color: #53657c;
+  font-size: 13px;
+  line-height: 1.6;
+}
+
+.ordinary-opening-footer {
+  justify-content: flex-end;
+  border-top: 1px solid var(--opening-border);
+  background: #f8fafd;
+  border-radius: 0 0 9px 9px;
+}
+
+.ordinary-opening .ordinary-opening-status {
+  flex: 1 1 240px;
+  margin: 0;
+  overflow-wrap: anywhere;
+  color: #53657c;
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.ordinary-opening-status:empty,
+.ordinary-opening-results:empty,
+#onboarding > [role="alert"]:empty { display: none; }
+
+.ordinary-opening .ordinary-opening-status[data-state="error"] { color: #a12332; }
+.ordinary-opening .ordinary-opening-status[data-state="success"] { color: #176347; }
+.ordinary-opening .ordinary-opening-results:not(:empty) { padding: 0 24px 16px; }
+.ordinary-opening-results p { overflow-wrap: anywhere; }
+
+:is(#onboarding, .platform-opening-content) .ordinary-opening-footer .button {
+  min-height: 40px;
+  margin: 0;
+  padding: 8px 16px;
+}
+
+@container ordinary-opening (max-width: 540px) {
+  .ordinary-opening-grid { grid-template-columns: minmax(0, 1fr); gap: 14px; }
+
+  .ordinary-opening-header,
+  .ordinary-opening-fields,
+  .ordinary-opening-footer { padding-inline: 16px; }
+
+  .ordinary-opening .ordinary-opening-status { flex-basis: 100%; }
+
+  :is(#onboarding, .platform-opening-content) .ordinary-opening-footer .button {
+    width: 100%;
+    min-height: 44px;
+  }
+}
+
+.sms-recovery-dialog[open] {
+  display: block;
+  overflow: auto;
+  width: min(450px, calc(100% - 32px));
+  padding: 22px;
+}
+
+.sms-recovery-dialog h2 { margin: 0 0 16px; font-size: 20px; }
+.sms-recovery-dialog form { display: grid; gap: 12px; padding: 0; }
+.sms-recovery-dialog label { display: grid; gap: 6px; font-size: 14px; }
+.sms-recovery-dialog input {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  min-height: 42px;
+  border: 1px solid #cbd7e5;
+  border-radius: 6px;
+  padding: 8px 12px;
+  font: inherit;
+}
+.sms-recovery-dialog [role="status"] { color: #435570; font-size: 14px; }
+.sms-recovery-dialog [role="status"]:empty { display: none; }
+.sms-recovery-dialog .button,
+.sms-recovery-entry { margin: 12px 0 0; }
+
+/* Credential reset reuses the member editor grid and footer. */
+.portal.admin-portal .member-edit-credentials { min-height: 0; }
+.portal.admin-portal .member-password-fields { grid-template-columns: minmax(0, 1fr); max-width: 620px; }
+.portal.admin-portal .member-password-input { display: flex; align-items: center; min-width: 0; position: relative; }
+.portal.admin-portal .member-password-input input { width: 100%; padding-right: 44px; box-sizing: border-box; }
+.portal.admin-portal .member-password-toggle {
+  position: absolute; right: 2px; top: 2px; bottom: 2px; width: 36px;
+  display: inline-flex; align-items: center; justify-content: center; padding: 0;
+  margin: 0; border: 0; border-radius: 4px; color: #607087; background: transparent;
+}
+.portal.admin-portal .member-password-toggle svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.6; }
+.portal.admin-portal .member-password-toggle:hover { color: #1769d2; background: #f0f6ff; }
+.portal.admin-portal .member-password-hint { color: #64748b; font-size: 13px; line-height: 1.7; margin: 16px 0 0; }
+.portal.admin-portal .member-password-status { margin: 12px 0 0; line-height: 1.6; }
+
+/* Personal settings uses the portal surfaces without affecting the member directory. */
+.portal.profile-page #profile-root.personal-settings {
+  --settings-space: clamp(14px, 2.4vw, 28px);
+  container: personal-settings / inline-size;
+  box-sizing: border-box;
+  padding: var(--settings-space);
+  background: #f1f5fb;
+}
+.portal.profile-page #profile-root.personal-settings > h1 {
+  display: block;
+  margin: 0 0 16px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: #172b46;
+  font-size: clamp(20px, 2vw, 26px);
+  line-height: 1.35;
+}
+.portal.profile-page #profile-root.personal-settings > [role='status']:not(:empty) {
+  margin: 0 0 12px;
+  padding: 10px 14px;
+  border-radius: 6px;
+  background: #e7f1ff;
+}
+.portal.profile-page #profile-root.personal-settings :is(.profile-identity, .profile-editor, .profile-security) {
+  min-width: 0;
+  margin: 0 0 14px;
+  padding: 0;
+  border: 1px solid #dce5ee;
+  border-radius: 8px;
+  background: #fff;
+  box-shadow: none;
+}
+.portal #profile-root.personal-settings :is(.profile-identity > h2, .profile-editor > h2, .profile-security > summary) {
+  margin: 0;
+  padding: 12px var(--settings-space);
+  border: 0;
+  border-radius: 8px 8px 0 0;
+  background: #fff;
+  color: #172b46;
+  font-size: 16px;
+  font-weight: 650;
+  line-height: 1.5;
+}
+.portal #profile-root.personal-settings :is(.profile-identity > h2, .profile-editor > h2, .profile-security[open] > summary) {
+  border-bottom: 1px solid #e6edf5;
+}
+.personal-settings .profile-identity-body {
+  display: grid;
+  grid-template-columns: minmax(150px, .65fr) minmax(0, 2fr);
+  gap: var(--settings-space);
+  padding: var(--settings-space);
+}
+.portal .personal-settings .profile-avatar-panel {
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  max-width: none;
+  padding: 12px;
+  border-radius: 6px;
+  background: #f6f9fd;
+}
+.portal .personal-settings .profile-avatar-panel .profile-avatar {
+  position: relative;
+  order: 0;
+  width: 96px;
+  height: 96px;
+  border-width: 2px;
+}
+.portal .personal-settings .profile-avatar-panel .profile-avatar img { object-fit: cover; }
+.portal .personal-settings .profile-avatar-panel .profile-avatar > span {
+  display: block;
+  align-self: center;
+  padding: 0;
+}
+.portal .personal-settings .profile-avatar-panel .profile-avatar:has(svg) > span {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+.portal .personal-settings .profile-avatar-panel .portal-avatar-icon {
+  inset: auto;
+  width: 58px;
+  height: 58px;
+}
+.personal-settings .profile-avatar-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+}
+.portal .personal-settings .profile-avatar-panel button {
+  min-height: 36px;
+  margin: 0;
+  padding: 6px 12px;
   border-radius: 5px;
+}
+.portal .personal-settings .profile-avatar-panel p {
+  position: static;
+  width: auto;
+  height: auto;
+  overflow: visible;
+  clip-path: none;
+}
+.portal .personal-settings .profile-basic-rows {
+  margin: 0;
+  padding: 0;
+}
+.portal .personal-settings .profile-basic-row {
+  grid-template-columns: minmax(70px, .36fr) minmax(0, 1fr);
+  align-items: baseline;
+  gap: 12px;
+  padding: 10px 0;
+  border-bottom: 1px solid #edf1f6;
   font-size: 14px;
 }
-.member-edit-footer .button.primary {
-  border-color: var(--member-dialog-accent);
-  background: var(--member-dialog-accent);
+.portal .personal-settings .profile-basic-row:last-child { border-bottom: 0; }
+.portal .personal-settings .profile-row-label { color: #55667b; }
+.portal .personal-settings .profile-row-value { margin: 0; color: #1d2e45; }
+.portal #profile-root.personal-settings .profile-fields,
+.portal #profile-root.personal-settings .profile-security-form {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px 18px;
+  margin: 0;
+  padding: var(--settings-space);
+}
+.portal #profile-root.personal-settings .profile-security-form {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.portal #profile-root.personal-settings :is(.profile-fields, .profile-security-form) label {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 6px;
+  min-width: 0;
+  margin: 0;
+  color: #344054;
+  font-size: 14px;
+}
+.portal #profile-root.personal-settings :is(.profile-fields, .profile-security-form) :is(input, textarea) {
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  min-height: 40px;
+  margin: 0;
+}
+.portal #profile-root.personal-settings .profile-fields textarea { resize: vertical; }
+.portal .personal-settings .profile-save-actions {
+  display: flex;
+  grid-column: 1 / -1;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 10px;
+  padding: 0 var(--settings-space) var(--settings-space);
+}
+.portal .personal-settings .profile-security-form .profile-save-actions { padding: 0; }
+.portal .personal-settings .profile-save-actions .button { min-height: 40px; margin: 0; }
+.personal-settings .profile-security-feedback { flex: 1 1 200px; margin: 0; color: #344054; }
+.personal-settings .profile-security-feedback:empty { display: none; }
+.personal-settings .profile-security > summary { cursor: pointer; }
+@container personal-settings (max-width: 560px) {
+  .personal-settings .profile-identity-body,
+  .portal #profile-root.personal-settings :is(.profile-fields, .profile-security-form) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .portal .personal-settings .profile-avatar-panel { padding: 14px; }
+  .portal .personal-settings :is(.profile-avatar-actions, .profile-save-actions) .button { min-height: 44px; }
+  .portal .personal-settings .profile-save-actions .button { width: 100%; }
+}
+
+/* Course entry pages share the course catalogue spacing and responsive flow. */
+.portal.course-directory-page .role-main {
+  min-width: 0;
+  padding: 0;
+  background: #f1f4fb;
+}
+.portal.course-directory-page .management-root {
+  max-width: none;
+  width: 100%;
+  margin: 0;
+  padding: 0 34px 28px;
+}
+.portal.course-directory-page .management-root > h1 {
+  margin: 0 -34px 28px;
+  padding: 24px 34px;
+  border-bottom: 1px solid #e1e5ec;
+  background: #fff;
+  color: #172b46;
+  font-size: 23px;
+  line-height: 1.5;
+}
+.portal.course-directory-page .course-filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 16px;
+  padding: 22px;
+  margin: 0 0 22px;
+  border: 1px solid #e0e5ed;
+  border-radius: 5px;
+  background: #fff;
+}
+.portal.course-directory-page .course-filters label {
+  display: flex;
+  flex: 1 1 160px;
+  min-width: 0;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 8px;
+  margin: 0;
+}
+.portal.course-directory-page .course-filters label:first-child { flex: 2 1 280px; }
+.portal.course-directory-page .course-filters :is(input, select) {
+  width: 100%;
+  min-width: 0;
+  height: 40px;
+  margin: 0;
+}
+.portal.course-directory-page .course-filters > button {
+  min-height: 40px;
+  margin: 0;
+  padding: 8px 24px;
+  background: #176ee5;
+  border: 1px solid #176ee5;
   color: #fff;
 }
-.member-edit-footer .button.primary:hover:not(:disabled) { background: #105bbd; }
-@media (max-width: 600px) {
-  .member-edit-dialog form { padding: 6px 16px 16px; }
-  .member-edit-tabs { gap: 22px; }
-  .member-edit-fields { grid-template-columns: minmax(0, 1fr); gap: 10px; }
-  .member-edit-pane { min-height: 0; }
-  .member-edit-fields .member-edit-user-id { font-size: 10px; }
-  .member-edit-footer { margin: 0; padding-top: 8px; }
+.portal.course-directory-page .management-root > section[aria-label] {
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+.portal.course-directory-page .management-root article {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 10px 24px;
+  margin: 0 0 16px;
+  padding: 24px;
+  border: 1px solid #e0e5ed;
+  border-radius: 0;
+  background: #fff;
+  overflow-wrap: anywhere;
+}
+.portal.course-directory-page .management-root article h2 {
+  grid-column: 1;
+  margin: 0;
+  color: #1168cc;
+  font-size: 19px;
+}
+.portal.course-directory-page .management-root article p {
+  grid-column: 1;
+  margin: 0;
+  color: #708197;
+}
+.portal.course-directory-page .management-root article a {
+  grid-column: 2;
+  grid-row: 1 / span 2;
+  align-self: center;
+  margin: 0;
+}
+@media (max-width: 760px) {
+  .portal.course-directory-page .management-root { padding: 0 18px 22px; }
+  .portal.course-directory-page .management-root > h1 {
+    margin: 0 -18px 20px;
+    padding: 22px 18px;
+  }
+  .portal.course-directory-page .course-filters { padding: 18px; }
+  .portal.course-directory-page .course-filters label,
+  .portal.course-directory-page .course-filters label:first-child { flex: 1 1 100%; }
+  .portal.course-directory-page .course-filters > button { width: 100%; }
+  .portal.course-directory-page .management-root article { grid-template-columns: minmax(0, 1fr); padding: 20px; }
+  .portal.course-directory-page .management-root article a { grid-column: 1; grid-row: auto; justify-self: start; }
 }

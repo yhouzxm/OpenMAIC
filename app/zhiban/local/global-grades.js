@@ -16,6 +16,7 @@
     cursors = [null],
     index = 0;
   const controllers = new Set();
+  const pagination = window.zhibanPagination.create();
   const el = (tag, text) => {
     const n = document.createElement(tag);
     if (text !== undefined) n.textContent = text;
@@ -73,7 +74,9 @@
   }
   function remember() {
     try {
-      sessionStorage.setItem(key, JSON.stringify({ q, state, limit, cursors, index }));
+      sessionStorage.setItem(key, JSON.stringify(index < 100
+        ? { q, state, limit, cursors: cursors.slice(0, 100), index }
+        : { q, state, limit, cursors: [null], index: 0 }));
     } catch {
       /* Storage is optional and never an authorization source. */
     }
@@ -101,11 +104,12 @@
           link('显示全部课程', `/zhiban/${role}/grades?space=${tenant}`),
         );
       const form = el('form');
-      form.className = 'course-filters';
+      form.className = 'course-filters teacher-catalog-filters';
       const label = el('label', '搜索课程或教学班'),
         search = el('input');
       search.value = q;
       search.maxLength = 120;
+      search.placeholder = '课程名称 / 课程代码';
       label.append(search);
       form.append(label);
       const select = (title, values, current) => {
@@ -123,32 +127,23 @@
         return s;
       };
       const statuses = select(
-          '教学班状态',
-          [
-            ['ALL', '全部'],
-            ['OPEN', '开放'],
-            ['CLOSED', '关闭'],
-          ],
-          state,
-        ),
-        size = select(
-          '每页条数',
-          [
-            ['10', '10'],
-            ['20', '20'],
-            ['50', '50'],
-          ],
-          limit,
-        );
+        '教学班状态',
+        [
+          ['ALL', '全部'],
+          ['OPEN', '开放'],
+          ['CLOSED', '关闭'],
+        ],
+        state,
+      );
       const submit = el('button', '查询');
       submit.type = 'submit';
       form.append(submit);
       form.onsubmit = (e) => {
         e.preventDefault();
         if (busy) return;
+        pagination.cancel();
         q = search.value.trim();
         state = statuses.value;
-        limit = size.value;
         cursors = [null];
         index = 0;
         void load();
@@ -159,7 +154,7 @@
       root.append(list);
       for (const row of rows) {
         const card = el('article');
-        card.className = 'learning-activity';
+        card.className = 'learning-activity directory-course-card';
         card.append(
           el('h2', row.course_name),
           el('p', `${row.name} · ${row.term_name} · ${row.status === 'OPEN' ? '开放' : '关闭'}`),
@@ -179,26 +174,29 @@
               : '暂无匹配的可访问成绩课程。',
           ),
         );
-      root.append(
-        button(
-          '上一页成绩课程',
-          () => {
-            index--;
-            void load();
-          },
-          index === 0,
-        ),
-        el('span', `第 ${index + 1} 页 · 本页 ${rows.length} 个教学班`),
-        button(
-          '下一页成绩课程',
-          () => {
-            cursors[index + 1] = data.nextCursor;
-            index++;
-            void load();
-          },
-          !data.nextCursor || index >= 99,
-        ),
-      );
+      const nav = el('nav');
+      nav.setAttribute('aria-label', '成绩课程分页');
+      root.append(nav);
+      pagination.render(nav, {
+        key: JSON.stringify([tenant, role, course, q, state, limit]),
+        page: index + 1,
+        knownPages: cursors.length,
+        hasNext: !!data.nextCursor,
+        size: limit,
+        move: (target) => {
+          if (busy || dead) return false;
+          if (target === index + 2) cursors[target - 1] = data.nextCursor;
+          index = target - 1;
+          return load();
+        },
+        resize: (value) => {
+          if (busy || dead) return;
+          limit = value;
+          cursors = [null];
+          index = 0;
+          return load();
+        },
+      });
       remember();
     } catch (e) {
       if (!dead) {
@@ -218,6 +216,7 @@
   const channel =
     typeof BroadcastChannel === 'function' ? new BroadcastChannel('zhiban-session') : null;
   function destroy() {
+    pagination.cancel();
     dead = true;
     controllers.forEach((c) => c.abort());
     channel?.close();

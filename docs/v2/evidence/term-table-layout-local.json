@@ -1,0 +1,40 @@
+{
+  "date": "2026-11-28",
+  "status": "PASS",
+  "evidenceOrigin": "LOCAL",
+  "githubActions": false,
+  "scope": "term table matching course management",
+  "controlledBrowserRendering": {
+    "activeActions": [
+      "修改",
+      "删除",
+      "停用"
+    ],
+    "inactiveActions": [
+      "修改",
+      "删除",
+      "启用"
+    ],
+    "moreMenu": false,
+    "statusActionCenterOffsetPixels": [
+      0,
+      0
+    ]
+  },
+  "liveBrowser": {
+    "status": "PASS",
+    "evidenceOrigin": "LOCAL",
+    "githubActions": false,
+    "origin": "http://192.168.0.103:3489",
+    "systemAdministratorLogin": true,
+    "platformPage": true,
+    "tenantSelector": true,
+    "loopbackRedirect": true
+  },
+  "profilePin": "716e4329a28dc270ab3d46ad4515378f1efcca5f62cdc0ee77b58462ecd1af6b",
+  "databaseChanged": false,
+  "authorizationChanged": false,
+  "commit": false,
+  "push": false,
+  "ciDispatch": false
+}

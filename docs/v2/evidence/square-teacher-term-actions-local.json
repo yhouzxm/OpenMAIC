@@ -1,0 +1,33 @@
+{
+  "date": "2026-11-28",
+  "status": "PASS",
+  "evidenceOrigin": "LOCAL",
+  "githubActions": false,
+  "scope": [
+    "square exclusive teacher selection",
+    "term action labels"
+  ],
+  "controlledBrowserChecks": [
+    "checkbox mutual exclusion",
+    "uncheck disables save",
+    "selected teacher used in save command",
+    "active term modify/delete/deactivate",
+    "inactive term modify/delete/activate"
+  ],
+  "liveBrowser": {
+    "status": "PASS",
+    "evidenceOrigin": "LOCAL",
+    "githubActions": false,
+    "origin": "http://192.168.0.103:3489",
+    "systemAdministratorLogin": true,
+    "platformPage": true,
+    "tenantSelector": true,
+    "loopbackRedirect": true
+  },
+  "profilePin": "40a020b861010c9360056a2812cfbd185a9366c9a557170659e55b6a8728b022",
+  "databaseChanged": false,
+  "authorizationChanged": false,
+  "commit": false,
+  "push": false,
+  "ciDispatch": false
+}

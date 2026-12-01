@@ -148,10 +148,11 @@ export class ClassroomPgTransaction {
     lectures: ClassroomLecture[],
     jointEnabled = false,
   ) {
-    const { mode, offering: courseOffering } = await new LearningPgTransaction(this.client).access(
-      actor,
-      offering,
-    );
+    const {
+      mode,
+      offering: courseOffering,
+      canManageContent,
+    } = await new LearningPgTransaction(this.client).access(actor, offering);
     const teacher = mode === 'TEACHER';
     const sessions = await this.rows(
       `SELECT id,title,description,state,revision::text,opens_at,closes_at FROM zhiban_classroom.sessions WHERE tenant_id=$1 AND offering_id=$2 ${teacher ? '' : "AND state='PUBLISHED' AND (opens_at IS NULL OR opens_at<=$3) AND (closes_at IS NULL OR closes_at>$3)"} ORDER BY created_at DESC,id DESC LIMIT 101`,
@@ -284,7 +285,8 @@ export class ClassroomPgTransaction {
       courseId: String(courseOffering.course_id),
       sessions,
       choices,
-      editingEnabled: true,
+      editingEnabled: canManageContent,
+      canManageContent,
       jointEnabled,
       flowEnabled,
     };
@@ -306,6 +308,8 @@ export class ClassroomPgTransaction {
       command.type === 'ENTER_TASK' ? 'STUDENT' : 'TEACHER',
     );
     requireAcademic(o.status === 'OPEN', 'INVALID_STATE');
+    if (command.type !== 'ENTER_TASK')
+      await new LearningPgTransaction(this.client).authorAccess(actor, offering);
     await this.client.query('SELECT pg_advisory_xact_lock(hashtextextended($1,0))', [
       `academic-command:${actor.tenantId}:${key}`,
     ]);

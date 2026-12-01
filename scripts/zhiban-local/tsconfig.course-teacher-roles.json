@@ -1,0 +1,15 @@
+{
+  "extends": "../../tsconfig.json",
+  "compilerOptions": { "incremental": false },
+  "include": [
+    "../../types/**/*.d.ts",
+    "../../lib/zhiban/infrastructure/academic/postgres/store.ts",
+    "../../lib/zhiban/infrastructure/content/service.ts",
+    "../../lib/zhiban/infrastructure/course-results/service.ts",
+    "../../lib/zhiban/infrastructure/teaching/postgres/relationships.ts",
+    "../../app/zhiban/local/quiz-client.tsx",
+    "./verify-course-teacher-roles.mts",
+    "../zhiban-deploy/upgrade-course-teacher-roles.mts",
+    "../zhiban-deploy/upgrade-academic-codes.mts"
+  ]
+}
