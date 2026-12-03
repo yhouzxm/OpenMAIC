@@ -92,6 +92,34 @@ export class WorkspacePgTransaction implements WorkspaceTransaction {
     }
     const more = rows.length > q.limit;
     rows = rows.slice(0, q.limit);
+    const openStudentCourses = rows.filter(
+      (row) => row.mode === 'STUDENT' && row.status === 'OPEN',
+    );
+    if (
+      q.kind === 'courses' &&
+      openStudentCourses.length &&
+      (await this.client.query("SELECT to_regclass('zhiban_learning.attempts') AS installed"))
+        .rows[0].installed
+    ) {
+      const drafts = await this.client.query(
+        `SELECT DISTINCT ON (t.offering_id) t.offering_id,t.activity_id
+         FROM zhiban_learning.attempts t
+         JOIN zhiban_learning.activities a ON a.tenant_id=t.tenant_id AND a.id=t.activity_id
+         JOIN zhiban_learning.activity_versions v ON v.tenant_id=t.tenant_id AND v.activity_id=t.activity_id AND v.version=t.activity_version
+         LEFT JOIN LATERAL (SELECT s.answer FROM zhiban_learning.submissions s WHERE s.tenant_id=t.tenant_id AND s.attempt_id=t.id ORDER BY s.version DESC LIMIT 1) last ON true
+         WHERE t.tenant_id=$1 AND t.membership_id=$2 AND t.offering_id=ANY($3::uuid[])
+           AND a.status='PUBLISHED' AND a.activity_type='TEXT_RESPONSE' AND t.revision>1 AND t.draft<>''
+           AND (t.status='IN_PROGRESS' OR (v.allow_resubmit AND t.draft<>last.answer))
+           AND (v.deadline_at IS NULL OR v.deadline_at>$4)
+           AND NOT EXISTS (SELECT 1 FROM zhiban_learning.attempts n WHERE n.tenant_id=t.tenant_id
+             AND n.activity_id=t.activity_id AND n.membership_id=t.membership_id AND n.attempt_no>t.attempt_no)
+         ORDER BY t.offering_id,t.updated_at DESC,t.id DESC`,
+        [actor.tenantId, actor.membershipId, openStudentCourses.map((row) => row.id), actor.now],
+      );
+      for (const draft of drafts.rows)
+        openStudentCourses.find((r) => r.id === draft.offering_id)!.resume_activity_id =
+          draft.activity_id;
+    }
     return { rows, next: more ? String(rows.at(-1)!.id) : null };
   }
 }

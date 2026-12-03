@@ -116,8 +116,9 @@ export async function verifyUnifiedTrial(input: Input) {
 
   try {
     await tp.goto(route('teacher', 'resources'));
+    await tp.getByRole('button', { name: '新建讲义', exact: true }).click();
     await tp.getByLabel('新内容标题', { exact: true }).fill('统一试用：安全操作讲义');
-    await tp.getByRole('button', { name: '新建内容', exact: true }).click();
+    await tp.getByRole('button', { name: '创建讲义草稿', exact: true }).click();
     await expect(tp.getByRole('heading', { name: '内容草稿', exact: true })).toBeVisible();
     await tp.getByRole('button', { name: '添加文本框', exact: true }).click();
     await tp
@@ -230,7 +231,7 @@ export async function verifyUnifiedTrial(input: Input) {
       .getByLabel('本次提交附件（PDF／TXT，最多1 MiB，可选）', { exact: true })
       .setInputFiles({ name: '巡检记录.txt', mimeType: 'text/plain', buffer: bytes });
     await expect(card.getByText(/已选择：巡检记录.txt/)).toBeVisible();
-    await card.getByRole('button', { name: '最终提交', exact: true }).click();
+    await card.getByRole('button', { name: '提交作业', exact: true }).click();
     await expect(card.getByRole('button', { name: '提交新版本', exact: true })).toBeVisible({
       timeout: 75000,
     });
@@ -320,7 +321,7 @@ export async function verifyUnifiedTrial(input: Input) {
       assert.equal((await http(path, teacher)).status, 404);
     await tp.goto(route('teacher', 'learning-center'));
     await expect(tp.getByText(/教师预览（已发布内容）/)).toBeVisible();
-    await expect(tp.getByRole('button', { name: '新建内容', exact: true })).toHaveCount(0);
+    await expect(tp.getByRole('button', { name: '新建讲义', exact: true })).toHaveCount(0);
     await sp.goto(route('student', 'learning-center/' + randomUUID()));
     await expect(sp.getByRole('alert')).toContainText('单元不存在、未发布或已不可访问');
     await sp.getByRole('link', { name: '返回学习目录', exact: true }).click();

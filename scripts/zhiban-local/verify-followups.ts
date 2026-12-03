@@ -239,9 +239,13 @@ export async function verifyFollowups(input: Input) {
     'Report must occupy the course content column, not the sidebar',
   );
   await page.getByLabel('搜索待跟进学生或活动', { exact: true }).fill('P5：');
+  await page.getByLabel('跟进原因', { exact: true }).selectOption('ALL_PENDING');
   await page.getByRole('button', { name: '查询待跟进名单', exact: true }).click();
   await expect(page.getByText('匹配 24 条 · 第 1 页 · 本页 20 条', { exact: true })).toBeVisible();
-  await page.getByRole('button', { name: '下一页待跟进', exact: true }).click();
+  await page
+    .getByRole('navigation', { name: '待跟进分页', exact: true })
+    .getByRole('button', { name: '下一页 >', exact: true })
+    .click();
   await expect(page.getByText('匹配 24 条 · 第 2 页 · 本页 4 条', { exact: true })).toBeVisible();
   await page.getByLabel('跟进原因', { exact: true }).selectOption('AWAITING_GRADE');
   await page.getByRole('button', { name: '查询待跟进名单', exact: true }).click();
@@ -250,11 +254,11 @@ export async function verifyFollowups(input: Input) {
   await page.getByRole('link', { name: '查看提交与评分', exact: true }).click();
   await expect(page.getByRole('link', { name: '返回待跟进名单', exact: true })).toBeVisible();
   await expect(page.getByText('P5：待发布成绩', { exact: false }).first()).toBeVisible();
-  assert.ok(page.url().includes('#followup-grading-' + waiting.id + '-' + student.member));
+  assert.ok(page.url().endsWith(`#followup-grading-${waiting.id}-${student.member}-${submission.submissionId}`));
   await page.getByRole('link', { name: '返回待跟进名单', exact: true }).click();
   await expect(page.getByRole('heading', { name: '教师待跟进名单', exact: true })).toBeVisible();
-  await page.getByRole('button', { name: '课件活动', exact: true }).click();
-  await expect(page.getByRole('heading', { name: '课件活动', exact: true })).toBeVisible();
+  await page.getByRole('button', { name: '课程活动', exact: true }).click();
+  await expect(page.getByRole('heading', { name: '课程活动', exact: true })).toBeVisible();
   await context.close();
   // Current roster and teacher authorization changes must affect subsequent reads immediately.
   const enrollment = (

@@ -7,6 +7,16 @@
 #pbl h1 {
   font-size: 1.7rem;
 }
+#pbl.course-panel {
+  width: 100%;
+  max-width: none;
+  margin: 0;
+  box-sizing: border-box;
+}
+#pbl :is(.pbl-note, .pbl-error):empty,
+#pbl .pbl-retry[hidden] {
+  display: none;
+}
 #pbl h2 {
   font-size: 1.35rem;
 }

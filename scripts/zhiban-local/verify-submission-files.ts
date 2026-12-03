@@ -448,7 +448,7 @@ export async function verifySubmissionFiles(input: Input) {
   await card.getByRole('button', { name: '提交新版本', exact: true }).click();
   assert.equal((await submitResponse).status(), 200);
   await attemptsReload;
-  await expect(page.getByText('操作已完成。', { exact: true })).toBeVisible();
+  await expect(page.getByRole('status').filter({ hasText: /已提交第 \d+ 版 · / })).toBeVisible();
   await expect(card.getByRole('textbox', { name: '尝试 1 作答', exact: true })).toHaveValue(
     '页面提交：文字与附件同一版本。',
   );

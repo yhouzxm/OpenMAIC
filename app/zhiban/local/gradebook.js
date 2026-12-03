@@ -69,7 +69,7 @@ window.zhibanGradebook = {
         heading.className = 'grades-heading';
         const tools = el('div');
         tools.className = 'grades-actions';
-        heading.append(el('h2', '课程成绩簿'), tools);
+        heading.append(el('h3', '学生与活动成绩（公开成绩）'), tools);
         const notes = el('div');
         notes.className = 'grades-notes';
         notes.append(
@@ -79,7 +79,7 @@ window.zhibanGradebook = {
           ),
         );
         const form = el('form');
-        form.className = 'course-filters';
+        form.className = 'course-filters grades-query grades-book-query';
         const label = el('label', '搜索成绩簿学生'),
           input = el('input');
         input.placeholder = '学生姓名';
@@ -105,6 +105,7 @@ window.zhibanGradebook = {
           activitySize = size('成绩簿活动每页列数', ['5', '10'], activityLimit);
         const search = el('button', '查询成绩簿');
         search.type = 'submit';
+        search.className = 'button primary';
         form.append(search);
         form.onsubmit = (e) => {
           e.preventDefault();
@@ -180,8 +181,12 @@ window.zhibanGradebook = {
         const exportStatus = el('p');
         exportStatus.setAttribute('role', 'status');
         tools.append(button('刷新成绩簿', load));
+        const exportMenu = el('details');
+        exportMenu.className = 'grades-export';
+        const exportOptions = el('div');
+        exportMenu.append(el('summary', '导出成绩'), exportOptions);
         if (data.csvPageExport === true) {
-          tools.append(exportButton);
+          exportOptions.append(exportButton);
           notes.append(
             disclosure(
               '当前页导出范围',
@@ -190,7 +195,7 @@ window.zhibanGradebook = {
           );
         }
         if (data.csvFilterExport) {
-          tools.append(filterExportButton);
+          exportOptions.append(filterExportButton);
           notes.append(
             disclosure(
               '跨页导出范围',
@@ -198,12 +203,17 @@ window.zhibanGradebook = {
             ),
           );
         }
+        if (exportOptions.childElementCount) tools.append(exportMenu);
         const timestamp = el(
           'p',
           `查询时间：${new Date(data.asOf).toLocaleString('zh-CN', { timeZone: 'Asia/Shanghai' })}（北京时间）`,
         );
         timestamp.className = 'grades-timestamp';
-        root.append(heading, form, notes, exportStatus, timestamp);
+        const meta = el('div');
+        meta.className = 'grades-meta';
+        meta.append(notes, timestamp);
+        exportStatus.className = 'grades-export-status';
+        root.append(heading, form, meta, exportStatus);
         if (!data.rows.length) root.append(el('p', '暂无匹配的在班学生。'));
         if (!data.activities.length) root.append(el('p', '当前活动页暂无已发布活动。'));
         if (data.rows.length && data.activities.length) {
@@ -215,6 +225,7 @@ window.zhibanGradebook = {
           const table = el('table');
           table.className = 'management-table';
           const caption = el('caption', '学生与活动成绩（公开成绩）');
+          caption.className = 'grades-table-caption';
           table.append(caption);
           const head = el('thead'),
             tr = el('tr');
@@ -222,7 +233,8 @@ window.zhibanGradebook = {
           sh.scope = 'col';
           tr.append(sh);
           data.activities.forEach((a) => {
-            const th = el('th', `${a.title} · v${a.version}`);
+            const th = el('th', a.title);
+            th.append(el('small', '版本 ' + a.version));
             th.scope = 'col';
             tr.append(th);
           });
@@ -233,7 +245,7 @@ window.zhibanGradebook = {
             const tr = el('tr'),
               th = el('th', row.display_name);
             th.scope = 'row';
-            th.append(el('small', row.membership_id));
+            // Keep membership_id for authorized requests; do not display internal UUIDs.
             tr.append(th);
             row.cells.forEach((cell) => {
               const td = el('td');
@@ -273,6 +285,9 @@ window.zhibanGradebook = {
           wrap.append(table);
           root.append(wrap);
         }
+        const pages = el('div');
+        pages.className = 'grades-pages';
+        root.append(pages);
         for (const axis of ['student', 'activity']) {
           const isStudent = axis === 'student',
             history = isStudent ? students : activities,
@@ -299,16 +314,16 @@ window.zhibanGradebook = {
           more.disabled = !next;
           paginationUI[axis].render(nav, {
             key: JSON.stringify([q, limit, activityLimit]), page: page + 1, knownPages: history.length, hasNext: !!next,
-            size: isStudent ? limit : activityLimit, sizes: isStudent ? ['10','20','50'] : ['5','10','20'],
             move: (target) => {
               if (busy) return false;
               if (target > page + 1 && !history[target - 1]) history[target - 1] = next;
               if (isStudent) studentPage = target - 1; else activityPage = target - 1;
               return load();
             },
-            resize: (value) => { if (busy) return; if (isStudent) { limit = value; studentPage = 0; students = [null]; } else { activityLimit = value; activityPage = 0; activities = [null]; } return load(); },
           });
-          root.append(nav);
+          const group = el('div');
+          group.append(el('p', title + '分页'), nav);
+          pages.append(group);
         }
       } catch (e) {
         if (!dead) root.replaceChildren(el('p', e.message), button('重试成绩簿', load));

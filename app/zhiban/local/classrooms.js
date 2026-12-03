@@ -8,8 +8,9 @@
   };
   const states = { DRAFT: '草稿', PUBLISHED: '已发布', ENDED: '已结束', ACTIVE: '当前任务' };
   window.zhibanClassrooms = {
-    async render(tenant, offering, root, role, href) {
+    async render(tenant, offering, root, role, href, historyRoot = null) {
       const base = `/api/zhiban/learning/${tenant}/offerings/${offering.id}/classrooms`;
+      const classroomHub = !!root.closest('.course-classroom-hub');
       let dead = false,
         busy = false,
         value = null,
@@ -19,7 +20,8 @@
       const controllers = new Set();
       const editors = new Map();
       let guardDialog = null;
-      const hasEdits = () => [...editors.values()].some((e) => e.dirty);
+      const hasEdits = () => [...editors.values()].some((e) => e.dirty) ||
+        (classroomHub && [title, description, opens, closes].some((input) => input.value));
       const unloadGuard = (e) => {
         if (hasEdits()) {
           e.preventDefault();
@@ -32,6 +34,8 @@
           !target ||
           !hasEdits() ||
           target.closest('dialog') ||
+          target.closest('.portal-skip-link') ||
+          target.closest('.classroom-workspace-tabs') ||
           (root.contains(target) && target.tagName === 'BUTTON')
         )
           return;
@@ -52,6 +56,7 @@
         stay.onclick = close;
         leave.onclick = () => {
           editors.clear();
+          if (classroomHub) create.reset();
           close();
           target.click();
         };
@@ -88,19 +93,39 @@
       };
       const notice = el('p', undefined, 'notice');
       notice.setAttribute('role', 'status');
-      const list = el('div'),
-        tools = el('div', undefined, 'outline-toolbar');
+      notice.setAttribute('aria-live', 'polite');
+      notice.setAttribute('aria-atomic', 'true');
+      const list = el('div', undefined, 'classroom-session-list'),
+        tools = el('div', undefined, 'classroom-tools');
+      const heading = el('header', undefined, 'classroom-section-heading');
+      heading.append(el(classroomHub ? 'h3' : 'h2', '课堂派发'), tools);
+      const newClassroom = el('div', undefined, 'classroom-create');
+      newClassroom.id = 'classroom-create-form';
+      newClassroom.hidden = true;
+      const toggleCreate = el('button', '新建课堂', 'button primary');
+      toggleCreate.type = 'button';
+      toggleCreate.setAttribute('aria-controls', newClassroom.id);
+      toggleCreate.setAttribute('aria-expanded', 'false');
+      function showCreate(open) {
+        newClassroom.hidden = !open;
+        toggleCreate.setAttribute('aria-expanded', String(open));
+        toggleCreate.textContent = open ? '收起表单' : '新建课堂';
+      }
+      toggleCreate.onclick = () => {
+        showCreate(newClassroom.hidden);
+        if (!newClassroom.hidden) title.focus();
+      };
       root.className = 'basic-classrooms';
       root.replaceChildren(
-        el('h3', '基础课堂共享任务'),
-        el('p', '派发已发布目录中的讲义或文字活动；进入记录不代表学习完成。', 'muted'),
+        heading,
+        ...(classroomHub ? [] : [el('p', '向本教学班派发已发布的讲义或活动。', 'muted')]),
         notice,
-        tools,
+        newClassroom,
         list,
       );
       const history = el('section', undefined, 'classroom-history');
       history.setAttribute('aria-label', role === 'teacher' ? '课堂结果汇总' : '我的课堂历史');
-      root.append(history);
+      (historyRoot ?? root).append(history);
       const historyPagination = window.zhibanPagination.create();
       let historyPage = 0,
         knownHistoryPages = 1,
@@ -250,6 +275,8 @@
       }
       function button(label, fn) {
         const b = el('button', label, 'button secondary');
+        if (['发布课堂', '派发所选任务', '派发互动＋作答'].includes(label)) b.className = 'button primary';
+        if (['结束当前任务', '结束课堂'].includes(label)) b.classList.add('operation-danger');
         b.type = 'button';
         b.disabled = busy || !!pending;
         b.onclick = () => void fn();
@@ -265,6 +292,7 @@
       async function send() {
         if (!pending || busy) return;
         busy = true;
+        root.setAttribute('aria-busy', 'true');
         epoch++;
         draw();
         const op = pending;
@@ -274,6 +302,10 @@
           if (!live()) return;
           if (['EDIT_CLASSROOM', 'RESCHEDULE_CLASSROOM'].includes(op.command.type))
             editors.delete(op.command.id);
+          if (classroomHub && op.command.type === 'CREATE_CLASSROOM') {
+            create.reset();
+            showCreate(false);
+          }
           notice.textContent = '课堂操作已保存。';
           if (op.command.type === 'ENTER_TASK') {
             if (result.labNotebookId) {
@@ -323,6 +355,7 @@
           }
         } finally {
           busy = false;
+          root.setAttribute('aria-busy', 'false');
           if (live()) draw();
         }
       }
@@ -353,9 +386,10 @@
       description.maxLength = 1000;
       const opens = field(create, '课堂开放时间（可选）', 'datetime-local'),
         closes = field(create, '课堂关闭时间（可选）', 'datetime-local');
-      const save = el('button', '创建课堂草稿', 'button');
+      const save = el('button', '创建课堂草稿', 'button primary');
       save.type = 'submit';
       create.append(save);
+      if (classroomHub) newClassroom.append(create);
       create.onsubmit = (e) => {
         e.preventDefault();
         void act({
@@ -368,7 +402,10 @@
       };
       function draw() {
         tools.replaceChildren();
-        if (!value) return;
+        if (!value) {
+          showCreate(false);
+          return;
+        }
         const refresh = button('刷新课堂任务', async () => {
           if (editors.size) {
             notice.textContent = '编辑内容已保留，请先保存或取消编辑再刷新。';
@@ -390,23 +427,34 @@
           retry.disabled = busy;
           tools.append(retry);
         }
-        if (value.mode === 'TEACHER' && value.canManageContent === true) {
+        const canCreate = value.mode === 'TEACHER' && value.canManageContent === true;
+        if (!canCreate) showCreate(false);
+        if (canCreate) {
           create.querySelectorAll('input,button').forEach((n) => (n.disabled = busy || !!pending));
-          tools.append(create);
+          if (classroomHub) {
+            toggleCreate.disabled = busy || !!pending;
+            tools.append(toggleCreate);
+          } else tools.append(create);
         }
         list.replaceChildren();
-        if (!value.sessions.length)
-          list.append(
-            el('p', value.mode === 'TEACHER' ? '尚未创建课堂。' : '当前没有开放的课堂。'),
-          );
+        if (!value.sessions.length) {
+          const empty = el('div', undefined, 'classroom-empty');
+          const icon = classroomHub && window.zhibanMemberPresentation?.icon?.('book', 'classroom-empty-icon');
+          if (icon) empty.append(icon);
+          empty.append(el('p', value.mode === 'TEACHER' ? '暂无课堂' : '当前没有开放的课堂。'));
+          if (classroomHub && canCreate)
+            empty.append(el('p', '创建课堂后，可向本班派发已发布的讲义或活动。', 'muted'));
+          list.append(empty);
+        }
         value.sessions.forEach((s) => {
           const card = el('article', undefined, 'outline-chapter');
           card.dataset.classroom = s.id;
-          card.append(
-            el('h4', s.title),
-            el('p', `${states[s.state]} · 版本 ${s.revision}`),
-            el('p', s.description),
-          );
+          const titleRow = el('header', undefined, 'classroom-session-heading');
+          const badge = el('span', states[s.state], 'classroom-session-state');
+          badge.dataset.state = s.state;
+          titleRow.append(el('h4', s.title), badge);
+          card.append(titleRow);
+          if (s.description) card.append(el('p', s.description));
           if (s.opens_at !== null || s.closes_at !== null)
             card.append(
               el(

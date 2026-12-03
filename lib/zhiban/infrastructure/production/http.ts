@@ -25,7 +25,6 @@ export async function serveApplication(input: {
     root = process.cwd();
   const presentationEnvironment = 'production' as const;
   const trial = true,
-    sharedClassroom = false,
     attachments = true,
     trustedFiles = true;
   const {
@@ -517,7 +516,7 @@ export async function serveApplication(input: {
                 ? 'same-origin'
                 : 'no-referrer',
           });
-          if (sharedClassroom && type === 'text/html')
+          if (file === 'index.html' && type === 'text/html')
             bytes = Buffer.from(
               bytes
                 .toString()

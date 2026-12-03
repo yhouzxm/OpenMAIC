@@ -22,7 +22,7 @@ import {
 import { tenantScopeContext } from '@/lib/zhiban/application/identity/ports/tenant-context';
 import { prepareTrial } from '../zhiban-local/prepare-trial';
 type Trial = Parameters<typeof prepareTrial>[0];
-export async function verifyProductionTeaching(input: {
+type TeachingInput = {
   pool: (role: string, database: string) => Pool;
   database: string;
   browser: Browser;
@@ -38,7 +38,8 @@ export async function verifyProductionTeaching(input: {
     cookie?: string,
     headers?: Record<string, string>,
   ) => Promise<{ status: number; body: string; cookie: string }>;
-}) {
+};
+export async function prepareProductionTeaching(input: TeachingInput) {
   const { pool, database, browser, origin, call } = input,
     ids = new IdentityIds(),
     t = ids.nextTenantId(),
@@ -129,6 +130,29 @@ export async function verifyProductionTeaching(input: {
       contentEnabled: true,
       verifyExistingTeaching: false,
     });
+  return {
+    admin: pool('postgres', database),
+    businessPool: pool('zhiban_academic_runtime', database),
+    browser,
+    actors,
+    http,
+    tenant: t,
+    origin,
+    record: (s: string) => records.push(s),
+    trial,
+    records,
+  };
+}
+
+export async function verifyProductionTeaching(input: TeachingInput) {
+  const {
+    actors,
+    browser,
+    origin,
+    tenant: t,
+    trial,
+    records,
+  } = await prepareProductionTeaching(input);
   // Representative real pages, rather than repeating the entire classroom regression.
   for (const [actor, role] of [
     [actors[4], 'ADMIN'],

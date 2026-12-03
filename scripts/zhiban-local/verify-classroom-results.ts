@@ -231,6 +231,7 @@ export async function verifyClassroomResults(input: Input) {
     await page.goto(
       `${origin}/zhiban/${role}/courses/${trial.courseId}/${role === 'teacher' ? 'classrooms' : 'coursework'}?space=${tenant}&offering=${trial.offeringId}`,
     );
+    if (role === 'teacher') await page.getByRole('tab', { name: '派发记录', exact: true }).click();
     const region = page.getByRole('region', {
       name: role === 'teacher' ? '课堂结果汇总' : '我的课堂历史',
     });

@@ -47,17 +47,19 @@
     policyBase = null,
     commandBusy = false;
   const abort = new AbortController();
-  root.append(
-    el('h1', 'AI 辅导与学习伙伴'),
-    el(
-      'p',
-      'AI 回答仅供学习参考，不构成正式评价或成绩。对话仅本人可见；教师不能查看学生私人对话。请勿发送密码或不必要的个人信息。',
-      'tutor-note',
-    ),
+  const intro = el('header', undefined, 'tutor-heading');
+  intro.append(el(root.classList.contains('course-surface') ? 'h2' : 'h1', 'AI 辅导与学习伙伴'));
+  const privacy = el('details', undefined, 'tutor-help');
+  privacy.append(
+    el('summary', '使用说明与隐私'),
+    el('p', 'AI 回答仅供学习参考，不计入成绩。对话仅本人可见，教师无法查看学生的私人对话。请勿发送密码或不必要的个人信息。'),
   );
+  intro.append(privacy);
+  root.append(intro);
   const status = el('p', '', 'tutor-meta'),
     alert = el('p', '', 'tutor-alert');
   alert.setAttribute('role', 'alert');
+  status.setAttribute('role', 'status');
   root.append(status, alert);
   const policyBox = el('details', undefined, 'tutor-policy'),
     summary = el('summary', '教师设置'),
@@ -148,8 +150,9 @@
       await select(result.id);
     }),
   );
+  create.classList.add('tutor-primary');
   const sessions = el('div', undefined, 'tutor-sessions'),
-    pager = el('div');
+    pager = el('div', undefined, 'tutor-actions');
   const prev = button('上一页', async () => {
       if (page) {
         page--;
@@ -202,6 +205,7 @@
       await refreshSession();
     }),
   );
+  send.classList.add('tutor-primary');
   const cancel = button('停止生成', async () =>
     act(cancel, async () => {
       const run = messages.dataset.running;
@@ -223,12 +227,12 @@
       await refreshList();
     }),
   );
-  const compose = el('div');
+  const compose = el('div', undefined, 'tutor-compose');
+  const composeActions = el('div', undefined, 'tutor-actions');
+  composeActions.append(send, cancel, close);
   compose.append(
     label('问题（最多 2000 字）', question),
-    send,
-    cancel,
-    close,
+    composeActions,
     el(
       'p',
       '每个对话最多 30 次提问；每人每教学班同时生成一条。停止或网络中断不保证供应商侧不计费。',

@@ -170,6 +170,7 @@ export async function verifyReminders(input: Input) {
     `${origin}/zhiban/teacher/courses/${trial.courseId}/analytics?space=${t}&offering=${o}#followups`,
   );
   await tp.getByLabel('搜索待跟进学生或活动', { exact: true }).fill('提醒课堂：');
+  await tp.getByLabel('跟进原因', { exact: true }).selectOption('ALL_PENDING');
   await tp.getByRole('button', { name: '查询待跟进名单', exact: true }).click();
   // Two students have cases; choose the case matching the target student through its visible card.
   const target = tp.getByRole('row').filter({ hasText: '陈同学' });

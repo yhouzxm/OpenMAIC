@@ -16,6 +16,12 @@ type Data = Record<string, any>;
 declare global {
   interface Window {
     zhibanQuiz: {
+      renderSubmissionPreview: (
+        tenant: string,
+        offering: string,
+        node: HTMLElement,
+        submission: string,
+      ) => () => void;
       render: (
         tenant: string,
         offering: string,
@@ -834,7 +840,52 @@ function Product({
     </section>
   );
 }
+function SubmissionPreview({
+  tenant,
+  offering,
+  submission,
+}: {
+  tenant: string;
+  offering: string;
+  submission: string;
+}) {
+  const [data, setData] = useState<Data | null>(null);
+  const [failed, setFailed] = useState(false);
+  useEffect(() => {
+    let alive = true;
+    const query = new URLSearchParams({ submission });
+    void request(`/api/zhiban/learning/${tenant}/offerings/${offering}/quiz-submissions?${query}`)
+      .then((value) => {
+        if (value.mode !== 'TEACHER' || value.submission?.id !== submission || !value.review)
+          throw Error('答卷不可读取');
+        if (alive) setData(value);
+      })
+      .catch(() => {
+        if (alive) setFailed(true);
+      });
+    return () => {
+      alive = false;
+    };
+  }, [tenant, offering, submission]);
+  if (!data)
+    return <p role="status">{failed ? '答卷暂不可读取，收起后可重试。' : '正在读取答卷…'}</p>;
+  return (
+    <QuizSurface
+      questions={data.questions}
+      answers={data.answers}
+      phase="reviewing"
+      readOnly
+      onChange={() => {}}
+      review={data.review}
+    />
+  );
+}
 window.zhibanQuiz = {
+  renderSubmissionPreview(tenant, offering, node, submission) {
+    const root = createRoot(node);
+    root.render(<SubmissionPreview tenant={tenant} offering={offering} submission={submission} />);
+    return () => root.unmount();
+  },
   render(
     tenant: string,
     offering: string,

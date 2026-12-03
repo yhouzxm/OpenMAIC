@@ -156,7 +156,7 @@ export function MaterialPreview({
     </section>
   );
 }
-export function CourseMaterials({ tenant, offering }: { tenant: string; offering: string }) {
+export function CourseMaterials({ tenant, offering, compactLibrary = false }: { tenant: string; offering: string; compactLibrary?: boolean }) {
   const base = `/api/zhiban/materials/${tenant}/offerings/${offering}`;
   const active = useRef(true);
   const pageRequest = useRef(0);
@@ -175,6 +175,7 @@ export function CourseMaterials({ tenant, offering }: { tenant: string; offering
     cursors: [null] as (string | null)[],
   });
   const [paging, setPaging] = useState(false);
+  const [uploadOpen, setUploadOpen] = useState(false);
   const [list, setList] = useState<{
       rows: Material[];
       nextCursor: string | null;
@@ -293,6 +294,7 @@ export function CourseMaterials({ tenant, offering }: { tenant: string; offering
       setFile(null);
       setTitle('');
       setTarget(null);
+      setUploadOpen(false);
       setInputKey((k) => k + 1);
       await refresh();
       setNotice('资源操作已确认；目录编排仍需独立保存和发布。');
@@ -354,8 +356,26 @@ export function CourseMaterials({ tenant, offering }: { tenant: string; offering
   };
   if (dead) return <p>会话已变化，请返回工作台重新登录。</p>;
   return (
-    <section ref={root} className="content-card" aria-label="课程上传资源">
-      <h2>上传与发布教学资源</h2>
+    <section ref={root} className={compactLibrary ? 'resource-materials' : 'content-card'} aria-label="课程上传资源">
+      {compactLibrary ? (
+        <div className="resource-list-toolbar">
+          <h3>资料列表</h3>
+          <div className="resource-actions">
+            <button type="button" className="button secondary" disabled={busy || paging || !!pending} onClick={() => void refresh()}>
+              刷新资料
+            </button>
+            {list?.canUpload && (
+              <button type="button" className="button primary" disabled={busy || !!pending}
+                aria-controls="resource-upload-form" aria-expanded={uploadOpen}
+                onClick={() => setUploadOpen(!uploadOpen)}>
+                上传资料
+              </button>
+            )}
+          </div>
+        </div>
+      ) : <h2>上传与发布教学资源</h2>}
+      <details className="resource-format-help" open={!compactLibrary || undefined}>
+        <summary>支持的文件与解析要求</summary>
       <p>
         每文件≤1MiB。TXT／Markdown／CSV及文本PDF可直接解析；Office／图片OCR／音视频需配置相应解析服务。只展示提取正文并提供原件下载，阅读不计完成率或成绩。
       </p>
@@ -365,22 +385,24 @@ export function CourseMaterials({ tenant, offering }: { tenant: string; offering
           Office／OCR／音视频未配置解析服务时拒绝上传；已有发布资源仍可查看下载。
         </p>
       )}
+      </details>
       {flow?.kind === 'MATERIAL' && lastId && !dirty && !pending && !busy && (
         <a className="button secondary" href={flow.returnUrl(lastId)}>
           返回原章节并加入资源
         </a>
       )}
       <p role="status">{notice}</p>
-      <button disabled={busy || paging || !!pending} onClick={() => void refresh()}>
+      {!compactLibrary && <button disabled={busy || paging || !!pending} onClick={() => void refresh()}>
         读取最新上传资源
-      </button>
+      </button>}
       {pending && (
         <button disabled={busy} onClick={() => void execute(pending.command, true)}>
           按原资源命令重试
         </button>
       )}
       {list?.canUpload && (
-        <form onSubmit={upload}>
+        <form id={compactLibrary ? 'resource-upload-form' : undefined} className={compactLibrary ? 'resource-upload-form' : undefined}
+          hidden={compactLibrary && !uploadOpen && !target && !pending} onSubmit={upload}>
           <h3>{target ? '替换资源草稿文件' : '新增课程资源'}</h3>
           <label>
             资源标题
@@ -405,7 +427,7 @@ export function CourseMaterials({ tenant, offering }: { tenant: string; offering
               onChange={(e) => setFile(e.target.files?.[0] ?? null)}
             />
           </label>
-          <button type="submit" disabled={busy || !!pending}>
+          <button type="submit" className="button primary" disabled={busy || !!pending}>
             扫描并解析为资源草稿
           </button>
           {(target || dirty) && (
@@ -426,13 +448,13 @@ export function CourseMaterials({ tenant, offering }: { tenant: string; offering
         </form>
       )}
       {!list && !notice && <p>正在读取课程上传资源…</p>}
-      {list?.rows.length === 0 && <p>暂无可查看的上传资源。</p>}
-      <div aria-label="课程上传资源列表">
+      {list?.rows.length === 0 && (compactLibrary ? <div className="resource-empty"><h4>暂无资料文件</h4></div> : <p>暂无可查看的上传资源。</p>)}
+      <div className={compactLibrary ? 'resource-material-list' : undefined} aria-label="课程上传资源列表">
         {list?.rows.map((r) => (
-          <article key={r.id} id={'material-' + r.id} className="content-card">
+          <article key={r.id} id={'material-' + r.id} className={compactLibrary ? 'resource-material-row' : 'content-card'}>
             <h3>{r.title}</h3>
             <p>
-              {r.name} · {r.size}字节 · {r.status} · 已发布 {r.publicationNo} 次
+              {r.name} · {r.size < 1024 ? r.size + ' B' : (r.size / 1024).toFixed(1) + ' KB'} · {({ DRAFT: '草稿', PUBLISHED: '已发布', ARCHIVED: '已归档' } as Record<string,string>)[r.status] ?? r.status} · 已发布 {r.publicationNo} 次
             </p>
             {r.owned && (
               <p>
@@ -440,6 +462,7 @@ export function CourseMaterials({ tenant, offering }: { tenant: string; offering
                 。替换草稿不会改变已发布文件。
               </p>
             )}
+            <div className={compactLibrary ? 'resource-actions' : undefined}>
             {r.owned && (
               <button disabled={busy || !!pending} onClick={() => void show(r, true)}>
                 查看解析草稿 {r.title}
@@ -463,6 +486,7 @@ export function CourseMaterials({ tenant, offering }: { tenant: string; offering
                   onClick={() => {
                     if (dirty && !confirm('放弃当前资源输入并替换此资源？')) return;
                     setTarget(r);
+                    setUploadOpen(true);
                     setTitle(r.title);
                     setFile(null);
                     setInputKey((k) => k + 1);
@@ -490,6 +514,7 @@ export function CourseMaterials({ tenant, offering }: { tenant: string; offering
                 </button>
               </>
             )}
+            </div>
           </article>
         ))}
       </div>

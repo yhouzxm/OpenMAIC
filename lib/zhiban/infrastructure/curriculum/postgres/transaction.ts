@@ -28,9 +28,45 @@ export class CurriculumPgTransaction {
         [actor.tenantId, offering],
       )
     ).rows[0];
-    const activities = (await new LearningPgTransaction(this.client).read(actor, offering))
-      .activities;
     const chapters: CurriculumChapter[] = row ? row[canManageContent ? 'draft' : 'published'] : [];
+    const referenced = [...chapters, ...((row?.published ?? []) as CurriculumChapter[])].flatMap(
+      (chapter) =>
+        chapter.units.filter((unit) => unit.kind === 'ACTIVITY').map((unit) => unit.target),
+    );
+    // The outline needs activity metadata, never a class-wide snapshot of answers or submissions.
+    const student = mode === 'STUDENT';
+    const activities = (
+      await this.client.query(
+        `SELECT a.id, a.status, a.published_version AS "publishedVersion", a.activity_type AS "activityType",
+        v.deadline_at AS "deadlineAt", q.mode AS "quizMode", ${canManageContent ? 'a.title, a.revision::text' : 'v.title'}
+        ${student ? ', latest.status AS "attemptStatus", latest.deadline_at AS "attemptDeadlineAt"' : ''}
+       FROM zhiban_learning.activities a
+       LEFT JOIN zhiban_learning.activity_versions v
+         ON (v.tenant_id,v.activity_id,v.version)=(a.tenant_id,a.id,a.published_version)
+       LEFT JOIN zhiban_learning.quiz_definitions q ON (q.tenant_id,q.activity_id)=(a.tenant_id,a.id)
+       ${
+         student
+           ? `LEFT JOIN LATERAL (
+         SELECT t.status, av.deadline_at FROM zhiban_learning.attempts t
+         JOIN zhiban_learning.activity_versions av
+           ON (av.tenant_id,av.activity_id,av.version)=(t.tenant_id,t.activity_id,t.activity_version)
+         WHERE t.tenant_id=a.tenant_id AND t.offering_id=a.offering_id AND t.activity_id=a.id AND t.membership_id=$4
+         ORDER BY t.attempt_no DESC LIMIT 1
+       ) latest ON true`
+           : ''
+       }
+       WHERE a.tenant_id=$1 AND a.offering_id=$2 AND (a.id=ANY($3::uuid[])
+         ${
+           canManageContent
+             ? `OR a.id IN (SELECT id FROM zhiban_learning.activities
+           WHERE tenant_id=$1 AND offering_id=$2 ORDER BY created_at,id LIMIT 500)`
+             : ''
+         })
+         ${canManageContent ? '' : "AND a.status='PUBLISHED'"}
+       ORDER BY a.created_at,a.id`,
+        [actor.tenantId, offering, referenced, ...(student ? [actor.membershipId] : [])],
+      )
+    ).rows;
     return {
       mode,
       canManageContent,
@@ -39,14 +75,7 @@ export class CurriculumPgTransaction {
       publicationNo: row?.publication_no ?? 0,
       chapters,
       progress: mode === 'STUDENT' ? await progressSnapshot(this.client, actor, offering) : null,
-      activities: activities.map((a) => ({
-        id: a.id,
-        title: a.title,
-        status: a.status,
-        publishedVersion: a.published_version,
-        activityType: a.activity_type,
-        ...(canManageContent ? { revision: a.revision } : {}),
-      })),
+      activities,
       published: mode === 'TEACHER' ? (row?.published ?? []) : undefined,
     };
   }
@@ -130,7 +159,8 @@ export class CurriculumPgTransaction {
         : restore
           ? (await this.publication(actor, offering, command.version)).chapters
           : row.draft;
-    const published = (row.published as CurriculumChapter[]).flatMap((chapter) => chapter.units);
+    const released = row.published as CurriculumChapter[];
+    const published = released.flatMap((chapter) => chapter.units);
     const units = chapters.flatMap((chapter) => chapter.units);
     if (command.type === 'REPLACE_UNIT') {
       const unit = units.find((u) => u.id === command.unitId);
@@ -204,6 +234,51 @@ export class CurriculumPgTransaction {
           requireAcademic(!!a && (!requiresPublished || a.status === 'PUBLISHED'), 'INVALID_STATE');
         }
       }
+    const reteachingStarts: { chapterId: string; activityId: string; version: number }[] = [];
+    if (command.type === 'PUBLISH_OUTLINE') {
+      for (const chapter of chapters) {
+        const plan = chapter.studyPlan?.reteaching;
+        if (!plan) continue;
+        const previous = released.find((item) => item.id === chapter.id)?.studyPlan?.reteaching;
+        if (
+          plan.activityId === previous?.activityId &&
+          plan.version === previous.version &&
+          plan.guidance === previous.guidance
+        )
+          continue;
+        const {
+          rows: [activity],
+        } = await this.client.query(
+          `SELECT a.published_version,q.mode FROM zhiban_learning.activities a
+           LEFT JOIN zhiban_learning.quiz_definitions q ON (q.tenant_id,q.activity_id)=(a.tenant_id,a.id)
+           WHERE a.tenant_id=$1 AND a.offering_id=$2 AND a.id=$3 AND a.status='PUBLISHED'
+           FOR SHARE OF a`,
+          [actor.tenantId, offering, plan.activityId],
+        );
+        requireAcademic(
+          activity &&
+            Number(activity.published_version) === plan.version &&
+            activity.mode !== 'PRACTICE',
+          'INVALID_STATE',
+        );
+        reteachingStarts.push({
+          chapterId: chapter.id,
+          activityId: plan.activityId,
+          version: plan.version,
+        });
+      }
+    }
+    // Learning writes and outline publishing share progressBarrier. Sample the boundary
+    // while holding it so a submission cannot cross this publication during the transaction.
+    const reteachingAt = reteachingStarts.length
+      ? Number(
+          (
+            await this.client.query(
+              'SELECT floor(extract(epoch FROM clock_timestamp())*1000)::bigint AS at',
+            )
+          ).rows[0].at,
+        )
+      : null;
     const result = (
       await this.client.query(
         command.type !== 'PUBLISH_OUTLINE'
@@ -236,6 +311,7 @@ export class CurriculumPgTransaction {
           ...(command.type === 'PUBLISH_OUTLINE'
             ? {
                 publishedChapters: chapters,
+                ...(reteachingAt === null ? {} : { reteachingStarts, reteachingAt }),
                 replacements: units.flatMap((unit) => {
                   const from = published.find((entry) => entry.id === unit.id);
                   return from && (from.target !== unit.target || from.kind !== unit.kind)

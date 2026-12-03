@@ -33,11 +33,12 @@ export function createAnalyticsHttp(
       headers(request, allowedOrigin, request.method === 'POST');
       const url = new URL(request.url),
         match =
-          /^\/api\/zhiban\/analytics\/([^/]+)\/offerings\/([^/]+)(?:\/(followups|followup-cases)(?:\/([^/]+))?)?$/.exec(
+          /^\/api\/zhiban\/analytics\/([^/]+)\/offerings\/([^/]+)(?:\/(followups|followup-cases|objective-review)(?:\/([^/]+))?)?$/.exec(
             url.pathname,
           );
       if (!match) return failure(id, 404, 'NOT_FOUND');
       const cases = match[3] === 'followup-cases';
+      const objectives = match[3] === 'objective-review';
       if (match[4] && !cases) return failure(id, 404, 'NOT_FOUND');
       if (
         !['GET', 'POST'].includes(request.method) ||
@@ -52,9 +53,11 @@ export function createAnalyticsHttp(
             : match[4]
               ? ['cursor']
               : ['q', 'state', 'cursor']
-          : match[3]
-            ? ['q', 'state', 'limit', 'cursor']
-            : ['activityId', 'version'],
+          : objectives
+            ? ['chapter', 'activity', 'publication', 'version', 'after', 'review', 'comparison']
+            : match[3]
+              ? ['q', 'state', 'limit', 'cursor']
+              : ['activityId', 'version'],
       );
       const tenant = academicId(match[1]);
       const offering = academicId(match[2]);
@@ -108,9 +111,11 @@ export function createAnalyticsHttp(
       return response(
         id,
         200,
-        await (match[3]
-          ? service.followups(context, offering, selection)
-          : service.read(context, offering, selection)),
+        await (objectives
+          ? service.objectiveReview(context, offering, selection)
+          : match[3]
+            ? service.followups(context, offering, selection)
+            : service.read(context, offering, selection)),
       );
     } catch (error) {
       if (error instanceof ProtocolRefusal) return failure(id, error.status, 'INVALID_REQUEST');

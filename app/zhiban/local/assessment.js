@@ -242,9 +242,10 @@
         quizCleanups.clear();
         markDirty(false);
         const teacher = state.mode === 'TEACHER';
-        root.replaceChildren(el('h4', teacher ? '人工评分与成绩' : '查看成绩与反馈'), notice);
+        const compactFeedback = !teacher && learning.compactFeedback;
+        root.replaceChildren(...(compactFeedback ? [] : [el('h4', teacher ? '人工评分与成绩' : '查看成绩与反馈')]), notice);
         root.append(button('刷新成绩', () => void action()));
-        root.append(
+        if (!compactFeedback) root.append(
           el(
             'p',
             teacher
@@ -296,7 +297,8 @@
               root.append(card);
               continue;
             }
-            card.append(el('p', submission.answer));
+            if (submission.prompt) card.append(el('h5', '作业要求'), el('p', submission.prompt, 'learning-text'));
+            card.append(el('h5', '学生作品'), el('p', submission.answer, 'learning-text'));
             if (state.submissionAttachments) {
               const files = el('section');
               files.setAttribute('aria-label', '提交附件');
@@ -324,6 +326,7 @@
             }
             const feedback = field('评分反馈', 'textarea', grade?.feedback);
             feedback.maxLength = 2000;
+            feedback.placeholder = '哪里做对了、哪里需要改、下一次交什么';
             const reason = published ? field('公开更正说明', 'textarea', '') : null;
             if (reason) {
               reason.required = true;
@@ -366,7 +369,7 @@
             root.append(card);
           }
         if (!state.publications.length) root.append(el('p', '尚无已发布成绩。'));
-        if (learning.paged) {
+        if (learning.paged && (!compactFeedback || page > 0 || state.nextCursor)) {
           const nav = el('nav');
           nav.className = 'course-pagination';
           nav.setAttribute('aria-label', '成绩历史分页');

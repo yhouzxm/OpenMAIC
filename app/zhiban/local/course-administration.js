@@ -15,50 +15,75 @@
     if (className) n.className = className;
     return n;
   };
-  const link = (title, part) => {
-    const a = el('a', title);
-    a.className = 'button secondary';
-    a.href = shell.href(part);
-    return a;
-  };
-  if (!teachers && !info.can_manage_content) {
-    root.append(el('h1', '课程设置'), el('p', '课程内容和教学设置由责任教师管理。'));
-    return;
-  }
   if (!teachers) {
-    root.append(
-      el('h1', '课程设置'),
-      el(
-        'p',
-        '责任教师可编辑课程目录、教学内容和教学设置；教务基础信息与任教安排由机构管理员维护。',
-      ),
-    );
-    const list = el('dl');
-    list.setAttribute('aria-label', '当前课程与教学班配置');
-    for (const [name, value] of [
-      ['课程名称', info.course_name],
-      ['课程说明', info.course_description || '未填写'],
-      ['引用课程版本', info.course_version],
-      ['教学班名称', info.name],
-      ['教学班代码', info.code],
-      ['所属学期', info.term_name],
-      ['教学班容量', info.capacity],
-      ['教学班状态', info.status === 'OPEN' ? '开放' : '关闭'],
-      ['教学班配置版本', info.revision],
-    ])
-      list.append(el('dt', name), el('dd', String(value)));
-    root.append(
-      list,
-      el('h2', '教师可用的教学设置'),
-      link('进入目录编排', ''),
-      link('编辑讲义与图片', 'resources'),
-      link('教师 AI 备课', 'agents'),
-      link('设置课程 AI 辅导', 'tutor'),
-      link('查看任教名单', 'teachers'),
-    );
-    const refresh = el('button', '刷新课程配置');
+    root.classList.add('teacher-course-settings');
+    const title = el('header', undefined, 'course-settings-heading');
+    title.append(el('h2', '课程设置'));
+    root.append(title);
+    if (!info.can_manage_content) {
+      root.append(el('p', '课程内容和教学设置由责任教师管理。'));
+      return;
+    }
+    const refresh = el('button', '刷新课程配置', 'button secondary');
+    refresh.type = 'button';
     refresh.onclick = () => location.reload();
-    root.append(refresh);
+    title.append(refresh);
+
+    function facts(title, rows, status) {
+      const panel = el('section', undefined, 'course-settings-panel');
+      const header = el('header');
+      header.append(el('h3', title));
+      if (status) header.append(status);
+      const list = el('dl');
+      for (const [name, value] of rows) {
+        const row = el('div', undefined, 'course-settings-fact');
+        row.append(el('dt', name), el('dd', String(value ?? '—')));
+        list.append(row);
+      }
+      panel.append(header, list);
+      return panel;
+    }
+    const open = info.status === 'OPEN';
+    const status = el('span', open ? '开放' : '关闭', 'course-status' + (open ? ' is-open' : ''));
+    const overview = el('div', undefined, 'course-settings-overview');
+    overview.append(
+      facts('课程信息', [
+        ['课程名称', info.course_name],
+        ['课程说明', info.course_description || '未填写'],
+        ['引用课程版本', info.course_version],
+      ]),
+      facts('教学班配置', [
+        ['教学班名称', info.name],
+        ['教学班代码', info.code],
+        ['所属学期', info.term_name],
+        ['教学班容量', info.capacity],
+        ['教学班配置版本', info.revision],
+      ], status),
+    );
+    const tools = el('section', undefined, 'course-settings-panel');
+    const toolHeading = el('h3', '教学设置');
+    toolHeading.id = 'course-settings-tools';
+    const nav = el('nav', undefined, 'course-settings-actions');
+    nav.setAttribute('aria-labelledby', toolHeading.id);
+    const icons = window.zhibanMemberPresentation?.icon;
+    for (const [label, description, part, glyph] of [
+      ['进入目录编排', '调整章节和活动顺序，保存或发布目录。', '', 'book'],
+      ['编辑讲义与图片', '查看和管理本课程的学习资料。', 'resources', 'folder'],
+      ['教师 AI 备课', '生成、采用并审核备课内容。', 'agents', 'grid'],
+      ['设置课程 AI 辅导', '管理课程 AI 辅导设置。', 'tutor', 'bot'],
+      ['查看任教名单', '查看本教学班的责任教师和辅导教师。', 'teachers', 'account'],
+    ]) {
+      const link = el('a', undefined, 'course-settings-action');
+      link.href = shell.href(part) + (part === '' ? '#edit-outline' : '');
+      const copy = el('span', undefined, 'course-settings-action-copy');
+      copy.append(el('strong', label), el('small', description));
+      if (icons) link.append(icons(glyph, 'course-settings-icon'));
+      link.append(copy);
+      link.setAttribute('aria-label', label);
+      nav.append(link);
+    }
+    tools.append(toolHeading, nav);
+    root.append(overview, el('p', '教务基础信息与任教安排由机构管理员维护。', 'course-settings-note'), tools);
     return;
   }
   root.classList.add('course-teacher-roster');

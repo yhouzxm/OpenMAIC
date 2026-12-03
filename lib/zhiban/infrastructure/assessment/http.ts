@@ -59,7 +59,7 @@ export function createAssessmentHttp(
               : match[3] === 'gradebook' || match[3] === 'gradebook.csv'
                 ? ['q', 'limit', 'activityLimit', 'cursor', 'activityCursor']
                 : match[3] === 'queue'
-                  ? ['q', 'activity', 'member', 'state', 'limit', 'cursor', 'activityType']
+                  ? ['q', 'activity', 'member', 'state', 'limit', 'cursor', 'activityType', 'id']
                   : ['submission', 'limit', 'cursor'],
       );
       const tenant = academicId(match[1]);

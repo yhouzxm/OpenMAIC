@@ -11,6 +11,8 @@ import { flowDigest, type FlowStep } from '../../lib/zhiban/domain/flow/model';
 type Input = Parameters<typeof prepareTrial>[0] & {
   trial: Awaited<ReturnType<typeof prepareTrial>>;
   businessPool: Pool;
+  artifactDirectory?: string;
+  verifyLegacyCatalog?: boolean;
 };
 export async function verifyFlow(input: Input) {
   const { admin, businessPool, browser, http, actors, tenant: t, origin, trial, record } = input;
@@ -476,8 +478,8 @@ export async function verifyFlow(input: Input) {
       tp.getByRole('heading', { name: '安全电压测量实验', exact: true, level: 2 }),
     ).toBeVisible();
     await expect(tp.getByLabel('实验参数 电压', { exact: true })).toBeDisabled();
-    await sp.screenshot({ path: 'docs/v2/evidence/zhiban-flow-student-local.png', fullPage: true });
-    await tp.screenshot({ path: 'docs/v2/evidence/zhiban-flow-teacher-local.png', fullPage: true });
+    await sp.screenshot({ path: `${input.artifactDirectory ?? 'docs/v2/evidence'}/zhiban-flow-student-local.png`, fullPage: true });
+    await tp.screenshot({ path: `${input.artifactDirectory ?? 'docs/v2/evidence'}/zhiban-flow-teacher-local.png`, fullPage: true });
     recordFact(
       'student browser records measurements, saves/reloads, submits; original teacher grade is published; grading queue links to immutable experimental evidence; student sees the published grade',
     );
@@ -595,6 +597,7 @@ export async function verifyFlow(input: Input) {
       revision: fr.revision,
       reason: '结束故障验证',
     });
+    if (input.verifyLegacyCatalog !== false) {
     assert.equal(await loadFlow(businessPool), true);
     await admin.query('GRANT UPDATE ON zhiban_flow.reports TO zhiban_academic_runtime');
     try {
@@ -603,14 +606,17 @@ export async function verifyFlow(input: Input) {
       await admin.query('REVOKE UPDATE ON zhiban_flow.reports FROM zhiban_academic_runtime');
     }
     assert.equal(await loadFlow(businessPool), true);
+    }
     const raw = await businessPool.query('SELECT count(*)::int n FROM zhiban_flow.notebooks');
     assert.equal(raw.rows[0].n, 0);
     assert.deepEqual(errors, []);
     recordFact(
-      'late SQL failure rolls back Attempt/entry/runtime binding/notebook; immutable report ACL drift is rejected; RLS and foreign learner isolation hold',
+      input.verifyLegacyCatalog === false
+        ? 'late SQL failure rolls back Attempt/entry/runtime binding/notebook; RLS and foreign learner isolation hold; legacy reference catalog checker not run in production-host UI acceptance'
+        : 'late SQL failure rolls back Attempt/entry/runtime binding/notebook; immutable report ACL drift is rejected; RLS and foreign learner isolation hold',
     );
     await writeFile(
-      'docs/v2/evidence/zhiban-flow-journey-local.json',
+      `${input.artifactDirectory ?? 'docs/v2/evidence'}/zhiban-flow-journey-local.json`,
       JSON.stringify(
         {
           evidenceOrigin: 'LOCAL',

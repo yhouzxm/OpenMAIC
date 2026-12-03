@@ -8,10 +8,48 @@ export interface CurriculumUnit {
   target: string;
   progress?: CompletionRule;
 }
+export interface ChapterStudyPlan {
+  objective?: string;
+  deliverable?: string;
+  criteria?: string;
+  minutes?: number;
+  device?: 'PHONE' | 'COMPUTER' | 'EITHER';
+  reteaching?: {
+    activityId: string;
+    version: number;
+    guidance: string;
+  };
+}
+
+function validateStudyPlan(plan: unknown) {
+  requireAcademic(!!plan && typeof plan === 'object' && !Array.isArray(plan));
+  const entries = Object.entries(plan);
+  requireAcademic(entries.length > 0);
+  for (const [field, value] of entries) {
+    if (field === 'objective' || field === 'deliverable' || field === 'criteria')
+      learningText(value, 240);
+    else if (field === 'minutes')
+      requireAcademic(
+        typeof value === 'number' && Number.isInteger(value) && value >= 1 && value <= 1440,
+      );
+    else if (field === 'device')
+      requireAcademic(value === 'PHONE' || value === 'COMPUTER' || value === 'EITHER');
+    else if (field === 'reteaching') {
+      requireAcademic(!!value && typeof value === 'object' && !Array.isArray(value));
+      const plan = value as Record<string, unknown>;
+      requireAcademic(Object.keys(plan).sort().join(',') === 'activityId,guidance,version');
+      academicId(plan.activityId);
+      curriculumVersion(plan.version);
+      learningText(plan.guidance, 600);
+    } else requireAcademic(false);
+  }
+}
+
 export interface CurriculumChapter {
   id: string;
   title: string;
   units: CurriculumUnit[];
+  studyPlan?: ChapterStudyPlan;
 }
 export type CurriculumCommand =
   | { type: 'SAVE_OUTLINE'; revision: string; chapters: CurriculumChapter[] }
@@ -73,7 +111,11 @@ export function curriculumCommand(input: unknown): CurriculumCommand {
   };
   for (const chapter of v.chapters) {
     requireAcademic(!!chapter && typeof chapter === 'object' && !Array.isArray(chapter));
-    requireAcademic(Object.keys(chapter).sort().join(',') === 'id,title,units');
+    requireAcademic(
+      Object.keys(chapter).sort().join(',') ===
+        (chapter.studyPlan === undefined ? 'id,title,units' : 'id,studyPlan,title,units'),
+    );
+    if (chapter.studyPlan !== undefined) validateStudyPlan(chapter.studyPlan);
     unique(chapter.id);
     learningText(chapter.title, 120);
     requireAcademic(Array.isArray(chapter.units));
@@ -89,6 +131,15 @@ export function curriculumCommand(input: unknown): CurriculumCommand {
       learningText(unit.title, 120);
       academicId(unit.target);
       requireAcademic(['LECTURE', 'ACTIVITY', 'MATERIAL'].includes(unit.kind));
+    }
+    if (chapter.studyPlan?.reteaching) {
+      requireAcademic(!!chapter.studyPlan.objective);
+      requireAcademic(
+        chapter.units.some(
+          (unit: CurriculumUnit) =>
+            unit.kind === 'ACTIVITY' && unit.target === chapter.studyPlan.reteaching.activityId,
+        ),
+      );
     }
   }
   validateRules((v.chapters as CurriculumChapter[]).flatMap((c) => c.units));

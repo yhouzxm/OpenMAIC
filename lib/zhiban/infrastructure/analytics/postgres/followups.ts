@@ -33,7 +33,7 @@ export async function readFollowups(
       WHERE e.tenant_id=$1 AND e.offering_id=$2 AND e.status='ACTIVE' AND e.valid_from<=$3 AND e.valid_until IS NULL
     ), pending AS MATERIALIZED (
       SELECT v.id AS "activityId",v.version,v.title,v.deadline_at AS "deadlineAt",r.membership_id AS "membershipId",r.display_name AS "displayName",
-        ${casesEnabled ? `c.id AS "caseId",c.state AS "caseState",c.revision::text AS "caseRevision",` : ''}
+        ${casesEnabled ? `c.id AS "caseId",c.state AS "caseState",c.revision::text AS "caseRevision",c.updated_at AS "caseUpdatedAt",` : ''}
         a.id AS "attemptId",a.attempt_no AS "attemptNo",s.id AS "submissionId",s.version AS "submissionVersion",s.submitted_at AS "submittedAt",
         CASE WHEN s.id IS NOT NULL THEN 'AWAITING_GRADE' WHEN v.deadline_at IS NOT NULL AND v.deadline_at<=$3 THEN 'OVERDUE'
           WHEN a.id IS NULL THEN 'NOT_STARTED' ELSE 'IN_PROGRESS' END AS reason
@@ -49,6 +49,7 @@ export async function readFollowups(
         AND NOT EXISTS(SELECT 1 FROM zhiban_assessment.publications p WHERE p.tenant_id=$1 AND p.submission_id=s.id)
     ), matches AS MATERIALIZED (
       SELECT * FROM pending WHERE $5='ALL_PENDING' OR ($5='OVERDUE' AND reason='OVERDUE')
+        OR ($5='ATTENTION' AND reason IN ('OVERDUE','AWAITING_GRADE'))
         OR ($5='NOT_STARTED' AND "attemptId" IS NULL)
         OR ($5='IN_PROGRESS' AND "attemptId" IS NOT NULL AND "submissionId" IS NULL)
         OR ($5='AWAITING_GRADE' AND reason='AWAITING_GRADE')

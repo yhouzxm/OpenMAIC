@@ -22,7 +22,7 @@ header a {
   color: white;
 }
 main {
-  max-width: 1280px;
+  max-width: 1200px;
   margin: 24px auto;
   padding: 0 24px;
 }
@@ -101,7 +101,7 @@ article {
 }
 .grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr));
   gap: 16px;
 }
 .muted {
@@ -126,7 +126,7 @@ summary {
   background: #edf3fa;
 }
 #course-results-root > header {
-  background: #135fb8;
+  background: #1558ab;
 }
 #course-results-root main > section {
   border-color: var(--results-line);
@@ -146,12 +146,12 @@ summary {
   font-size: 14px;
 }
 #course-results-root :is(select, input:not([type='checkbox']), textarea) {
-  min-height: 40px;
+  min-height: 44px;
   border-color: var(--results-line);
   border-radius: 7px;
 }
 #course-results-root :is(button, .button) {
-  min-height: 40px;
+  min-height: 44px;
   border-radius: 7px;
   font-size: 14px;
 }
@@ -187,3 +187,15 @@ summary {
     grid-template-columns: 1fr;
   }
 }
+
+#course-results-root :is(button, a.button) {
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  line-height: 22px;
+}
+#course-results-root :is(select, input:not([type='checkbox'], [type='radio'])) {
+  block-size: 44px;
+}
+#course-results-root [role='status']:empty { display: none; }

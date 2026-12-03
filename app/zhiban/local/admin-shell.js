@@ -184,6 +184,7 @@
     account: ['M12 4a4 4 0 1 0 0 8 4 4 0 0 0 0-8Zm-7 16a7 7 0 0 1 14 0'],
     arrow: ['M4 12h15m-6-6 6 6-6 6'],
     folder: ['M3 7V4h7l2 3h9v13H3Z'],
+    document: ['M5 3h9l5 5v13H5Z', 'M14 3v6h5M8 12h8m-8 4h8'],
     bot: ['M5 8h14v12H5ZM12 3v5M2 12v5m20-5v5M9 12v3m6-3v3'],
     brand: [
       'M18 2a16 16 0 1 0 0 32 16 16 0 0 0 0-32',
@@ -357,11 +358,28 @@
     }
     let summary = form.querySelector(':scope > .admin-validation-summary');
     if (count && !summary) {
-      summary = document.createElement('p');summary.className = 'admin-validation-summary';
+      summary = document.createElement('div');summary.className = 'admin-validation-summary';
+      summary.tabIndex = -1;
       summary.setAttribute('role', 'alert');form.prepend(summary);
     }
-    if (summary) { summary.hidden = !count;summary.textContent = count ? `有 ${count} 项需要修改，请查看下方标红字段。` : ''; }
-    if (focus && first) first.focus();
+    if (summary) {
+      summary.hidden = !count;
+      summary.replaceChildren();
+      if (count) {
+        summary.append(document.createTextNode(`有 ${count} 项需要修改：`));
+        const list = document.createElement('ul');
+        for (const [control, issue] of problems) if (issue) {
+          if (!control.id) control.id = `admin-control-${++validationId}`;
+          const item = document.createElement('li'), link = document.createElement('a');
+          link.href = '#' + control.id;
+          link.textContent = issue;
+          link.onclick = (event) => { event.preventDefault(); control.focus(); };
+          item.append(link); list.append(item);
+        }
+        summary.append(list);
+      }
+    }
+    if (focus && first) (summary || first).focus();
     return count === 0;
   }
   document.addEventListener('submit', (event) => {
@@ -421,6 +439,21 @@
   function decorate() {
     if (!document.body.classList.contains('portal')) return;
     decorateAdminActions();
+    const main = document.querySelector('.course-panel') || document.querySelector('.member-main, .admin-main, main');
+    if (main) {
+      if (!main.id) main.id = 'portal-main-content';
+      main.setAttribute('tabindex', '-1');
+      let skip = document.querySelector('.portal-skip-link');
+      if (!skip) {
+        skip = el('a', '跳到主要内容', 'portal-skip-link');
+        skip.onclick = () => main.focus();
+        document.body.prepend(skip);
+      }
+      const href = '#' + main.id;
+      if (skip.getAttribute('href') !== href) skip.setAttribute('href', href);
+      // Reassign when the asynchronously mounted surface replaces the previous main.
+      skip.onclick = (event) => { event.preventDefault(); main.focus(); };
+    }
     const top = document.querySelector('.topbar');
     document.querySelectorAll('.course-stat-icon').forEach((icon, i) => {
       if (!icon.querySelector('svg'))
@@ -428,25 +461,29 @@
           vector(['book', 'grid', 'folder', 'bot'][i % 4], 'course-stat-vector'),
         );
     });
+    const courseRole = /^\/zhiban\/(teacher|student)\/courses\//.exec(location.pathname)?.[1];
     for (const nav of document.querySelectorAll('.course-inner-nav')) {
-      if (nav.dataset.referenceLayout || !location.pathname.startsWith('/zhiban/teacher/courses/'))
-        continue;
+      if (nav.dataset.referenceLayout || !courseRole) continue;
       nav.dataset.referenceLayout = 'true';
       const anchors = [...nav.querySelectorAll(':scope > a')];
       const key = (a) => {
         const path = new URL(a.href).pathname;
         return path === '/zhiban/course-results' ? 'course-results' : (path.split('/')[5] ?? '');
       };
-      const order = [
+      const order = courseRole === 'teacher' ? [
         ['', '章节'],
         ['classrooms', '课堂与互动'],
-        ['pbl', 'PBL 项目'],
-        ['teachers', '课程教师'],
-        ['students', '选课学生'],
+        ['resources', '课程资源'],
         ['grades', '学生成绩'],
         ['analytics', '学习分析'],
-        ['risk', '风险预警'],
-        ['agents', '智能体中心'],
+      ] : [
+        ['', '章节'],
+        ['coursework', '学习活动'],
+        ['resources', '课程资源'],
+        ['discussions', '课程讨论'],
+        ['grades', '学习成绩'],
+        ['reminders', '站内提醒'],
+        ['remediation', '补救任务'],
       ];
       const primary = new Set([...order.map(([k]) => k), 'settings']);
       for (const [k, title] of order) {
@@ -586,13 +623,14 @@
         title.prepend(vector('user', 'portal-user-icon'));
     for (const nav of document.querySelectorAll('.role-nav-item, .course-inner-nav a')) {
       if (nav.querySelector('.portal-nav-icon')) continue;
-      const kind = /课程|讲义|资源|章节|目录/.test(nav.textContent)
+      const courseIcon = { resources: 'folder', agents: 'bot', teachers: 'account', students: 'account', coursework: 'book', remediation: 'account' }[nav.dataset.destination];
+      const kind = courseIcon || (/课程|讲义|资源|章节|目录/.test(nav.textContent)
         ? 'book'
         : /资料|账户|学生|任教/.test(nav.textContent)
           ? 'user'
           : /成绩|分析|风险/.test(nav.textContent)
             ? 'chart'
-            : 'grid';
+            : 'grid');
       nav.prepend(vector(kind, 'portal-nav-icon'));
     }
     for (const cover of document.querySelectorAll('.course-cover > span'))
@@ -601,6 +639,11 @@
       if (!avatar.querySelector('svg')) avatar.prepend(vector('user', 'portal-avatar-icon'));
   }
   decorate();
+  document.addEventListener('zhiban-course-ready', () => {
+    const top = document.querySelector('.topbar');
+    if (top && !top.querySelector('.header-account')) delete top.dataset.accountLoading;
+    decorate();
+  });
   const mobileNavigation = matchMedia('(max-width: 800px)');
   function setAdminNavigation(toggle, open) {
     const frame = document.getElementById(toggle.getAttribute('aria-controls'))?.closest('.admin-frame');

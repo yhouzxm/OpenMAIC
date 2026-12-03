@@ -58,13 +58,14 @@ async function main() {
           await expect(p.getByLabel('备课要求', { exact: true })).toBeVisible();
           await expect(p.getByRole('button', { name: '生成讲义草稿', exact: true })).toBeEnabled();
           await expect(
-            p.getByText('模型已配置；每次生成会调用配置的模型并可能产生费用。', { exact: true }),
+            p.getByText('生成会调用已配置的模型，可能产生费用。', { exact: true }),
           ).toBeVisible();
           await expect(p.getByRole('link', { name: 'AI 备课', exact: true })).toHaveAttribute(
             'aria-current',
             'page',
           );
-          await expect(p.getByLabel('新内容标题', { exact: true })).toBeVisible({ timeout: 15000 });
+          await p.getByText('手工编辑与课程资源', { exact: true }).click();
+          await expect(p.getByRole('button', { name: '新建讲义', exact: true })).toBeVisible();
           const brief = p.getByLabel('备课要求', { exact: true });
           await brief.fill('未保存备课要求');
           p.once('dialog', (d) => d.dismiss());
@@ -140,7 +141,7 @@ async function main() {
             origin +
               `/zhiban/teacher/courses/${course}/resources?space=${tenant}&offering=${offering}`,
           );
-          await expect(p.getByLabel('新内容标题', { exact: true })).toBeVisible({ timeout: 15000 });
+          await expect(p.getByRole('button', { name: '新建讲义', exact: true })).toBeVisible();
           await p.getByRole('link', { name: 'AI 备课', exact: true }).click();
           await expect(brief).toBeVisible();
           await p.getByRole('link', { name: '课程概览', exact: true }).click();

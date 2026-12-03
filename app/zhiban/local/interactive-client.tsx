@@ -82,7 +82,8 @@ export type InteractiveComposer = { tenant: string; offering: string; close(): v
 export function InteractiveContentPanel({
   chapter,
   composer,
-}: { chapter?: ChapterFlow; composer?: InteractiveComposer } = {}) {
+  resourceLibrary = false,
+}: { chapter?: ChapterFlow; composer?: InteractiveComposer; resourceLibrary?: boolean } = {}) {
   const shell = (
     window as Window & {
       zhibanCoursePage?: {
@@ -215,17 +216,24 @@ export function InteractiveContentPanel({
       </p>
     ) : null
   ) : (
-    <section id="interactive-content" aria-label="互动内容" className="content-card">
-      {!composer && <h2>离线 HTML 互动</h2>}
+    <section id="interactive-content" aria-label="互动内容" className={resourceLibrary ? 'resource-interactions' : 'content-card'}>
+      {!composer && !resourceLibrary && <h2>离线 HTML 互动</h2>}
+      <details className="resource-format-help" open={!resourceLibrary || undefined}>
+      <summary>互动网页支持范围</summary>
       <p>
         自包含 HTML，最多 64 KiB。支持内联样式及 addEventListener
         脚本；不支持外链、属性事件、图片、音视频、嵌套
         iframe、表单和弹窗。代码只在隔离的原生互动宿主执行；不计完成或成绩。
       </p>
+      </details>
       <p role="status">{notice}</p>
       {creating && !canEdit && <p>当前账号无权在本章创建互动网页。</p>}
+      <div className={resourceLibrary ? 'resource-list-toolbar' : undefined}>
+      {resourceLibrary && <h3>互动列表</h3>}
+      <div className={resourceLibrary ? 'resource-actions' : undefined}>
       {!chapter && !composer && (
         <button
+          className={resourceLibrary ? 'button secondary' : undefined}
           disabled={busy || dirty}
           onClick={() =>
             void act(async () => {
@@ -238,6 +246,7 @@ export function InteractiveContentPanel({
       )}
       {!composer && canEdit && (!chapter || (!chapter.target && !current)) && (
         <button
+          className={resourceLibrary ? 'button primary' : undefined}
           disabled={busy || dirty}
           onClick={() =>
             void act(async () => {
@@ -254,6 +263,9 @@ export function InteractiveContentPanel({
           新建互动草稿
         </button>
       )}
+      </div>
+      </div>
+      {resourceLibrary && resources.length === 0 && <div className="resource-empty"><h4>暂无互动内容</h4></div>}
       {!chapter &&
         !composer &&
         resources.map((r) => (

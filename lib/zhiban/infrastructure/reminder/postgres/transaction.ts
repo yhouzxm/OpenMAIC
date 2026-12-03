@@ -58,7 +58,7 @@ export class ReminderPgTransaction implements ReminderTransaction {
     );
     const [record] = sending
       ? await this.rows(
-          'SELECT id,revision::text,state,enrollment_id,membership_id FROM zhiban_followup.cases WHERE tenant_id=$1 AND offering_id=$2 AND id=$3 FOR SHARE',
+          'SELECT id,revision::text,state,enrollment_id,membership_id,activity_id,activity_version FROM zhiban_followup.cases WHERE tenant_id=$1 AND offering_id=$2 AND id=$3 FOR SHARE',
           [t, offering, c.caseId],
         )
       : await this.rows(
@@ -95,6 +95,28 @@ export class ReminderPgTransaction implements ReminderTransaction {
     let result: Row;
     if (c.type === 'SEND_REMINDER') {
       requireAcademic(record.state === 'OPEN' && record.revision === c.revision, 'CONFLICT');
+      if (c.onlyIfOverdue) {
+        // Students submit under the same activity row lock. Read submissions in a fresh
+        // statement after acquiring the lock, including commits made while we waited.
+        const [activity] = await this.rows(
+          `SELECT v.deadline_at FROM zhiban_learning.activities a
+           JOIN zhiban_learning.activity_versions v
+             ON (v.tenant_id,v.activity_id,v.version)=(a.tenant_id,a.id,a.published_version)
+           WHERE a.tenant_id=$1 AND a.offering_id=$2 AND a.id=$3
+             AND a.status='PUBLISHED' AND a.published_version=$4
+           FOR SHARE OF a`,
+          [t, offering, record.activity_id, record.activity_version],
+        );
+        requireAcademic(activity?.deadline_at != null && Number(activity.deadline_at) <= actor.now, 'INVALID_STATE');
+        const [submitted] = await this.rows(
+          `SELECT 1 FROM zhiban_learning.submissions s
+           JOIN zhiban_learning.attempts a ON (a.tenant_id,a.id)=(s.tenant_id,s.attempt_id)
+           WHERE a.tenant_id=$1 AND a.offering_id=$2 AND a.activity_id=$3
+             AND a.activity_version=$4 AND a.membership_id=$5 LIMIT 1`,
+          [t, offering, record.activity_id, record.activity_version, record.membership_id],
+        );
+        requireAcademic(!submitted, 'INVALID_STATE');
+      }
       const [pending] = await this.rows(
         'SELECT d.id FROM zhiban_reminder.deliveries d WHERE d.tenant_id=$1 AND d.case_id=$2 AND NOT EXISTS(SELECT 1 FROM zhiban_reminder.confirmations a WHERE a.tenant_id=d.tenant_id AND a.delivery_id=d.id) LIMIT 1',
         [t, caseId],

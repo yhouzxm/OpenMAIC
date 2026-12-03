@@ -20,10 +20,11 @@
   const noCourse = course === null && role === null;
   // Fixed UUID-only navigation hints; the queue still checks current teacher access.
   const classroom = /^#classroom-grading-([0-9a-f-]{36})-([0-9a-f-]{36})$/.exec(location.hash);
-  const followup = /^#followup-grading-([0-9a-f-]{36})-([0-9a-f-]{36})$/.exec(location.hash);
+  const followup = /^#followup-grading-([0-9a-f-]{36})-([0-9a-f-]{36})(?:-([0-9a-f-]{36}))?$/.exec(location.hash);
+  let followupSubmission = followup?.[3];
   const invalidFollowup =
     location.hash.startsWith('#followup-grading') &&
-    (!followup || !followup.slice(1).every((id) => uuid.test(id)));
+    (!followup || !followup.slice(1).filter(Boolean).every((id) => uuid.test(id)));
   const invalidClassroom =
     location.hash.startsWith('#classroom-grading') &&
     (!classroom || !fromCourse || !classroom.slice(1).every((id) => uuid.test(id)));
@@ -56,7 +57,7 @@
   };
   let activityType = 'ALL';
   let q = '',
-    state = classroom ? 'ALL' : 'TODO',
+    state = classroom || followupSubmission ? 'ALL' : 'TODO',
     activity = followup?.[1] ?? classroom?.[1] ?? null,
     activityName = followup?.[1] ?? classroom?.[1] ?? '',
     limit = '20',
@@ -74,6 +75,13 @@
   modeBar.setAttribute('aria-label', '成绩视图');
   modeBar.className = 'course-subpage-tabs grades-tabs';
   const total = document.getElementById('final-grades');
+  function setLoading(pending, text) {
+    loading = pending;
+    root.setAttribute('aria-busy', String(pending));
+    modeBar.querySelectorAll('button').forEach((button) => (button.disabled = pending));
+    if (pending) message.textContent = text;
+    else if (message.textContent === text) message.textContent = '';
+  }
   function setView(view) {
     root.hidden = view === 'total';
     editor.hidden = view === 'total';
@@ -96,15 +104,14 @@
     await reloadBook();
   }
   async function reloadBook() {
-    loading = true;
-    modeBar.querySelectorAll('button').forEach((b) => (b.disabled = true));
+    const loadingText = '正在读取课程成绩簿…';
+    setLoading(true, loadingText);
     try {
       if (bookCleanup) await bookCleanup.refresh();
       else bookCleanup = await window.zhibanGradebook.render(root, tenant, offering, review);
       if (closed) bookCleanup?.();
     } finally {
-      loading = false;
-      modeBar.querySelectorAll('button').forEach((b) => (b.disabled = false));
+      setLoading(false, loadingText);
     }
   }
   modeBar.append(
@@ -286,8 +293,8 @@
   }
   async function load() {
     if (closed || loading) return;
-    loading = true;
-    modeBar.querySelectorAll('button').forEach((b) => (b.disabled = true));
+    const loadingText = '正在读取待评分列表…';
+    setLoading(true, loadingText);
     const generation = ++epoch;
     root.querySelectorAll('input,select,button').forEach((n) => (n.disabled = true));
     try {
@@ -297,6 +304,7 @@
         activityType,
         activity,
         ...(followup ? { member: followup[2] } : {}),
+        id: followupSubmission,
         limit,
         cursor: cursors[page],
       });
@@ -314,14 +322,31 @@
         followupBack.href = fromCourse
           ? `/zhiban/teacher/courses/${course}/analytics?space=${tenant}&offering=${offering}#followups`
           : `/zhiban/analytics?tenant=${tenant}&offering=${offering}#followups`;
-        root.append(
-          followupBack,
-          el(
-            'p',
-            '已限定原活动与学生；名单不授予评分权限，提交与评分继续由原页面重新核验。',
-            'muted',
-          ),
-        );
+        root.append(followupBack);
+        if (followupSubmission) {
+          root.append(
+            el('p', '待办中的提交版本', 'muted'),
+            button('查看该学员的最新提交', () => {
+              followupSubmission = undefined;
+              history.replaceState(null, '', `#followup-grading-${followup[1]}-${followup[2]}`);
+              closeEditor();
+              return load();
+            }),
+          );
+          const row = data.rows[0];
+          if (row) {
+            root.append(button('打开评分', () => {
+              if (!selected) return review(row);
+              editor.scrollIntoView({ block: 'nearest' });
+            }));
+            if (!selected) void review(row);
+          }
+          if (!row) {
+            closeEditor();
+            root.append(el('p', '这份提交已被新版本替代或已不可访问。请查看该学员的最新提交。', 'notice'));
+          }
+          return;
+        }
       }
       if (classroom) {
         const classroomBack = el('a', '返回本次课堂', 'button secondary');
@@ -339,13 +364,20 @@
         );
       }
       if (!window.zhibanCoursePage?.embedded) root.append(back);
-      root.append(el('h2', '最新正式提交'));
-      const f = el('form', undefined, 'course-filters'),
+      const heading = el('header', undefined, 'grades-heading');
+      heading.append(el('h3', '最新正式提交'));
+      if (fromCourse && !followup && !classroom) {
+        const worklist = el('a', '教学待办', 'button secondary');
+        worklist.href = `/zhiban/teacher/courses/${course}/analytics?space=${tenant}&offering=${offering}#followups`;
+        heading.append(worklist);
+      }
+      root.append(heading);
+      const f = el('form', undefined, 'course-filters grades-query grades-queue-query'),
         label = el('label', '搜索学生或活动'),
         input = el('input');
       input.value = q;
       input.maxLength = 120;
-      input.placeholder = '学生姓名、完整成员 ID 或发布版本活动标题';
+      input.placeholder = '姓名或活动标题';
       label.append(input);
       f.append(label);
       const st = el('label', '评分状态'),
@@ -394,7 +426,10 @@
       f.append(sz);
       const submit = el('button', '查询评分');
       submit.type = 'submit';
-      f.append(submit);
+      submit.className = 'button primary';
+      const queryActions = el('div', undefined, 'grades-query-actions');
+      queryActions.append(submit, button('刷新评分名单', load));
+      f.append(queryActions);
       f.onsubmit = (e) => {
         e.preventDefault();
         if (loading) return;
@@ -408,7 +443,7 @@
       };
       root.append(f);
       const filters = el('div', undefined, 'grades-activity-tools');
-      filters.append(el('p', activity ? '已选活动：' + activityName : '活动：全部', 'muted'));
+      if (activity) filters.append(el('p', '已选活动：' + activityName, 'muted'));
       if (activity)
         filters.append(
           button('清除活动筛选', () => {
@@ -420,7 +455,6 @@
           }),
         );
       picker(filters);
-      filters.append(button('刷新评分名单', load));
       root.append(filters);
       const list = el('div', undefined, 'management-list grading-rows');
       root.append(list);
@@ -435,9 +469,11 @@
         student.append(
           el('p', row.student_name),
           el('small', `尝试 ${row.attempt_no} · 活动版本 ${row.activity_version} · 提交版本 ${row.submission_version}`),
-          el('small', row.membership_id),
+          // Internal membership IDs remain request keys, not learner-facing identifiers.
+
         );
         const actions = el('div', undefined, 'grades-actions');
+        card.dataset.gradingState = row.grading_state;
         card.append(
           el('h3', row.activity_title),
           student,
@@ -485,9 +521,8 @@
       prev.disabled = page === 0;
       next.disabled = !data.nextCursor;
       paginationUI.render(nav, {
-        key: JSON.stringify([q, state, activity, limit, activityType]), page: page + 1, knownPages: cursors.length, hasNext: !!data.nextCursor, size: limit,
+        key: JSON.stringify([q, state, activity, limit, activityType]), page: page + 1, knownPages: cursors.length, hasNext: !!data.nextCursor,
         move: (target) => { if (loading) return false; if (target > page + 1 && !cursors[target - 1]) cursors[target - 1] = data.nextCursor; page = target - 1; closeEditor(); return load(); },
-        resize: (value) => { if (loading) return; limit = value; page = 0; cursors = [null]; closeEditor(); return load(); },
       });
       root.append(nav);
     } catch (e) {
@@ -497,8 +532,7 @@
         root.replaceChildren(el('p', e.message, 'notice'), button('重新读取评分名单', load));
       }
     } finally {
-      loading = false;
-      modeBar.querySelectorAll('button').forEach((b) => (b.disabled = false));
+      setLoading(false, loadingText);
     }
   }
   function close() {

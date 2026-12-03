@@ -1,6 +1,8 @@
 import { FollowupCasesPg } from './cases';
 import type { CaseCommand } from '../../../domain/followup/model';
 import { readFollowups } from './followups';
+import { readObjectiveReview } from './objective-review';
+import type { ObjectiveSelection } from '../../../application/analytics/objective-review';
 import type { FollowupQuery } from '../../../application/analytics/followups';
 import type { PoolClient } from 'pg';
 import { requireAcademic, type AcademicActor } from '../../../domain/academic/model';
@@ -16,6 +18,9 @@ import { LearningPgTransaction } from '../../learning/postgres/transaction';
 
 export class AnalyticsPgTransaction implements AnalyticsTransaction {
   constructor(private readonly client: PoolClient) {}
+  objectiveReview(actor: AcademicActor, offering: string, selection: ObjectiveSelection | null) {
+    return readObjectiveReview(this.client, actor, offering, selection);
+  }
   caseRead(
     actor: AcademicActor,
     offering: string,

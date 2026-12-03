@@ -261,8 +261,8 @@ export async function verifyJointClassroom(input: Input) {
     await sp
       .getByLabel('尝试 1 作答', { exact: true })
       .fill('电阻固定为 6Ω，电压增加时电流按 I=U/R 增加。');
-    await sp.getByRole('button', { name: '最终提交', exact: true }).click();
-    await expect(sp.getByText('操作已完成。', { exact: true })).toBeVisible();
+    await sp.getByRole('button', { name: '提交作业', exact: true }).click();
+    await expect(sp.getByRole('status').filter({ hasText: /已提交第 1 版 · / })).toBeVisible();
     await expect(sp.getByText('当前只显示本课堂首次绑定的尝试', { exact: false })).toBeVisible();
     const submission = (
       await admin.query(

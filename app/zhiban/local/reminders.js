@@ -31,6 +31,7 @@
     root.append(heading, help, message, toolbar, list);
     toolbar.append(refresh);
     let form, title, body, submit;
+    const onlyIfOverdue = record?.evidence?.reason === 'OVERDUE';
     const dirty = () =>
       window.zhibanCoursePage?.setDirty(
         'reminder',
@@ -72,7 +73,9 @@
       if (!r.ok)
         throw Object.assign(
           Error(
-            r.status === 409
+            data.error?.code === 'INVALID_STATE' && onlyIfOverdue
+              ? '发送已停止。学员已有提交，或活动与截止时间已改变，请返回待办核对。'
+              : r.status === 409
               ? '已有待确认提醒或跟进版本已变化，请刷新回执并核对跟进。'
               : r.status === 401 || r.status === 403
                 ? '当前账户、角色或课程名单已变化，不能访问或发送提醒。'
@@ -187,6 +190,8 @@
       tl.append(title);
       bl.append(body);
       form.append(
+        el('p', `接收人：${record.student_name || '当前跟进学员'} · ${record.activity_title}`),
+        ...(onlyIfOverdue ? [el('p', '逾期未交提醒，发送前会复核当前发布版本和提交记录。', 'muted')] : []),
         tl,
         bl,
         submit,
@@ -213,6 +218,7 @@
             revision: record.revision,
             title: title.value,
             body: body.value,
+            ...(onlyIfOverdue ? { onlyIfOverdue: true } : {}),
           },
         };
         busy = true;

@@ -42,6 +42,7 @@
     const a = el('a', label);
     a.href = url;
     parent.append(a);
+    return a;
   };
   const clearDirty = () => {
     dirty = false;
@@ -184,9 +185,10 @@
     if (name) root.append(el('h2', name));
     const nav = el('nav');
     nav.className = 'actions';
-    if (mode === 'TEACHER')
+    if (mode === 'TEACHER' && selected)
       button(nav, '选择学生', () => {
         selected = null;
+        name = '';
         cursors = [null];
         page = 0;
         roster();
@@ -203,7 +205,7 @@
       nav,
       '学习观察与本人纠错',
       href('learning-profile', selected ? '#student-' + selected : ''),
-    );
+    ).className = 'button secondary';
     root.append(nav);
   }
   function reset() {
@@ -247,9 +249,13 @@
       if (g !== generation) return;
       const f = el('form'),
         q = control(f, '搜索学生', 'input', 120);
+      f.className = 'ema-roster-search';
+      q.type = 'search';
       q.required = false;
       q.value = rosterQ;
       const b = el('button', '搜索');
+      b.type = 'submit';
+      b.className = 'button primary';
       f.append(b);
       f.onsubmit = (e) => {
         e.preventDefault();
@@ -258,9 +264,12 @@
         page = 0;
         roster();
       };
-      root.append(f);
+      const list = el('section');
+      list.className = 'ema-roster';
+      list.append(el('h3', '选择学生'), f);
+      root.append(list);
       for (const r of data.rows)
-        button(root, r.student_name, () => {
+        button(list, r.student_name, () => {
           selected = r.id;
           name = r.student_name;
           history.replaceState(
@@ -269,8 +278,8 @@
             location.pathname + location.search + '#student-' + selected,
           );
           show('DIMENSIONS');
-        });
-      if (!data.rows.length) text(root, '暂无可选的当前学生。');
+        }).className = 'ema-roster-student';
+      if (!data.rows.length) text(list, '暂无可选的当前学生。');
       pager(data, roster);
       root.setAttribute('aria-busy', 'false');
     } catch (e) {

@@ -65,6 +65,7 @@ export async function verifyDiscussion(input: Input) {
     const route = (role: string, section = 'discussions') =>
       `${origin}/zhiban/${role}/courses/${trial.courseId}/${section}?space=${tenant}&offering=${trial.offeringId}`;
     await tp.goto(route('teacher'));
+    await tp.getByRole('button', { name: '新建讨论主题', exact: true }).click();
     await tp.getByLabel('主题标题', { exact: true }).fill('安全维护：为什么先隔离再验电？');
     await tp.getByLabel('主题说明', { exact: true }).fill('结合本章讲义交流维护顺序；请说明理由。');
     await tp.getByRole('button', { name: '保存主题草稿', exact: true }).click();

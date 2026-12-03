@@ -7,7 +7,7 @@ import { execFileSync, spawn } from 'node:child_process';
 import { request } from 'node:https';
 import { request as httpRequest } from 'node:http';
 import { renderUbuntu } from './production-ubuntu';
-import { generateKeyPairSync, createHash, randomBytes, sign } from 'node:crypto';
+import { X509Certificate, generateKeyPairSync, createHash, randomBytes, sign } from 'node:crypto';
 import assert from 'node:assert/strict';
 import { chromium, expect } from '@playwright/test';
 import { ownedCluster, prepareOwned, buildProductionSourceProfile } from './production-source';
@@ -29,7 +29,15 @@ import {
 } from '@/lib/zhiban/infrastructure/identity/composition/control-approval';
 import { buildHost } from './production-host-build';
 import { verifyProductionOperations } from './verify-production-operations';
-import { verifyProductionTeaching } from './verify-production-teaching';
+import { verifyChapterStudy } from '../zhiban-local/verify-chapter-study';
+import { verifyCourseSettings } from '../zhiban-local/verify-course-settings';
+import { verifyCourseReader } from '../zhiban-local/verify-course-reader';
+import { verifyRealPptxReader } from '../zhiban-local/verify-real-pptx-reader';
+import { verifyObjectiveReview } from '../zhiban-local/verify-objective-review';
+import { verifyPreparationClassroom } from '../zhiban-local/verify-preparation-classroom';
+import { verifyTeachingWorklist } from '../zhiban-local/verify-teaching-worklist';
+import { verifyTeacherInterfaces } from '../zhiban-local/verify-teacher-interfaces';
+import { prepareProductionTeaching, verifyProductionTeaching } from './verify-production-teaching';
 import { identityProposal, firstAdministratorProposal } from './production-proposals';
 import type { PlatformApproval } from '@/lib/zhiban/infrastructure/identity/composition/operator';
 const pause = (ms: number) => new Promise((r) => setTimeout(r, ms));
@@ -49,6 +57,41 @@ async function main() {
   }
   const sideBySide = process.argv.includes('--side-by-side');
   assert(!sideBySide || !httpMode, 'Side-by-side verification uses direct HTTPS');
+  type TeachingFixture = Awaited<ReturnType<typeof prepareProductionTeaching>>;
+  const teachingChecks = [
+    { flag: '--teacher-interfaces', verify: verifyTeacherInterfaces, result: 'teacher portal, course navigation and responsive discussion draft' },
+    { flag: '--preparation-classroom', verify: verifyPreparationClassroom, result: 'preparation workspace, keyless generation feedback and classroom laboratory teaching loop' },
+    {
+      flag: '--real-pptx-reader',
+      verify: verifyRealPptxReader,
+      result: 'real PPTX scan/import, immutable adoption/publication and seven-page teacher/student reading',
+    },
+    {
+      flag: '--course-reader',
+      verify: verifyCourseReader,
+      result: 'teacher preview and student chapter reader, next/previous, mobile tree and return',
+    },
+    {
+      flag: '--course-settings',
+      verify: verifyCourseSettings,
+      result: 'responsive teacher course settings, refresh and course-outline entry',
+    },
+    {
+      flag: '--chapter-study',
+      verify: (lesson: TeachingFixture) => verifyChapterStudy(lesson, lesson.trial),
+      result: 'chapter publication, cross-device draft and receipt, published feedback and resubmission',
+    },
+    {
+      flag: '--teaching-worklist',
+      verify: verifyTeachingWorklist,
+      result: 'teaching worklist, exact submission grading and guarded reminder receipt',
+    },
+    {
+      flag: '--objective-review',
+      verify: verifyObjectiveReview,
+      result: 'objective review, chapter reteaching publication, and scoped before/after previews',
+    },
+  ].filter(({ flag }) => process.argv.includes(flag));
   const httpsPort = sideBySide ? 3492 : 3491;
   const databasePort = sideBySide ? 56554 : 56553;
   const publicOrigin = httpMode
@@ -243,6 +286,12 @@ async function main() {
           connections,
           identity: proposed.identity,
         };
+        if (process.argv.includes('--real-pptx-reader')) {
+          assert(process.env.ZHIBAN_PPTX_SCANNER_SELECTION, 'Explicit local scanner selection required');
+          const selected = JSON.parse(await readFile(process.env.ZHIBAN_PPTX_SCANNER_SELECTION, 'utf8'));
+          assert.equal(selected.evidenceOrigin, 'LOCAL');
+          runtime.scanner = { profileFile: selected.profile, pin: selected.sha256 };
+        }
         if (httpMode) {
           runtime.tls.serverName = 'localhost';
           runtime.trustedProxy = {
@@ -621,6 +670,31 @@ async function main() {
         };
         child = start();
         await ready();
+        if (teachingChecks.length) {
+          const pin = createHash('sha256')
+            .update(
+              new X509Certificate(await readFile(p('server.pem'))).publicKey.export({
+                format: 'der',
+                type: 'spki',
+              }),
+            )
+            .digest('base64');
+          browser = await chromium.launch({
+            args: [`--ignore-certificate-errors-spki-list=${pin}`],
+          });
+          for (const { verify, result } of teachingChecks) {
+            const lesson = await prepareProductionTeaching({
+              pool: x.pool,
+              database: dbs.business,
+              browser,
+              origin: runtime.origin,
+              call,
+            });
+            await verify(lesson);
+            console.log('PASS ' + result);
+          }
+          return;
+        }
         const competing = start();
         await new Promise<void>((done, reject) => {
           const timer = setTimeout(() => {
@@ -1431,7 +1505,7 @@ async function main() {
       { certificate: p('server.pem'), key: p('server.key'), port: databasePort },
     );
     succeeded = true;
-    if (!organizationsOnly)
+    if (!teachingChecks.length && !organizationsOnly)
       console.log(
         `PASS formal three-database installation, first administrator ${httpMode ? 'HTTP' : 'HTTPS'}/browser management, restart, and receipt/quarantine negatives`,
       );

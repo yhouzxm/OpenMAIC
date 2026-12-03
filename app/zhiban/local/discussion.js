@@ -36,7 +36,9 @@
         editDescription = '',
         editBaseline = '',
         reasons = {};
+      let composeOpen = false;
       const controllers = new Set();
+      root.classList.add('discussion-workspace');
       const dirty = () =>
         !!(
           title ||
@@ -46,7 +48,7 @@
           Object.values(reasons).some(Boolean) ||
           (selected && editBaseline !== JSON.stringify([editTitle, editDescription]))
         );
-      const notice = el('p');
+      const notice = el('p', undefined, 'discussion-notice');
       notice.setAttribute('role', 'status');
       notice.setAttribute('aria-live', 'polite');
       const leave = () => {
@@ -181,6 +183,7 @@
             events = null;
             title = '';
             description = '';
+            composeOpen = false;
             editBaseline = '';
           }
           if (work.command.type === 'EDIT_TOPIC')
@@ -246,7 +249,19 @@
         paginations.get(name).render(nav, {
           key: JSON.stringify([name === '主题' ? null : selected, state, limit]), page: page + 1, knownPages: cursors.length, hasNext: !!next, size: limit,
           move: (target) => { if (busy || pending) return false; if (target > page + 1 && !cursors[target - 1]) cursors[target - 1] = next; return change(target - 1); },
-          resize: async (value) => { if (!leave() || busy || pending) return; clear(); limit = value; topicCursors = [null]; postCursors = [null]; eventCursors = [null]; topicPage = postPage = eventPage = 0; await readLatest(); },
+          resize: async (value) => {
+            if (!leave()) {
+              nav.querySelector('select').value = limit;
+              return;
+            }
+            clear();
+            limit = value;
+            topicCursors = [null];
+            postCursors = [null];
+            eventCursors = [null];
+            topicPage = postPage = eventPage = 0;
+            await readLatest();
+          },
         });
         parent.append(nav);
       }
@@ -264,16 +279,17 @@
       }
       function draw() {
         if (dead) return;
-        root.replaceChildren(
-          el('h2', '课程讨论'),
-          el('p', '本教学班师生共享的纯文本讨论；发言不计学习完成或成绩。'),
-          notice,
-        );
+        const header = el('header', undefined, 'discussion-header');
+        const heading = el('div');
+        heading.append(el('h2', '课程讨论'), el('p', '与本教学班师生交流。发言不计入成绩。'));
+        const actions = el('div', undefined, 'discussion-actions');
+        header.append(heading, actions);
+        root.replaceChildren(header, notice);
         if (pending) {
           const retry = button('按原命令重试', () => act(pending.command, true));
           retry.dataset.retry = 'true';
-          root.append(retry);
-        } else root.append(button('读取最新讨论状态', readLatest));
+          actions.append(retry);
+        } else actions.append(button('读取最新讨论状态', readLatest));
         if (!list) {
           lock();
           return;
@@ -282,7 +298,19 @@
           writable = list.writable;
         if (!writable) root.append(el('p', '教学班已关闭，讨论历史只读。'));
         if (teacher && writable) {
-          const form = el('form', undefined, 'academic-form');
+          const form = el('form', undefined, 'academic-form discussion-compose');
+          form.id = 'discussion-compose';
+          form.hidden = !composeOpen;
+          const create = button('新建讨论主题', () => {
+            composeOpen = !composeOpen;
+            form.hidden = !composeOpen;
+            create.setAttribute('aria-expanded', String(composeOpen));
+            if (composeOpen) form.querySelector('input').focus();
+          });
+          create.className = 'button primary';
+          create.setAttribute('aria-controls', form.id);
+          create.setAttribute('aria-expanded', String(composeOpen));
+          actions.append(create);
           form.append(el('h3', '新建讨论主题'));
           field(
             form,
@@ -305,14 +333,25 @@
           );
           const save = el('button', '保存主题草稿', 'button primary');
           save.type = 'submit';
-          form.append(save);
+          const formActions = el('div', undefined, 'discussion-actions');
+          formActions.append(save, button('收起表单', () => {
+            composeOpen = false;
+            form.hidden = true;
+            create.setAttribute('aria-expanded', 'false');
+            create.focus();
+          }));
+          form.append(formActions);
           form.onsubmit = (e) => {
             e.preventDefault();
             if (form.reportValidity()) void act({ type: 'CREATE_TOPIC', title, description });
           };
           root.append(form);
         }
-        const filters = el('div', undefined, 'course-filters');
+        const topics = el('section', undefined, 'discussion-topics');
+        topics.setAttribute('aria-label', '讨论主题列表');
+        const listHeader = el('header', undefined, 'discussion-list-header');
+        listHeader.append(el('h3', '讨论主题'));
+        const filters = el('div', undefined, 'discussion-filters');
         if (teacher) {
           const f = field(filters, '主题状态', state, () => {}, 20);
           const s = el('select');
@@ -336,42 +375,24 @@
             await readLatest();
           };
         }
-        const size = el('select');
-        size.setAttribute('aria-label', '讨论每页条数');
-        for (const v of ['10', '20', '50']) {
-          const o = el('option', v);
-          o.value = v;
-          size.append(o);
-        }
-        size.value = limit;
-        size.onchange = async () => {
-          if (!leave()) {
-            size.value = limit;
-            return;
-          }
-          clear();
-          limit = size.value;
-          topicCursors = [null];
-          postCursors = [null];
-          eventCursors = [null];
-          topicPage = postPage = eventPage = 0;
-          await readLatest();
-        };
-        filters.append(el('label', '每页条数'), size);
-        root.append(filters);
-        const topics = el('section');
-        topics.setAttribute('aria-label', '讨论主题列表');
+        if (teacher) listHeader.append(filters);
+        topics.append(listHeader);
         root.append(topics);
         for (const topic of list.rows) {
-          const card = el('article', undefined, 'learning-activity');
-          card.append(
-            el('h3', topic.title),
-            el('p', `${states[topic.state]} · ${topic.author_name}`),
-            button('打开主题 ' + topic.title, () => select(topic.id)),
-          );
+          const card = el('article', undefined, 'discussion-topic');
+          const summary = el('div');
+          const open = button(topic.title, async () => {
+            await select(topic.id);
+            if (selected === topic.id && posts) root.querySelector('.discussion-detail h3')?.focus();
+          });
+          open.className = 'discussion-topic-link';
+          open.setAttribute('aria-label', '打开主题 ' + topic.title);
+          if (selected === topic.id) open.setAttribute('aria-current', 'true');
+          summary.append(open, el('p', topic.author_name));
+          card.append(summary, el('span', states[topic.state], 'discussion-state'));
           topics.append(card);
         }
-        if (!list.rows.length) topics.append(el('p', '暂无可见讨论主题。'));
+        if (!list.rows.length) topics.append(el('p', '暂无可见讨论主题。', 'discussion-empty'));
         pager(topics, '主题', topicPage, topicCursors, list.nextCursor, async (n) => {
           if (!leave()) return;
           clear();
@@ -380,15 +401,15 @@
         });
         if (selected && posts) {
           const topic = posts.topic,
-            panel = el('section');
+            panel = el('section', undefined, 'discussion-detail');
           panel.setAttribute('aria-label', '当前讨论主题');
           root.append(panel);
-          panel.append(
-            el('h3', topic.title),
-            el('p', `${states[topic.state]} · 版本 ${topic.revision}`),
-            el('p', topic.description, 'discussion-text'),
-          );
+          const topicHeading = el('h3', topic.title);
+          topicHeading.tabIndex = -1;
+          panel.append(topicHeading, el('span', states[topic.state], 'discussion-state'));
+          if (topic.description) panel.append(el('p', topic.description, 'discussion-text'));
           if (teacher && writable) {
+            const topicActions = el('div', undefined, 'discussion-actions');
             if (topic.state === 'DRAFT') {
               const form = el('form', undefined, 'academic-form');
               field(
@@ -427,19 +448,19 @@
               panel.append(form);
             }
             if (['DRAFT', 'CLOSED'].includes(topic.state))
-              panel.append(
+              topicActions.append(
                 button(topic.state === 'DRAFT' ? '开放讨论' : '重新开放讨论', () =>
                   act({ type: 'OPEN_TOPIC', id: topic.id, revision: topic.revision }),
                 ),
               );
             if (topic.state === 'OPEN')
-              panel.append(
+              topicActions.append(
                 button('关闭讨论', () =>
                   act({ type: 'CLOSE_TOPIC', id: topic.id, revision: topic.revision }),
                 ),
               );
             if (topic.state !== 'ARCHIVED')
-              panel.append(
+              topicActions.append(
                 button(
                   '归档主题',
                   () =>
@@ -447,12 +468,13 @@
                     act({ type: 'ARCHIVE_TOPIC', id: topic.id, revision: topic.revision }),
                 ),
               );
+            panel.append(topicActions);
           }
-          const messages = el('section');
+          const messages = el('section', undefined, 'discussion-messages');
           messages.setAttribute('aria-label', '主题发言');
           panel.append(messages);
           for (const post of posts.rows) {
-            const card = el('article', undefined, 'learning-activity');
+            const card = el('article', undefined, 'discussion-message');
             card.dataset.postId = post.id;
             card.append(
               el('h4', post.author_name ?? '已隐藏发言'),
@@ -469,6 +491,7 @@
                   parentId = post.id;
                   parentName = post.author_name;
                   draw();
+                  root.querySelector('textarea[aria-label="讨论内容"]')?.focus();
                 }),
               );
             if (teacher && writable && ['OPEN', 'CLOSED'].includes(topic.state)) {

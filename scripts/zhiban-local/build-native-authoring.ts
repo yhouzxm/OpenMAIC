@@ -7,8 +7,7 @@ import postcss from 'postcss';
 import tailwindcss from '@tailwindcss/postcss';
 import type { PluginBuild, BuildOptions } from 'esbuild';
 import { createRequire } from 'node:module';
-export async function buildNativeAuthoring() {
-  const receiptPath = 'docs/v2/evidence/native-authoring-build-local.json';
+export async function buildNativeAuthoring(receiptPath = 'docs/v2/evidence/native-authoring-build-local.json') {
   const digest = (b: Buffer | string) => createHash('sha256').update(b).digest('hex');
   const files = execFileSync(
     'rg',

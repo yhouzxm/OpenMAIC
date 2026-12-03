@@ -168,12 +168,13 @@
                         : '结果尚未确认，可重试同一操作；不要重复创建新提交。';
     } finally {
       busy = false;
+      retryAction.hidden = !pending;
       root.inert = false;
       root.setAttribute('aria-busy', 'false');
       if (queuedHash !== null && !dead) void adoptHash();
     }
   };
-  button(
+  const retryAction = button(
     '重试同一操作',
     async () => {
       if (pending) {
@@ -183,6 +184,8 @@
     },
     nav,
   );
+  retryAction.classList.add('pbl-retry');
+  retryAction.hidden = true;
   button(
     '刷新当前页',
     async () => {

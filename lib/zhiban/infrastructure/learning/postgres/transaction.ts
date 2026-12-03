@@ -162,9 +162,13 @@ export class LearningPgTransaction implements LearningTransaction {
         `SELECT t.id,t.activity_id,t.activity_version,t.membership_id,t.enrollment_id,t.attempt_no,t.status,(SELECT activity_type FROM zhiban_learning.activities WHERE tenant_id=t.tenant_id AND id=t.activity_id) AS activity_type,
         CASE WHEN $3::uuid IS NULL THEN NULL ELSE t.draft END AS draft,t.revision::text AS revision,t.started_at,t.updated_at,
         v.title,v.prompt,v.deadline_at,v.allow_resubmit,v.max_attempts,p.display_name,
+        last.version AS receipt_version,last.submitted_at AS receipt_time,
+        ($3::uuid IS NOT NULL AND t.revision>1 AND (last.version IS NULL OR t.draft<>last.answer)) AS has_saved_draft,
         NOT EXISTS(SELECT 1 FROM zhiban_learning.attempts n WHERE n.tenant_id=t.tenant_id AND n.activity_id=t.activity_id AND n.membership_id=t.membership_id AND n.attempt_no>t.attempt_no) AS latest_attempt
         FROM zhiban_learning.attempts t JOIN zhiban_learning.activity_versions v ON v.tenant_id=t.tenant_id AND v.activity_id=t.activity_id AND v.version=t.activity_version
         LEFT JOIN zhiban_academic.people p ON p.tenant_id=t.tenant_id AND p.membership_id=t.membership_id
+        LEFT JOIN LATERAL (SELECT s.version,s.submitted_at,s.answer FROM zhiban_learning.submissions s
+          WHERE s.tenant_id=t.tenant_id AND s.attempt_id=t.id ORDER BY s.version DESC LIMIT 1) last ON true
         WHERE t.tenant_id=$1 AND t.offering_id=$2 AND ($3::uuid IS NULL OR t.membership_id=$3) AND t.activity_id=$4
         AND ($5='ALL' OR t.status=$5) AND ($6::uuid IS NULL OR t.membership_id=$6) AND ($7::uuid IS NULL OR t.id<$7) AND ($9::uuid IS NULL OR t.id=$9)
         ORDER BY t.id DESC LIMIT $8`,
@@ -218,6 +222,35 @@ export class LearningPgTransaction implements LearningTransaction {
     }
     const more = rows.length > query.limit;
     rows = rows.slice(0, query.limit);
+    if (
+      !teacher &&
+      query.kind === 'activities' &&
+      rows.some(
+        (row) => row.activity_type === 'TEXT_RESPONSE' && Number(row.latest_attempt_no) > 0,
+      ) &&
+      (await this.rows("SELECT to_regclass('zhiban_assessment.publications') AS installed"))[0]
+        .installed
+    ) {
+      // Only the learner's latest reviewed work per activity. Resolve corrections before
+      // checking the author and comment so a superseded comment cannot resurface.
+      const feedback = await this.rows(
+        `SELECT DISTINCT ON (t.activity_id) t.activity_id,t.id AS attempt_id,t.attempt_no,s.id AS submission_id,s.version AS submission_version
+         FROM zhiban_learning.attempts t JOIN zhiban_learning.submissions s ON s.tenant_id=t.tenant_id AND s.attempt_id=t.id
+         JOIN LATERAL (SELECT p.published_by,p.feedback FROM zhiban_assessment.publications p
+           WHERE p.tenant_id=s.tenant_id AND p.submission_id=s.id ORDER BY p.version DESC LIMIT 1) latest ON true
+         WHERE t.tenant_id=$1 AND t.offering_id=$2 AND t.membership_id=$3 AND t.activity_id=ANY($4::uuid[])
+           AND latest.published_by IS NOT NULL AND btrim(latest.feedback)<>''
+         ORDER BY t.activity_id,t.attempt_no DESC,s.version DESC`,
+        [
+          actor.tenantId,
+          offeringId,
+          actor.membershipId,
+          rows.filter((r) => r.activity_type === 'TEXT_RESPONSE').map((r) => r.id),
+        ],
+      );
+      for (const entry of feedback)
+        rows.find((r) => r.id === entry.activity_id)!.published_feedback = entry;
+    }
     return {
       mode,
       canManageContent,
@@ -523,6 +556,7 @@ export class LearningPgTransaction implements LearningTransaction {
               })),
               submissionId,
               submissionVersion: next,
+              submittedAt: now,
             };
           }
         }

@@ -268,7 +268,11 @@
       const wrap = el('section', undefined, `course-workspace ${role}-course`);
       const hero = el('header', undefined, 'course-hero');
       const copy = el('div', undefined, 'course-hero-copy');
-      const back = el('a', '← 返回', 'button secondary');
+      const titleLine = el('div', undefined, 'course-title-line');
+      titleLine.append(el('h1', o.course_name));
+      const back = el('a', '我的课程', 'button secondary');
+      const icon = window.zhibanMemberPresentation?.icon;
+      if (icon) back.prepend(icon('arrow', 'course-back-icon'));
       back.href = `/zhiban?space=${tenant}`;
       if (toolsEntry || (role === 'student' && section === 'tutor')) {
         const toolsBack = el('a', '返回 AI 学习辅导课程列表', 'button secondary');
@@ -300,7 +304,7 @@
       }
       copy.append(
         back,
-        el('h1', o.course_name),
+        titleLine,
         el('p', `课程代码：${o.course_code ?? o.code}　学期：${o.term_name}`),
       );
       copy.querySelectorAll('a').forEach((a) => {
@@ -309,7 +313,7 @@
       hero.append(copy);
       const titleBadges = el('span', undefined, 'course-title-badges');
       titleBadges.append(
-        el('span', o.status === 'OPEN' ? '进行中' : '已结束', 'course-status'),
+        el('span', o.status === 'OPEN' ? '进行中' : '已结束', `course-status${o.status === 'OPEN' ? ' is-open' : ''}`),
         el(
           'span',
           role === 'teacher'
@@ -320,18 +324,16 @@
           'course-role',
         ),
       );
-      copy.querySelector('h1').append(titleBadges);
-      if (role === 'teacher' && o.can_manage_content) {
+      titleLine.append(titleBadges);
+      if (role === 'teacher' && o.can_manage_content && section !== 'settings') {
         const settings = el('a', '课程设置', 'button secondary course-settings-link');
         settings.href = `/zhiban/teacher/courses/${course}/settings?space=${tenant}&offering=${o.id}`;
         hero.append(settings);
       }
 
-      if (role === 'student') hero.append(el('div', '▤', 'course-hero-cover'));
       const body = el('div', undefined, 'course-body');
       const nav = el('nav', undefined, 'course-inner-nav');
       nav.setAttribute('aria-label', '课程内导航');
-      if (role !== 'teacher') nav.dataset.referenceLayout = 'true';
       const items =
         role === 'teacher'
           ? [
@@ -381,6 +383,7 @@
         if (!o.can_manage_content && ['agents', 'settings', 'auto-grading', 'classroom-plan'].includes(part))
           continue;
         const a = el('a', label);
+        a.dataset.destination = part;
         a.href =
           part === 'course-results'
             ? `/zhiban/course-results?tenant=${tenant}&offering=${offering}`
@@ -398,10 +401,18 @@
           main.append(total);
         }
       }
+      // The course name is the page h1; static subpage headings remain h2.
+      for (const heading of main.querySelectorAll('h1')) {
+        const replacement = el('h2');
+        for (const attribute of heading.attributes) replacement.setAttribute(attribute.name, attribute.value);
+        replacement.append(...heading.childNodes);
+        heading.replaceWith(replacement);
+      }
       main.removeAttribute('hidden');
       loading.replaceWith(wrap);
       body.append(nav, main);
       wrap.append(hero, body);
+      document.dispatchEvent(new Event('zhiban-course-ready'));
       document.title = `${o.course_name} · ${items.find(([part]) => part === section)?.[1] ?? '课程工作区'}`;
       const channel =
         typeof BroadcastChannel === 'function' ? new BroadcastChannel('zhiban-session') : null;

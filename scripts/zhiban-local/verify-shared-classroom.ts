@@ -106,8 +106,9 @@ export async function verifySharedClassroom(input: Input) {
     `${origin}/zhiban/${role}/courses/${course}/${section}?space=${tenant}&offering=${trial.offeringId}`;
   try {
     await tp.goto(courseUrl('teacher', 'resources'));
+    await tp.getByRole('button', { name: '新建讲义', exact: true }).click();
     await tp.getByLabel('新内容标题', { exact: true }).fill('共享课堂：安全讲义');
-    await tp.getByRole('button', { name: '新建内容', exact: true }).click();
+    await tp.getByRole('button', { name: '创建讲义草稿', exact: true }).click();
     await expect(tp.getByRole('heading', { name: '内容草稿', exact: true })).toBeVisible();
     await tp.getByRole('button', { name: '添加文本框', exact: true }).click();
     await tp.getByLabel('正文 1', { exact: true }).fill('先断电检查，再确认防护装置。');
@@ -313,6 +314,7 @@ export async function verifySharedClassroom(input: Input) {
     );
     // Real teacher/student page journey; leave usable lecture and activity classrooms for manual UAT.
     await tp.goto(courseUrl('teacher', 'classrooms'));
+    await tp.getByText('新建课堂', { exact: true }).click();
     await tp.getByLabel('新课堂标题', { exact: true }).fill('课堂演示：讲义');
     await tp.getByLabel('课堂说明', { exact: true }).fill('文本与 PNG 共享讲义');
     await tp.getByRole('button', { name: '创建课堂草稿', exact: true }).click();
@@ -342,6 +344,7 @@ export async function verifySharedClassroom(input: Input) {
     await expect(sp.getByRole('link', { name: '返回本次课堂', exact: true })).toBeVisible();
     await sp.getByRole('link', { name: '返回本次课堂', exact: true }).click();
     await expect(sp.getByRole('heading', { name: '课堂演示：讲义', exact: true })).toBeVisible();
+    await tp.getByText('新建课堂', { exact: true }).click();
     await tp.getByLabel('新课堂标题', { exact: true }).fill('课堂演示：作答');
     await tp.getByRole('button', { name: '创建课堂草稿', exact: true }).click();
     const ac = tp

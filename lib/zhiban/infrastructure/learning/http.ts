@@ -339,7 +339,7 @@ export function createLearningHttp(
       if (outline) {
         if ((await service.outline(context, offering)).mode !== 'TEACHER')
           throw new AcademicError('FORBIDDEN');
-        const input = await body(request, 32768, 3000);
+        const input = await body(request, 512 * 1024, 3000);
         const resources = await lectures();
         const { type, target, kind, chapters } = input as {
           type?: string;

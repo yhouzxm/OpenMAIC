@@ -109,9 +109,9 @@ async function main() {
       'TRY_01',
       '试用学期',
       '20',
-      '开放',
       '1',
     ]);
+    await expect(root.getByText('开放', { exact: true })).toBeVisible();
     await expect(root.locator('input,textarea,select')).toHaveCount(0);
     for (const [label, part] of [
       ['编辑讲义与图片', 'resources'],

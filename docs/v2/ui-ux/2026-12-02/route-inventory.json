@@ -1,0 +1,282 @@
+{
+  "date": "2026-12-02",
+  "scope": "Static HTML map only; dynamic course routes and Next App Router are covered separately in the report.",
+  "routes": [
+    {
+      "route": "/zhiban/platform",
+      "surface": "platform.html",
+      "evidence": "lib/zhiban/infrastructure/production/http.ts",
+      "coverage": "static-map"
+    },
+    {
+      "route": "/zhiban/course-results",
+      "surface": "course-results.html",
+      "evidence": "lib/zhiban/infrastructure/production/http.ts",
+      "coverage": "static-map"
+    },
+    {
+      "route": "/zhiban/admin/services",
+      "surface": "admin-services.html",
+      "evidence": "lib/zhiban/infrastructure/production/http.ts",
+      "coverage": "static-map"
+    },
+    {
+      "route": "/zhiban/native-services",
+      "surface": "native-services.html",
+      "evidence": "lib/zhiban/infrastructure/production/http.ts",
+      "coverage": "static-map"
+    },
+    {
+      "route": "/zhiban/native-archive",
+      "surface": "native-archive.html",
+      "evidence": "lib/zhiban/infrastructure/production/http.ts",
+      "coverage": "static-map"
+    },
+    {
+      "route": "/zhiban/native-classroom",
+      "surface": "native-classroom.html",
+      "evidence": "lib/zhiban/infrastructure/production/http.ts",
+      "coverage": "static-map"
+    },
+    {
+      "route": "/zhiban/native-workbench",
+      "surface": "native-workbench.html",
+      "evidence": "lib/zhiban/infrastructure/production/http.ts",
+      "coverage": "static-map"
+    },
+    {
+      "route": "/zhiban/native-review",
+      "surface": "native-review.html",
+      "evidence": "lib/zhiban/infrastructure/production/http.ts",
+      "coverage": "static-map"
+    },
+    {
+      "route": "/zhiban/native-published",
+      "surface": "native-published.html",
+      "evidence": "lib/zhiban/infrastructure/production/http.ts",
+      "coverage": "static-map"
+    },
+    {
+      "route": "/zhiban",
+      "surface": "index.html",
+      "evidence": "lib/zhiban/infrastructure/production/http.ts",
+      "coverage": "static-map"
+    },
+    {
+      "route": "/zhiban/grading",
+      "surface": "grading.html",
+      "evidence": "lib/zhiban/infrastructure/production/http.ts",
+      "coverage": "static-map"
+    },
+    {
+      "route": "/zhiban/course-administration",
+      "surface": "course-administration.html",
+      "evidence": "lib/zhiban/infrastructure/production/http.ts",
+      "coverage": "static-map"
+    },
+    {
+      "route": "/zhiban/global-tools",
+      "surface": "global-tools.html",
+      "evidence": "lib/zhiban/infrastructure/production/http.ts",
+      "coverage": "static-map"
+    },
+    {
+      "route": "/zhiban/global-authoring",
+      "surface": "global-authoring.html",
+      "evidence": "lib/zhiban/infrastructure/production/http.ts",
+      "coverage": "static-map"
+    },
+    {
+      "route": "/zhiban/global-support",
+      "surface": "global-support.html",
+      "evidence": "lib/zhiban/infrastructure/production/http.ts",
+      "coverage": "static-map"
+    },
+    {
+      "route": "/zhiban/support-hub",
+      "surface": "support-hub.html",
+      "evidence": "lib/zhiban/infrastructure/production/http.ts",
+      "coverage": "static-map"
+    },
+    {
+      "route": "/zhiban/admin-entry",
+      "surface": "admin-entry.html",
+      "evidence": "lib/zhiban/infrastructure/production/http.ts",
+      "coverage": "static-map"
+    },
+    {
+      "route": "/zhiban/global-grades",
+      "surface": "global-grades.html",
+      "evidence": "lib/zhiban/infrastructure/production/http.ts",
+      "coverage": "static-map"
+    },
+    {
+      "route": "/zhiban/profile",
+      "surface": "profile.html",
+      "evidence": "lib/zhiban/infrastructure/production/http.ts",
+      "coverage": "static-map"
+    },
+    {
+      "route": "/zhiban/admin/members",
+      "surface": "membership.html",
+      "evidence": "lib/zhiban/infrastructure/production/http.ts",
+      "coverage": "static-map"
+    },
+    {
+      "route": "/zhiban/join",
+      "surface": "membership.html",
+      "evidence": "lib/zhiban/infrastructure/production/http.ts",
+      "coverage": "static-map"
+    },
+    {
+      "route": "/zhiban/management",
+      "surface": "management.html",
+      "evidence": "lib/zhiban/infrastructure/production/http.ts",
+      "coverage": "static-map"
+    },
+    {
+      "route": "/zhiban/relationships",
+      "surface": "relationships.html",
+      "evidence": "lib/zhiban/infrastructure/production/http.ts",
+      "coverage": "static-map"
+    },
+    {
+      "route": "/zhiban/directory",
+      "surface": "directory.html",
+      "evidence": "lib/zhiban/infrastructure/production/http.ts",
+      "coverage": "static-map"
+    },
+    {
+      "route": "/zhiban/admin/import",
+      "surface": "imports.html",
+      "evidence": "lib/zhiban/infrastructure/production/http.ts",
+      "coverage": "static-map"
+    },
+    {
+      "route": "/zhiban/admin/import/classes",
+      "surface": "imports.html",
+      "evidence": "lib/zhiban/infrastructure/production/http.ts",
+      "coverage": "static-map"
+    },
+    {
+      "route": "/zhiban/admin/import/students",
+      "surface": "imports.html",
+      "evidence": "lib/zhiban/infrastructure/production/http.ts",
+      "coverage": "static-map"
+    },
+    {
+      "route": "/zhiban/admin/import/registrations",
+      "surface": "imports.html",
+      "evidence": "lib/zhiban/infrastructure/production/http.ts",
+      "coverage": "static-map"
+    },
+    {
+      "route": "/zhiban/roster",
+      "surface": "roster.html",
+      "evidence": "lib/zhiban/infrastructure/production/http.ts",
+      "coverage": "static-map"
+    },
+    {
+      "route": "/zhiban/login-identifiers",
+      "surface": "login-identifiers.html",
+      "evidence": "lib/zhiban/infrastructure/production/http.ts",
+      "coverage": "static-map"
+    },
+    {
+      "route": "/zhiban/admin/onboarding",
+      "surface": "onboarding.html",
+      "evidence": "lib/zhiban/infrastructure/production/http.ts",
+      "coverage": "static-map"
+    },
+    {
+      "route": "/zhiban/activate-account",
+      "surface": "account-setup.html",
+      "evidence": "lib/zhiban/infrastructure/production/http.ts",
+      "coverage": "static-map"
+    },
+    {
+      "route": "/zhiban/attainment",
+      "surface": "attainment.html",
+      "evidence": "lib/zhiban/infrastructure/production/http.ts",
+      "coverage": "static-map"
+    },
+    {
+      "route": "/zhiban/auto-grading",
+      "surface": "auto-grading.html",
+      "evidence": "lib/zhiban/infrastructure/production/http.ts",
+      "coverage": "static-map"
+    },
+    {
+      "route": "/zhiban/ema",
+      "surface": "ema.html",
+      "evidence": "lib/zhiban/infrastructure/production/http.ts",
+      "coverage": "static-map"
+    },
+    {
+      "route": "/zhiban/pbl-entry",
+      "surface": "pbl-entry.html",
+      "evidence": "lib/zhiban/infrastructure/production/http.ts",
+      "coverage": "static-map"
+    },
+    {
+      "route": "/zhiban/pbl",
+      "surface": "pbl.html",
+      "evidence": "lib/zhiban/infrastructure/production/http.ts",
+      "coverage": "static-map"
+    },
+    {
+      "route": "/zhiban/flow",
+      "surface": "flow.html",
+      "evidence": "lib/zhiban/infrastructure/production/http.ts",
+      "coverage": "static-map"
+    },
+    {
+      "route": "/zhiban/tutor",
+      "surface": "tutor.html",
+      "evidence": "lib/zhiban/infrastructure/production/http.ts",
+      "coverage": "static-map"
+    },
+    {
+      "route": "/zhiban/learning-profile",
+      "surface": "learning-profile.html",
+      "evidence": "lib/zhiban/infrastructure/production/http.ts",
+      "coverage": "static-map"
+    },
+    {
+      "route": "/zhiban/concepts",
+      "surface": "concepts.html",
+      "evidence": "lib/zhiban/infrastructure/production/http.ts",
+      "coverage": "static-map"
+    },
+    {
+      "route": "/zhiban/risk",
+      "surface": "risk.html",
+      "evidence": "lib/zhiban/infrastructure/production/http.ts",
+      "coverage": "static-map"
+    },
+    {
+      "route": "/zhiban/remediation",
+      "surface": "remediation.html",
+      "evidence": "lib/zhiban/infrastructure/production/http.ts",
+      "coverage": "static-map"
+    },
+    {
+      "route": "/zhiban/reminders",
+      "surface": "reminders.html",
+      "evidence": "lib/zhiban/infrastructure/production/http.ts",
+      "coverage": "static-map"
+    },
+    {
+      "route": "/zhiban/progress",
+      "surface": "progress.html",
+      "evidence": "lib/zhiban/infrastructure/production/http.ts",
+      "coverage": "static-map"
+    },
+    {
+      "route": "/zhiban/analytics",
+      "surface": "analytics.html",
+      "evidence": "lib/zhiban/infrastructure/production/http.ts",
+      "coverage": "static-map"
+    }
+  ]
+}

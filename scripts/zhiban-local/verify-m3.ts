@@ -612,7 +612,7 @@ async function main() {
         await expect(answer).toHaveValue('页面输入的未保存方案');
         await uiActivity.getByRole('button', { name: '保存作答草稿', exact: true }).click();
         await expect(answer).toHaveValue('页面输入的未保存方案');
-        await uiActivity.getByRole('button', { name: '最终提交', exact: true }).click();
+        await uiActivity.getByRole('button', { name: '提交作业', exact: true }).click();
         await expect(
           uiActivity.getByRole('button', { name: '提交新版本', exact: true }),
         ).toBeVisible();

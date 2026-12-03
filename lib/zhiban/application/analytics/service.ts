@@ -1,6 +1,7 @@
 import { createHmac, randomBytes } from 'node:crypto';
 import { caseCommand, type CaseCommand } from '../../domain/followup/model';
 import { followupQuery, followupCursor, type FollowupQuery, type FollowupPage } from './followups';
+import { objectiveSelection, type ObjectiveReviewPage, type ObjectiveSelection } from './objective-review';
 import type { AcademicContext, AcademicStore } from '../academic/service';
 import {
   AcademicError,
@@ -48,6 +49,11 @@ export interface AnalyticsSnapshot {
   };
 }
 export interface AnalyticsTransaction {
+  objectiveReview(
+    actor: AcademicActor,
+    offering: string,
+    selection: ObjectiveSelection | null,
+  ): Promise<ObjectiveReviewPage>;
   caseRead(
     actor: AcademicActor,
     offering: string,
@@ -217,6 +223,14 @@ export class AnalyticsService {
     return this.store.run(context, null, (actor, tx) => {
       if (!tx.analytics) throw new AcademicError('UNAVAILABLE');
       return tx.analytics.read(actor, offeringId, selection);
+    });
+  }
+  objectiveReview(context: AcademicContext, offeringId: string, input: Record<string, string>) {
+    academicId(offeringId);
+    const selection = objectiveSelection(input);
+    return this.store.run(context, null, (actor, tx) => {
+      requireAcademic(tx.analytics, 'UNAVAILABLE');
+      return tx.analytics.objectiveReview(actor, offeringId, selection);
     });
   }
 }

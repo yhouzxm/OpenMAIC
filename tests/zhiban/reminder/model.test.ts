@@ -11,7 +11,9 @@ it('accepts only public reminder text and server-anchored case, never recipient/
     body: ' 学生可见 ',
   };
   expect(reminderCommand(c)).toMatchObject({ title: '提醒', body: '学生可见' });
+  expect(reminderCommand({ ...c, onlyIfOverdue: true })).toMatchObject({ onlyIfOverdue: true });
   for (const extra of [
+    { onlyIfOverdue: false },
     { membershipId: v7() },
     { actorId: v7() },
     { evidence: {} },

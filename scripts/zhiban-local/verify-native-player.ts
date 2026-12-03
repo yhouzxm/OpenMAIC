@@ -112,7 +112,7 @@ export async function verifyNativePlayer(input: Input) {
       'native PPT: exact publication required; ordinary course authorization, no-store, isolated document CSP and malformed/cross-site reads checked',
     );
     for (const p of [tp, sp]) p.on('pageerror', (e) => errors.push(e.message));
-    await tp.getByRole('button', { name: '查看已发布', exact: true }).click();
+    await tp.getByRole('button', { name: /^查看已发布：/ }).click();
     await tp.getByRole('link', { name: '使用 OpenMAIC 原生 PPT 播放器', exact: true }).click();
     await expect(tp.getByTestId('counter')).toHaveText('1 / 2');
     await expect(tp.getByRole('button', { name: '保存草稿', exact: true })).toHaveCount(0);

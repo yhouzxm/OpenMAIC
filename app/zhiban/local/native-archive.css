@@ -3,17 +3,18 @@
 }
 body {
   margin: 0;
-  background: #f1f5fb;
-  color: #142945;
+  background: #f4f7fb;
+  color: #26364b;
   font:
     15px/1.65 system-ui,
     'Microsoft YaHei',
     sans-serif;
 }
 header {
-  background: #176ddd;
+  background: #1558ab;
   color: #fff;
-  padding: 16px 28px;
+  padding: 8px clamp(16px, 3vw, 32px);
+  min-height: 56px;
   display: flex;
   align-items: center;
   gap: 20px;
@@ -23,7 +24,8 @@ header a {
   color: #fff;
 }
 header h1 {
-  font-size: 21px;
+  font-size: 24px;
+  line-height: 1.4;
   margin: 0;
 }
 main {
@@ -33,9 +35,9 @@ main {
 }
 .card {
   border: 1px solid #dce3ed;
-  border-radius: 14px;
+  border-radius: 8px;
   background: #fff;
-  padding: 26px;
+  padding: clamp(16px, 3vw, 24px);
   margin-bottom: 22px;
 }
 .actions {
@@ -49,29 +51,34 @@ button,
   background: #fff;
   border-radius: 7px;
   padding: 10px 17px;
-  color: #176ddd;
+  color: #1558ab;
   cursor: pointer;
   font: inherit;
   text-decoration: none;
-  display: inline-block;
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
+  justify-content: center;
+  font-size: 14px;
 }
 button.primary {
-  background: #176ddd;
+  background: #1558ab;
   color: #fff;
-  border-color: #176ddd;
+  border-color: #1558ab;
 }
 button:disabled {
   opacity: 0.5;
   cursor: wait;
 }
 h2 {
-  font-size: 19px;
+  font-size: 18px;
   margin-top: 0;
 }
 .muted {
-  color: #657b98;
+  color: #52657c;
   font-size: 14px;
 }
+.status:empty { display: none; }
 .status {
   padding: 14px;
   background: #edf5ff;
@@ -99,7 +106,13 @@ strong {
   .card {
     padding: 18px;
   }
-  .actions button {
-    width: 100%;
+  .actions > :is(button, .link) {
+    flex: 1 1 130px;
   }
 }
+
+:is(button, a, input, select, textarea, summary):focus-visible {
+  outline: 2px solid #1558ab;
+  outline-offset: 3px;
+}
+header a:focus-visible { outline-color: white; }

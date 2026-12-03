@@ -224,6 +224,8 @@ export async function verifyMaterials({
     for (const p of [tp, sp]) p.on('pageerror', (e) => errors.push(e.message));
     const teacherRoute = `${origin}/zhiban/teacher/courses/${trial.courseId}/resources?space=${tenant}&offering=${trial.offeringId}`;
     await tp.goto(teacherRoute);
+    await tp.getByRole('button', { name: '资料文件', exact: true }).click();
+    await tp.getByRole('button', { name: '上传资料', exact: true }).click();
     await tp.getByLabel('上传资源标题', { exact: true }).fill('课堂上传文本');
     await tp.getByLabel('选择教学资源文件', { exact: true }).setInputFiles({
       name: 'lesson.txt',

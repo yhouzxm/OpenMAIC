@@ -16,6 +16,7 @@ import { CourseMaterials } from './material-client';
 import { CourseLearningCenter, learningCenterRoute } from './learning-center-client';
 import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { createRoot } from 'react-dom/client';
+import { ArrowLeft, BookOpen, FileText, FolderOpen, LayoutGrid, Plus } from 'lucide-react';
 import { SlideCanvas } from '@openmaic/renderer';
 import {
   createEditorHistory,
@@ -352,6 +353,8 @@ function App({ composer, reader }: { composer?: ChapterComposer; reader?: Chapte
       ? 'materials'
       : 'lectures',
   );
+  const [createOpen, setCreateOpen] = useState(false);
+  const [listed, setListed] = useState(false);
   const [list, setList] = useState<any>({ resources: [], canEdit: false }),
     [current, setCurrent] = useState<any>(null),
     [title, setTitle] = useState(''),
@@ -414,7 +417,7 @@ function App({ composer, reader }: { composer?: ChapterComposer; reader?: Chapte
     const shell = coursePage;
     shell?.setDirty(
       'content',
-      dirty || (authorFlow?.action === 'compose' && !!(newTitle.trim() || newBody)),
+      dirty || (!authorFlow && !!newTitle.trim()) || (authorFlow?.action === 'compose' && !!(newTitle.trim() || newBody)),
       document.getElementById('root'),
     );
     return () => shell?.setDirty('content', false);
@@ -422,6 +425,7 @@ function App({ composer, reader }: { composer?: ChapterComposer; reader?: Chapte
   const refresh = async () => {
     const v = await request(base);
     setList(v);
+    setListed(true);
     return v;
   };
   useEffect(() => {
@@ -1105,11 +1109,10 @@ function App({ composer, reader }: { composer?: ChapterComposer; reader?: Chapte
                 onUpload={uploadInline}
                 imageUrl={imageUrl}
                 imageFile={(ref) => inlineUploads.current.get(ref)?.file}
-                onSourceDirty={(dirty) =>
-                  composer
-                    ? setSourceDirty(dirty)
-                    : coursePage?.setDirty('lecture-html', dirty, document.getElementById('root'))
-                }
+                onSourceDirty={(value) => {
+                  setSourceDirty(value);
+                  if (!composer) coursePage?.setDirty('lecture-html', value, document.getElementById('root'));
+                }}
               />
             ) : (
               <LectureBody
@@ -1518,19 +1521,47 @@ function App({ composer, reader }: { composer?: ChapterComposer; reader?: Chapte
         </section>
       </dialog>
     );
-  return (
+  const ResourceHeading = coursePage ? 'h2' : 'h1';
+  const library = !chapterLecture && !isSharedReader && !classroomContext;
+  const courseResources = /^\/zhiban\/teacher\/courses\/[^/]+\/resources$/.test(location.pathname);
+  const libraryItems = list.resources.filter((r: any) => !r.interactive);
+  const backToLibrary = () => {
+    if (composerDirty && !confirm('放弃尚未保存的讲义修改并返回列表？')) return;
+    setCurrent(null);
+    setHistories([]);
+    setDirty(false);
+    setSourceDirty(false);
+    coursePage?.setDirty('lecture-html', false);
+    setNotice('');
+  };
+  const createFromLibrary = () =>
+    run(async () => {
+      const result = await request(base, { type: 'CREATE_CONTENT', title: newTitle.trim() });
+      const v = await refresh();
+      const draft = v.resources.find((r: any) => r.id === result.id);
+      if (!draft?.draft) throw new Error('讲义已创建，请刷新列表后打开。');
+      adopt(draft, draft.draft);
+      setNewTitle('');
+      setCreateOpen(false);
+    });
+
+  const content = (
     <>
-      <header className="course-subpage-header">
-        <h1>{chapterLecture ? '图文内容' : '课程资源'}</h1>
-        {!chapterLecture && <p>管理讲义、资料文件与互动内容。</p>}
+      <header className={library ? 'resource-heading' : 'course-subpage-header'}>
+        <ResourceHeading>{chapterLecture ? '图文内容' : '课程资源'}</ResourceHeading>
+        {library && courseResources && list.canEdit && (
+          <a className="button secondary" href={location.pathname.replace(/resources$/, 'agents') + location.search}>
+            前往 AI 备课
+          </a>
+        )}
       </header>
       {!chapterLecture && !isSharedReader && (
-        <nav className="course-subpage-tabs" aria-label="资源分类">
-          {[
-            ['lectures', '教学讲义'],
-            ['materials', '资料文件'],
-            ['interactive', '互动内容'],
-          ].map(([key, label]) => (
+        <nav className="course-subpage-tabs resource-tabs" aria-label="资源分类">
+          {([
+            ['lectures', '教学讲义', BookOpen],
+            ['materials', '资料文件', FolderOpen],
+            ['interactive', '互动内容', LayoutGrid],
+          ] as const).map(([key, label, Icon]) => (
             <button
               type="button"
               key={key}
@@ -1544,6 +1575,7 @@ function App({ composer, reader }: { composer?: ChapterComposer; reader?: Chapte
               aria-controls={'resource-' + key}
               onClick={() => setResourceSection(key)}
             >
+              <Icon aria-hidden="true" size={17} />
               {label}
             </button>
           ))}
@@ -1554,14 +1586,14 @@ function App({ composer, reader }: { composer?: ChapterComposer; reader?: Chapte
         hidden={resourceSection !== 'interactive'}
         aria-label="互动内容"
       >
-        <InteractiveContentPanel />
+        <InteractiveContentPanel resourceLibrary={library} />
       </section>
       <section
         id="resource-materials"
         hidden={resourceSection !== 'materials'}
         aria-label="资料文件"
       >
-        <CourseMaterials tenant={tenant!} offering={offering!} />
+        <CourseMaterials tenant={tenant!} offering={offering!} compactLibrary={library} />
       </section>
       <section id="resource-lectures" hidden={resourceSection !== 'lectures'} aria-label="教学讲义">
         {authorFlow && list.canEdit && (
@@ -1589,7 +1621,7 @@ function App({ composer, reader }: { composer?: ChapterComposer; reader?: Chapte
             )}
           </section>
         )}
-        {!isSharedReader && list.canEdit && (
+        {!library && !isSharedReader && list.canEdit && (
           <p className="course-subpage-hint">编辑草稿后保存，再显式发布。</p>
         )}
         {notice && (
@@ -1606,8 +1638,73 @@ function App({ composer, reader }: { composer?: ChapterComposer; reader?: Chapte
             </a>
           </p>
         )}
-        <div className={chapterLecture || isSharedReader ? undefined : 'content-layout'}>
-          {!chapterLecture && !isSharedReader && (
+        <div className={library ? 'resource-content' : chapterLecture || isSharedReader ? undefined : 'content-layout'}>
+          {library && !current && (
+            <>
+              <div className="resource-list-toolbar">
+                <h3>讲义列表 {listed && <span>{libraryItems.length} 份</span>}</h3>
+                <div className="resource-actions">
+                  <button type="button" className="button secondary" disabled={busy} onClick={() => run(async () => { await refresh(); })}>刷新列表</button>
+                  {list.canEdit && (
+                    <button type="button" className="button primary" disabled={busy} aria-expanded={createOpen}
+                      aria-controls="resource-create-lecture" onClick={() => setCreateOpen(!createOpen)}>
+                      <Plus aria-hidden="true" size={16} />
+                      新建讲义
+                    </button>
+                  )}
+                </div>
+              </div>
+              {createOpen && list.canEdit && (
+                <form id="resource-create-lecture" className="resource-create" onSubmit={(event) => {
+                  event.preventDefault();
+                  if (newTitle.trim()) void createFromLibrary();
+                }}>
+                  <label>
+                    讲义标题
+                    <input aria-label="新内容标题" required autoFocus value={newTitle} maxLength={120}
+                      onChange={(event) => setNewTitle(event.target.value)} />
+                  </label>
+                  <div className="resource-actions">
+                    <button type="submit" className="button primary" disabled={busy || !newTitle.trim()}>创建讲义草稿</button>
+                    <button type="button" className="button secondary" onClick={() => setCreateOpen(false)}>收起</button>
+                  </div>
+                </form>
+              )}
+              {libraryItems.length ? (
+                <ul className="resource-list" aria-label="教学讲义列表">
+                  {libraryItems.map((r: any) => (
+                    <li key={r.id} className="resource-row">
+                      <span className="resource-row-icon"><FileText size={18} aria-hidden="true" /></span>
+                      <div className="resource-row-copy">
+                        <h4>{r.title}</h4>
+                        <span className="resource-state" data-state={r.quarantined ? 'REVIEW' : r.state}>
+                          {r.quarantined ? '待核验' : r.state === 'PUBLISHED' ? '已发布' : r.state === 'WITHDRAWN' ? '已撤回' : '草稿'}
+                        </span>
+                      </div>
+                      <div className="resource-actions">
+                        {r.teacher && <button type="button" className="button secondary" disabled={busy}
+                          aria-label={`${r.draft?.slides?.[0]?.elements?.[0]?.text?.startsWith('原生完整课件 · 来源 SHA256 ') ? '审核完整课件' : '编辑草稿'}：${r.title}`}
+                          onClick={() => open(r)}>
+                          {r.draft?.slides?.[0]?.elements?.[0]?.text?.startsWith('原生完整课件 · 来源 SHA256 ') ? '审核完整课件' : '编辑草稿'}
+                        </button>}
+                        {r.state === 'PUBLISHED' && <button type="button" className="button secondary" disabled={busy}
+                          aria-label={`查看已发布：${r.title}`} onClick={() => open(r, true)}>查看已发布</button>}
+                      </div>
+                    </li>
+                  ))}
+                </ul>
+              ) : !listed ? (
+                !notice && <p role="status">正在读取讲义…</p>
+              ) : (
+                <div className="resource-empty">
+                  <span className="resource-row-icon"><BookOpen size={22} aria-hidden="true" /></span>
+                  <h4>{list.canEdit ? '还没有讲义' : '暂无可查看的讲义'}</h4>
+                  {list.canEdit && <p>点击「新建讲义」开始整理本课程的教学内容。</p>}
+                </div>
+              )}
+            </>
+          )}
+          {!library && !chapterLecture && !isSharedReader && (
             <aside className="content-list content-card">
               <button
                 disabled={busy}
@@ -1690,7 +1787,15 @@ function App({ composer, reader }: { composer?: ChapterComposer; reader?: Chapte
                 ))}
             </aside>
           )}
-          <section className="content-card content-editor" ref={lectureScope}>
+          {(!library || current) && (
+          <section className={library ? 'resource-lecture-detail content-editor' : 'content-card content-editor'} ref={lectureScope}>
+            {library && (
+              <button type="button" className="button secondary resource-return" disabled={busy}
+                onClick={backToLibrary}>
+                <ArrowLeft aria-hidden="true" size={16} />
+                返回讲义列表
+              </button>
+            )}
             {lectureNavigation}
             {composingLecture && list.canEdit ? (
               <>
@@ -1760,10 +1865,12 @@ function App({ composer, reader }: { composer?: ChapterComposer; reader?: Chapte
               !isSharedReader && <p>选择教学内容以查看或编辑。</p>
             )}
           </section>
+          )}
         </div>
       </section>
     </>
   );
+  return library ? <div className="resource-workspace">{content}</div> : content;
 }
 function uuid7() {
   const b = crypto.getRandomValues(new Uint8Array(16));

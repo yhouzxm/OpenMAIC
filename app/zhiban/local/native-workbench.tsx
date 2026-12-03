@@ -194,7 +194,7 @@ function AdoptionControls() {
     }
   };
   return (
-    <section className="native-adoption" aria-label="课程采用与发布">
+    <section className="native-adoption" aria-label="课程采用与发布" aria-busy={busy}>
       <a
         onClick={async (e) => {
           e.preventDefault();
@@ -285,10 +285,10 @@ function AdoptionControls() {
           ))}
         </select>
       </label>
-      <button disabled={!stage || busy || !eligibleSelection} onClick={() => run()}>
+      <button className="adoption-check" disabled={!stage || busy || !eligibleSelection} onClick={() => run()}>
         {interactiveChapter || sceneId ? '核对所选场景' : '核对完整课件'}
       </button>
-      <button disabled={!stage || !preview || busy || !eligibleSelection} onClick={() => run(true)}>
+      <button className="adoption-primary" disabled={!stage || !preview || busy || !eligibleSelection} onClick={() => run(true)}>
         {interactiveChapter ? '保存所选场景到章节' : '采用为课程草稿'}
       </button>
       {resource && (
@@ -298,7 +298,7 @@ function AdoptionControls() {
           {chapter ? '审核草稿并返回章节 →' : '审核并发布草稿 →'}
         </a>
       )}
-      <p role="status">{notice}</p>
+      <p role="status" aria-live="polite" aria-atomic="true">{notice}</p>
     </section>
   );
 }

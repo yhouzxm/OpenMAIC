@@ -202,7 +202,7 @@ export async function verifyClassroomFixes(
     await expect(page.locator('.learning-activity h4')).toHaveText('试用：安全巡检报告');
     await page.getByRole('button', { name: '继续未完成作答', exact: true }).click();
     await answer.fill('允许重交版本一');
-    await page.getByRole('button', { name: '最终提交', exact: true }).click();
+    await page.getByRole('button', { name: '提交作业', exact: true }).click();
     await expect(page.getByRole('button', { name: '提交新版本', exact: true })).toBeEnabled();
     await expect(page.getByRole('group', { name: '最终提交确认' })).toHaveCount(0);
     await answer.fill('允许重交版本二');

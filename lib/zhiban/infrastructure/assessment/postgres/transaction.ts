@@ -65,7 +65,7 @@ export class AssessmentPgTransaction implements AssessmentTransaction {
     // Current grade and history are projected in one statement; student grade drafts never enter JSON.
     const [data] = await this.rows(
       `SELECT
-      (SELECT to_jsonb(r) FROM (SELECT s.id,s.attempt_id,s.version,s.answer,s.submitted_at,t.activity_id,t.activity_version,t.membership_id,t.attempt_no,v.title,(SELECT activity_type FROM zhiban_learning.activities WHERE tenant_id=t.tenant_id AND id=t.activity_id) AS activity_type,
+      (SELECT to_jsonb(r) FROM (SELECT s.id,s.attempt_id,s.version,s.answer,s.submitted_at,t.activity_id,t.activity_version,t.membership_id,t.attempt_no,v.title,v.prompt,(SELECT activity_type FROM zhiban_learning.activities WHERE tenant_id=t.tenant_id AND id=t.activity_id) AS activity_type,
         NOT EXISTS(SELECT 1 FROM zhiban_learning.submissions n WHERE n.tenant_id=s.tenant_id AND n.attempt_id=s.attempt_id AND n.version>s.version) AS latest_submission
         FROM zhiban_learning.submissions s JOIN zhiban_learning.attempts t ON t.tenant_id=s.tenant_id AND t.id=s.attempt_id
         JOIN zhiban_learning.activity_versions v ON v.tenant_id=t.tenant_id AND v.activity_id=t.activity_id AND v.version=t.activity_version
@@ -116,6 +116,7 @@ export class AssessmentPgTransaction implements AssessmentTransaction {
       AND ($5='' OR strpos(lower(v.title),lower($5))>0 OR strpos(lower(coalesce(p.display_name,'')),lower($5))>0 OR t.membership_id::text=$5)
       AND ($6='ALL' OR ($6='TODO' AND coalesce(g.published_version,0)=0) OR ($6='MANUAL' AND g.id IS NULL AND EXISTS(SELECT 1 FROM zhiban_learning.quiz_evaluations qe WHERE qe.tenant_id=s.tenant_id AND qe.submission_id=s.id AND qe.manual_pending)) OR ($6='UNSCORED' AND g.id IS NULL) OR ($6='DRAFT' AND g.id IS NOT NULL AND g.published_version=0) OR ($6='PUBLISHED' AND g.published_version>0))
       AND ($9='ALL' OR EXISTS(SELECT 1 FROM zhiban_learning.activities a WHERE a.tenant_id=t.tenant_id AND a.id=t.activity_id AND a.activity_type=$9))
+      AND ($10::uuid IS NULL OR s.id=$10)
       AND ($7::uuid IS NULL OR s.id<$7) ORDER BY s.id DESC LIMIT $8`,
       [
         actor.tenantId,
@@ -127,6 +128,7 @@ export class AssessmentPgTransaction implements AssessmentTransaction {
         query.after,
         query.limit + 1,
         query.activityType ?? 'ALL',
+        query.exactId ?? null,
       ],
     );
     if ((await this.client.query("SELECT to_regclass('zhiban_flow.reports') AS r")).rows[0].r) {

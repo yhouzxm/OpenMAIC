@@ -92,10 +92,11 @@ export async function verifyTrialContent(
     const contentResponse = await tp.reload();
     assert.ok(contentResponse);
     assert.equal(contentResponse.headers()['content-security-policy'], csp);
+    await tp.getByRole('button', { name: '新建讲义', exact: true }).click();
     await tp
       .getByRole('textbox', { name: '新内容标题', exact: true })
       .fill('课堂讲义：急停与安全复位');
-    await tp.getByRole('button', { name: '新建内容', exact: true }).click();
+    await tp.getByRole('button', { name: '创建讲义草稿', exact: true }).click();
     await expect(tp.getByRole('heading', { name: '内容草稿', exact: true })).toBeVisible();
     await tp.getByRole('button', { name: '添加文本框', exact: true }).click();
     await tp
@@ -150,7 +151,7 @@ export async function verifyTrialContent(
     await sp.getByRole('link', { name: '进入课程工作区' }).click();
     await sp.getByRole('link', { name: '课程资源', exact: true }).click();
     await expect(sp.getByRole('navigation', { name: '课程内导航' })).toBeVisible();
-    await sp.getByRole('button', { name: '查看已发布', exact: true }).click();
+    await sp.getByRole('button', { name: /^查看已发布：/ }).click();
     await expect(
       sp.getByText('先排除危险、确认现场人员和防护装置，再申请复位送电。', { exact: false }),
     ).toBeVisible();
@@ -236,7 +237,7 @@ export async function verifyTrialContent(
       )
       .toBe(200);
     await sp.getByRole('button', { name: '刷新列表', exact: true }).click();
-    await sp.getByRole('button', { name: '查看已发布', exact: true }).click();
+    await sp.getByRole('button', { name: /^查看已发布：/ }).click();
     await expect(image).toBeVisible();
     await expect
       .poll(() => image.evaluate((n: HTMLImageElement) => n.complete && n.naturalWidth === 320))

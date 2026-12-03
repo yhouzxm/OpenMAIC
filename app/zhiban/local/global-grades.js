@@ -104,9 +104,12 @@
           link('显示全部课程', `/zhiban/${role}/grades?space=${tenant}`),
         );
       const form = el('form');
-      form.className = 'course-filters teacher-catalog-filters';
+      form.className = role === 'teacher'
+        ? 'course-filters teacher-course-picker'
+        : 'course-filters teacher-catalog-filters';
       const label = el('label', '搜索课程或教学班'),
         search = el('input');
+      search.type = 'search';
       search.value = q;
       search.maxLength = 120;
       search.placeholder = '课程名称 / 课程代码';
@@ -137,6 +140,7 @@
       );
       const submit = el('button', '查询');
       submit.type = 'submit';
+      if (role === 'teacher') submit.className = 'button primary';
       form.append(submit);
       form.onsubmit = (e) => {
         e.preventDefault();

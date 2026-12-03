@@ -80,6 +80,34 @@ describe('curriculum authoring input boundary', () => {
       expect(() => curriculumCommand({ ...restore, ...patch })).toThrow();
     }
   });
+  it('accepts optional chapter study plans without changing existing outlines', () => {
+    const save = (studyPlan: unknown) =>
+      curriculumCommand({
+        type: 'SAVE_OUTLINE',
+        revision: '1',
+        chapters: [{ ...chapter(), studyPlan }],
+      });
+    for (const studyPlan of [
+      { objective: '能写清交接事项' },
+      { deliverable: '交接报告', criteria: '时间与责任人清楚', device: 'PHONE', minutes: 15 },
+    ]) {
+      expect(save(studyPlan)).toMatchObject({ chapters: [{ studyPlan }] });
+    }
+    for (const invalid of [
+      {},
+      null,
+      [],
+      { minutes: 0 },
+      { minutes: 1441 },
+      { minutes: 1.5 },
+      { device: 'ipad' },
+      { criteria: ' ' },
+      { objective: '文'.repeat(241) },
+      { deliverable: '作品', deadlineAt: 123 },
+      { attemptId: v7() },
+    ])
+      expect(() => save(invalid)).toThrow();
+  });
   it('bounds total chapters and units', () => {
     expect(() =>
       curriculumCommand({
@@ -93,5 +121,26 @@ describe('curriculum authoring input boundary', () => {
     expect(() =>
       curriculumCommand({ type: 'SAVE_OUTLINE', revision: '1', chapters: [c] }),
     ).toThrow();
+  });
+  it('binds a reteaching arrangement to a chapter objective and its own formal activity reference', () => {
+    const c = chapter();
+    c.units[0].kind = 'ACTIVITY';
+    const reteaching = { activityId: c.units[0].target, version: 1, guidance: '补做一次复测。' };
+    const save = (studyPlan: unknown) =>
+      curriculumCommand({ type: 'SAVE_OUTLINE', revision: '1', chapters: [{ ...c, studyPlan }] });
+    expect(save({ objective: '能核对读数', reteaching })).toMatchObject({
+      chapters: [{ studyPlan: { reteaching } }],
+    });
+    expect(() => save({ reteaching })).toThrow();
+    for (const invalid of [
+      { activityId: v7() },
+      { version: 0 },
+      { guidance: ' ' },
+      { startedAt: 123 },
+    ]) {
+      expect(() =>
+        save({ objective: '能核对读数', reteaching: { ...reteaching, ...invalid } }),
+      ).toThrow();
+    }
   });
 });

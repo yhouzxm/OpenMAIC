@@ -152,6 +152,23 @@ body.published-player {
   height: auto;
 }
 
+@media (max-width: 480px) {
+  .published-player-embedded #openmaic-player footer {
+    display: grid;
+    grid-template-columns: auto 36px 32px minmax(36px, 1fr) auto;
+    gap: 6px;
+    padding-inline: 6px;
+  }
+  .published-player-embedded #openmaic-player footer > div {
+    gap: 4px;
+  }
+  .published-player-embedded #openmaic-player footer :is([data-testid='previous'], [data-testid='next']) {
+    padding-inline: 6px;
+    font-size: 12px;
+    white-space: nowrap;
+  }
+}
+
 .published-player #openmaic-player [data-align='left'] {
   text-align: left;
 }

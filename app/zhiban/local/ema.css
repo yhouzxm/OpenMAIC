@@ -49,6 +49,37 @@
 #ema a {
   max-width: 100%;
 }
+#ema.course-panel {
+  margin: 0;
+  align-self: start;
+}
+#ema .ema-roster {
+  margin-top: 20px;
+  border-radius: 8px;
+  background: #fff;
+}
+#ema .ema-roster h3 { margin: 0 0 12px; }
+#ema .ema-roster-search {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: end;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+#ema .ema-roster-search label { margin: 0; }
+#ema .ema-roster-search input { width: 100%; }
+#ema .ema-roster .ema-roster-student {
+  display: block;
+  width: 100%;
+  padding-inline: 10px;
+  border: 0;
+  border-block-start: 1px solid #e2e8f0;
+  border-radius: 0;
+  background: #fff;
+  color: #1558ab;
+  text-align: start;
+}
+#ema .ema-roster .ema-roster-student:hover { background: #edf3fb; }
 @media (max-width: 500px) {
   #ema {
     padding: 12px;

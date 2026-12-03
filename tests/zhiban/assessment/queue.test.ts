@@ -42,11 +42,14 @@ describe('teacher grading queue filters', () => {
       o = v7(),
       q = recordQuery('queue', {}),
       cursor = recordCursor(c, o, q, v7());
+    const id = v7();
+    expect(recordQuery('queue', { id }).exactId).toBe(id);
     for (const query of [
       { ...q, state: 'ALL' },
       { ...q, target: v7() },
       { ...q, q: '陈晓' },
       { ...q, member: v7() },
+      recordQuery('queue', { id }),
       { ...q, kind: 'publications' as const },
     ])
       expect(() => readRecordCursor(c, o, query, cursor)).toThrow('INVALID_INPUT');

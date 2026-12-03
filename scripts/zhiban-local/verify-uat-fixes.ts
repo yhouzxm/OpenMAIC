@@ -110,7 +110,7 @@ export async function verifyUatFixes(input: {
   await page.getByRole('button', { name: '继续未完成作答', exact: true }).click();
   assert.equal(writes, before);
   assert.equal((await attempts()).length, 1);
-  await write(page.getByRole('button', { name: '最终提交', exact: true }));
+  await write(page.getByRole('button', { name: '提交作业', exact: true }));
   await expect(page.getByRole('button', { name: '查看已提交尝试', exact: true })).toBeVisible();
   before = writes;
   await page.getByRole('button', { name: '查看已提交尝试', exact: true }).click();

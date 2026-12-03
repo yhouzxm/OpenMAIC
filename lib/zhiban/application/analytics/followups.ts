@@ -3,6 +3,7 @@ import type { AcademicContext } from '../academic/service';
 import { academicId, academicText, requireAcademic } from '../../domain/academic/model';
 export const followupStates = [
   'ALL_PENDING',
+  'ATTENTION',
   'OVERDUE',
   'NOT_STARTED',
   'IN_PROGRESS',

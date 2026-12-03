@@ -237,6 +237,7 @@ export async function verifyFollowupCases(input: Input) {
   const bounds = await page.locator('#analytics').boundingBox();
   assert.ok(bounds && bounds.width > 600 && bounds.x >= 240);
   await page.getByLabel('搜索待跟进学生或活动', { exact: true }).fill('人工跟进：');
+  await page.getByLabel('跟进原因', { exact: true }).selectOption('ALL_PENDING');
   await page.getByRole('button', { name: '查询待跟进名单', exact: true }).click();
   await page.getByRole('button', { name: '查看进行中跟进', exact: true }).click();
   await expect(page.getByRole('heading', { name: '处理历史', exact: true })).toBeVisible();

@@ -10,27 +10,31 @@
     state,
     filter = 'ALL',
     search = '';
+  const objectiveLink = /^#objectives-([0-9a-f-]{36})-([0-9a-f-]{36})-([1-9][0-9]{0,9})-([1-9][0-9]{0,9})(-comparison)?$/.exec(location.hash);
   let view =
     location.hash === '#cases' || /^#followup-case-[0-9a-f-]{36}$/.test(location.hash)
       ? 'cases'
       : location.hash === '#followups'
         ? 'followups'
-        : location.hash === '#statistics'
-          ? 'statistics'
-          : 'overview';
+        : location.hash === '#objectives' || objectiveLink
+          ? 'objectives'
+          : location.hash === '#statistics'
+            ? 'statistics'
+            : 'overview';
   let caseFilters = { q: '', state: 'ALL' },
     caseCursors = [null],
     casePage = 0,
     caseDialog = null,
     noteDirty = false;
   let reminderCleanup = null;
+  const answerPreviews = new Set();
   window.addEventListener('beforeunload', (event) => {
     if (noteDirty) {
       event.preventDefault();
       event.returnValue = '';
     }
   });
-  let followFilters = { q: '', state: 'ALL_PENDING', limit: '20' },
+  let followFilters = { q: '', state: 'ATTENTION', limit: '20' },
     followCursors = [null],
     followPage = 0;
   const followPagination = window.zhibanPagination.create();
@@ -40,6 +44,61 @@
     if (text !== undefined) node.textContent = text;
     if (className) node.className = className;
     return node;
+  }
+  function viewHeading(title, ...actions) {
+    const heading = el('header', undefined, 'analytics-heading');
+    heading.append(el('h2', title), ...actions);
+    return heading;
+  }
+  function methodology(text) {
+    const detail = el('details', undefined, 'analytics-method');
+    detail.append(el('summary', '统计口径'), el('p', text, 'analytics-note'));
+    return detail;
+  }
+  function reportTable(columns, caption) {
+    const wrapper = el('div', undefined, 'analytics-table');
+    const table = el('table');
+    table.setAttribute('role', 'table');
+    table.append(el('caption', caption));
+    const head = table.createTHead();
+    const body = table.createTBody();
+    head.setAttribute('role', 'rowgroup');
+    body.setAttribute('role', 'rowgroup');
+    const row = head.insertRow();
+    row.setAttribute('role', 'row');
+    for (const column of columns) {
+      const cell = el('th', column);
+      cell.scope = 'col';
+      cell.setAttribute('role', 'columnheader');
+      row.append(cell);
+    }
+    wrapper.append(table);
+    return {
+      wrapper,
+      clear: () => body.replaceChildren(),
+      append(...cells) {
+        const row = body.insertRow();
+        row.setAttribute('role', 'row');
+        for (const [index, cell] of cells.entries()) {
+          cell.setAttribute('role', 'cell');
+          if (index > 0) {
+            const label = el('span', columns[index], 'analytics-cell-label');
+            label.setAttribute('aria-hidden', 'true');
+            cell.prepend(label);
+          }
+          row.append(cell);
+        }
+      },
+      empty(message) {
+        const row = body.insertRow();
+        row.setAttribute('role', 'row');
+        const cell = row.insertCell();
+        cell.setAttribute('role', 'cell');
+        cell.colSpan = columns.length;
+        cell.className = 'analytics-empty-row';
+        cell.textContent = message;
+      },
+    };
   }
   function status(row) {
     return row.gradeVersion !== null
@@ -57,6 +116,8 @@
     NEW: '尚未开始',
   };
   function clear() {
+    answerPreviews.forEach((stop) => stop());
+    answerPreviews.clear();
     reminderCleanup?.();
     reminderCleanup = null;
     state = null;
@@ -71,10 +132,10 @@
   }
   function render() {
     root.replaceChildren(modeBar);
-    const heading = el('div', undefined, 'analytics-heading');
     const label = el('label', '查看活动');
     const select = el('select');
     select.id = 'activity';
+    select.setAttribute('aria-label', '查看活动');
     for (const activity of state.activities) {
       const option = el('option', activity.title + ' · 发布版本 ' + activity.version);
       option.value = activity.id + ':' + activity.version;
@@ -88,7 +149,7 @@
       void load({ id, version: Number(version) });
     };
     label.append(select);
-    const refresh = el('button', '刷新数据', 'button secondary');
+    const refresh = el('button', '刷新数据', 'button analytics-primary');
     refresh.type = 'button';
     refresh.onclick = () => void load(state.selected);
 
@@ -119,26 +180,22 @@
     }
 
     const report = el('section', undefined, 'analytics-report');
-    const title = el('h2', view === 'overview' ? '活动参与情况' : '课件活动');
-    heading.append(title, refresh);
-    report.append(heading);
-    const controls = el('div', undefined, 'analytics-report-controls');
-    controls.append(label, el('p', '统计时点：' + new Date(state.asOf).toLocaleString('zh-CN'), 'muted'));
+    report.append(viewHeading(view === 'overview' ? '活动参与情况' : '课程活动', refresh));
+    const controls = el('div', undefined, 'analytics-controls');
+    const tools = el('div', undefined, 'analytics-tools');
+    tools.append(label);
+    const metadata = el('div', undefined, 'analytics-metadata');
+    metadata.append(el('span', '统计时点：' + new Date(state.asOf).toLocaleString('zh-CN')));
+    controls.append(tools, metadata);
     report.append(controls);
     root.append(report);
     if (!state.selected) {
       report.append(el('p', '暂无当前发布活动。', 'empty-state'));
       return;
     }
-    const method = el('details', undefined, 'analytics-method');
-    method.append(
-      el('summary', '统计口径'),
-      el(
-        'p',
-        '按当前在班名单统计。每人仅计所选发布版本的最新尝试及其最新提交，成绩仅计最新已发布人工评分。平均得分率为学生得分率的未加权平均，不作为课程总评。',
-        'analytics-note',
-      ),
-    );
+    metadata.append(methodology(
+      '按当前在班名单统计。每人仅计所选发布版本的最新尝试及其最新提交，成绩仅计最新已发布人工评分。平均得分率为学生得分率的未加权平均，不作为课程总评。',
+    ));
     if (view === 'overview') {
       const distribution = el('dl', undefined, 'analytics-distribution');
       for (const [key, name] of Object.entries(labels).reverse()) {
@@ -153,22 +210,22 @@
         row.append(el('dt', name), value);
         distribution.append(row);
       }
-      report.append(distribution, method);
+      report.append(distribution);
       return;
     }
     if (!state.students.length) {
-      report.append(el('p', '当前教学班没有在班学生。', 'empty-state'), method);
+      report.append(el('p', '当前教学班没有在班学生。', 'empty-state'));
       return;
     }
-    const tools = el('div', undefined, 'analytics-tools');
     const searchLabel = el('label', '查找学生');
     const input = el('input');
     input.type = 'search';
     input.value = search;
-    input.placeholder = '姓名或 Membership ID';
+    input.placeholder = '姓名或成员 ID';
     searchLabel.append(input);
     const filterLabel = el('label', '学习状态');
     const statusFilter = el('select');
+    statusFilter.setAttribute('aria-label', '学习状态');
     for (const [key, value] of Object.entries({ ALL: '全部学生', ...labels })) {
       const o = el('option', value);
       o.value = key;
@@ -177,31 +234,16 @@
     }
     filterLabel.append(statusFilter);
     tools.append(searchLabel, filterLabel);
-    report.append(tools);
-    const count = el('p', undefined, 'muted');
+    const count = el('p', undefined, 'analytics-result-count');
     count.setAttribute('aria-live', 'polite');
     report.append(count);
-    const wrapper = el('div', undefined, 'analytics-table');
-    const table = el('table');
-    const caption = el(
-      'caption',
+    const table = reportTable(
+      ['学生', '学习状态', '最新尝试／提交', '提交时间', '已发布成绩'],
       '学生明细 · ' + state.selected.title + ' · 版本 ' + state.selected.version,
     );
-    table.append(caption);
-    const head = el('tr');
-    for (const text of ['学生', '学习状态', '最新尝试 / 提交', '提交时间', '已发布成绩']) {
-      const th = el('th', text);
-      th.scope = 'col';
-      head.append(th);
-    }
-    const thead = el('thead');
-    thead.append(head);
-    const tbody = el('tbody');
-    table.append(thead, tbody);
-    wrapper.append(table);
-    report.append(wrapper, method);
+    report.append(table.wrapper);
     function rows() {
-      tbody.replaceChildren();
+      table.clear();
       const needle = search.toLocaleLowerCase();
       const selected = state.students.filter(
         (r) =>
@@ -210,7 +252,6 @@
       );
       count.textContent = '显示 ' + selected.length + ' / ' + state.students.length + ' 位学生';
       for (const r of selected) {
-        const tr = el('tr');
         const name = el('td');
         name.append(el('strong', r.displayName || '未设置姓名'), el('small', r.membershipId));
         const badge = el('span', labels[status(r)], 'analytics-status ' + status(r).toLowerCase());
@@ -227,22 +268,15 @@
           r.gradeVersion === null
             ? '—'
             : r.scorePoints / 100 + ' / ' + r.maxPoints / 100 + ' · v' + r.gradeVersion;
-        tr.append(
+        table.append(
           name,
           cell,
           el('td', attempts),
           el('td', r.submittedAt === null ? '—' : new Date(r.submittedAt).toLocaleString('zh-CN')),
           el('td', score),
         );
-        tbody.append(tr);
       }
-      if (!selected.length) {
-        const tr = el('tr'),
-          td = el('td', '没有符合筛选条件的学生。');
-        td.colSpan = 5;
-        tr.append(td);
-        tbody.append(tr);
-      }
+      if (!selected.length) table.empty('没有符合筛选条件的学生。');
     }
     input.oninput = () => {
       search = input.value;
@@ -261,12 +295,14 @@
     NOT_STARTED: '尚未开始',
     IN_PROGRESS: '已开始未交',
     AWAITING_GRADE: '已提交待发布成绩',
+    ATTENTION: '待我处理（待评分与逾期）',
   };
   const modeBar = el('nav', undefined, 'analytics-tabs');
   modeBar.setAttribute('aria-label', '学习分析视图');
   for (const [key, name] of [
     ['overview', '总览'],
-    ['statistics', '课件活动'],
+    ['statistics', '课程活动'],
+    ['objectives', '学习目标复盘'],
     ['followups', '待跟进名单'],
     ['cases', '跟进记录与结案'],
   ]) {
@@ -274,7 +310,7 @@
     b.dataset.view = key;
     b.type = 'button';
     b.onclick = () => {
-      if (view === key) return;
+      if (view === key && !(key === 'cases' && location.hash.startsWith('#followup-case-'))) return;
       followPagination.cancel();
       casePagination.cancel();
       const selection = state?.selected ?? null;
@@ -288,6 +324,7 @@
     modeBar.append(b);
   }
   function syncView() {
+    root.dataset.view = view;
     for (const button of modeBar.children) {
       if (button.dataset.view === view) button.setAttribute('aria-current', 'true');
       else button.removeAttribute('aria-current');
@@ -296,36 +333,37 @@
   syncView();
   root.prepend(modeBar);
   function renderFollowups(data) {
-    root.replaceChildren(modeBar, el('h1', '教师待跟进名单'));
-    root.append(el('p', '统计时点：' + new Date(data.asOf).toLocaleString('zh-CN'), 'muted'));
-    root.append(
-      el(
-        'p',
-        '按当前在班学生 × 当前发布的正式活动列出；每项只取该版本最新尝试及其最新提交。逾期以服务器时点和发布截止时间判定，不代表学生风险或学习完成。练习、草稿、撤回活动及已有发布成绩的最新提交不列入。',
-        'analytics-note',
+    const metadata = el('div', undefined, 'analytics-metadata');
+    metadata.append(
+      el('span', '统计时点：' + new Date(data.asOf).toLocaleString('zh-CN')),
+      methodology(
+        '按当前在班学生和当前发布的正式活动列出。每项取最新尝试和提交。逾期按服务器时点与截止时间判定，和未开始或已开始未交存在重叠。汇总按事项计数，随搜索变化。练习、草稿、撤回活动和已发布成绩的最新提交不列入。',
       ),
     );
-    const summary = el('section', undefined, 'analytics-cards');
+    root.replaceChildren(modeBar, viewHeading('教师待跟进名单'), metadata);
+    const summary = el('section', undefined, 'analytics-cards analytics-metric-strip');
     summary.setAttribute('aria-label', '待跟进汇总');
-    for (const [name, number] of [
-      ['待跟进事项', data.summary.pending],
-      ['逾期未交', data.summary.overdue],
-      ['尚未开始', data.summary.notStarted],
-      ['已开始未交', data.summary.inProgress],
-      ['已提交待发布', data.summary.awaitingGrade],
+    for (const [key, name, number] of [
+      ['ATTENTION', '待我处理', data.summary.overdue + data.summary.awaitingGrade],
+      ['AWAITING_GRADE', '待评分或发布', data.summary.awaitingGrade],
+      ['OVERDUE', '逾期未交', data.summary.overdue],
+      ['ALL_PENDING', '全部待跟进', data.summary.pending],
     ]) {
-      const card = el('article', undefined, 'card analytics-metric');
+      const card = el('button', undefined, 'analytics-metric');
+      card.type = 'button';
+      card.setAttribute('aria-label', name + ' ' + number + ' 条');
+      card.setAttribute('aria-pressed', String(followFilters.state === key));
+      card.onclick = () => {
+        followPagination.cancel();
+        followFilters.state = key;
+        followPage = 0;
+        followCursors = [null];
+        void loadFollowups();
+      };
       card.append(el('span', name), el('strong', String(number)));
       summary.append(card);
     }
-    root.append(
-      summary,
-      el(
-        'p',
-        '汇总随搜索范围变化，按事项计数；同一学生可能有多个活动。逾期未交与“尚未开始／已开始未交”重叠，不可相加。翻页期间数据可能变化，刷新会回到第一页。',
-        'analytics-note',
-      ),
-    );
+    root.append(summary);
     const form = el('form', undefined, 'analytics-tools');
     const searchLabel = el('label', '搜索待跟进学生或活动'),
       input = el('input');
@@ -337,14 +375,14 @@
     const stateLabel = el('label', '跟进原因'),
       select = el('select');
     select.setAttribute('aria-label', '跟进原因');
-    for (const [key, name] of Object.entries(followLabels)) {
+    for (const [key, name] of Object.entries(followLabels).filter(([key]) => key !== 'RISK_SUPPORT')) {
       const option = el('option', name);
       option.value = key;
       select.append(option);
     }
     select.value = followFilters.state;
     stateLabel.append(select);
-    const submit = el('button', '查询待跟进名单', 'button secondary');
+    const submit = el('button', '查询待跟进名单', 'button analytics-primary');
     submit.type = 'submit';
     const refresh = el('button', '刷新待跟进名单', 'button secondary');
     refresh.type = 'button';
@@ -367,34 +405,20 @@
       el(
         'p',
         `匹配 ${data.totalMatches} 条 · 第 ${followPage + 1} 页 · 本页 ${data.rows.length} 条`,
-        'muted',
+        'analytics-result-count',
       ),
     );
-    const wrapper = el('div', undefined, 'analytics-table'),
-      table = el('table'),
-      head = el('tr'),
-      thead = el('thead'),
-      body = el('tbody');
-    table.append(el('caption', '当前待跟进事项'));
-    for (const name of [
+    const table = reportTable([
       '学生',
       '活动／发布版本',
       '跟进依据',
       '发布截止时间',
       '最新尝试／提交',
       '处理入口',
-    ]) {
-      const th = el('th', name);
-      th.scope = 'col';
-      head.append(th);
-    }
-    thead.append(head);
-    table.append(thead, body);
-    wrapper.append(table);
-    root.append(wrapper);
+    ], '当前待跟进事项');
+    root.append(table.wrapper);
     for (const r of data.rows) {
-      const tr = el('tr'),
-        student = el('td'),
+      const student = el('td'),
         activity = el('td'),
         actions = el('td');
       student.append(el('strong', r.displayName || '未设置姓名'), el('small', r.membershipId));
@@ -407,7 +431,7 @@
           (back
             ? back + '/grades?' + context
             : `/zhiban/grading?tenant=${tenant}&offering=${offering}`) +
-          `#followup-grading-${r.activityId}-${r.membershipId}`;
+          `#followup-grading-${r.activityId}-${r.membershipId}-${r.submissionId}`;
         actions.append(a);
       } else if (back) {
         const a = el('a', '查看原活动');
@@ -418,7 +442,7 @@
         a.href = `/zhiban?space=${tenant}`;
         actions.append(a);
       }
-      if (data.caseManagementEnabled) {
+      if (data.caseManagementEnabled && (!r.submissionId || r.caseId)) {
         const b = el(
           'button',
           r.caseId ? (r.caseState === 'CLOSED' ? '查看已结案跟进' : '查看进行中跟进') : '记录跟进',
@@ -427,15 +451,18 @@
         b.type = 'button';
         b.onclick = () => (r.caseId ? loadCaseDetail(r.caseId) : editCase(r));
         actions.append(b);
+        if (r.caseUpdatedAt != null)
+          actions.append(el('small', '最近处理 ' + new Date(Number(r.caseUpdatedAt)).toLocaleString('zh-CN')));
       }
-      tr.append(
+      const reason = el('td');
+      reason.append(
+        el('span', followLabels[r.reason], 'analytics-status ' + (r.reason === 'OVERDUE' ? 'overdue' : r.reason === 'AWAITING_GRADE' ? 'waiting' : 'started')),
+      );
+      if (r.reason === 'OVERDUE') reason.append(el('small', r.attemptId ? '已开始' : '尚未开始'));
+      table.append(
         student,
         activity,
-        el(
-          'td',
-          followLabels[r.reason] +
-            (r.reason === 'OVERDUE' ? (r.attemptId ? '（已开始）' : '（尚未开始）') : ''),
-        ),
+        reason,
         el(
           'td',
           r.deadlineAt === null
@@ -447,19 +474,14 @@
           r.attemptNo === null
             ? '尚无尝试'
             : `尝试 #${r.attemptNo} / ` +
-                (r.submissionVersion === null ? '未提交' : `提交 v${r.submissionVersion}`),
+                (r.submissionVersion === null
+                  ? '未提交'
+                  : `提交 v${r.submissionVersion} · ${new Date(Number(r.submittedAt)).toLocaleString('zh-CN')}`),
         ),
         actions,
       );
-      body.append(tr);
     }
-    if (!data.rows.length) {
-      const tr = el('tr'),
-        td = el('td', '暂无符合条件的待跟进事项。');
-      td.colSpan = 6;
-      tr.append(td);
-      body.append(tr);
-    }
+    if (!data.rows.length) table.empty('暂无符合条件的待跟进事项。');
     const pager = el('nav');
     pager.setAttribute('aria-label', '待跟进分页');
     root.append(pager);
@@ -610,7 +632,7 @@
     }
     options();
     actionLabel.append(action);
-    const save = el('button', '保存跟进', 'button'),
+    const save = el('button', '保存跟进', 'button analytics-primary'),
       retry = el('button', '按原命令重试', 'button secondary'),
       refresh = el('button', '读取新版本并保留输入', 'button secondary'),
       cancel = el('button', '放弃未保存内容并关闭', 'button secondary');
@@ -659,8 +681,7 @@
         const result = await caseRequest('', pending.command, pending.key);
         pending = null;
         close();
-        if (view === 'cases') await loadCaseDetail(result.id);
-        else await loadFollowups();
+        await loadCaseDetail(result.id);
       } catch (e) {
         if (e.definitive) pending = null;
         message.textContent = e.message + (pending ? ' 结果待确认，请按原命令号重试。' : '');
@@ -689,7 +710,9 @@
       void send();
     };
     retry.onclick = () => void send();
-    form.append(actionLabel, label, save, retry, refresh, cancel);
+    const actions = el('div', undefined, 'analytics-action-group');
+    actions.append(cancel, refresh, retry, save);
+    form.append(actionLabel, label, actions);
     dialog.append(
       title,
       el(
@@ -717,7 +740,7 @@
       const data = await caseRequest('?' + search);
       if (current !== generation) return;
       root.append(
-        el('h1', '人工跟进记录与结案'),
+        viewHeading('人工跟进记录与结案'),
         el(
           'p',
           '包含已结案、旧发布版本和历史选课记录。结案不替代真实提交或成绩发布；当前任教教师可协作处理。',
@@ -729,7 +752,9 @@
         q = el('input'),
         stateLabel = el('label', '跟进记录状态'),
         state = el('select'),
-        submit = el('button', '查询跟进记录', 'button secondary');
+        submit = el('button', '查询跟进记录', 'button analytics-primary');
+      q.type = 'search';
+      q.placeholder = '学生姓名或活动标题';
       q.maxLength = 120;
       q.value = caseFilters.q;
       qLabel.append(q);
@@ -756,22 +781,24 @@
         void loadCases();
       };
       root.append(form);
+      const table = reportTable(['学生', '活动', '状态', '最近处理', '操作'], '跟进记录');
       for (const r of data.rows) {
-        const card = el('article', undefined, 'card followup-case-card');
-        card.append(
-          el('h2', r.activity_title + ' · ' + r.student_name),
-          el(
-            'p',
-            `发布版本 ${r.activity_version} · ${r.state === 'CLOSED' ? '已结案' : '进行中'} · 记录版本 ${r.revision}`,
-          ),
-          el('p', '最近处理：' + new Date(Number(r.updated_at)).toLocaleString('zh-CN')),
-        );
-        const open = el('button', '查看跟进记录', 'button secondary');
+        const activity = el('td');
+        activity.append(el('strong', r.activity_title), el('small', '发布版本 ' + r.activity_version));
+        const closed = r.state === 'CLOSED';
+        const status = el('td');
+        status.append(el('span', closed ? '已结案' : '进行中', 'analytics-status ' + (closed ? 'graded' : 'started')));
+        const updated = el('td', new Date(Number(r.updated_at)).toLocaleString('zh-CN'));
+        updated.append(el('small', '记录版本 ' + r.revision));
+        const open = el('button', '查看跟进记录', 'button analytics-link-action');
+        open.type = 'button';
         open.onclick = () => void loadCaseDetail(r.id);
-        card.append(open);
-        root.append(card);
+        const action = el('td');
+        action.append(open);
+        table.append(el('td', r.student_name), activity, status, updated, action);
       }
-      if (!data.rows.length) root.append(el('p', '暂无匹配的人工跟进记录。'));
+      if (!data.rows.length) table.empty('暂无匹配的人工跟进记录。');
+      root.append(table.wrapper);
       const pager = el('nav');
       pager.setAttribute('aria-label', '跟进记录分页');
       root.append(pager);
@@ -804,14 +831,11 @@
       );
       if (current !== generation) return;
       const r = data.record;
-      root.append(
-        el('h1', r.activity_title + ' · ' + r.student_name),
-        el(
-          'p',
-          `人工跟进：${r.state === 'CLOSED' ? '已结案' : '进行中'} · 版本 ${r.revision} · 活动发布版本 ${r.activity_version}`,
-        ),
-      );
-      root.append(
+      const closed = r.state === 'CLOSED';
+      const brief = el('section', undefined, 'analytics-brief');
+      brief.append(
+        el('span', '人工跟进：' + (closed ? '已结案' : '进行中'), 'analytics-status ' + (closed ? 'graded' : 'started')),
+        el('p', `活动发布版本 ${r.activity_version} · 记录版本 ${r.revision}`, 'analytics-metadata'),
         el(
           'p',
           `创建人：${r.creator_name} · ${new Date(Number(r.created_at)).toLocaleString('zh-CN')}`,
@@ -829,29 +853,40 @@
         ),
         el('p', '此快照不是当前学习完成或成绩证明。'),
       );
-      root.append(evidence);
+      brief.append(evidence);
       const edit = el(
           'button',
           r.state === 'CLOSED' ? '重新打开跟进' : '追加跟进或结案',
-          'button secondary',
+          'button analytics-primary',
         ),
         back = el('button', '返回跟进记录列表', 'button secondary');
       edit.onclick = () => editCase(null, r);
       back.onclick = () => {
-        view = 'cases';
-        syncView();
+        history.replaceState(null, '', '#cases');
         void loadCases();
       };
-      root.append(edit, back);
+      const worklist = el('button', '返回待跟进名单', 'button secondary');
+      worklist.type = 'button';
+      worklist.onclick = () => {
+        view = 'followups';
+        history.replaceState(null, '', '#followups');
+        followPage = 0;
+        followCursors = [null];
+        void loadFollowups();
+      };
+      const links = el('div', undefined, 'analytics-action-group analytics-back-links');
+      links.append(back, worklist);
+      root.append(links, viewHeading(r.activity_title + ' · ' + r.student_name, edit));
       if (nestedContext) {
         const plan = el('a', '制定／查看补救计划', 'button secondary');
         plan.href = `/zhiban/teacher/courses/${course}/remediation?space=${tenant}&offering=${offering}#case-${r.id}`;
-        root.append(plan);
+        links.append(plan);
       }
-      const reminders = el('section', undefined, 'card');
-      root.append(reminders);
+      root.append(brief, el('h3', '处理历史', 'analytics-section-title'));
+      const timeline = el('ol', undefined, 'analytics-timeline');
+      root.append(timeline);
+      const reminders = el('section', undefined, 'card analytics-reminders');
       reminderCleanup = window.zhibanReminders?.mount(reminders, tenant, offering, r);
-      root.append(el('h2', '处理历史'));
       const names = {
         CREATE_CASE: '创建跟进',
         ADD_NOTE: '追加跟进',
@@ -859,18 +894,18 @@
         REOPEN_CASE: '重新打开',
       };
       for (const event of data.rows) {
-        const card = el('article', undefined, 'card followup-case-card');
-        card.append(
-          el('h3', names[event.action] + ' · ' + event.actor_name),
+        const entry = el('li');
+        entry.append(
+          el('h4', names[event.action] + ' · ' + event.actor_name),
           el(
             'p',
             new Date(Number(event.created_at)).toLocaleString('zh-CN') +
-              ' · 版本 ' +
-              event.revision,
+            ' · 版本 ' + event.revision,
+            'analytics-metadata',
           ),
           el('p', event.body, 'followup-note-body'),
         );
-        root.append(card);
+        timeline.append(entry);
       }
       if (data.next) {
         const next = el('button', '查看更早处理记录', 'button secondary');
@@ -882,15 +917,343 @@
         latest.onclick = () => void loadCaseDetail(id);
         root.append(latest);
       }
+      root.append(reminders);
     } catch (e) {
       if (current === generation) error(e.message);
     } finally {
       if (current === generation) root.setAttribute('aria-busy', 'false');
     }
   }
+  let objectiveSelection = objectiveLink ? {
+    chapter: objectiveLink[1],
+    activity: objectiveLink[2],
+    publication: objectiveLink[3],
+    version: objectiveLink[4],
+    ...(objectiveLink[5] ? { comparison: '1' } : {}),
+  } : null;
+  let objectiveCursors = [null];
+  let objectivePage = 0;
+  function objectiveButton(label, action) {
+    const button = el('button', label, 'button secondary');
+    button.type = 'button';
+    button.onclick = action;
+    return button;
+  }
+  function renderObjectiveReview(data) {
+    const heading = viewHeading('学习目标复盘');
+    root.replaceChildren(modeBar, heading);
+    if (!data.selected) {
+      root.append(el('p', '暂无可复盘的活动。请在已发布章节填写学习目标，并关联已发布的正式作业或测验。', 'empty-state'));
+      return;
+    }
+    const selected = data.selected;
+    const key = (target) => target.chapterId + ':' + target.activityId;
+    const select = el('select');
+    const label = el('label', '学习目标与活动');
+    for (const target of data.targets) {
+      const option = el('option', target.chapterTitle + ' · ' + target.title);
+      option.value = key(target);
+      select.append(option);
+    }
+    select.value = key(selected);
+    const start = (target, review = false, comparison = false) => {
+      objectivePage = 0;
+      objectiveCursors = [null];
+      objectiveSelection = {
+        chapter: target.chapterId,
+        activity: target.activityId,
+        publication: data.publication,
+        version: target.version,
+        ...(review ? { review: '1' } : {}),
+        ...(comparison ? { comparison: '1' } : {}),
+      };
+      void loadObjectiveReview();
+    };
+    select.onchange = () => start(data.targets.find((target) => key(target) === select.value));
+    label.append(select);
+    const tools = el('div', undefined, 'analytics-tools');
+    const reviewLabel = el('label', '只看建议复核补讲的学员');
+    const review = el('input');
+    review.type = 'checkbox';
+    review.checked = objectiveSelection?.review === '1';
+    review.onchange = () => start(selected, review.checked);
+    reviewLabel.prepend(review);
+    reviewLabel.classList.add('objective-review-filter');
+    tools.append(label, objectiveButton('刷新复盘', () => start(selected, review.checked, data.comparison)));
+    if (nestedContext && data.canManageContent) {
+      const edit = el('a', '去章节编排补讲', 'button analytics-primary');
+      edit.href = `/zhiban/teacher/courses/${course}?space=${tenant}&offering=${offering}`
+        + `#reteach-${selected.chapterId}-${selected.activityId}-${data.publication}-${selected.version}`;
+      heading.append(edit);
+    }
+    if (data.reteaching) {
+      tools.append(objectiveButton(
+        data.comparison ? '返回学习目标复盘' : '对照补讲前后作品',
+        () => start(selected, false, !data.comparison),
+      ));
+    }
+    const report = el('section', undefined, 'analytics-report');
+    const brief = el('div', undefined, 'analytics-brief');
+    brief.append(
+      el('p', `目录 v${data.publication} · ${selected.title} v${selected.version} · ${new Date(data.asOf).toLocaleString('zh-CN')}`, 'muted'),
+      el('h3', selected.objective),
+    );
+    if (selected.criteria) {
+      const criteria = el('p');
+      criteria.append(el('strong', '评价标准'), '　' + selected.criteria);
+      brief.append(criteria);
+    }
+    report.append(brief);
+    const c = data.counts;
+    const metric = (caption, numerator, denominator) => {
+      const card = el('article', undefined, 'analytics-metric');
+      card.append(el('span', caption), el('strong', numerator + ' / ' + denominator));
+      return card;
+    };
+    const stats = el('div', undefined, 'analytics-cards analytics-metric-strip');
+    if (data.reteaching) {
+      const { guidance, publication, startedAt } = data.reteaching;
+      brief.append(
+        el('p', `补讲安排发布于目录 v${publication} · ${new Date(startedAt).toLocaleString('zh-CN')}`, 'muted'),
+        el('p', guidance, 'followup-note-body'),
+      );
+    }
+    if (data.comparison) {
+      stats.append(
+        metric('补讲前有提交 / 在班', c.baseline, c.enrolled),
+        metric('补讲后有提交 / 在班', c.submitted, c.enrolled),
+        metric('前后均有作品 / 在班', c.paired, c.enrolled),
+        metric('发布得分率提高 / 前后均已评分', c.improved, c.ratedPairs),
+      );
+      report.append(
+        stats,
+        el('p', '按同一学员、同一活动发布版本，取补讲发布前和之后各自最后一次正式提交。与发布时间同毫秒的记录不纳入前后对照。', 'analytics-note'),
+      );
+    } else {
+      stats.append(
+        metric('已首次提交 / 在班', c.submitted, c.enrolled),
+        metric('最新提交有反馈 / 已提交', c.latestFeedback, c.submitted),
+        metric('首次反馈后再提交 / 有再提交', c.afterFeedback, c.retried),
+        metric('建议复核补讲 / 在班', c.needsReview, c.enrolled),
+      );
+      report.append(
+        stats,
+        el('p', `待评分 ${c.submitted - c.graded} 人，尚无提交证据 ${c.enrolled - c.submitted} 人，首末发布得分率提高 ${c.improved} 人。`, 'muted'),
+        el('p', selected.thresholdBps === null
+          ? '本版本没有已发布的分数达标线。补讲线索来自当前有效的补救评估。'
+          : `本版本达标线为 ${selected.thresholdBps / 100}%。最新发布成绩低于达标线，或补救评估仍需继续时，列为建议复核。未提交和待评分单独计算。`, 'analytics-note'),
+      );
+      if (data.remediationAvailable) report.append(el('p', `本活动有 ${c.remediation} 位学员关联补救计划。`, 'muted'));
+    }
+    root.append(tools, report);
+    if (!data.comparison) root.append(reviewLabel);
+
+    function submissionContent(submission, label) {
+      const detail = el('details');
+      const result = el('p', undefined, 'followup-note-body');
+      result.setAttribute('aria-live', 'polite');
+      detail.append(el('summary', '查看' + label + '正文'), result);
+      let loading = false;
+      let loaded = false;
+      detail.ontoggle = async () => {
+        if (!detail.open || loaded || loading) return;
+        loading = true;
+        result.textContent = '正在读取作品…';
+        try {
+          const query = new URLSearchParams({ submission: submission.id, limit: '10' });
+          const response = await fetch(
+            `/api/zhiban/assessment/${tenant}/offerings/${offering}/publications?${query}`,
+            {
+              headers: { 'x-zhiban-request': 'identity-v1' },
+              cache: 'no-store',
+              signal: AbortSignal.any([controller.signal, AbortSignal.timeout(10000)]),
+            },
+          );
+          if (!response.ok) throw new Error('作品暂不可读取。');
+          const data = await response.json();
+          if (!detail.isConnected) return;
+          if (data.mode !== 'TEACHER' || data.review?.id !== submission.id)
+            throw new Error('作品暂不可读取。');
+          result.textContent = data.review.answer;
+          if (data.submissionAttachments && window.zhibanSubmissionFiles) {
+            const files = el('section');
+            files.setAttribute('aria-label', label + '附件');
+            detail.append(files);
+            void window.zhibanSubmissionFiles(tenant, offering, submission.id, files);
+          }
+          loaded = true;
+        } catch {
+          if (detail.isConnected) result.textContent = '作品暂不可读取，收起后可重试。';
+        } finally {
+          loading = false;
+        }
+      };
+      return detail;
+    }
+    function quizSubmissionContent(submission, label) {
+      const detail = el('details');
+      const result = el('div', undefined, 'quiz-product');
+      let stop;
+      detail.append(el('summary', '查看' + label + '答卷'), result);
+      detail.ontoggle = () => {
+        if (!detail.isConnected) return;
+        if (detail.open && !stop) {
+          stop = window.zhibanQuiz.renderSubmissionPreview(tenant, offering, result, submission.id);
+          answerPreviews.add(stop);
+        } else if (!detail.open && stop) {
+          stop();
+          answerPreviews.delete(stop);
+          stop = null;
+        }
+      };
+      return detail;
+    }
+    const cellFor = (submission, label) => {
+      const cell = el('td');
+      if (!submission) {
+        cell.textContent = '尚无提交';
+        return cell;
+      }
+      cell.append(el('p', `尝试 ${submission.attempt} · 提交 v${submission.version}`));
+      cell.append(el('small', new Date(submission.at).toLocaleString('zh-CN')));
+      if (selected.activityType === 'TEXT_RESPONSE') cell.append(submissionContent(submission, label));
+      else if (data.comparison && selected.activityType === 'QUIZ')
+        cell.append(quizSubmissionContent(submission, label));
+      if (!submission.grade) {
+        cell.append(el('p', '成绩待发布'));
+        return cell;
+      }
+      const grade = submission.grade;
+      cell.append(el('p', `${grade.score / 100} / ${grade.maximum / 100} · 成绩 v${grade.version}`));
+      if (grade.feedback) {
+        const detail = el('details');
+        detail.append(el('summary', label + '的已发布反馈'), el('p', grade.feedback, 'followup-note-body'));
+        cell.append(detail);
+      }
+      return cell;
+    };
+    const firstLabel = data.comparison ? '补讲前作品' : '首次提交';
+    const latestLabel = data.comparison ? '补讲后作品' : '最新提交';
+    const columns = data.comparison
+      ? ['学员', firstLabel, latestLabel, '作品对照']
+      : ['学员', '首次提交与反馈', '最新提交与反馈', '再提交变化', '补救与复核线索'];
+    const table = reportTable(columns, data.comparison ? '补讲前后作品' : '学员证据');
+    for (const learner of data.students) {
+      const latest = learner.latest?.id === learner.first?.id && learner.first
+        ? el('td', '同首次提交')
+        : cellFor(learner.latest, latestLabel);
+      if (!data.comparison && learner.latest && selected.activityType === 'QUIZ') {
+        const link = el('a', '查看最新答卷');
+        const grades = nestedContext
+          ? `/zhiban/teacher/courses/${course}/grades?space=${tenant}&offering=${offering}`
+          : `/zhiban/grading?tenant=${tenant}&offering=${offering}`;
+        link.href = grades + `#followup-grading-${selected.activityId}-${learner.member}-${learner.latest.id}`;
+        latest.append(link);
+      }
+      const changes = el('td');
+      if (data.comparison) {
+        if (!learner.first || !learner.latest) changes.textContent = '前后作品待齐';
+        else if (learner.scoreChange === null) changes.textContent = '前后成绩待齐';
+        else changes.textContent = `发布得分率变化 ${learner.scoreChange > 0 ? '+' : ''}${learner.scoreChange} 个百分点`;
+        table.append(el('td', learner.name || learner.member), cellFor(learner.first, firstLabel), latest, changes);
+        continue;
+      }
+      if (learner.first && learner.latest?.id !== learner.first.id) {
+        changes.append(el('p', learner.feedbackBeforeRetry ? '首次反馈发布后有再提交' : '有再提交'));
+        changes.append(el('p', learner.scoreChange === null
+          ? '首末成绩待齐'
+          : `发布得分率变化 ${learner.scoreChange > 0 ? '+' : ''}${learner.scoreChange} 个百分点`));
+      } else changes.textContent = '暂无再提交';
+      const support = el('td');
+      if (learner.belowThreshold) support.append(el('p', '最新成绩低于达标线'));
+      if (learner.remediation) {
+        const plan = learner.remediation;
+        const outcome = { ACHIEVED: '教师评估已达成', NEEDS_MORE: '教师评估仍需继续' }[plan.outcome] || '待教师评估';
+        support.append(el('p', outcome));
+        if (plan.reviewedAt) support.append(el('small', new Date(plan.reviewedAt).toLocaleString('zh-CN')));
+        if (nestedContext) {
+          const link = el('a', '查看原补救记录');
+          link.href = `/zhiban/teacher/courses/${course}/remediation?space=${tenant}&offering=${offering}#plan-${plan.id}`;
+          support.append(link);
+        }
+      }
+      if (learner.needsReview) support.append(el('p', '建议复核是否补讲', 'analytics-status waiting'));
+      if (!support.childElementCount) support.textContent = data.remediationAvailable ? '暂无复核线索' : '补救记录不可用';
+      table.append(el('td', learner.name || learner.member), cellFor(learner.first, firstLabel), latest, changes, support);
+    }
+    if (data.students.length) root.append(table.wrapper);
+    else root.append(el('p', review.checked ? '暂无符合复核条件的学员。' : '当前没有可显示的在班学员。', 'empty-state'));
+    if (objectivePage || data.next) {
+      const pager = el('nav', undefined, 'course-pagination');
+      pager.setAttribute('aria-label', '学员证据分页');
+      const move = (page) => {
+        objectiveSelection = {
+          chapter: selected.chapterId,
+          activity: selected.activityId,
+          publication: data.publication,
+          version: selected.version,
+          ...(review.checked ? { review: '1' } : {}),
+          ...(data.comparison ? { comparison: '1' } : {}),
+        };
+        objectivePage = page;
+        void loadObjectiveReview();
+      };
+      const prev = objectiveButton('上一页', () => move(objectivePage - 1));
+      const next = objectiveButton('下一页', () => {
+        objectiveCursors[objectivePage + 1] = data.next;
+        move(objectivePage + 1);
+      });
+      prev.disabled = objectivePage === 0;
+      next.disabled = !data.next;
+      pager.append(prev, el('span', `第 ${objectivePage + 1} 页`), next);
+      root.append(pager);
+    }
+  }
+  async function loadObjectiveReview() {
+    const current = ++generation;
+    controller?.abort();
+    const requestController = (controller = new AbortController());
+    clear();
+    root.setAttribute('aria-busy', 'true');
+    root.append(el('p', '正在读取学习目标证据…', 'muted'));
+    const timer = setTimeout(() => requestController.abort(), 10000);
+    try {
+      const query = new URLSearchParams(objectiveSelection ?? {});
+      if (objectiveCursors[objectivePage]) query.set('after', objectiveCursors[objectivePage]);
+      const r = await fetch(
+        `/api/zhiban/analytics/${tenant}/offerings/${offering}/objective-review?${query}`,
+        { headers: { 'x-zhiban-request': 'identity-v1' }, cache: 'no-store', signal: requestController.signal },
+      );
+      if (current !== generation) return;
+      if (r.status === 409) {
+        error('目录或活动版本已变更，请读取当前发布版。');
+        root.append(objectiveButton('读取当前发布版', () => {
+          objectiveSelection = null;
+          objectivePage = 0;
+          objectiveCursors = [null];
+          void loadObjectiveReview();
+        }));
+        return;
+      }
+      if (!r.ok) {
+        error(r.status === 401 || r.status === 403
+          ? '登录或任教权限已变化，请从教师工作台重新进入。'
+          : '学习目标证据暂不可用，请稍后再试。');
+        return;
+      }
+      const data = await r.json();
+      if (current === generation) renderObjectiveReview(data);
+    } catch {
+      if (current === generation) error('学习目标证据读取失败，请检查连接。');
+    } finally {
+      clearTimeout(timer);
+      if (current === generation) root.setAttribute('aria-busy', 'false');
+    }
+  }
   async function load(selection) {
     if (view === 'cases') return loadCases();
     if (view === 'followups') return loadFollowups();
+    if (view === 'objectives') return loadObjectiveReview();
     const current = ++generation;
     controller?.abort();
     controller = new AbortController();

@@ -39,7 +39,7 @@ export function recordQuery(kind: RecordKind, input: Record<string, string>): Re
         'cursor',
         ...(target ? [target] : []),
         ...(kind === 'queue'
-          ? ['q', 'state', 'member', 'activityType']
+          ? ['q', 'state', 'member', 'activityType', 'id']
           : kind === 'activities'
             ? ['q', 'state']
             : kind === 'attempts'

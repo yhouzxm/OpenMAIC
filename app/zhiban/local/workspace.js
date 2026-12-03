@@ -59,110 +59,6 @@
     a.href = url;
     return a;
   };
-  function courseOverview(panel, outline, tenant, offering, href) {
-    const stats = el('div', undefined, 'course-overview-stats');
-    const values = new Map();
-    for (const [part, label] of [
-      ['classrooms', '课堂与场景'],
-      ['pbl', 'PBL 项目'],
-      ['resources', '课程资源'],
-      ['tutor', 'AI 学习辅导'],
-    ]) {
-      const card = el('a', undefined, 'course-stat');
-      card.href = href(part);
-      const text = el('span', label);
-      const value = el('strong', '…');
-      values.set(part, value);
-      text.append(value);
-      card.append(el('span', undefined, 'course-stat-icon'), text);
-      stats.append(card);
-    }
-    panel.prepend(stats);
-    const footer = el('div', undefined, 'course-overview-details');
-    const description = el('section', undefined, 'course-overview-card');
-    description.append(
-      el('h2', '课程说明'),
-      el('p', offering.course_description || '尚未填写课程说明。'),
-    );
-    const grades = el('section', undefined, 'course-overview-card');
-    const gradesHead = el('header');
-    const gradeLink = el('a', '查看总评设置');
-    gradeLink.href = href('grades');
-    gradesHead.append(el('h2', '成绩权重'), gradeLink);
-    const rules = el('p', '正在读取成绩权重…');
-    grades.append(gradesHead, rules);
-    footer.append(description, grades);
-    panel.append(footer);
-    outline.addEventListener('outline-summary', (event) => {
-      const count = event.detail.resources;
-      if (Number.isInteger(count)) values.get('resources').textContent = `${count} 项资源`;
-    });
-    const path = `${tenant}/offerings/${offering.id}`;
-    const controller = new AbortController();
-    const read = async (url, show, onError) => {
-      try {
-        const response = await (window.zhibanMemberPresentation?.read || fetch)(url, {
-          headers: { 'x-zhiban-request': 'identity-v1' },
-          credentials: 'same-origin',
-          cache: 'no-store',
-          signal: AbortSignal.any([controller.signal, AbortSignal.timeout(12000)]),
-        });
-        if (!response.ok) throw Error('读取失败');
-        const data = await response.json();
-        if (panel.isConnected && !controller.signal.aborted) show(data);
-      } catch {
-        if (panel.isConnected && !controller.signal.aborted) onError();
-      }
-    };
-    const count = (part, url, label, get) => {
-      const target = values.get(part);
-      void read(
-        url,
-        (data) => (target.textContent = get(data, label)),
-        () => (target.textContent = '暂不可用'),
-      );
-    };
-    const loadOverview = () => {
-      count(
-        'classrooms',
-        `/api/zhiban/learning/${path}/classrooms`,
-        '次课堂',
-        (data, label) => `${data.sessions.length} ${label}`,
-      );
-      count(
-        'pbl',
-        `/api/zhiban/pbl/${path}`,
-        '个项目',
-        (data, label) => `${data.rows.length}${data.next ? '+' : ''} ${label}`,
-      );
-      count('tutor', `/api/zhiban/tutor/${path}?mode=TEACHER`, '', (data) =>
-        data.policy?.enabled ? '已启用' : '未启用',
-      );
-      void read(
-        `/api/zhiban/assessment/${path}/finalgrades?view=TOTALS`,
-        (data) => {
-          if (!data.items.length) {
-            rules.textContent = '尚未发布成绩权重。';
-            return;
-          }
-          const titles = new Map(data.activities.map((activity) => [activity.id, activity.title]));
-          const list = el('ul', undefined, 'course-weight-list');
-          for (const item of data.items) {
-            const entry = el('li');
-            entry.append(
-              el('span', titles.get(item.activityId) || '已绑定活动'),
-              el('strong', `${item.weightBps / 100}%`),
-            );
-            list.append(entry);
-          }
-          rules.replaceWith(list);
-        },
-        () => (rules.textContent = '成绩权重暂不可用。'),
-      );
-    };
-    outline.addEventListener('outline-summary', loadOverview, { once: true });
-    return () => controller.abort();
-  }
   const errors = {
     UNAUTHENTICATED: '登录已失效，请重新登录。',
     FORBIDDEN: '当前身份或课程关系已变化，请刷新空间。',
@@ -368,21 +264,27 @@
         }
         clear();
         const wrap = el('section', undefined, `course-workspace ${route.role}-course`);
+        wrap.classList.toggle('course-directory-home', route.section === '');
         wrap.dataset.offering = o.id;
         wrap.dataset.course = o.course_id;
         wrap.dataset.mode = mode;
         const listUrl = `/zhiban?space=${tenant}`;
         const hero = el('header', undefined, 'course-hero');
         const heading = el('div', undefined, 'course-hero-copy');
+        const titleLine = el('div', undefined, 'course-title-line');
+        titleLine.append(el('h1', o.course_name));
+        const back = link('我的课程', listUrl);
+        const icon = window.zhibanMemberPresentation?.icon;
+        if (icon) back.prepend(icon('arrow', 'course-back-icon'));
         heading.append(
-          link('← 返回', listUrl),
-          el('h1', o.course_name),
+          back,
+          titleLine,
           el('p', `课程代码：${o.course_code ?? o.code}　学期：${o.term_name}`),
         );
         hero.append(heading);
         const titleBadges = el('span', undefined, 'course-title-badges');
         titleBadges.append(
-          el('span', o.status === 'OPEN' ? '进行中' : '已结束', 'course-status'),
+          el('span', o.status === 'OPEN' ? '进行中' : '已结束', `course-status${o.status === 'OPEN' ? ' is-open' : ''}`),
           el(
             'span',
             route.role === 'teacher'
@@ -393,19 +295,22 @@
             'course-role',
           ),
         );
-        heading.querySelector('h1').append(titleBadges);
-        if (route.role === 'teacher' && o.can_manage_content) {
+        titleLine.append(titleBadges);
+        if (route.section === '') {
+          const actions = el('div', undefined, 'course-hero-actions');
+          back.classList.add('course-home-return');
+          actions.append(back);
+          hero.append(actions);
+        } else if (route.role === 'teacher' && o.can_manage_content) {
           const settings = el('a', '课程设置', 'button secondary course-settings-link');
           settings.href = `/zhiban/teacher/courses/${o.course_id}/settings?space=${tenant}&offering=${o.id}`;
           hero.append(settings);
         }
 
-        if (route.role === 'student') hero.append(el('div', '▤', 'course-hero-cover'));
         wrap.append(hero);
         const body = el('div', undefined, 'course-body');
         const nav = el('nav', undefined, 'course-inner-nav');
         nav.setAttribute('aria-label', '课程内导航');
-        if (route.role !== 'teacher') nav.dataset.referenceLayout = 'true';
         const items =
           route.role === 'teacher'
             ? [
@@ -455,6 +360,7 @@
           if (!o.can_manage_content && ['agents', 'settings', 'auto-grading', 'classroom-plan'].includes(section))
             continue;
           const a = el('a', title);
+          a.dataset.destination = section;
           a.href =
             section === 'course-results'
               ? `/zhiban/course-results?tenant=${tenant}&offering=${o.id}`
@@ -468,15 +374,10 @@
         body.append(nav, panel);
         wrap.append(body);
         root.append(wrap);
+        document.dispatchEvent(new Event('zhiban-course-ready'));
         if (route.section === '') {
           const outlineRoot = el('section');
           panel.append(outlineRoot);
-          if (route.role === 'teacher')
-            children.add(
-              courseOverview(panel, outlineRoot, tenant, o, (section) =>
-                courseHref(route.role, o.course_id, tenant, o.id, section),
-              ),
-            );
           if (window.zhibanCurriculum) {
             const cleanup = await window.zhibanCurriculum.render(
               tenant,
@@ -493,6 +394,12 @@
         } else if (['classrooms', 'coursework'].includes(route.section)) {
           const authorFlow = route.role === 'teacher' && window.zhibanCurriculum?.flow();
           const focused = authorFlow?.kind === 'ACTIVITY';
+          const classroomHub = route.role === 'teacher' && !focused && !!window.zhibanClassrooms;
+          const classroomRoot = el('section');
+          const historyRoot = classroomHub ? el('section') : null;
+          const activityRoot = el('section', undefined, 'course-activities');
+          activityRoot.id = focused ? 'chapter-activity-editor' : 'course-assessments';
+          if (classroomHub) panel.classList.add('course-classroom-hub');
           if (focused) {
             panel.append(link('← 返回原章节', authorFlow.backUrl));
             panel.append(
@@ -506,18 +413,65 @@
               ),
             );
           } else {
-            panel.append(el('h2', route.role === 'teacher' ? '课堂与互动' : '学习活动'));
-            panel.append(el('p', '组织课堂、管理考核任务与查看提交记录。', 'course-subpage-hint'));
+            const heading = el('header', undefined, 'course-classroom-heading');
+            heading.append(el('h2', route.role === 'teacher' ? '课堂与互动' : '学习活动'));
+            panel.append(heading);
+          }
+          if (classroomHub) {
+            classroomRoot.id = 'course-classroom-dispatch';
+            historyRoot.id = 'course-classroom-history';
+            const tabs = el('div', undefined, 'classroom-workspace-tabs');
+            tabs.setAttribute('role', 'tablist');
+            tabs.setAttribute('aria-label', '课堂与互动');
+            const views = [classroomRoot, activityRoot, historyRoot];
+            const buttons = ['课堂派发', '考核任务', '派发记录'].map((name, index) => {
+              const tab = el('button', name);
+              const view = views[index];
+              tab.type = 'button';
+              tab.id = view.id + '-tab';
+              tab.setAttribute('role', 'tab');
+              tab.setAttribute('aria-controls', view.id);
+              view.setAttribute('role', 'tabpanel');
+              view.setAttribute('aria-labelledby', tab.id);
+              view.tabIndex = 0;
+              tab.onclick = () => show(index);
+              tab.onkeydown = (event) => {
+                const next = { ArrowLeft: (index + 2) % 3, ArrowRight: (index + 1) % 3, Home: 0, End: 2 }[event.key];
+                if (next === undefined) return;
+                event.preventDefault();
+                show(next);
+                buttons[next].focus();
+              };
+              return tab;
+            });
+            function show(index) {
+              buttons.forEach((tab, position) => {
+                const selected = position === index;
+                tab.setAttribute('aria-selected', String(selected));
+                tab.tabIndex = selected ? 0 : -1;
+                views[position].hidden = !selected;
+              });
+            }
+            const deepLink = () => {
+              if (location.hash === '#course-assessments' || /^#(?:classroom-)?activity-/.test(location.hash)) show(1);
+              else if (/^#classroom-[0-9a-f-]+$/.test(location.hash)) show(0);
+            };
+            tabs.append(...buttons);
+            panel.append(tabs, ...views);
+            show(0);
+            deepLink();
+            window.addEventListener('hashchange', deepLink);
+            children.add(() => window.removeEventListener('hashchange', deepLink));
           }
           if (!focused && window.zhibanClassrooms) {
-            const classroomRoot = el('section');
-            panel.append(classroomRoot);
+            if (!classroomHub) panel.append(classroomRoot);
             const done = await window.zhibanClassrooms.render(
               tenant,
               o,
               classroomRoot,
               route.role,
               (part) => courseHref(route.role, o.course_id, tenant, o.id, part),
+              historyRoot,
             );
             children.add(done);
           }
@@ -526,7 +480,7 @@
               location.hash,
             );
           if (taskContext)
-            panel.append(
+            (panel.querySelector(':scope > .course-classroom-heading') ?? panel).append(
               link(
                 '返回本次课堂',
                 courseHref(
@@ -540,9 +494,7 @@
                   taskContext[3],
               ),
             );
-          const activityRoot = el('section', undefined, 'course-activities');
-          activityRoot.id = focused ? 'chapter-activity-editor' : 'course-assessments';
-          panel.append(activityRoot);
+          if (!classroomHub) panel.append(activityRoot);
           if (window.zhibanLearning) {
             const cleanup = await window.zhibanLearning.render(tenant, o, activityRoot, (id) => id);
             if (typeof cleanup === 'function') children.add(cleanup);
@@ -836,7 +788,6 @@
         const searchLabel = catalogFilters.querySelector('label');
         const searchInput = searchLabel.querySelector('input');
         searchInput.placeholder = '课程名称 / 课程代码';
-        header.append(el('p', '选择课程进入教学工作区', 'catalog-subtitle'));
         if (!teacher) {
           searchInput.setAttribute('form', catalogFilters.id);
           searchLabel.classList.add('catalog-search');
@@ -850,13 +801,13 @@
           card.dataset.offering = o.id;
           const cover = el('a', undefined, 'course-cover');
           cover.tabIndex = -1;
-          cover.append(el('span', '▤'));
+          cover.append(icon ? icon('book', 'course-cover-icon') : el('span', '▤'));
           const summary = el('div', undefined, 'course-list-summary');
           const titleRow = el('div', undefined, 'course-list-title');
           titleRow.append(el('h3', o.course_name));
           const roleBadge = el(
             'span',
-            o.mode === 'TEACHER' ? '任课教师' : '已选课程',
+            o.mode === 'TEACHER' ? (o.teacher_role === 'RESPONSIBLE' ? '责任教师' : '辅导教师') : '已选课程',
             'course-role-badge',
           );
           const badges = el('div', undefined, 'course-list-badges');
@@ -886,7 +837,22 @@
           const titleLink = el('a', o.course_name);
           titleLink.href = enter.href;
           titleRow.querySelector('h3').replaceChildren(titleLink);
-          card.append(cover, summary, enter);
+          const actions = el('div', undefined, 'course-card-actions');
+          let shortcut;
+          if (!globalClassroom) {
+            if (o.mode === 'TEACHER' && o.can_manage_content && o.status === 'OPEN')
+              shortcut = link('编辑课程结构', enter.href + '#edit-outline');
+            else if (o.mode === 'TEACHER' && o.teacher_role === 'TUTOR')
+              shortcut = link('待批作业', courseHref('teacher', o.course_id, tenant, o.id, 'grades') + '#queue');
+            else if (o.mode === 'STUDENT' && o.resume_activity_id)
+              shortcut = link('继续作答', courseHref('student', o.course_id, tenant, o.id, 'coursework') + '#activity-' + o.resume_activity_id);
+          }
+          if (shortcut) {
+            shortcut.classList.add('course-card-shortcut');
+            actions.append(shortcut);
+          }
+          actions.append(enter);
+          card.append(cover, summary, actions);
           list.append(card);
           if (context.get('offering') === o.id) {
             const learning = card.querySelector('details.learning-section');

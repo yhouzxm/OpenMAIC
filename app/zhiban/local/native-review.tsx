@@ -76,9 +76,9 @@ function App() {
     }
   };
   return (
-    <section className="course-panel">
+    <section className="course-panel" aria-busy={busy}>
       <h1>完整原生课件审核与发布</h1>
-      <p role="status">{notice}</p>
+      <p role="status" aria-live="polite" aria-atomic="true">{notice}</p>
       <p>
         <a href={chapter?.back ?? `/zhiban/content?tenant=${tenant}&offering=${offering}`}>
           {chapter ? '返回原章节' : '返回课程内容'}
@@ -91,7 +91,7 @@ function App() {
             草稿版本 {data.revision} · {data.scenes.length} 个场景 · {data.assets.length} 份资产
           </p>
           <p>
-            当前状态：{entry?.state}
+            当前状态：{({ DRAFT: '草稿', PUBLISHED: '已发布', WITHDRAWN: '已撤回' } as Record<string, string>)[entry?.state ?? ''] ?? entry?.state}
             {entry?.quarantined ? ' · 结果待核验，已隔离' : ''}
           </p>
           <p>

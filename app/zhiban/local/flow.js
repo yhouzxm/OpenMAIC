@@ -51,7 +51,9 @@
     return n;
   };
   const button = (title, work) => {
-    const b = el('button', title);
+    const b = el('button', title, 'button secondary');
+    if (['发布教案固定版本', '按教案开始课堂', '派发下一环节', '运行模拟并保存结果', '正式提交实验报告'].includes(title)) b.className = 'button primary';
+    if (['取消教案流程', '结束教案流程'].includes(title)) b.classList.add('operation-danger');
     b.type = 'button';
     b.onclick = () => void action(work);
     return b;
@@ -64,8 +66,10 @@
   const notice = el('p', '', 'flow-note'),
     error = el('p', '', 'flow-error');
   error.setAttribute('role', 'alert');
+  notice.setAttribute('role', 'status');
+  notice.setAttribute('aria-atomic', 'true');
   root.append(
-    el('h1', '教案、课堂环节与实验'),
+    el(window.zhibanCoursePage ? 'h2' : 'h1', '教案、课堂环节与实验'),
     el(
       'p',
       '课堂按固定发布教案逐环节派发。实验可选本人手填或固定模型服务端计算模拟，来源分别标记；正式结果仍由教师评分发布。',
@@ -154,6 +158,7 @@
   async function action(work) {
     if (busy) return;
     busy = true;
+    root.setAttribute('aria-busy', 'true');
     error.textContent = '';
     try {
       await work();
@@ -161,6 +166,8 @@
       reportError(e);
     } finally {
       busy = false;
+      retry.hidden = !pending;
+      root.setAttribute('aria-busy', 'false');
     }
   }
   async function post(command) {
@@ -177,18 +184,16 @@
       throw e;
     }
   }
-  toolbar.append(
-    button('重试同一操作', async () => {
-      if (!pending) {
-        notice.textContent = '没有待确认操作。';
-        return;
-      }
-      await post(pending.command);
-      markDirty(false);
-      markDirty(false, true);
-      await loadAll();
-    }),
-  );
+  const retry = button('重试同一操作', async () => {
+    if (!pending) return;
+    await post(pending.command);
+    markDirty(false);
+    markDirty(false, true);
+    await loadAll();
+  });
+  retry.classList.add('flow-retry');
+  retry.hidden = true;
+  toolbar.append(retry);
   classroomSelect.onchange = () =>
     void action(async () => {
       if (!askLeave()) {
