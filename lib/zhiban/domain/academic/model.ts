@@ -189,7 +189,17 @@ export function academicCommand(input: unknown): AcademicCommand {
   const value = input as AcademicCommand;
   requireAcademic(Object.hasOwn(fields, value.type));
   requireAcademic(
-    Object.keys(value).sort().join(',') === ['type', ...fields[value.type], ...(['EDIT_TERM','EDIT_COURSE','UPDATE_OFFERING'].includes(value.type) && Object.hasOwn(value,'code') ? ['code'] : [])].sort().join(','),
+    Object.keys(value).sort().join(',') ===
+      [
+        'type',
+        ...fields[value.type],
+        ...(['EDIT_TERM', 'EDIT_COURSE', 'UPDATE_OFFERING'].includes(value.type) &&
+        Object.hasOwn(value, 'code')
+          ? ['code']
+          : []),
+      ]
+        .sort()
+        .join(','),
   );
   const result = { ...value };
   for (const [key, item] of Object.entries(result)) {
@@ -197,7 +207,13 @@ export function academicCommand(input: unknown): AcademicCommand {
     if (
       ['ownerMembershipId', 'classId', 'membershipId'].includes(key) &&
       item === null &&
-      ['CREATE_COURSE', 'EDIT_COURSE', 'ASSIGN_COURSE_TEACHER', 'CREATE_OFFERING', 'CLASS_HEAD_TEACHER'].includes(value.type)
+      [
+        'CREATE_COURSE',
+        'EDIT_COURSE',
+        'ASSIGN_COURSE_TEACHER',
+        'CREATE_OFFERING',
+        'CLASS_HEAD_TEACHER',
+      ].includes(value.type)
     )
       continue;
     if (

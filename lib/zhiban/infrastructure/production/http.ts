@@ -523,8 +523,13 @@ export async function serveApplication(input: {
                 .replace('</head>', '<script src="/zhiban/classrooms.js"></script></head>'),
             );
           if (type === 'text/html')
-            bytes = Buffer.from(presentUiHtml(bytes.toString(), presentationEnvironment,
-              file === 'index.html' && input.directoryPhoneLogin === true));
+            bytes = Buffer.from(
+              presentUiHtml(
+                bytes.toString(),
+                presentationEnvironment,
+                file === 'index.html' && input.directoryPhoneLogin === true,
+              ),
+            );
           outgoing.end(bytes);
           return;
         }
@@ -592,113 +597,129 @@ export async function serveApplication(input: {
         const r = url.pathname.startsWith('/api/zhiban/admin-password/')
           ? await httpAdminPassword(request, clientIp)
           : url.pathname.startsWith('/api/zhiban/sms-recovery/')
-          ? await httpSmsRecovery(request, clientIp)
-          : url.pathname.startsWith('/api/zhiban/account-opening/')
-          ? await httpAccountOpening(request)
-          : url.pathname.startsWith('/api/zhiban/platform')
-          ? await httpPlatform(request)
-          : httpClassroomAi && url.pathname.startsWith('/api/zhiban/classroom-ai/')
-            ? await httpClassroomAi(request)
-            : httpNativeAuthoring && url.pathname.startsWith('/api/zhiban/authoring/')
-              ? await httpNativeAuthoring(request)
-              : url.pathname.startsWith('/api/zhiban/attainment/')
-                ? await httpAttainment(request)
-                : httpAutograde && url.pathname.startsWith('/api/zhiban/autograde/')
-                  ? await httpAutograde(request)
-                  : url.pathname.startsWith('/api/zhiban/ema/')
-                    ? await httpEma(request)
-                    : url.pathname.startsWith('/api/zhiban/pbl/')
-                      ? await httpPbl(request)
-                      : url.pathname.startsWith('/api/zhiban/flow/')
-                        ? await httpFlow(request)
-                        : contentHost && url.pathname.startsWith('/api/zhiban/content/')
-                          ? await contentHost.http(request)
-                          : url.pathname.startsWith('/api/zhiban/imports/')
-                            ? await httpImports(request)
-                            : url.pathname.startsWith('/api/zhiban/login-identifiers/')
-                              ? await httpLoginIdentifiers(
-                                  request,
-                                  incoming.socket.remoteAddress ?? 'UNKNOWN',
-                                )
-                              : url.pathname.startsWith('/api/zhiban/materials/')
-                                ? await httpMaterial(request)
-                                : url.pathname.startsWith('/api/zhiban/profile/')
-                                  ? await httpProfile(request)
-                                  : url.pathname.startsWith('/api/zhiban/workspace/')
-                                    ? await httpWorkspace(request)
-                                    : url.pathname.startsWith('/api/zhiban/course-results/') &&
-                                        httpCourseResults
-                                      ? await httpCourseResults(request)
-                                      : url.pathname.startsWith('/api/zhiban/service-center/') &&
-                                          httpServices
-                                        ? await httpServices(request)
-                                        : url.pathname.startsWith('/api/zhiban/management/')
-                                          ? await httpManagement(request)
-                                          : url.pathname.startsWith('/api/zhiban/directory/')
-                                            ? await httpDirectory(request)
-                                            : url.pathname.startsWith('/api/zhiban/roster/')
-                                              ? await httpRoster(request)
-                                              : url.pathname === '/api/zhiban/onboarding/claim'
-                                                ? await httpAccountSetup(
-                                                    request,
-                                                    incoming.socket.remoteAddress ?? 'UNKNOWN',
-                                                  )
-                                                : url.pathname.startsWith('/api/zhiban/onboarding/')
-                                                  ? await httpAccountRequests(request)
-                                                  : url.pathname.startsWith('/api/zhiban/tutor/') &&
-                                                      httpTutor
-                                                    ? await httpTutor(request)
-                                                    : url.pathname.startsWith(
-                                                          '/api/zhiban/learner/',
+            ? await httpSmsRecovery(request, clientIp)
+            : url.pathname.startsWith('/api/zhiban/account-opening/')
+              ? await httpAccountOpening(request)
+              : url.pathname.startsWith('/api/zhiban/platform')
+                ? await httpPlatform(request)
+                : httpClassroomAi && url.pathname.startsWith('/api/zhiban/classroom-ai/')
+                  ? await httpClassroomAi(request)
+                  : httpNativeAuthoring && url.pathname.startsWith('/api/zhiban/authoring/')
+                    ? await httpNativeAuthoring(request)
+                    : url.pathname.startsWith('/api/zhiban/attainment/')
+                      ? await httpAttainment(request)
+                      : httpAutograde && url.pathname.startsWith('/api/zhiban/autograde/')
+                        ? await httpAutograde(request)
+                        : url.pathname.startsWith('/api/zhiban/ema/')
+                          ? await httpEma(request)
+                          : url.pathname.startsWith('/api/zhiban/pbl/')
+                            ? await httpPbl(request)
+                            : url.pathname.startsWith('/api/zhiban/flow/')
+                              ? await httpFlow(request)
+                              : contentHost && url.pathname.startsWith('/api/zhiban/content/')
+                                ? await contentHost.http(request)
+                                : url.pathname.startsWith('/api/zhiban/imports/')
+                                  ? await httpImports(request)
+                                  : url.pathname.startsWith('/api/zhiban/login-identifiers/')
+                                    ? await httpLoginIdentifiers(
+                                        request,
+                                        incoming.socket.remoteAddress ?? 'UNKNOWN',
+                                      )
+                                    : url.pathname.startsWith('/api/zhiban/materials/')
+                                      ? await httpMaterial(request)
+                                      : url.pathname.startsWith('/api/zhiban/profile/')
+                                        ? await httpProfile(request)
+                                        : url.pathname.startsWith('/api/zhiban/workspace/')
+                                          ? await httpWorkspace(request)
+                                          : url.pathname.startsWith(
+                                                '/api/zhiban/course-results/',
+                                              ) && httpCourseResults
+                                            ? await httpCourseResults(request)
+                                            : url.pathname.startsWith(
+                                                  '/api/zhiban/service-center/',
+                                                ) && httpServices
+                                              ? await httpServices(request)
+                                              : url.pathname.startsWith('/api/zhiban/management/')
+                                                ? await httpManagement(request)
+                                                : url.pathname.startsWith('/api/zhiban/directory/')
+                                                  ? await httpDirectory(request)
+                                                  : url.pathname.startsWith('/api/zhiban/roster/')
+                                                    ? await httpRoster(request)
+                                                    : url.pathname ===
+                                                        '/api/zhiban/onboarding/claim'
+                                                      ? await httpAccountSetup(
+                                                          request,
+                                                          incoming.socket.remoteAddress ??
+                                                            'UNKNOWN',
                                                         )
-                                                      ? await httpLearner(request)
                                                       : url.pathname.startsWith(
-                                                            '/api/zhiban/concept/',
+                                                            '/api/zhiban/onboarding/',
                                                           )
-                                                        ? await httpConcept(request)
+                                                        ? await httpAccountRequests(request)
                                                         : url.pathname.startsWith(
-                                                              '/api/zhiban/risk/',
-                                                            )
-                                                          ? await httpRisk(request)
+                                                              '/api/zhiban/tutor/',
+                                                            ) && httpTutor
+                                                          ? await httpTutor(request)
                                                           : url.pathname.startsWith(
-                                                                '/api/zhiban/remediation/',
+                                                                '/api/zhiban/learner/',
                                                               )
-                                                            ? await httpRemediation(request)
+                                                            ? await httpLearner(request)
                                                             : url.pathname.startsWith(
-                                                                  '/api/zhiban/reminders/',
+                                                                  '/api/zhiban/concept/',
                                                                 )
-                                                              ? await httpReminders(request)
+                                                              ? await httpConcept(request)
                                                               : url.pathname.startsWith(
-                                                                    '/api/zhiban/progress/',
+                                                                    '/api/zhiban/risk/',
                                                                   )
-                                                                ? await httpProgress(request)
+                                                                ? await httpRisk(request)
                                                                 : url.pathname.startsWith(
-                                                                      '/api/zhiban/analytics/',
+                                                                      '/api/zhiban/remediation/',
                                                                     )
-                                                                  ? await httpAnalytics(request)
+                                                                  ? await httpRemediation(request)
                                                                   : url.pathname.startsWith(
-                                                                        '/api/zhiban/academic/',
+                                                                        '/api/zhiban/reminders/',
                                                                       )
-                                                                    ? await httpAcademic(request)
+                                                                    ? await httpReminders(request)
                                                                     : url.pathname.startsWith(
-                                                                          '/api/zhiban/learning/',
+                                                                          '/api/zhiban/progress/',
                                                                         )
-                                                                      ? await httpLearning(request)
+                                                                      ? await httpProgress(request)
                                                                       : url.pathname.startsWith(
-                                                                            '/api/zhiban/assessment/',
+                                                                            '/api/zhiban/analytics/',
                                                                           )
-                                                                        ? await httpAssessment(
+                                                                        ? await httpAnalytics(
                                                                             request,
                                                                           )
                                                                         : url.pathname.startsWith(
-                                                                              '/api/zhiban/identity/',
+                                                                              '/api/zhiban/academic/',
                                                                             )
-                                                                          ? await facade.handle(
+                                                                          ? await httpAcademic(
                                                                               request,
                                                                             )
-                                                                          : new Response(null, {
-                                                                              status: 404,
-                                                                            });
+                                                                          : url.pathname.startsWith(
+                                                                                '/api/zhiban/learning/',
+                                                                              )
+                                                                            ? await httpLearning(
+                                                                                request,
+                                                                              )
+                                                                            : url.pathname.startsWith(
+                                                                                  '/api/zhiban/assessment/',
+                                                                                )
+                                                                              ? await httpAssessment(
+                                                                                  request,
+                                                                                )
+                                                                              : url.pathname.startsWith(
+                                                                                    '/api/zhiban/identity/',
+                                                                                  )
+                                                                                ? await facade.handle(
+                                                                                    request,
+                                                                                  )
+                                                                                : new Response(
+                                                                                    null,
+                                                                                    {
+                                                                                      status: 404,
+                                                                                    },
+                                                                                  );
         outgoing.writeHead(r.status, Object.fromEntries(r.headers));
         if (r.body) {
           const reader = r.body.getReader();

@@ -376,9 +376,7 @@ export async function verifyObjectiveReview({
     await page.goto(workspace);
     const quizChapterRow = page.locator(`details[data-chapter="${quizChapter}"]`);
     await quizChapterRow.locator('summary.outline-chapter-title').click();
-    await quizChapterRow
-      .getByRole('link', { name: '对照补讲前后作品' })
-      .click();
+    await quizChapterRow.getByRole('link', { name: '对照补讲前后作品' }).click();
     await page.getByText('查看补讲前作品答卷', { exact: true }).click();
     await page.getByText('查看补讲后作品答卷', { exact: true }).click();
     await expect(page.getByText('补讲前答卷：检查签名', { exact: true })).toBeVisible();

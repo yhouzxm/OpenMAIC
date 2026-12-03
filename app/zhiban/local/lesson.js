@@ -35,7 +35,13 @@
     library.className = 'lesson-library';
     library.open = /^#(?:resource|material|lecture)-/.test(location.hash);
     library.append(el('summary', '手工编辑与课程资源'), root);
-    window.addEventListener('zhiban:open-content-draft', () => { library.open = true; }, true);
+    window.addEventListener(
+      'zhiban:open-content-draft',
+      () => {
+        library.open = true;
+      },
+      true,
+    );
     workspace.classList.add('lesson-workspace-dedicated');
     workspace.append(panel, library);
     panel.append(heading);

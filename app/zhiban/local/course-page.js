@@ -313,7 +313,11 @@
       hero.append(copy);
       const titleBadges = el('span', undefined, 'course-title-badges');
       titleBadges.append(
-        el('span', o.status === 'OPEN' ? '进行中' : '已结束', `course-status${o.status === 'OPEN' ? ' is-open' : ''}`),
+        el(
+          'span',
+          o.status === 'OPEN' ? '进行中' : '已结束',
+          `course-status${o.status === 'OPEN' ? ' is-open' : ''}`,
+        ),
         el(
           'span',
           role === 'teacher'
@@ -380,7 +384,10 @@
               ['tools', 'AI 学习辅导'],
             ];
       for (const [part, label] of items) {
-        if (!o.can_manage_content && ['agents', 'settings', 'auto-grading', 'classroom-plan'].includes(part))
+        if (
+          !o.can_manage_content &&
+          ['agents', 'settings', 'auto-grading', 'classroom-plan'].includes(part)
+        )
           continue;
         const a = el('a', label);
         a.dataset.destination = part;
@@ -404,7 +411,8 @@
       // The course name is the page h1; static subpage headings remain h2.
       for (const heading of main.querySelectorAll('h1')) {
         const replacement = el('h2');
-        for (const attribute of heading.attributes) replacement.setAttribute(attribute.name, attribute.value);
+        for (const attribute of heading.attributes)
+          replacement.setAttribute(attribute.name, attribute.value);
         replacement.append(...heading.childNodes);
         heading.replaceWith(replacement);
       }

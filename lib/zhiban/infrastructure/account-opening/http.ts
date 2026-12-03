@@ -68,7 +68,10 @@ export function accountOpeningHttp(
         return failure(id, status, error.code);
       }
       const code = (error as { code?: string }).code;
-      return code === '23505' || code === '23503' || code === 'CONFLICT' || code === 'RETRYABLE_PERSISTENCE_FAILURE'
+      return code === '23505' ||
+        code === '23503' ||
+        code === 'CONFLICT' ||
+        code === 'RETRYABLE_PERSISTENCE_FAILURE'
         ? failure(id, 409, 'CONFLICT')
         : code === 'INTEGRITY_FAILURE' || code === '42501'
           ? failure(id, 403, 'FORBIDDEN')

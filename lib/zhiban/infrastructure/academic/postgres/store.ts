@@ -533,7 +533,12 @@ export class AcademicPgTransaction implements AcademicTransaction {
           'terms',
           row,
           command.type === 'EDIT_TERM'
-            ? { ...(command.code !== undefined ? { code: command.code } : {}), name: command.name, starts_on: command.startsOn, ends_on: command.endsOn }
+            ? {
+                ...(command.code !== undefined ? { code: command.code } : {}),
+                name: command.name,
+                starts_on: command.startsOn,
+                ends_on: command.endsOn,
+              }
             : { active: command.active },
         );
         break;
@@ -572,8 +577,12 @@ export class AcademicPgTransaction implements AcademicTransaction {
         equalRevision(course, command.revision);
         requireAcademic(course.status !== 'ARCHIVED', 'INVALID_STATE');
         if (command.type === 'ASSIGN_COURSE_TEACHER') {
-          if (command.ownerMembershipId !== null) await this.eligible(command.ownerMembershipId, 'TEACHER', course.id);
-          await this.update('courses', course, { owner_membership_id: command.ownerMembershipId, updated_at: actor.now });
+          if (command.ownerMembershipId !== null)
+            await this.eligible(command.ownerMembershipId, 'TEACHER', course.id);
+          await this.update('courses', course, {
+            owner_membership_id: command.ownerMembershipId,
+            updated_at: actor.now,
+          });
         } else if (command.type === 'EDIT_COURSE') {
           if (command.ownerMembershipId !== null) await this.active(command.ownerMembershipId);
           await this.update('courses', course, {
@@ -581,7 +590,13 @@ export class AcademicPgTransaction implements AcademicTransaction {
             name: command.name,
             description: command.description,
             owner_membership_id: command.ownerMembershipId,
-            status: command.code !== undefined && command.name === course.name && command.description === course.description && command.ownerMembershipId === course.owner_membership_id ? course.status : 'DRAFT',
+            status:
+              command.code !== undefined &&
+              command.name === course.name &&
+              command.description === course.description &&
+              command.ownerMembershipId === course.owner_membership_id
+                ? course.status
+                : 'DRAFT',
             updated_at: actor.now,
           });
         } else if (command.type === 'PUBLISH_COURSE') {
@@ -1029,7 +1044,15 @@ export class PostgresAcademicStore implements AcademicStore {
       if (error instanceof AcademicError) throw error;
       if (error instanceof BridgeError) throw new AcademicError('FORBIDDEN');
       const code = (error as { code?: string }).code;
-      if (code === '23505' && ['courses_tenant_id_code_key','terms_tenant_id_code_key','offerings_tenant_id_term_id_code_key'].includes(String((error as {constraint?:string}).constraint))) throw new AcademicError('CODE_IN_USE');
+      if (
+        code === '23505' &&
+        [
+          'courses_tenant_id_code_key',
+          'terms_tenant_id_code_key',
+          'offerings_tenant_id_term_id_code_key',
+        ].includes(String((error as { constraint?: string }).constraint))
+      )
+        throw new AcademicError('CODE_IN_USE');
       if (code === '23505' || code === '40001' || code === '40P01')
         throw new AcademicError('CONFLICT');
       if (code === '23503' && command?.type.startsWith('DELETE_'))

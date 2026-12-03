@@ -1,7 +1,10 @@
 /* Bounded teacher gradebook. Navigation never supplies authorization. */
 window.zhibanGradebook = {
   async render(root, tenant, offering, review) {
-    const paginationUI = { student: window.zhibanPagination.create(), activity: window.zhibanPagination.create() };
+    const paginationUI = {
+      student: window.zhibanPagination.create(),
+      activity: window.zhibanPagination.create(),
+    };
     let dead = false,
       busy = false,
       exporting = false,
@@ -313,11 +316,15 @@ window.zhibanGradebook = {
           prev.disabled = page === 0;
           more.disabled = !next;
           paginationUI[axis].render(nav, {
-            key: JSON.stringify([q, limit, activityLimit]), page: page + 1, knownPages: history.length, hasNext: !!next,
+            key: JSON.stringify([q, limit, activityLimit]),
+            page: page + 1,
+            knownPages: history.length,
+            hasNext: !!next,
             move: (target) => {
               if (busy) return false;
               if (target > page + 1 && !history[target - 1]) history[target - 1] = next;
-              if (isStudent) studentPage = target - 1; else activityPage = target - 1;
+              if (isStudent) studentPage = target - 1;
+              else activityPage = target - 1;
               return load();
             },
           });

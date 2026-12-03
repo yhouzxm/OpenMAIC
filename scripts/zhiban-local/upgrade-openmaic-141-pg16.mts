@@ -3,7 +3,18 @@ import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { createRequire } from 'node:module';
 import { execFileSync } from 'node:child_process';
-import { cp, lstat, mkdir, mkdtemp, readFile, readdir, realpath, rm, unlink, writeFile } from 'node:fs/promises';
+import {
+  cp,
+  lstat,
+  mkdir,
+  mkdtemp,
+  readFile,
+  readdir,
+  realpath,
+  rm,
+  unlink,
+  writeFile,
+} from 'node:fs/promises';
 import { dirname, join, resolve } from 'node:path';
 import { Pool } from 'pg';
 import { ensureAssetSchema } from '@openmaic/storage/asset/pg';
@@ -97,7 +108,10 @@ async function main() {
   try {
     for (const entry of await readdir(root)) {
       await cp(join(root, entry), join(target, entry), {
-        recursive: true, dereference: false, errorOnExist: true, force: false,
+        recursive: true,
+        dereference: false,
+        errorOnExist: true,
+        force: false,
       });
     }
     await mkdir(socket, { mode: 0o700 });

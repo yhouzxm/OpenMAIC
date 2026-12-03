@@ -45,14 +45,30 @@ describe('fixed import formats', () => {
 });
 
 it('preserves class archive identifiers and declared values independently of membership', () => {
-  const header = 'code,name,center,year,season,headTeacher,declaredCount,studentType,studentTypeCode,levelCode,level,branchCode,college,centerName,majorCode,major,planCode';
-  const row = '001,春季班,030,2026,春季,李老师,0,开放,01,02,本科,003,学院,学习中心,0004,会计学,0005';
+  const header =
+    'code,name,center,year,season,headTeacher,declaredCount,studentType,studentTypeCode,levelCode,level,branchCode,college,centerName,majorCode,major,planCode';
+  const row =
+    '001,春季班,030,2026,春季,李老师,0,开放,01,02,本科,003,学院,学习中心,0004,会计学,0005';
   const parsed = importCsv('CLASSES', header + '\n' + row)[0];
   expect(parsed.code).toBeNull();
-  expect(parsed.command).toMatchObject({ type: 'CREATE_CLASS', code: '001',
+  expect(parsed.command).toMatchObject({
+    type: 'CREATE_CLASS',
+    code: '001',
     registrationGroup: { center: '030', admission: '2026春季' },
-    archive: { headTeacher: '李老师', declaredCount: '0', studentTypeCode: '01', levelCode: '02',
-      branchCode: '003', college: '学院', centerName: '学习中心', majorCode: '0004', planCode: '0005' } });
-  expect(importCsv('CLASSES', header + '\n' + row.replace(',0,', ',-1,'))[0].code).toBe('INVALID_INPUT');
+    archive: {
+      headTeacher: '李老师',
+      declaredCount: '0',
+      studentTypeCode: '01',
+      levelCode: '02',
+      branchCode: '003',
+      college: '学院',
+      centerName: '学习中心',
+      majorCode: '0004',
+      planCode: '0005',
+    },
+  });
+  expect(importCsv('CLASSES', header + '\n' + row.replace(',0,', ',-1,'))[0].code).toBe(
+    'INVALID_INPUT',
+  );
   expect(importCsv('CLASSES', 'code,name\n001,春季班')[0].command).not.toHaveProperty('archive');
 });

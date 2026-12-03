@@ -237,18 +237,45 @@ export async function verifyOnboarding(input: Input) {
         assert.equal(platformStatus.mode, 'DIRECT');
         assert.equal(managerStatus.mode, 'REQUEST');
         assert.equal((await http(opening, teacher)).status, 403);
-        assert.equal((await http('/api/zhiban/account-opening/' + foreign.tenant, manager)).status, 403);
-        const roster = (loginName: string) => ({ organization: space.displayName, name: loginName, loginName, role: '学生', status: '正常' });
+        assert.equal(
+          (await http('/api/zhiban/account-opening/' + foreign.tenant, manager)).status,
+          403,
+        );
+        const roster = (loginName: string) => ({
+          organization: space.displayName,
+          name: loginName,
+          loginName,
+          role: '学生',
+          status: '正常',
+        });
         const submission = (access: View, names: string[]) => ({
-          type: 'SUBMIT', mode: access.mode, revision: access.revision, rows: names.map(roster),
+          type: 'SUBMIT',
+          mode: access.mode,
+          revision: access.revision,
+          rows: names.map(roster),
         });
         const otherOpening = '/api/zhiban/account-opening/' + foreign.tenant;
-        assert.equal((await http(otherOpening, manager, submission(managerStatus, ['opening-foreign']))).status, 403);
-        assert.equal((await http(base, manager, { type: 'COMMIT_IMPORT', rows: [roster('opening-legacy-bypass')] })).status, 409);
-        const queued = cast((await ok(opening, manager, submission(managerStatus, ['opening-pending']))).json).rows[0];
+        assert.equal(
+          (await http(otherOpening, manager, submission(managerStatus, ['opening-foreign'])))
+            .status,
+          403,
+        );
+        assert.equal(
+          (
+            await http(base, manager, {
+              type: 'COMMIT_IMPORT',
+              rows: [roster('opening-legacy-bypass')],
+            })
+          ).status,
+          409,
+        );
+        const queued = cast(
+          (await ok(opening, manager, submission(managerStatus, ['opening-pending']))).json,
+        ).rows[0];
         assert.equal(queued.state, 'PENDING');
         assert.equal((await http(opening, manager, { type: 'PENDING', after: null })).status, 403);
-        const pending = cast((await ok(opening, platform, { type: 'PENDING', after: null })).json).rows[0];
+        const pending = cast((await ok(opening, platform, { type: 'PENDING', after: null })).json)
+          .rows[0];
         assert.equal(pending.id, queued.id);
         const approval = { type: 'APPROVE', requestId: queued.id, revision: pending.revision };
         assert.equal((await http(opening, manager, approval)).status, 403);
@@ -258,33 +285,67 @@ export async function verifyOnboarding(input: Input) {
         const accountSecret = secret();
         assert.equal((await set(opened.ticket, proof, accountSecret)).status, 200);
         await signins(opened.userId, accountSecret);
-        const setPermission = (enabled: boolean, revision: string | null, roleGrant: string, memberId = manager.member) => ({
-          type: 'SET_PERMISSION', memberId, enabled, revision, expectedRoleGrantId: roleGrant,
+        const setPermission = (
+          enabled: boolean,
+          revision: string | null,
+          roleGrant: string,
+          memberId = manager.member,
+        ) => ({
+          type: 'SET_PERMISSION',
+          memberId,
+          enabled,
+          revision,
+          expectedRoleGrantId: roleGrant,
         });
-        const target = cast((await ok(opening, platform, {
-          type: 'PERMISSION', memberId: manager.member,
-        })).json);
+        const target = cast(
+          (
+            await ok(opening, platform, {
+              type: 'PERMISSION',
+              memberId: manager.member,
+            })
+          ).json,
+        );
         const permissionWrite = setPermission(true, null, target.roleGrantId);
         assert.equal((await http(opening, undefined, permissionWrite)).status, 401);
         assert.equal((await http(opening, manager, permissionWrite)).status, 403);
-        assert.equal((await http(opening, platform, permissionWrite, 'POST', {
-          'x-zhiban-csrf': 'invalid',
-        })).status, 403);
-        assert.equal((await http(opening, platform, setPermission(true, null, target.roleGrantId, foreign.member))).status, 404);
-        const useBrowser = async (actor: typeof manager) => {
+        assert.equal(
+          (
+            await http(opening, platform, permissionWrite, 'POST', {
+              'x-zhiban-csrf': 'invalid',
+            })
+          ).status,
+          403,
+        );
+        assert.equal(
+          (
+            await http(
+              opening,
+              platform,
+              setPermission(true, null, target.roleGrantId, foreign.member),
+            )
+          ).status,
+          404,
+        );
+        const loginInBrowser = async (actor: typeof manager) => {
           const [name, value] = actor.cookie!.split('=');
           await bc.clearCookies();
-          await bc.addCookies([{ name, value, url: origin, httpOnly: true, secure: true, sameSite: 'Strict' }]);
+          await bc.addCookies([
+            { name, value, url: origin, httpOnly: true, secure: true, sameSite: 'Strict' },
+          ]);
         };
-        await useBrowser(platform);
+        await loginInBrowser(platform);
         const page = await bc.newPage();
         await page.goto(origin + '/zhiban/platform');
         await page.getByLabel('开户机构').selectOption(t);
         await expect(page.getByRole('heading', { name: '待审批开户申请' })).toBeVisible();
         const listMembers = (query: string) => ({ type: 'PLATFORM_MEMBERS', query, after: null });
         assert.equal((await http(opening, manager, listMembers(''))).status, 403);
-        assert.deepEqual(cast((await ok(opening, platform, listMembers(foreign.member))).json).rows, []);
-        const issuedRow = cast((await ok(opening, platform, listMembers('opening-pending'))).json).rows[0];
+        assert.deepEqual(
+          cast((await ok(opening, platform, listMembers(foreign.member))).json).rows,
+          [],
+        );
+        const issuedRow = cast((await ok(opening, platform, listMembers('opening-pending'))).json)
+          .rows[0];
         assert.equal(issuedRow.userId, opened.userId);
         assert.equal(issuedRow.memberId, null);
         assert.equal(issuedRow.eligible, false);
@@ -307,10 +368,17 @@ export async function verifyOnboarding(input: Input) {
         await expect(menu).toHaveAttribute('aria-expanded', 'false');
         assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
         await page.setViewportSize({ width: 1280, height: 800 });
-        const delegation = cast((await ok(opening, platform, { type: 'PERMISSION', memberId: manager.member })).json);
-        assert.equal((await http(opening, platform, {
-          ...setPermission(false, delegation.revision, v7()),
-        })).status, 409);
+        const delegation = cast(
+          (await ok(opening, platform, { type: 'PERMISSION', memberId: manager.member })).json,
+        );
+        assert.equal(
+          (
+            await http(opening, platform, {
+              ...setPermission(false, delegation.revision, v7()),
+            })
+          ).status,
+          409,
+        );
 
         const direct = cast((await ok(opening, manager)).json);
         assert.equal(direct.mode, 'DIRECT');
@@ -325,17 +393,47 @@ export async function verifyOnboarding(input: Input) {
         assert.deepEqual(repeatOpening.rows, firstOpening.rows);
         assert.equal(firstOpening.rows.length, 2);
         assert(firstOpening.rows.every((row: View) => row.state === 'READY' && row.ticket));
-        assert.equal((await http(opening, manager, submission(direct, ['opening-dupe', 'OPENING-DUPE']))).status, 409);
+        assert.equal(
+          (await http(opening, manager, submission(direct, ['opening-dupe', 'OPENING-DUPE'])))
+            .status,
+          409,
+        );
         const usersOnly = process.argv.includes('--platform-users-focus');
         if (!usersOnly) {
-          await useBrowser(manager);
+          await loginInBrowser(manager);
           await page.goto(origin + '/zhiban/admin/import?tenant=' + t + '&kind=users');
-          const xlsx = createRequire(import.meta.url)(resolve('app/zhiban/local/imports-sheetjs.js'));
+          const xlsx = createRequire(import.meta.url)(
+            resolve('app/zhiban/local/imports-sheetjs.js'),
+          );
           const book = xlsx.utils.book_new();
-          xlsx.utils.book_append_sheet(book, xlsx.utils.aoa_to_sheet([
-            ['所属机构', '姓名', '登录名', '手机号', '邮箱', '证件类型', '证件号码', '身份', '状态'],
-            [space.displayName, '批量浏览器验证', 'opening-browser', '', '', '', '', '学生', '正常'],
-          ]), '用户数据');
+          xlsx.utils.book_append_sheet(
+            book,
+            xlsx.utils.aoa_to_sheet([
+              [
+                '所属机构',
+                '姓名',
+                '登录名',
+                '手机号',
+                '邮箱',
+                '证件类型',
+                '证件号码',
+                '身份',
+                '状态',
+              ],
+              [
+                space.displayName,
+                '批量浏览器验证',
+                'opening-browser',
+                '',
+                '',
+                '',
+                '',
+                '学生',
+                '正常',
+              ],
+            ]),
+            '用户数据',
+          );
           const file = {
             name: '开户验证.xlsx',
             mimeType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
@@ -350,19 +448,32 @@ export async function verifyOnboarding(input: Input) {
             if (!attempt) await page.getByRole('button', { name: '更换文件' }).click();
           }
         }
-        const platformOpened = cast((await ok(opening, platform, submission(platformStatus, ['opening-platform']))).json);
+        const platformOpened = cast(
+          (await ok(opening, platform, submission(platformStatus, ['opening-platform']))).json,
+        );
         assert.equal(platformOpened.rows[0].state, 'READY');
         const issued = platformOpened.rows[0];
-        const grantHistory = cast((await ok(opening, platform, { type: 'MINE', after: null })).json);
+        const grantHistory = cast(
+          (await ok(opening, platform, { type: 'MINE', after: null })).json,
+        );
         const issuedRevision = grantHistory.rows.find((row: View) => row.id === issued.id).revision;
-        const renewed = cast((await ok(opening, platform, {
-          type: 'REISSUE', requestId: issued.id, revision: issuedRevision,
-        })).json);
+        const renewed = cast(
+          (
+            await ok(opening, platform, {
+              type: 'REISSUE',
+              requestId: issued.id,
+              revision: issuedRevision,
+            })
+          ).json,
+        );
         assert.equal(renewed.userId, issued.userId);
         assert.notEqual(renewed.ticket, issued.ticket);
-        assert.equal((await http(setup, undefined, { type: 'INSPECT', ticket: issued.ticket })).status, 403);
+        assert.equal(
+          (await http(setup, undefined, { type: 'INSPECT', ticket: issued.ticket })).status,
+          403,
+        );
         await inspect(renewed.ticket);
-        await useBrowser(platform);
+        await loginInBrowser(platform);
         await page.goto(origin + '/zhiban/platform');
         await page.getByRole('link', { name: '用户管理', exact: true }).click();
         await page.getByLabel('机构', { exact: true }).selectOption(t);
@@ -373,22 +484,43 @@ export async function verifyOnboarding(input: Input) {
         await expect(permissionCard.locator('input[type=password]')).toHaveCount(0);
         await permissionCard.getByRole('button', { name: '保存权限' }).click();
         await expect(managerRow.getByText('需审批', { exact: true })).toBeVisible();
-        assert.equal((await http(opening, platform, setPermission(true, delegation.revision, delegation.roleGrantId))).status, 409);
-        assert.equal((await http(opening, manager, submission(direct, ['opening-after-revoke']))).status, 409);
+        assert.equal(
+          (
+            await http(
+              opening,
+              platform,
+              setPermission(true, delegation.revision, delegation.roleGrantId),
+            )
+          ).status,
+          409,
+        );
+        assert.equal(
+          (await http(opening, manager, submission(direct, ['opening-after-revoke']))).status,
+          409,
+        );
         const revoked = cast((await ok(opening, manager)).json);
         assert.equal(revoked.mode, 'REQUEST');
-        assert.equal(cast((await ok(opening, manager, submission(revoked, ['opening-after-revoke']))).json).rows[0].state, 'PENDING');
+        assert.equal(
+          cast((await ok(opening, manager, submission(revoked, ['opening-after-revoke']))).json)
+            .rows[0].state,
+          'PENDING',
+        );
         if (usersOnly) {
           const audit = await admin.query(
             "SELECT action FROM zhiban_account_opening.events WHERE tenant_id=$1 AND target_id=$2 AND action IN ('GRANT','REVOKE') ORDER BY id",
             [t, manager.member],
           );
-          assert.deepEqual(audit.rows.map(({ action }) => action), ['GRANT', 'REVOKE']);
-          record('Platform user directory: real browser search, grant and revoke; mobile navigation, cross-tenant and non-platform refusal, stale permission and submission rejection, and grant/revoke audit');
+          assert.deepEqual(
+            audit.rows.map(({ action }) => action),
+            ['GRANT', 'REVOKE'],
+          );
+          record(
+            'Platform user directory: real browser search, grant and revoke; mobile navigation, cross-tenant and non-platform refusal, stale permission and submission rejection, and grant/revoke audit',
+          );
           return;
         }
         await ok(opening, manager, submission(revoked, ['opening-batch-approval']));
-        await useBrowser(platform);
+        await loginInBrowser(platform);
         await page.goto(origin + '/zhiban/platform');
         await page.getByLabel('开户机构').selectOption(t);
         await page.getByLabel(/opening-after-revoke/).check();
@@ -398,10 +530,23 @@ export async function verifyOnboarding(input: Input) {
         await approvalSection.getByRole('button', { name: '批准选中申请' }).click();
         await expect(page.getByRole('link', { name: '下载本人设密凭证' })).toHaveCount(2);
         await expect(page.getByText('当前没有申请。', { exact: true })).toBeVisible();
-        const evidence = await admin.query("SELECT action,count(*)::int AS count FROM zhiban_account_opening.events WHERE tenant_id=$1 GROUP BY action", [t]);
+        const evidence = await admin.query(
+          'SELECT action,count(*)::int AS count FROM zhiban_account_opening.events WHERE tenant_id=$1 GROUP BY action',
+          [t],
+        );
         const counts = Object.fromEntries(evidence.rows.map((row) => [row.action, row.count]));
-        assert.deepEqual(counts, { GRANT: 1, REVOKE: 1, REQUEST: 3, APPROVE: 3, CLAIM: 1, DIRECT: 4, REISSUE: 1 });
-        record('Platform user directory: real browser search, grant and revoke; cross-tenant and non-platform refusal, stale authorization/submission rejection, batch approval, concurrent import replay and account delivery');
+        assert.deepEqual(counts, {
+          GRANT: 1,
+          REVOKE: 1,
+          REQUEST: 3,
+          APPROVE: 3,
+          CLAIM: 1,
+          DIRECT: 4,
+          REISSUE: 1,
+        });
+        record(
+          'Platform user directory: real browser search, grant and revoke; cross-tenant and non-platform refusal, stale authorization/submission rejection, batch approval, concurrent import replay and account delivery',
+        );
         return;
       }
       const xlsx = createRequire(import.meta.url)(resolve('app/zhiban/local/imports-sheetjs.js'));
@@ -587,38 +732,94 @@ export async function verifyOnboarding(input: Input) {
       const enrolled = await signins(initial.userId, 'Ouchn@19901207');
       await activateStudent(enrolled);
       const imports = `/api/zhiban/imports/${t}`;
-      const batch = cast((await ok(imports, manager, {
-        type: 'PREVIEW', kind: 'CLASSES',
-        csv: 'code,name,center,year,season\nCHAIN_CLASS,接续验证班,0009,2026,春季',
-      })).json);
+      const batch = cast(
+        (
+          await ok(imports, manager, {
+            type: 'PREVIEW',
+            kind: 'CLASSES',
+            csv: 'code,name,center,year,season\nCHAIN_CLASS,接续验证班,0009,2026,春季',
+          })
+        ).json,
+      );
       await ok(imports + '/' + batch.id, manager, { type: 'COMMIT' });
-      const mapped = cast((await ok(imports, manager, {
-        type: 'LOOKUP_REGISTRATION_CLASSES',
-        groups: [{ center: '0009', admission: '2026春季', className: '接续验证班' }],
-      })).json);
+      const mapped = cast(
+        (
+          await ok(imports, manager, {
+            type: 'LOOKUP_REGISTRATION_CLASSES',
+            groups: [{ center: '0009', admission: '2026春季', className: '接续验证班' }],
+          })
+        ).json,
+      );
       assert.equal(mapped.rows[0].classCode, 'CHAIN_CLASS');
-      const directory = cast((await ok(imports, manager, { type: 'PREVIEW', kind: 'DIRECTORY',
-        csv: `membershipId,formalName,studentNo,employeeNo\n${enrolled.member},${idLogin},00090001,`,
-      })).json);
+      const directory = cast(
+        (
+          await ok(imports, manager, {
+            type: 'PREVIEW',
+            kind: 'DIRECTORY',
+            csv: `membershipId,formalName,studentNo,employeeNo\n${enrolled.member},${idLogin},00090001,`,
+          })
+        ).json,
+      );
       await ok(imports + '/' + directory.id, manager, { type: 'COMMIT' });
-      const rows = [{
-        term: '2026春季', admission: '2026春季', center: '0009', className: '接续验证班',
-        classCode: mapped.rows[0].classCode, mappingRevision: mapped.rows[0].revision,
-        studentNo: '00090001', studentName: idLogin, courseCode: 'CHAIN_COURSE',
-        courseName: '接续验证课程', status: '成功', confirmed: '已确认',
-      }];
+      const rows = [
+        {
+          term: '2026春季',
+          admission: '2026春季',
+          center: '0009',
+          className: '接续验证班',
+          classCode: mapped.rows[0].classCode,
+          mappingRevision: mapped.rows[0].revision,
+          studentNo: '00090001',
+          studentName: idLogin,
+          courseCode: 'CHAIN_COURSE',
+          courseName: '接续验证课程',
+          status: '成功',
+          confirmed: '已确认',
+        },
+      ];
       const terms = [{ name: '2026春季', startsOn: '2026-03-01', endsOn: '2026-07-01' }];
-      const preview = cast((await ok(imports, manager, { type: 'PREVIEW_REGISTRATIONS', rows, terms, plan: null })).json);
+      const preview = cast(
+        (await ok(imports, manager, { type: 'PREVIEW_REGISTRATIONS', rows, terms, plan: null }))
+          .json,
+      );
       assert.equal(preview.rows[0].state, 'READY');
       assert.equal(preview.rows[0].addClassMember, true);
-      const result = cast((await ok(imports, manager, { type: 'COMMIT_REGISTRATIONS', rows, terms, plan: preview.plan })).json);
+      const result = cast(
+        (
+          await ok(imports, manager, {
+            type: 'COMMIT_REGISTRATIONS',
+            rows,
+            terms,
+            plan: preview.plan,
+          })
+        ).json,
+      );
       assert.equal(result.rows[0].state, 'IMPORTED');
-      assert.equal(result.rows[0].createdCourse && result.rows[0].createdTerm && result.rows[0].createdOffering && result.rows[0].addClassMember, true);
-      const repeated = cast((await ok(imports, manager, { type: 'PREVIEW_REGISTRATIONS', rows, terms, plan: null })).json);
+      assert.equal(
+        result.rows[0].createdCourse &&
+          result.rows[0].createdTerm &&
+          result.rows[0].createdOffering &&
+          result.rows[0].addClassMember,
+        true,
+      );
+      const repeated = cast(
+        (await ok(imports, manager, { type: 'PREVIEW_REGISTRATIONS', rows, terms, plan: null }))
+          .json,
+      );
       assert.equal(repeated.rows[0].state, 'SKIP');
       assert.equal((await http(`/api/zhiban/profile/${t}/me`, enrolled)).status, 200);
-      assert.equal((await http(`/api/zhiban/learning/${t}/offerings/${result.rows[0].bindings[3]}/activities`, enrolled)).status, 200);
-      record('PASS user import, account activation, class mapping and registration created term, course, offering, class membership and enrollment');
+      assert.equal(
+        (
+          await http(
+            `/api/zhiban/learning/${t}/offerings/${result.rows[0].bindings[3]}/activities`,
+            enrolled,
+          )
+        ).status,
+        200,
+      );
+      record(
+        'PASS user import, account activation, class mapping and registration created term, course, offering, class membership and enrollment',
+      );
       const fresh = secret();
       const initialBrowser = await browser.newContext();
       try {

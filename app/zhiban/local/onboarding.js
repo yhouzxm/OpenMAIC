@@ -40,8 +40,9 @@
   const legacy = new URLSearchParams(location.search).get('legacy') === '1';
   let access;
   if (!legacy) {
-    try { access = await window.zhibanAccountOpening.request(tenant); }
-    catch (error) {
+    try {
+      access = await window.zhibanAccountOpening.request(tenant);
+    } catch (error) {
       if (error.status !== 503) {
         alert.textContent = error.message;
         root.setAttribute('aria-busy', 'false');
@@ -88,7 +89,10 @@
     create,
   );
   if (!legacy) {
-    title.after(el('p', '提交后由平台管理员核验并批准开户，再向用户交付一次性设密凭证。', 'account-notice'), importLink);
+    title.after(
+      el('p', '提交后由平台管理员核验并批准开户，再向用户交付一次性设密凭证。', 'account-notice'),
+      importLink,
+    );
     root.append(form);
   }
   const list = el('section'),
@@ -106,12 +110,24 @@
     reload = button('刷新申请状态', () => act(refresh));
   pager.append(prev, next, reload);
   const exportSelection = button('下载本页所选平台核验清单', () => {
-    const requestIds = [...list.querySelectorAll('input[data-platform-selection]:checked')]
-      .map((item) => item.value);
+    const requestIds = [...list.querySelectorAll('input[data-platform-selection]:checked')].map(
+      (item) => item.value,
+    );
     if (!requestIds.length) return;
-    const blob = new Blob([JSON.stringify({
-      kind: 'ZHIBAN_ACCOUNT_IMPORT_SELECTION_V1', tenantId: tenant, requestIds,
-    }, null, 2)], { type: 'application/json' });
+    const blob = new Blob(
+      [
+        JSON.stringify(
+          {
+            kind: 'ZHIBAN_ACCOUNT_IMPORT_SELECTION_V1',
+            tenantId: tenant,
+            requestIds,
+          },
+          null,
+          2,
+        ),
+      ],
+      { type: 'application/json' },
+    );
     const url = URL.createObjectURL(blob);
     const link = el('a');
     link.href = url;
@@ -198,8 +214,10 @@
     };
     for (const r of data.rows) {
       const item = el('article', undefined, 'account-card');
-      if (r.subject_reference.startsWith('EXCEL_LOGIN:') &&
-          ['REQUESTED', 'APPROVED', 'READY'].includes(r.state)) {
+      if (
+        r.subject_reference.startsWith('EXCEL_LOGIN:') &&
+        ['REQUESTED', 'APPROVED', 'READY'].includes(r.state)
+      ) {
         const pick = el('input');
         pick.type = 'checkbox';
         pick.value = r.id;

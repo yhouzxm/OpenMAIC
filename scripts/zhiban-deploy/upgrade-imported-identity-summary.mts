@@ -43,13 +43,22 @@ assert.equal(await realpath(input.backupFile), input.backupFile);
 const archive = await open(input.backupFile, constants.O_RDONLY | constants.O_NOFOLLOW);
 try {
   const before = await archive.stat();
-  assert.ok(before.isFile() && before.nlink === 1 && before.uid === process.getuid?.() && !(before.mode & 0o077));
+  assert.ok(
+    before.isFile() &&
+      before.nlink === 1 &&
+      before.uid === process.getuid?.() &&
+      !(before.mode & 0o077),
+  );
   const hash = createHash('sha256');
   for await (const chunk of archive.createReadStream({ autoClose: false })) hash.update(chunk);
   const after = await archive.stat();
-  assert.equal(before.ino, after.ino); assert.equal(before.size, after.size); assert.equal(before.mtimeMs, after.mtimeMs);
+  assert.equal(before.ino, after.ino);
+  assert.equal(before.size, after.size);
+  assert.equal(before.mtimeMs, after.mtimeMs);
   assert.equal(hash.digest('hex'), input.backupSha256);
-} finally { await archive.close(); }
+} finally {
+  await archive.close();
+}
 const oldRaw = await privateBytes(input.oldRuntimeFile),
   old = JSON.parse(oldRaw.toString()) as RuntimeInput;
 const prior = await privateJson<{ body: ReadyReceipt; signature: string }>(
@@ -152,9 +161,15 @@ try {
       ['profile', '0003_imported_identity_summary.sql'],
       ['account-opening', '0011_imported_identity_summary.sql'],
     ]) {
-      const sql = await readFile(`lib/zhiban/infrastructure/${context}/postgres/migrations/${file}`, 'utf8');
+      const sql = await readFile(
+        `lib/zhiban/infrastructure/${context}/postgres/migrations/${file}`,
+        'utf8',
+      );
       await business.query(sql);
-      await business.query(`INSERT INTO zhiban_${context.replaceAll('-', '_')}.schema_migrations(version,checksum) VALUES($1,$2)`, [file.slice(0,4), digest(sql)]);
+      await business.query(
+        `INSERT INTO zhiban_${context.replaceAll('-', '_')}.schema_migrations(version,checksum) VALUES($1,$2)`,
+        [file.slice(0, 4), digest(sql)],
+      );
     }
     await business.query('COMMIT');
   } catch (e) {

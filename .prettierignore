@@ -38,6 +38,8 @@ docs/v2/candidates/
 .zhiban-*.mjs
 
 # Generated browser assets (source TSX is checked)
+/app/zhiban/local/imports-sheetjs.js
+/app/zhiban/local/quiz.css
 /app/zhiban/local/quiz-client.js
 /app/zhiban/local/published-player.js
 /app/zhiban/local/native-workbench.bundle.js

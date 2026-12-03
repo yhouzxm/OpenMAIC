@@ -38,9 +38,7 @@ async function matchWorkbook(
 function selection(value: unknown) {
   exact(value, ['kind', 'tenantId', 'requestIds']);
   requireAcademic(value.kind === selectionKind);
-  requireAcademic(
-    Array.isArray(value.requestIds) && value.requestIds.length > 0,
-  );
+  requireAcademic(Array.isArray(value.requestIds) && value.requestIds.length > 0);
   const ids = value.requestIds.map(academicId);
   requireAcademic(new Set(ids).size === ids.length);
   return { tenantId: academicId(value.tenantId), ids };

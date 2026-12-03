@@ -946,14 +946,23 @@ async function narratedProject(page: Page, learningEvents: Parameters<typeof pro
   await page.addInitScript(() => {
     const record = (window as unknown as { recordNarrationEvent(event: string): void })
       .recordNarrationEvent;
+    const narrationUrls = new Set<string>();
+    const createObjectURL = URL.createObjectURL.bind(URL);
+    URL.createObjectURL = (source) => {
+      const url = createObjectURL(source);
+      if (source instanceof Blob && source.type === 'audio/wav') narrationUrls.add(url);
+      return url;
+    };
+    const isNarration = (src: string) =>
+      narrationUrls.has(src) || src.startsWith('data:audio/wav;');
     const pause = HTMLMediaElement.prototype.pause;
     HTMLMediaElement.prototype.pause = function () {
-      if (this.src.startsWith('data:audio/wav;') && !this.paused && !this.ended) record('cut');
+      if (isNarration(this.src) && !this.paused && !this.ended) record('cut');
       return pause.call(this);
     };
     const play = HTMLMediaElement.prototype.play;
     HTMLMediaElement.prototype.play = function () {
-      if (this.src.startsWith('data:audio/wav;')) {
+      if (isNarration(this.src)) {
         record('start');
         this.addEventListener('ended', () => record('end'), { once: true });
       }

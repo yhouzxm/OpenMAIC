@@ -118,13 +118,15 @@ export async function verifyChapterStudy(
     await tp.getByRole('button', { name: '学生视角预览', exact: true }).click();
     await tp.locator('.chapter-study-plan > summary').first().click();
     await expect(tp.getByText(goal, { exact: true })).toBeVisible();
-    await expect(tp.getByRole('link', { name: trial.activityTitles[0], exact: true })).toHaveCount(0);
+    await expect(tp.getByRole('link', { name: trial.activityTitles[0], exact: true })).toHaveCount(
+      0,
+    );
     await tp.locator('.course-view-options > summary').click();
     await tp.getByRole('button', { name: '返回教师工作区', exact: true }).click();
     const mp = await mc.newPage();
     await login(mp, student);
     await mp.goto(course('student'));
-    if (await mp.locator('details.outline-chapter').first().getAttribute('open') === null)
+    if ((await mp.locator('details.outline-chapter').first().getAttribute('open')) === null)
       await mp.locator('summary.outline-chapter-title').first().click();
     await mp.locator('.chapter-study-plan > summary').first().click();
     await expect(mp.getByText(goal, { exact: true })).toBeVisible();
@@ -204,13 +206,21 @@ export async function verifyChapterStudy(
     await answer.fill(work);
     // The server saves successfully but its response is lost. Reconciliation must
     // keep the entered work and replay only the same idempotent command.
-    await dp.route(origin + base, async (route) => {
-      // Dedicated disposable host uses the harness-generated test CA.
-      await dc.request.fetch(route.request(), { ignoreHTTPSErrors: true });
-      await route.abort('failed');
-    }, { times: 1 });
+    await dp.route(
+      origin + base,
+      async (route) => {
+        // Dedicated disposable host uses the harness-generated test CA.
+        await dc.request.fetch(route.request(), { ignoreHTTPSErrors: true });
+        await route.abort('failed');
+      },
+      { times: 1 },
+    );
     await dp.getByRole('button', { name: '保存作答草稿', exact: true }).click();
-    await expect(dp.getByText('操作结果待确认，当前作答已保留。请核对本次操作结果，期间暂停其他操作。', { exact: true })).toBeVisible();
+    await expect(
+      dp.getByText('操作结果待确认，当前作答已保留。请核对本次操作结果，期间暂停其他操作。', {
+        exact: true,
+      }),
+    ).toBeVisible();
     await expect(answer).toHaveValue(work);
     await dp.getByRole('button', { name: '核对本次操作结果', exact: true }).click();
     await expect(dp.getByText(/^草稿已保存 · /)).toBeVisible();

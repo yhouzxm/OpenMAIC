@@ -11,7 +11,12 @@ import {
 import { canonicalLoginAlias } from '../../domain/login-identifiers/model';
 import { profileCommand, type ProfileCommand } from '../../domain/profile/model';
 import { studentLinkBatch, type ReviewedStudent } from './student-links';
-import { requireStudent, studentLinkRevocation, studyIdentityInput, studyLease } from './study-identity';
+import {
+  requireStudent,
+  studentLinkRevocation,
+  studyIdentityInput,
+  studyLease,
+} from './study-identity';
 export type MemberQuery = {
   q: string;
   state: string;
@@ -39,9 +44,16 @@ export interface ProfileTransaction {
     target: string,
     evidenceRef: string,
   ): Promise<void>;
-  reviewStudents?(actor: AcademicActor, numbers: string[], recording: boolean): Promise<ReviewedStudent[]>;
+  reviewStudents?(
+    actor: AcademicActor,
+    numbers: string[],
+    recording: boolean,
+  ): Promise<ReviewedStudent[]>;
   recordStudentLinks?(
-    actor: AcademicActor, key: string, digest: string, evidenceRef: string,
+    actor: AcademicActor,
+    key: string,
+    digest: string,
+    evidenceRef: string,
     members: { membershipId: string; primaryId: string }[],
   ): Promise<void>;
   own(actor: AcademicActor): Promise<Record<string, unknown>>;

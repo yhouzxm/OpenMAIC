@@ -20,7 +20,10 @@ import { observeOperation } from '../identity/composition/refusals';
 import { validSecret } from '../identity/credentials/argon2-password-hasher';
 import { verifierMaterial } from '../identity/credentials/verifier-material';
 import { importedContact } from '@/lib/zhiban/domain/onboarding/imported-contact';
-import { birthPassword, importedIdentitySummary } from '@/lib/zhiban/domain/onboarding/birth-password';
+import {
+  birthPassword,
+  importedIdentitySummary,
+} from '@/lib/zhiban/domain/onboarding/birth-password';
 
 import { documentTypes } from '@/lib/zhiban/domain/profile/model';
 
@@ -68,10 +71,18 @@ export class AccountOpening {
               )
             ).rows.map(({ id }) => id)
           : [];
-        const { rows } = await c.query<{ userId: string; memberId: string | null; cursorId: string; name: string }>(
-          'SELECT * FROM zhiban_account_opening.platform_members($1,$2,$3,$4,$5)',
-          [tenant, actor, query, after, matches],
-        );
+        const { rows } = await c.query<{
+          userId: string;
+          memberId: string | null;
+          cursorId: string;
+          name: string;
+        }>('SELECT * FROM zhiban_account_opening.platform_members($1,$2,$3,$4,$5)', [
+          tenant,
+          actor,
+          query,
+          after,
+          matches,
+        ]);
         const page = rows.slice(0, 20);
         const accounts = await c.query<{ userId: string; login: string | null }>(
           'SELECT * FROM zhiban_account_opening.platform_account_names($1,$2)',
@@ -169,59 +180,108 @@ export class AccountOpening {
     const actor = security.actor(handle);
     const manualOpening = input.type === 'CREATE_ORDINARY_USER';
     if (manualOpening || input.type === 'IMPORT_USERS') {
-      exact(input, manualOpening
-        ? ['type', 'row', 'mode', 'revision']
-        : ['type', 'rows', 'mode', 'revision', 'commit']);
+      exact(
+        input,
+        manualOpening
+          ? ['type', 'row', 'mode', 'revision']
+          : ['type', 'rows', 'mode', 'revision', 'commit'],
+      );
       const sourceRows = manualOpening ? [input.row] : input.rows;
       const commit = manualOpening ? true : input.commit;
-      requireAcademic(typeof commit === 'boolean' && Array.isArray(sourceRows) &&
-        sourceRows.length > 0 && sourceRows.length <= 20);
+      requireAcademic(
+        typeof commit === 'boolean' &&
+          Array.isArray(sourceRows) &&
+          sourceRows.length > 0 &&
+          sourceRows.length <= 20,
+      );
       const access = await controlTransaction(this.pool, async (client) => {
         await security.assertSession(client, handle);
         return this.authority(client, tenant, actor, await now(client));
       });
-      requireAcademic(access.mode === 'DIRECT' && input.mode === access.mode &&
-        input.revision === access.revision, 'FORBIDDEN');
+      requireAcademic(
+        access.mode === 'DIRECT' &&
+          input.mode === access.mode &&
+          input.revision === access.revision,
+        'FORBIDDEN',
+      );
       const stripped = sourceRows.map((raw) => {
         requireAcademic(raw !== null && typeof raw === 'object' && !Array.isArray(raw));
         const value = raw as Record<string, unknown>;
         const explicitPassword = manualOpening && Object.hasOwn(value, 'initialPassword');
-        exact(value, ['organization', 'name', 'loginName', 'role', 'status', 'identityType',
+        exact(value, [
+          'organization',
+          'name',
+          'loginName',
+          'role',
+          'status',
+          'identityType',
           explicitPassword ? 'initialPassword' : 'identityNumber',
-          ...['phone', 'email'].filter(k => Object.hasOwn(value, k))]);
+          ...['phone', 'email'].filter((k) => Object.hasOwn(value, k)),
+        ]);
         const { identityType, identityNumber, initialPassword, phone, email, ...row } = value;
-        const validDocument = documentTypes.find(type => type === identityType);
-        const identitySummary = explicitPassword ? null : importedIdentitySummary(identityType, identityNumber);
-        const password = explicitPassword ? initialPassword : birthPassword(identityType, identityNumber);
+        const validDocument = documentTypes.find((type) => type === identityType);
+        const identitySummary = explicitPassword
+          ? null
+          : importedIdentitySummary(identityType, identityNumber);
+        const password = explicitPassword
+          ? initialPassword
+          : birthPassword(identityType, identityNumber);
         requireAcademic(validSecret(password, true));
-        requireAcademic(explicitPassword
-          ? validDocument !== undefined && validDocument !== '身份证' && !/^Ouchn@[0-9]{8}$/.test(password)
-          : identitySummary !== null);
+        requireAcademic(
+          explicitPassword
+            ? validDocument !== undefined &&
+                validDocument !== '身份证' &&
+                !/^Ouchn@[0-9]{8}$/.test(password)
+            : identitySummary !== null,
+        );
         const contact = importedContact(phone, email);
-        if (manualOpening) requireAcademic(contact.phone && /^(?:1[3-9][0-9]{9}|\+[1-9][0-9]{7,14})$/.test(contact.phone));
+        if (manualOpening)
+          requireAcademic(
+            contact.phone && /^(?:1[3-9][0-9]{9}|\+[1-9][0-9]{7,14})$/.test(contact.phone),
+          );
         return { row, password, identitySummary, contact, validDocument };
       });
-      const commands = accountImportRows(stripped.map(({ row }) => row), access.organization);
+      const commands = accountImportRows(
+        stripped.map(({ row }) => row),
+        access.organization,
+      );
       const rows = [];
       for (const [index, command] of commands.entries()) {
         const hashed = commit
-          ? await observeOperation(() => this.identity.hashInitialPassword(stripped[index].password))
+          ? await observeOperation(() =>
+              this.identity.hashInitialPassword(stripped[index].password),
+            )
           : null;
         requireAcademic(!hashed || hashed.ok || hashed.refusal !== 'PASSWORD_POLICY_REJECTED');
         requireAcademic(!hashed || hashed.ok, 'UNAVAILABLE');
         const row = await controlTransaction(this.pool, async (client) => {
           await security.assertSession(client, handle);
           const current = await this.authority(client, tenant, actor, await now(client));
-          requireAcademic(current.mode === 'DIRECT' && current.revision === access.revision, 'FORBIDDEN');
+          requireAcademic(
+            current.mode === 'DIRECT' && current.revision === access.revision,
+            'FORBIDDEN',
+          );
           if (!commit) return { state: 'NEW' };
           const entry = stripped[index];
           const result = await client.query<{ state: string }>(
             entry.identitySummary
               ? 'SELECT zhiban_account_opening.import_user($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13) AS state'
               : 'SELECT zhiban_account_opening.open_with_document_type($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13) AS state',
-            [tenant, actor, command.subjectReference.slice(excelSubjectPrefix.length),
-              command.name, command.requestedRole, hashed?.ok ? verifierMaterial(hashed.value) : null,
-              v7(), v7(), v7(), v7(), entry.identitySummary?.identityNumberMask ?? entry.validDocument, entry.contact.phone, entry.contact.email],
+            [
+              tenant,
+              actor,
+              command.subjectReference.slice(excelSubjectPrefix.length),
+              command.name,
+              command.requestedRole,
+              hashed?.ok ? verifierMaterial(hashed.value) : null,
+              v7(),
+              v7(),
+              v7(),
+              v7(),
+              entry.identitySummary?.identityNumberMask ?? entry.validDocument,
+              entry.contact.phone,
+              entry.contact.email,
+            ],
           );
           await security.assertSession(client, handle);
           return result.rows[0];
@@ -304,7 +364,14 @@ export class AccountOpening {
         );
         requireAcademic(changed.rowCount === 1, 'CONFLICT');
         await log(id, action, { userId: uid, permissionRevision: access.revision });
-        return { id, state: 'READY', userId: uid, login: changed.rows[0].login_reference, ticket, expiresAt };
+        return {
+          id,
+          state: 'READY',
+          userId: uid,
+          login: changed.rows[0].login_reference,
+          ticket,
+          expiresAt,
+        };
       };
 
       const lockRequest = async (id: string) => {
@@ -347,8 +414,11 @@ export class AccountOpening {
             'SELECT display_name,login_name FROM zhiban_account_opening.institution_admin_accounts WHERE tenant_id=$1 AND user_id=$2',
             [tenant, actor],
           );
-          result = { ...access, name: rows[0]?.display_name || rows[0]?.login_name || null,
-            login: rows[0]?.login_name || null };
+          result = {
+            ...access,
+            name: rows[0]?.display_name || rows[0]?.login_name || null,
+            login: rows[0]?.login_name || null,
+          };
           break;
         }
         case 'PENDING':
@@ -580,7 +650,14 @@ export class AccountOpening {
               [id, next, ticketDigest(ticket), expiresAt, actor],
             );
             await log(id, 'REISSUE', { revision: next });
-            result = { id, state: 'READY', userId: row.user_id, login: row.login_reference, ticket, expiresAt };
+            result = {
+              id,
+              state: 'READY',
+              userId: row.user_id,
+              login: row.login_reference,
+              ticket,
+              expiresAt,
+            };
           }
           break;
         }

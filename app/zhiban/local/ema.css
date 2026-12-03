@@ -58,7 +58,9 @@
   border-radius: 8px;
   background: #fff;
 }
-#ema .ema-roster h3 { margin: 0 0 12px; }
+#ema .ema-roster h3 {
+  margin: 0 0 12px;
+}
 #ema .ema-roster-search {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
@@ -66,8 +68,12 @@
   gap: 8px;
   margin-bottom: 12px;
 }
-#ema .ema-roster-search label { margin: 0; }
-#ema .ema-roster-search input { width: 100%; }
+#ema .ema-roster-search label {
+  margin: 0;
+}
+#ema .ema-roster-search input {
+  width: 100%;
+}
 #ema .ema-roster .ema-roster-student {
   display: block;
   width: 100%;
@@ -79,7 +85,9 @@
   color: #1558ab;
   text-align: start;
 }
-#ema .ema-roster .ema-roster-student:hover { background: #edf3fb; }
+#ema .ema-roster .ema-roster-student:hover {
+  background: #edf3fb;
+}
 @media (max-width: 500px) {
   #ema {
     padding: 12px;

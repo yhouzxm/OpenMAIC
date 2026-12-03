@@ -347,7 +347,10 @@ export function extractWithDocumentProvider(
         mimeType: converted.mimeType,
         fileName: converted.fileName,
         fileSize: converted.buffer.byteLength,
-        config: { ...extractorConfigFor(provider.id, plan.services), ...(signal ? { signal } : {}) },
+        config: {
+          ...extractorConfigFor(provider.id, plan.services),
+          ...(signal ? { signal } : {}),
+        },
       });
       artifact.metadata = { ...artifact.metadata, legacyConversion: converted.receipt };
       return artifact;

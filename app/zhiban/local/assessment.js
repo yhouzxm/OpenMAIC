@@ -243,16 +243,20 @@
         markDirty(false);
         const teacher = state.mode === 'TEACHER';
         const compactFeedback = !teacher && learning.compactFeedback;
-        root.replaceChildren(...(compactFeedback ? [] : [el('h4', teacher ? '人工评分与成绩' : '查看成绩与反馈')]), notice);
-        root.append(button('刷新成绩', () => void action()));
-        if (!compactFeedback) root.append(
-          el(
-            'p',
-            teacher
-              ? '成绩按具体提交版本发布；更正保留原成绩和公开说明。不计算课程总评。'
-              : '这里只显示教师已发布的成绩与反馈，按具体提交版本保留，不计算课程总评。',
-          ),
+        root.replaceChildren(
+          ...(compactFeedback ? [] : [el('h4', teacher ? '人工评分与成绩' : '查看成绩与反馈')]),
+          notice,
         );
+        root.append(button('刷新成绩', () => void action()));
+        if (!compactFeedback)
+          root.append(
+            el(
+              'p',
+              teacher
+                ? '成绩按具体提交版本发布；更正保留原成绩和公开说明。不计算课程总评。'
+                : '这里只显示教师已发布的成绩与反馈，按具体提交版本保留，不计算课程总评。',
+            ),
+          );
         if (teacher)
           for (const submission of learning.submissions) {
             const attempt = learning.attempts.find((t) => t.id === submission.attempt_id);
@@ -297,7 +301,8 @@
               root.append(card);
               continue;
             }
-            if (submission.prompt) card.append(el('h5', '作业要求'), el('p', submission.prompt, 'learning-text'));
+            if (submission.prompt)
+              card.append(el('h5', '作业要求'), el('p', submission.prompt, 'learning-text'));
             card.append(el('h5', '学生作品'), el('p', submission.answer, 'learning-text'));
             if (state.submissionAttachments) {
               const files = el('section');
@@ -388,9 +393,24 @@
           prev.disabled = page === 0;
           next.disabled = !state.nextCursor;
           paginationUI.render(nav, {
-            key: JSON.stringify([person.membershipId || 'self', pageSize]), page: page + 1, knownPages: cursors.length, hasNext: !!state.nextCursor, size: pageSize,
-            move: (target) => { if (busy) return false; if (target > page + 1 && !cursors[target - 1]) cursors[target - 1] = state.nextCursor; page = target - 1; return action(); },
-            resize: (value) => { if (busy) return; pageSize = value; cursors = [null]; page = 0; return action(); },
+            key: JSON.stringify([person.membershipId || 'self', pageSize]),
+            page: page + 1,
+            knownPages: cursors.length,
+            hasNext: !!state.nextCursor,
+            size: pageSize,
+            move: (target) => {
+              if (busy) return false;
+              if (target > page + 1 && !cursors[target - 1]) cursors[target - 1] = state.nextCursor;
+              page = target - 1;
+              return action();
+            },
+            resize: (value) => {
+              if (busy) return;
+              pageSize = value;
+              cursors = [null];
+              page = 0;
+              return action();
+            },
           });
           root.append(nav);
         }

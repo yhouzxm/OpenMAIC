@@ -7,5 +7,7 @@ export function mainlandMobile(value: unknown) {
 }
 
 export function verifiedPhoneDigest(key: Uint8Array, phone: string) {
-  return createHmac('sha256', key).update(JSON.stringify(['phone', phone])).digest('hex');
+  return createHmac('sha256', key)
+    .update(JSON.stringify(['phone', phone]))
+    .digest('hex');
 }

@@ -78,7 +78,9 @@ h2 {
   color: #52657c;
   font-size: 14px;
 }
-.status:empty { display: none; }
+.status:empty {
+  display: none;
+}
 .status {
   padding: 14px;
   background: #edf5ff;
@@ -115,4 +117,6 @@ strong {
   outline: 2px solid #1558ab;
   outline-offset: 3px;
 }
-header a:focus-visible { outline-color: white; }
+header a:focus-visible {
+  outline-color: white;
+}

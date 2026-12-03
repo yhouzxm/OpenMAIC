@@ -26,10 +26,17 @@
     });
     if (!r.ok) {
       if (path.startsWith('/api/zhiban/admin-password/')) {
-        const error = Error(r.status === 409 ? '密码已被其他操作修改，本次未重置。'
-          : r.status === 403 ? '当前管理员无权重置此用户密码，请核对用户所属机构及当前权限。'
-          : r.status === 400 ? '新密码未通过校验，请使用至少 8 个字符且非常见的密码。'
-          : r.status === 401 ? '登录已失效，请重新登录。' : '无法确认重置结果。');
+        const error = Error(
+          r.status === 409
+            ? '密码已被其他操作修改，本次未重置。'
+            : r.status === 403
+              ? '当前管理员无权重置此用户密码，请核对用户所属机构及当前权限。'
+              : r.status === 400
+                ? '新密码未通过校验，请使用至少 8 个字符且非常见的密码。'
+                : r.status === 401
+                  ? '登录已失效，请重新登录。'
+                  : '无法确认重置结果。',
+        );
         throw error;
       }
       if (r.status === 409) {
@@ -41,7 +48,9 @@
       }
       throw Error(
         r.status === 400
-          ? (value?.action === 'TENANT_CREATE' ? '机构未创建：请检查机构编码（1 至 7 位数字）和机构名称（最多 128 个字符）。' : '本次数据未被接受，请检查必填项和字段格式后重试。')
+          ? value?.action === 'TENANT_CREATE'
+            ? '机构未创建：请检查机构编码（1 至 7 位数字）和机构名称（最多 128 个字符）。'
+            : '本次数据未被接受，请检查必填项和字段格式后重试。'
           : r.status === 404
             ? '找不到当前机构，请重新查询。'
             : r.status === 401
@@ -297,12 +306,17 @@
       title.id = 'platform-password-title';
       const subject = el('p', (user.name || '未设置姓名') + ' · ' + (user.login || ''));
       const form = el('form');
-      const secret = el('input'), confirm = el('input');
+      const secret = el('input'),
+        confirm = el('input');
       for (const input of [secret, confirm]) {
-        input.type = 'password'; input.required = true; input.minLength = 8;
-        input.maxLength = 1024; input.autocomplete = 'new-password';
+        input.type = 'password';
+        input.required = true;
+        input.minLength = 8;
+        input.maxLength = 1024;
+        input.autocomplete = 'new-password';
       }
-      secret.setAttribute('aria-label', '新密码'); confirm.setAttribute('aria-label', '确认新密码');
+      secret.setAttribute('aria-label', '新密码');
+      confirm.setAttribute('aria-label', '确认新密码');
       const show = button('显示密码');
       show.setAttribute('aria-pressed', 'false');
       show.onclick = () => {
@@ -311,24 +325,52 @@
         show.textContent = visible ? '隐藏密码' : '显示密码';
         show.setAttribute('aria-pressed', String(visible));
       };
-      const notice = el('p', '正在核验账户权限…'); notice.setAttribute('role', 'status');
+      const notice = el('p', '正在核验账户权限…');
+      notice.setAttribute('role', 'status');
       const hint = el('p', '至少 8 个字符。重置后，该用户的旧会话将立即失效。');
-      const cancel = button('取消'), save = button('确认重置', true);
-      save.type = 'submit'; save.disabled = true;
-      const actions = el('div'); actions.className = 'platform-user-pagination';
+      const cancel = button('取消'),
+        save = button('确认重置', true);
+      save.type = 'submit';
+      save.disabled = true;
+      const actions = el('div');
+      actions.className = 'platform-user-pagination';
       actions.append(cancel, save);
-      form.append(label('新密码', secret), label('确认新密码', confirm), show, hint, notice, actions);
-      dialog.append(title, subject, form); card.append(dialog);
-      const path = '/api/zhiban/admin-password/' + encodeURIComponent(tenant) + '/' + encodeURIComponent(user.memberId);
-      let revision = null, busy = false;
+      form.append(
+        label('新密码', secret),
+        label('确认新密码', confirm),
+        show,
+        hint,
+        notice,
+        actions,
+      );
+      dialog.append(title, subject, form);
+      card.append(dialog);
+      const path =
+        '/api/zhiban/admin-password/' +
+        encodeURIComponent(tenant) +
+        '/' +
+        encodeURIComponent(user.memberId);
+      let revision = null,
+        busy = false;
       cancel.onclick = () => dialog.close();
-      dialog.addEventListener('cancel', event => { if (busy) event.preventDefault(); });
-      dialog.addEventListener('close', () => { form.reset(); dialog.remove(); }, { once: true });
-      form.onsubmit = async event => {
-        event.preventDefault(); confirm.setCustomValidity('');
+      dialog.addEventListener('cancel', (event) => {
+        if (busy) event.preventDefault();
+      });
+      dialog.addEventListener(
+        'close',
+        () => {
+          form.reset();
+          dialog.remove();
+        },
+        { once: true },
+      );
+      form.onsubmit = async (event) => {
+        event.preventDefault();
+        confirm.setCustomValidity('');
         if (secret.value !== confirm.value) confirm.setCustomValidity('两次输入的密码不一致。');
         if (busy || !revision || !form.reportValidity()) return;
-        busy = true; save.disabled = cancel.disabled = show.disabled = secret.disabled = confirm.disabled = true;
+        busy = true;
+        save.disabled = cancel.disabled = show.disabled = secret.disabled = confirm.disabled = true;
         notice.textContent = '正在重置密码…';
         try {
           await call(path, { revision, password: secret.value });
@@ -336,18 +378,27 @@
           status.textContent = '密码已重置，旧会话已失效。';
         } catch (error) {
           // Do not automatically retry a credential write after an uncertain network result.
-          revision = null; secret.value = confirm.value = '';
+          revision = null;
+          secret.value = confirm.value = '';
           notice.textContent = error.message + ' 请关闭窗口，重新核对后操作。';
         } finally {
-          busy = false; cancel.disabled = false;
+          busy = false;
+          cancel.disabled = false;
         }
       };
       secret.oninput = confirm.oninput = () => confirm.setCustomValidity('');
       dialog.showModal();
-      call(path).then(result => {
-        if (!dialog.isConnected) return;
-        revision = result.revision; save.disabled = false; notice.textContent = ''; secret.focus();
-      }).catch(error => { if (dialog.isConnected) notice.textContent = error.message; });
+      call(path)
+        .then((result) => {
+          if (!dialog.isConnected) return;
+          revision = result.revision;
+          save.disabled = false;
+          notice.textContent = '';
+          secret.focus();
+        })
+        .catch((error) => {
+          if (dialog.isConnected) notice.textContent = error.message;
+        });
     }
 
     function render(rows, tenant) {
@@ -365,7 +416,10 @@
       for (const user of rows) {
         const row = body.insertRow(),
           identity = row.insertCell();
-        identity.append(el('strong', user.name || '未设置姓名'), el('small', user.login || '未登记登录名'));
+        identity.append(
+          el('strong', user.name || '未设置姓名'),
+          el('small', user.login || '未登记登录名'),
+        );
         row.insertCell().textContent = states[user.accountStatus];
         row.insertCell().textContent = states[user.membershipStatus] || '未加入';
         row.insertCell().textContent = user.roles.map((name) => roles[name]).join('、') || '—';
@@ -381,8 +435,12 @@
           edit.onclick = () => permissionDialog(tenant, user);
           action.append(edit);
         }
-        if (user.accountStatus === 'ACTIVE' && user.membershipStatus === 'ACTIVE' &&
-            user.roles.some(role => role === 'TEACHER' || role === 'STUDENT') && !user.roles.includes('TENANT_ADMIN')) {
+        if (
+          user.accountStatus === 'ACTIVE' &&
+          user.membershipStatus === 'ACTIVE' &&
+          user.roles.some((role) => role === 'TEACHER' || role === 'STUDENT') &&
+          !user.roles.includes('TENANT_ADMIN')
+        ) {
           const reset = button('重置密码');
           reset.setAttribute('aria-label', '重置密码：' + (user.name || user.login));
           reset.onclick = () => passwordDialog(tenant, user);
@@ -391,13 +449,21 @@
         if (user.deletable) {
           const remove = button('删除用户');
           remove.onclick = async () => {
-            if (!window.confirm('永久删除 ' + (user.login || user.name || '此用户') + '？账号和凭证将从数据库移除，无法恢复。')) return;
+            if (
+              !window.confirm(
+                '永久删除 ' +
+                  (user.login || user.name || '此用户') +
+                  '？账号和凭证将从数据库移除，无法恢复。',
+              )
+            )
+              return;
             remove.disabled = true;
             try {
               await request(tenant, { type: 'DELETE_USER', userId: user.userId });
               if (institution.value === tenant) await load(page, '用户已永久删除。');
             } catch (error) {
-              status.textContent = error.status === 409 ? '该账号仍有关联业务记录，无法永久删除。' : error.message;
+              status.textContent =
+                error.status === 409 ? '该账号仍有关联业务记录，无法永久删除。' : error.message;
             } finally {
               remove.disabled = false;
             }
@@ -433,9 +499,14 @@
         status.textContent = message || (rows.length ? '' : '未找到符合条件的用户。');
         pageNumber.textContent = '第 ' + (page + 1) + ' 页';
         paginationUI.render(pagination, {
-          key: JSON.stringify([institution.value, query]), page: page + 1, knownPages: cursors.length,
+          key: JSON.stringify([institution.value, query]),
+          page: page + 1,
+          knownPages: cursors.length,
           hasNext: !!following,
-          move: (target) => { if (target > page + 1 && !cursors[target - 1]) cursors[target - 1] = following; return load(target - 1); },
+          move: (target) => {
+            if (target > page + 1 && !cursors[target - 1]) cursors[target - 1] = following;
+            return load(target - 1);
+          },
         });
         pagination.hidden = !page && !following;
         previous.disabled = !page;
@@ -624,7 +695,12 @@
       if (action === 'TENANT_DISABLE')
         form.append(el('p', '停用后机构不可使用，课程、成员和历史记录会保留。'));
       if (action === 'TENANT_ARCHIVE')
-        form.append(el('p', '删除后机构将从管理列表移除，无法在后台恢复。课程、成员、历史记录和机构编码将保留。'));
+        form.append(
+          el(
+            'p',
+            '删除后机构将从管理列表移除，无法在后台恢复。课程、成员、历史记录和机构编码将保留。',
+          ),
+        );
       const feedback = el('p');
       feedback.setAttribute('role', 'status');
       const actions = el('div');
@@ -671,7 +747,10 @@
           }
           dialog.close();
           onChange();
-          await load(creating || action === 'TENANT_ARCHIVE' ? 0 : currentPage, titles[action] + '已完成。');
+          await load(
+            creating || action === 'TENANT_ARCHIVE' ? 0 : currentPage,
+            titles[action] + '已完成。',
+          );
         } catch (error) {
           feedback.textContent = window.zhibanAdminForms?.message(error) || error.message;
         } finally {
@@ -728,8 +807,14 @@
         prev.disabled = index === 0;
         next.disabled = !data.next;
         paginationUI.render(pagination, {
-          key: filter, page: index + 1, knownPages: cursors.length, hasNext: !!data.next,
-          move: (target) => { if (target > index + 1 && !cursors[target - 1]) cursors[target - 1] = data.next; return load(target - 1); },
+          key: filter,
+          page: index + 1,
+          knownPages: cursors.length,
+          hasNext: !!data.next,
+          move: (target) => {
+            if (target > index + 1 && !cursors[target - 1]) cursors[target - 1] = data.next;
+            return load(target - 1);
+          },
         });
       } catch (error) {
         if (seq !== generation) return;

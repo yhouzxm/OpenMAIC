@@ -109,7 +109,9 @@
         historyVersion = null,
         historyError = '',
         restoreReason = '';
-      const reviewLink = new RegExp('^#reteach-(' + uuid + ')-(' + uuid + ')-([1-9][0-9]{0,9})-([1-9][0-9]{0,9})$').exec(location.hash);
+      const reviewLink = new RegExp(
+        '^#reteach-(' + uuid + ')-(' + uuid + ')-([1-9][0-9]{0,9})-([1-9][0-9]{0,9})$',
+      ).exec(location.hash);
       let reviewOrigin = null;
       let reviewChecked = false;
       const controllers = new Set();
@@ -217,7 +219,10 @@
       async function request(command = null, key = null, url = outlineUrl) {
         const c = new AbortController();
         controllers.add(c);
-        const timer = setTimeout(() => c.abort(), url.startsWith(outlineUrl) || url.includes('/objective-review?') ? 10000 : 75000);
+        const timer = setTimeout(
+          () => c.abort(),
+          url.startsWith(outlineUrl) || url.includes('/objective-review?') ? 10000 : 75000,
+        );
         const headers = { 'x-zhiban-request': 'identity-v1' };
         try {
           if (command) {
@@ -270,7 +275,11 @@
         chapters = structuredClone(data.chapters);
         dirty = false;
         const incoming = flow();
-        if (location.hash === '#edit-outline' && role === 'teacher' && data.canManageContent === true) {
+        if (
+          location.hash === '#edit-outline' &&
+          role === 'teacher' &&
+          data.canManageContent === true
+        ) {
           root.classList.add('is-editing');
           history.replaceState(history.state, '', location.pathname + location.search);
         }
@@ -292,10 +301,17 @@
             focusChapter = chapter;
             root.classList.add('is-editing');
           }
-          if (target?.studyPlan?.objective && target.units.some((unit) => unit.kind === 'ACTIVITY' && unit.target === activity)) {
+          if (
+            target?.studyPlan?.objective &&
+            target.units.some((unit) => unit.kind === 'ACTIVITY' && unit.target === activity)
+          ) {
             try {
               const query = new URLSearchParams({ chapter, activity, publication, version });
-              const report = await request(null, null, `/api/zhiban/analytics/${tenant}/offerings/${offering.id}/objective-review?${query}`);
+              const report = await request(
+                null,
+                null,
+                `/api/zhiban/analytics/${tenant}/offerings/${offering.id}/objective-review?${query}`,
+              );
               if (!live()) return;
               reviewOrigin = { chapter, activity, version: Number(version), counts: report.counts };
             } catch {
@@ -396,12 +412,18 @@
       }
       const action = async (type, fields = {}) => {
         if (type === 'SAVE_OUTLINE') {
-          if (chapters.some((chapter) => {
-            const plan = chapter.studyPlan?.reteaching;
-            return plan && (!chapter.studyPlan.objective || !chapter.units.some(
-              (unit) => unit.kind === 'ACTIVITY' && unit.target === plan.activityId,
-            ));
-          })) {
+          if (
+            chapters.some((chapter) => {
+              const plan = chapter.studyPlan?.reteaching;
+              return (
+                plan &&
+                (!chapter.studyPlan.objective ||
+                  !chapter.units.some(
+                    (unit) => unit.kind === 'ACTIVITY' && unit.target === plan.activityId,
+                  ))
+              );
+            })
+          ) {
             notice.textContent = '补讲安排需要本章的学习目标和活动，请核对对应章节。';
             return false;
           }
@@ -1018,34 +1040,49 @@
         const content = el('article', undefined, 'course-reading-content');
         const title = el('h2', unit.title);
         title.tabIndex = -1;
-        const metadata = el('p', `所属章节：${readingEntries.find((entry) => entry.unit.id === unit.id)?.chapter.title ?? ''}　｜　类型：${activityLabel(unit)}`, 'course-reading-metadata');
+        const metadata = el(
+          'p',
+          `所属章节：${readingEntries.find((entry) => entry.unit.id === unit.id)?.chapter.title ?? ''}　｜　类型：${activityLabel(unit)}`,
+          'course-reading-metadata',
+        );
         content.append(title, metadata, panel);
         const footer = el('nav', undefined, 'course-reading-pagination');
         footer.setAttribute('aria-label', '知识点切换');
         const index = readingEntries.findIndex((entry) => entry.unit.id === unit.id);
-        for (const [offset, label] of [[-1, '上一个'], [1, '下一个']]) {
+        for (const [offset, label] of [
+          [-1, '上一个'],
+          [1, '下一个'],
+        ]) {
           const target = readingEntries[index + offset];
           const control = target?.control;
-          const available = control instanceof HTMLButtonElement || control instanceof HTMLAnchorElement;
-          const item = available && control instanceof HTMLAnchorElement
-            ? el('a', label, 'button secondary')
-            : button(label, () => control?.click(), !available);
+          const available =
+            control instanceof HTMLButtonElement || control instanceof HTMLAnchorElement;
+          const item =
+            available && control instanceof HTMLAnchorElement
+              ? el('a', label, 'button secondary')
+              : button(label, () => control?.click(), !available);
           if (item instanceof HTMLAnchorElement) item.href = control.href;
           if (offset === 1) item.classList.add('reading-next');
           if (available) item.title = target.unit.title;
           footer.append(item);
         }
         reader.append(header, directory, content, footer);
-        const background = [...workspace.children, document.querySelector('.topbar')].filter(Boolean);
+        const background = [...workspace.children, document.querySelector('.topbar')].filter(
+          Boolean,
+        );
         const inertBefore = background.map((element) => element.inert);
-        background.forEach((element) => { element.inert = true; });
+        background.forEach((element) => {
+          element.inert = true;
+        });
         workspace.append(reader);
         document.body.classList.add('is-reading-course');
         title.focus({ preventScroll: true });
         return () => {
           rowForPanel().append(panel);
           reader.remove();
-          background.forEach((element, index) => { element.inert = inertBefore[index]; });
+          background.forEach((element, index) => {
+            element.inert = inertBefore[index];
+          });
           document.body.classList.remove('is-reading-course');
         };
         function rowForPanel() {
@@ -1170,9 +1207,10 @@
             const item = el('div', undefined, 'chapter-study-field');
             item.dataset.field = key;
             // Omit the former device-switching tip from published learning instructions.
-            const display = key === 'deliverable'
-              ? plan[key].replace(/可先在手机保存[，,]\s*再用电脑(?:补充|补完)[。.]?/g, '').trim()
-              : plan[key];
+            const display =
+              key === 'deliverable'
+                ? plan[key].replace(/可先在手机保存[，,]\s*再用电脑(?:补充|补完)[。.]?/g, '').trim()
+                : plan[key];
             item.append(el('dt', label), el('dd', display));
             fields.append(item);
             continue;
@@ -1212,31 +1250,53 @@
         const section = el(editing ? 'details' : 'section', undefined, 'chapter-study-plan');
         section.append(el(editing ? 'summary' : 'h4', '补讲与再练'));
         if (!editing) {
-          if (!plan || !value.activities.some((activity) =>
-            activity.id === plan.activityId && activity.publishedVersion === plan.version && activity.status === 'PUBLISHED'
-          )) return null;
+          if (
+            !plan ||
+            !value.activities.some(
+              (activity) =>
+                activity.id === plan.activityId &&
+                activity.publishedVersion === plan.version &&
+                activity.status === 'PUBLISHED',
+            )
+          )
+            return null;
           section.append(el('p', plan.guidance, 'chapter-reteaching-guidance'));
           if (role === 'teacher' && !preview) {
             const link = el('a', '对照补讲前后作品');
-            link.href = href('analytics') + `#objectives-${chapter.id}-${plan.activityId}-${value.publicationNo}-${plan.version}-comparison`;
+            link.href =
+              href('analytics') +
+              `#objectives-${chapter.id}-${plan.activityId}-${value.publicationNo}-${plan.version}-comparison`;
             section.append(link);
           }
           return section;
         }
-        const available = [...new Set(chapter.units.filter((unit) => unit.kind === 'ACTIVITY').map((unit) => unit.target))]
+        const available = [
+          ...new Set(
+            chapter.units.filter((unit) => unit.kind === 'ACTIVITY').map((unit) => unit.target),
+          ),
+        ]
           .map((id) => value.activities.find((activity) => activity.id === id))
-          .filter((activity) => activity?.status === 'PUBLISHED' && activity.quizMode !== 'PRACTICE');
+          .filter(
+            (activity) => activity?.status === 'PUBLISHED' && activity.quizMode !== 'PRACTICE',
+          );
         if (!available.length && !plan) return null;
         section.open = !!origin || !!plan;
         if (origin) {
           const { counts } = origin;
-          section.append(el('p', `复盘依据 · 在班 ${counts.enrolled} 人，已提交 ${counts.submitted} 人，建议复核 ${counts.needsReview} 人。`, 'muted'));
+          section.append(
+            el(
+              'p',
+              `复盘依据 · 在班 ${counts.enrolled} 人，已提交 ${counts.submitted} 人，建议复核 ${counts.needsReview} 人。`,
+              'muted',
+            ),
+          );
         }
         const fields = el('div', undefined, 'chapter-study-fields');
         const activityLabel = el('label', '补讲对应活动');
         const activity = el('select');
         activity.append(new Option('选择已发布的活动', ''));
-        for (const item of available) activity.append(new Option(`${item.title} · v${item.publishedVersion}`, item.id));
+        for (const item of available)
+          activity.append(new Option(`${item.title} · v${item.publishedVersion}`, item.id));
         activity.value = origin?.activity ?? plan?.activityId ?? '';
         activity.disabled = busy || !!pending;
         activityLabel.append(activity);
@@ -1248,13 +1308,18 @@
         note.disabled = activity.disabled || !activity.value;
         noteLabel.append(note);
         const hint = el('p', undefined, 'muted');
-        hint.textContent = '填写补讲要点和再练指引。发布后开始对照该活动同一版本的前后提交，学员按该活动的截止和重交规则提交。';
+        hint.textContent =
+          '填写补讲要点和再练指引。发布后开始对照该活动同一版本的前后提交，学员按该活动的截止和重交规则提交。';
         const update = () => {
           const selected = available.find((item) => item.id === activity.value);
           const guidance = note.value.trim();
           const studyPlan = { ...chapter.studyPlan };
           if (selected && guidance) {
-            studyPlan.reteaching = { activityId: selected.id, version: selected.publishedVersion, guidance };
+            studyPlan.reteaching = {
+              activityId: selected.id,
+              version: selected.publishedVersion,
+              guidance,
+            };
           } else {
             delete studyPlan.reteaching;
           }
@@ -1269,8 +1334,15 @@
         note.oninput = update;
         fields.append(activityLabel, noteLabel);
         section.append(fields, hint);
-        if (plan?.version !== undefined && !available.some((item) => item.id === plan.activityId && item.publishedVersion === plan.version))
-          section.append(el('p', '原补讲安排绑定的活动版本已变化。请重新选择要对照的活动版本。', 'notice'));
+        if (
+          plan?.version !== undefined &&
+          !available.some(
+            (item) => item.id === plan.activityId && item.publishedVersion === plan.version,
+          )
+        )
+          section.append(
+            el('p', '原补讲安排绑定的活动版本已变化。请重新选择要对照的活动版本。', 'notice'),
+          );
         return section;
       }
       function chapterForm() {
@@ -1758,7 +1830,9 @@
         readingEntries = [];
         tree.replaceChildren();
         actions.replaceChildren();
-        heroActions?.querySelectorAll('[data-outline-hero-action]').forEach((item) => item.remove());
+        heroActions
+          ?.querySelectorAll('[data-outline-hero-action]')
+          .forEach((item) => item.remove());
         draftInfo.replaceChildren();
         draftInfo.hidden = !teacher;
         const units = displayed.reduce((n, c) => n + c.units.length, 0);
@@ -1775,7 +1849,9 @@
               draw();
             },
           );
-          actions.append(button(historyOpen ? '收起发布历史' : '发布历史', toggleHistory, historyBusy));
+          actions.append(
+            button(historyOpen ? '收起发布历史' : '发布历史', toggleHistory, historyBusy),
+          );
           edit.classList.add('outline-edit-toggle', 'primary');
           edit.classList.remove('secondary');
           edit.dataset.outlineHeroAction = 'true';
@@ -1993,7 +2069,17 @@
               'outline-unit-title',
             );
             const icon = window.zhibanMemberPresentation?.icon;
-            if (icon) line.append(icon(unit.kind === 'LECTURE' ? 'document' : unit.kind === 'MATERIAL' ? 'folder' : 'book', 'outline-content-icon'));
+            if (icon)
+              line.append(
+                icon(
+                  unit.kind === 'LECTURE'
+                    ? 'document'
+                    : unit.kind === 'MATERIAL'
+                      ? 'folder'
+                      : 'book',
+                  'outline-content-icon',
+                ),
+              );
             line.append(label, a);
             if (unit.progress)
               line.append(el('span', unit.progress.required ? '必修' : '选修', 'outline-required'));

@@ -74,9 +74,14 @@
   }
   function remember() {
     try {
-      sessionStorage.setItem(key, JSON.stringify(index < 100
-        ? { q, state, limit, cursors: cursors.slice(0, 100), index }
-        : { q, state, limit, cursors: [null], index: 0 }));
+      sessionStorage.setItem(
+        key,
+        JSON.stringify(
+          index < 100
+            ? { q, state, limit, cursors: cursors.slice(0, 100), index }
+            : { q, state, limit, cursors: [null], index: 0 },
+        ),
+      );
     } catch {
       /* Storage is optional and never an authorization source. */
     }
@@ -104,9 +109,10 @@
           link('显示全部课程', `/zhiban/${role}/grades?space=${tenant}`),
         );
       const form = el('form');
-      form.className = role === 'teacher'
-        ? 'course-filters teacher-course-picker'
-        : 'course-filters teacher-catalog-filters';
+      form.className =
+        role === 'teacher'
+          ? 'course-filters teacher-course-picker'
+          : 'course-filters teacher-catalog-filters';
       const label = el('label', '搜索课程或教学班'),
         search = el('input');
       search.type = 'search';

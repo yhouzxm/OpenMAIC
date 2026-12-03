@@ -41,7 +41,12 @@ export class ImportsService {
       this.port(actor, tx).registrations.mappings(actor, groups),
     );
   }
-  async registrations(ctx: AcademicContext, input: unknown, signal?: AbortSignal, tenantCode?: string) {
+  async registrations(
+    ctx: AcademicContext,
+    input: unknown,
+    signal?: AbortSignal,
+    tenantCode?: string,
+  ) {
     requireAcademic(typeof tenantCode === 'string' && /^[0-9]{1,7}$/.test(tenantCode));
     const { rows, commit, plan: approvedPlan } = registrationInput(input);
     requireAcademic(this.store.runForRelated, 'UNAVAILABLE');
@@ -52,20 +57,28 @@ export class ImportsService {
     const members = new Map<number, string>();
     const bindings = new Map<number, (string | null)[]>();
     const inspect = async (row: (typeof rows)[number], write: boolean) => {
-      const member = write ? members.get(row.line) : await this.store.run(ctx, null, (actor, tx) =>
-        this.port(actor, tx).registrations.member(actor, row),
-      );
+      const member = write
+        ? members.get(row.line)
+        : await this.store.run(ctx, null, (actor, tx) =>
+            this.port(actor, tx).registrations.member(actor, row),
+          );
       requireAcademic(member, 'CONFLICT');
       members.set(row.line, member);
       const teacher = await this.store.run(ctx, null, (actor, tx) =>
-        this.port(actor,tx).registrations.teacherMember(actor,row),
+        this.port(actor, tx).registrations.teacherMember(actor, row),
       );
-      return runRelated(ctx, member, (actor, tx) =>
-        this.port(actor, tx).registrations.apply(
-          actor, row, member, write ? (command, key) => tx.execute(actor, command, key) : undefined,
-          bindings.get(row.line),
-          tenantCode,
-        ),
+      return runRelated(
+        ctx,
+        member,
+        (actor, tx) =>
+          this.port(actor, tx).registrations.apply(
+            actor,
+            row,
+            member,
+            write ? (command, key) => tx.execute(actor, command, key) : undefined,
+            bindings.get(row.line),
+            tenantCode,
+          ),
         teacher ? [teacher] : [],
       );
     };
@@ -76,14 +89,19 @@ export class ImportsService {
         return {
           line: row.line,
           ...inspected,
-          studentBinding: createHash('sha256').update(JSON.stringify([ctx.tenantId, members.get(row.line)])).digest('hex'),
+          studentBinding: createHash('sha256')
+            .update(JSON.stringify([ctx.tenantId, members.get(row.line)]))
+            .digest('hex'),
         };
       } catch (error) {
         return {
           line: row.line,
           state: 'BLOCKED' as const,
           code: error instanceof AcademicError ? error.code : 'UNAVAILABLE',
-          field: error instanceof AcademicError && 'registrationField' in error ? error.registrationField : undefined,
+          field:
+            error instanceof AcademicError && 'registrationField' in error
+              ? error.registrationField
+              : undefined,
         };
       }
     };
@@ -106,8 +124,7 @@ export class ImportsService {
     const fingerprint = createHash('sha256')
       .update(JSON.stringify([ctx.tenantId, ctx.actorMembershipId, rows, [...members], plan]))
       .digest('hex');
-    if (!commit || blocked)
-      return { rows: plan, blocked, committed: false, plan: fingerprint };
+    if (!commit || blocked) return { rows: plan, blocked, committed: false, plan: fingerprint };
     requireAcademic(fingerprint === approvedPlan, 'CONFLICT');
     const result = [];
     const started = Date.now();
@@ -116,11 +133,15 @@ export class ImportsService {
       interrupted ||= Date.now() - started >= 8000 || !!signal?.aborted;
       const item = plan[index];
       const outcome: (typeof plan)[number] | { line: number; state: 'PENDING' } =
-        item.state === 'SKIP' && !item.mappingChanged && !item.addClassMember && !item.headTeacherChanged && !item.metadataChanged
-        ? item
-        : interrupted
-        ? { line: row.line, state: 'PENDING' as const }
-        : await check(row, true);
+        item.state === 'SKIP' &&
+        !item.mappingChanged &&
+        !item.addClassMember &&
+        !item.headTeacherChanged &&
+        !item.metadataChanged
+          ? item
+          : interrupted
+            ? { line: row.line, state: 'PENDING' as const }
+            : await check(row, true);
       result.push(outcome);
       interrupted ||= outcome.state === 'BLOCKED' || outcome.state === 'NEED_TERM';
     }
@@ -248,11 +269,15 @@ export class ImportsService {
             if (row.command.type === 'SAVE_DIRECTORY') {
               requireAcademic(tx.profile, 'UNAVAILABLE');
               await tx.profile.execute(a, row.command, row.commandKey);
-            } else if (row.command.type === 'CREATE_CLASS' && (row.command.registrationGroup || row.command.archive)) {
+            } else if (
+              row.command.type === 'CREATE_CLASS' &&
+              (row.command.registrationGroup || row.command.archive)
+            ) {
               const { registrationGroup, archive, ...create } = row.command;
               if (!checked.existingClass) await tx.execute(a, create, row.commandKey);
               if (archive) await port.saveClassArchive(a, String(create.code), archive);
-              if (registrationGroup && checked.needsMapping) await port.addClassMapping(a, String(create.code), registrationGroup);
+              if (registrationGroup && checked.needsMapping)
+                await port.addClassMapping(a, String(create.code), registrationGroup);
             } else await tx.execute(a, row.command as AcademicCommand, row.commandKey);
           }
           await port.state(a, id, row.line, row.state === 'SKIP' ? 'SKIPPED' : 'IMPORTED');

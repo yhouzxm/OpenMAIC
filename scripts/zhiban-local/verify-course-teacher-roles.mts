@@ -272,16 +272,53 @@ try {
     'responsible owner without assignment; tutor read; absent/revoked/wrong-scope/cross-tenant denial; workspace capabilities; outline/activity write denial',
   );
   const identityRuntime = pool('zhiban_runtime');
-  await tx(identityRuntime, identity => tx(business, async c => {
-    const academic = new AcademicPgTransaction(c, identity, owner, new Map(actors.map(a => [a.membershipId, true])));
-    for (const [member, revision] of [[tutor.membershipId, '1'], [owner.membershipId, '2']]) {
-      await academic.execute(owner, academicCommand({type:'ASSIGN_COURSE_TEACHER',id:course,revision,ownerMembershipId:member}), v7());
-      const row = (await c.query('SELECT status,published_version,owner_membership_id FROM zhiban_academic.courses WHERE tenant_id=$1 AND id=$2',[tenant,course])).rows[0];
-      assert.equal(row.status,'PUBLISHED'); assert.equal(row.published_version,1); assert.equal(row.owner_membership_id,member);
-    }
-  }));
-  await assert.rejects(tx(business, c => new AcademicPgTransaction(c,c,owner,new Map()).execute(owner,academicCommand({type:'DELETE_COURSE',id:course,revision:'3'}),v7())), (e:unknown)=>(e as {code?:string}).code==='23503');
-  checks.push('assign responsible teacher without changing publication; referenced course delete rejected');
+  await tx(identityRuntime, (identity) =>
+    tx(business, async (c) => {
+      const academic = new AcademicPgTransaction(
+        c,
+        identity,
+        owner,
+        new Map(actors.map((a) => [a.membershipId, true])),
+      );
+      for (const [member, revision] of [
+        [tutor.membershipId, '1'],
+        [owner.membershipId, '2'],
+      ]) {
+        await academic.execute(
+          owner,
+          academicCommand({
+            type: 'ASSIGN_COURSE_TEACHER',
+            id: course,
+            revision,
+            ownerMembershipId: member,
+          }),
+          v7(),
+        );
+        const row = (
+          await c.query(
+            'SELECT status,published_version,owner_membership_id FROM zhiban_academic.courses WHERE tenant_id=$1 AND id=$2',
+            [tenant, course],
+          )
+        ).rows[0];
+        assert.equal(row.status, 'PUBLISHED');
+        assert.equal(row.published_version, 1);
+        assert.equal(row.owner_membership_id, member);
+      }
+    }),
+  );
+  await assert.rejects(
+    tx(business, (c) =>
+      new AcademicPgTransaction(c, c, owner, new Map()).execute(
+        owner,
+        academicCommand({ type: 'DELETE_COURSE', id: course, revision: '3' }),
+        v7(),
+      ),
+    ),
+    (e: unknown) => (e as { code?: string }).code === '23503',
+  );
+  checks.push(
+    'assign responsible teacher without changing publication; referenced course delete rejected',
+  );
   const draft = await tx(business, (c) =>
     new LearningPgTransaction(c).execute(
       owner,
@@ -445,54 +482,232 @@ try {
   checks.push(
     'owner-change lock barrier; former owner denied; new owner allowed; withdrawn tutor denied',
   );
-  const originalLinks=(await admin.query(`SELECT
+  const originalLinks = (
+    await admin.query(
+      `SELECT
     (SELECT jsonb_agg(to_jsonb(x) ORDER BY id) FROM zhiban_learning.attempts x WHERE tenant_id=$1) AS attempts,
     (SELECT jsonb_agg(to_jsonb(x) ORDER BY id) FROM zhiban_learning.submissions x WHERE tenant_id=$1) AS submissions,
     (SELECT jsonb_agg(to_jsonb(x) ORDER BY id) FROM zhiban_academic.enrollments x WHERE tenant_id=$1) AS enrollments,
-    (SELECT jsonb_agg(to_jsonb(x) ORDER BY version) FROM zhiban_academic.course_versions x WHERE tenant_id=$1) AS versions`,[tenant])).rows[0];
-  const commands: Record<string, unknown>[]=[];
-  for(const [table,id,code]of [['courses',course,'00023'],['terms',term,'2026SPR'],['offerings',offering,'33008040002301']]) {
-    const row=(await admin.query(`SELECT *,revision::text,starts_on::text,ends_on::text FROM zhiban_academic.terms WHERE tenant_id=$1 AND id=$2`,[tenant,term])).rows[0];
-    const entity=table==='terms'?row:(await admin.query(`SELECT *,revision::text FROM zhiban_academic.${table} WHERE tenant_id=$1 AND id=$2`,[tenant,id])).rows[0];
-    const command=table==='courses'?{type:'EDIT_COURSE',id,revision:entity.revision,name:entity.name,description:entity.description,ownerMembershipId:entity.owner_membership_id,code}:table==='terms'?{type:'EDIT_TERM',id,revision:entity.revision,name:entity.name,startsOn:entity.starts_on,endsOn:entity.ends_on,code}:{type:'UPDATE_OFFERING',id,revision:entity.revision,name:entity.name,capacity:entity.capacity,status:entity.status,code};
-    await tx(business,c=>new AcademicPgTransaction(c,c,owner,new Map([[owner.membershipId,true]])).execute(owner,academicCommand(command),v7()));
-    const current=(await admin.query(`SELECT *,revision::text FROM zhiban_academic.${table} WHERE tenant_id=$1 AND id=$2`,[tenant,id])).rows[0];
-    assert.equal(current.code,code);assert.equal(current.id,id);if(table==='courses')assert.equal(current.status,'PUBLISHED');
-    await assert.rejects(tx(business,c=>new AcademicPgTransaction(c,c,owner,new Map()).execute(owner,academicCommand(command),v7())),/CONFLICT/);
-    commands.push({...command,revision:current.revision});
+    (SELECT jsonb_agg(to_jsonb(x) ORDER BY version) FROM zhiban_academic.course_versions x WHERE tenant_id=$1) AS versions`,
+      [tenant],
+    )
+  ).rows[0];
+  const commands: Record<string, unknown>[] = [];
+  for (const [table, id, code] of [
+    ['courses', course, '00023'],
+    ['terms', term, '2026SPR'],
+    ['offerings', offering, '33008040002301'],
+  ]) {
+    const row = (
+      await admin.query(
+        `SELECT *,revision::text,starts_on::text,ends_on::text FROM zhiban_academic.terms WHERE tenant_id=$1 AND id=$2`,
+        [tenant, term],
+      )
+    ).rows[0];
+    const entity =
+      table === 'terms'
+        ? row
+        : (
+            await admin.query(
+              `SELECT *,revision::text FROM zhiban_academic.${table} WHERE tenant_id=$1 AND id=$2`,
+              [tenant, id],
+            )
+          ).rows[0];
+    const command =
+      table === 'courses'
+        ? {
+            type: 'EDIT_COURSE',
+            id,
+            revision: entity.revision,
+            name: entity.name,
+            description: entity.description,
+            ownerMembershipId: entity.owner_membership_id,
+            code,
+          }
+        : table === 'terms'
+          ? {
+              type: 'EDIT_TERM',
+              id,
+              revision: entity.revision,
+              name: entity.name,
+              startsOn: entity.starts_on,
+              endsOn: entity.ends_on,
+              code,
+            }
+          : {
+              type: 'UPDATE_OFFERING',
+              id,
+              revision: entity.revision,
+              name: entity.name,
+              capacity: entity.capacity,
+              status: entity.status,
+              code,
+            };
+    await tx(business, (c) =>
+      new AcademicPgTransaction(c, c, owner, new Map([[owner.membershipId, true]])).execute(
+        owner,
+        academicCommand(command),
+        v7(),
+      ),
+    );
+    const current = (
+      await admin.query(
+        `SELECT *,revision::text FROM zhiban_academic.${table} WHERE tenant_id=$1 AND id=$2`,
+        [tenant, id],
+      )
+    ).rows[0];
+    assert.equal(current.code, code);
+    assert.equal(current.id, id);
+    if (table === 'courses') assert.equal(current.status, 'PUBLISHED');
+    await assert.rejects(
+      tx(business, (c) =>
+        new AcademicPgTransaction(c, c, owner, new Map()).execute(
+          owner,
+          academicCommand(command),
+          v7(),
+        ),
+      ),
+      /CONFLICT/,
+    );
+    commands.push({ ...command, revision: current.revision });
   }
-  await tx(business,async c=>{const page=await new WorkspacePgTransaction(c).read(owner,{kind:'courses',offering:null,q:'00023',state:'ALL',limit:20,after:null});assert.equal(page.rows[0].course_code,'00023');assert.equal(page.rows[0].id,offering);});
-  const afterLinks=(await admin.query(`SELECT
+  await tx(business, async (c) => {
+    const page = await new WorkspacePgTransaction(c).read(owner, {
+      kind: 'courses',
+      offering: null,
+      q: '00023',
+      state: 'ALL',
+      limit: 20,
+      after: null,
+    });
+    assert.equal(page.rows[0].course_code, '00023');
+    assert.equal(page.rows[0].id, offering);
+  });
+  const afterLinks = (
+    await admin.query(
+      `SELECT
     (SELECT jsonb_agg(to_jsonb(x) ORDER BY id) FROM zhiban_learning.attempts x WHERE tenant_id=$1) AS attempts,
     (SELECT jsonb_agg(to_jsonb(x) ORDER BY id) FROM zhiban_learning.submissions x WHERE tenant_id=$1) AS submissions,
     (SELECT jsonb_agg(to_jsonb(x) ORDER BY id) FROM zhiban_academic.enrollments x WHERE tenant_id=$1) AS enrollments,
-    (SELECT jsonb_agg(to_jsonb(x) ORDER BY version) FROM zhiban_academic.course_versions x WHERE tenant_id=$1) AS versions`,[tenant])).rows[0];
-  assert.deepEqual(afterLinks,originalLinks);
-  await admin.query("INSERT INTO zhiban_academic.courses(tenant_id,id,code,name,description,status,created_at,updated_at) VALUES($1,$2,'DUP_C','重复验证','','DRAFT',$3,$3)",[tenant,v7(),at]);
-  await admin.query("INSERT INTO zhiban_academic.terms(tenant_id,id,code,name,starts_on,ends_on) VALUES($1,$2,'DUP_T','重复验证','2026-01-01','2026-12-31')",[tenant,v7()]);
-  await admin.query("INSERT INTO zhiban_academic.offerings(tenant_id,id,course_id,course_version,term_id,code,name,capacity,status) VALUES($1,$2,$3,1,$4,'DUP_O','重复验证',20,'OPEN')",[tenant,v7(),course,term]);
-  for(const [index,duplicate]of ['DUP_C','DUP_T','DUP_O'].entries()) {
-    await assert.rejects(tx(business,c=>new AcademicPgTransaction(c,c,owner,new Map([[owner.membershipId,true]])).execute(owner,academicCommand({...commands[index],code:duplicate}),v7())),(e:unknown)=>(e as {code?:string}).code==='23505');
+    (SELECT jsonb_agg(to_jsonb(x) ORDER BY version) FROM zhiban_academic.course_versions x WHERE tenant_id=$1) AS versions`,
+      [tenant],
+    )
+  ).rows[0];
+  assert.deepEqual(afterLinks, originalLinks);
+  await admin.query(
+    "INSERT INTO zhiban_academic.courses(tenant_id,id,code,name,description,status,created_at,updated_at) VALUES($1,$2,'DUP_C','重复验证','','DRAFT',$3,$3)",
+    [tenant, v7(), at],
+  );
+  await admin.query(
+    "INSERT INTO zhiban_academic.terms(tenant_id,id,code,name,starts_on,ends_on) VALUES($1,$2,'DUP_T','重复验证','2026-01-01','2026-12-31')",
+    [tenant, v7()],
+  );
+  await admin.query(
+    "INSERT INTO zhiban_academic.offerings(tenant_id,id,course_id,course_version,term_id,code,name,capacity,status) VALUES($1,$2,$3,1,$4,'DUP_O','重复验证',20,'OPEN')",
+    [tenant, v7(), course, term],
+  );
+  for (const [index, duplicate] of ['DUP_C', 'DUP_T', 'DUP_O'].entries()) {
+    await assert.rejects(
+      tx(business, (c) =>
+        new AcademicPgTransaction(c, c, owner, new Map([[owner.membershipId, true]])).execute(
+          owner,
+          academicCommand({ ...commands[index], code: duplicate }),
+          v7(),
+        ),
+      ),
+      (e: unknown) => (e as { code?: string }).code === '23505',
+    );
   }
-  const first=await business.connect(),second=await business.connect();
+  const first = await business.connect(),
+    second = await business.connect();
   try {
-    await first.query('BEGIN');await first.query("SELECT set_config('app.tenant_id',$1,true)",[tenant]);
-    await second.query('BEGIN');await second.query("SELECT set_config('app.tenant_id',$1,true)",[tenant]);await second.query("SET LOCAL lock_timeout='150ms'");
-    const command={...commands[2],code:'33008040002302'};
-    await new AcademicPgTransaction(first,first,owner,new Map()).execute(owner,academicCommand(command),v7());
-    await assert.rejects(new AcademicPgTransaction(second,second,owner,new Map()).execute(owner,academicCommand({...command,code:'33008040002303'}),v7()),(e:unknown)=>(e as {code?:string}).code==='55P03');
-    await second.query('ROLLBACK');await first.query('COMMIT');
-    await assert.rejects(tx(business,c=>new AcademicPgTransaction(c,c,owner,new Map()).execute(owner,academicCommand({...command,code:'33008040002303'}),v7())),/CONFLICT/);
-  }finally{await first.query('ROLLBACK');await second.query('ROLLBACK');first.release();second.release();}
-  checks.push('three codes editable with leading zero preserved; UUID/history/publication retained; duplicates and stale/concurrent edits rejected');
+    await first.query('BEGIN');
+    await first.query("SELECT set_config('app.tenant_id',$1,true)", [tenant]);
+    await second.query('BEGIN');
+    await second.query("SELECT set_config('app.tenant_id',$1,true)", [tenant]);
+    await second.query("SET LOCAL lock_timeout='150ms'");
+    const command = { ...commands[2], code: '33008040002302' };
+    await new AcademicPgTransaction(first, first, owner, new Map()).execute(
+      owner,
+      academicCommand(command),
+      v7(),
+    );
+    await assert.rejects(
+      new AcademicPgTransaction(second, second, owner, new Map()).execute(
+        owner,
+        academicCommand({ ...command, code: '33008040002303' }),
+        v7(),
+      ),
+      (e: unknown) => (e as { code?: string }).code === '55P03',
+    );
+    await second.query('ROLLBACK');
+    await first.query('COMMIT');
+    await assert.rejects(
+      tx(business, (c) =>
+        new AcademicPgTransaction(c, c, owner, new Map()).execute(
+          owner,
+          academicCommand({ ...command, code: '33008040002303' }),
+          v7(),
+        ),
+      ),
+      /CONFLICT/,
+    );
+  } finally {
+    await first.query('ROLLBACK');
+    await second.query('ROLLBACK');
+    first.release();
+    second.release();
+  }
+  checks.push(
+    'three codes editable with leading zero preserved; UUID/history/publication retained; duplicates and stale/concurrent edits rejected',
+  );
   const unused = v7();
-  await admin.query("INSERT INTO zhiban_academic.courses(tenant_id,id,code,name,description,status,created_at,updated_at) VALUES($1,$2,'UNUSED','未使用课程','','DRAFT',$3,$3)",[tenant,unused,at]);
-  await tx(business,c=>new AcademicPgTransaction(c,c,owner,new Map()).execute(owner,academicCommand({type:'DELETE_COURSE',id:unused,revision:'1'}),v7()));
-  assert.equal((await admin.query('SELECT 1 FROM zhiban_academic.courses WHERE tenant_id=$1 AND id=$2',[tenant,unused])).rowCount,0);
-  const beforeArchive=(await admin.query('SELECT revision::text FROM zhiban_academic.courses WHERE tenant_id=$1 AND id=$2',[tenant,course])).rows[0];
-  await tx(business,c=>new AcademicPgTransaction(c,c,owner,new Map()).execute(owner,academicCommand({type:'ARCHIVE_COURSE',id:course,revision:beforeArchive.revision}),v7()));
-  assert.equal((await admin.query('SELECT status FROM zhiban_academic.courses WHERE tenant_id=$1 AND id=$2',[tenant,course])).rows[0].status,'ARCHIVED');
-  assert.ok((await admin.query('SELECT 1 FROM zhiban_learning.submissions WHERE tenant_id=$1',[tenant])).rowCount);
+  await admin.query(
+    "INSERT INTO zhiban_academic.courses(tenant_id,id,code,name,description,status,created_at,updated_at) VALUES($1,$2,'UNUSED','未使用课程','','DRAFT',$3,$3)",
+    [tenant, unused, at],
+  );
+  await tx(business, (c) =>
+    new AcademicPgTransaction(c, c, owner, new Map()).execute(
+      owner,
+      academicCommand({ type: 'DELETE_COURSE', id: unused, revision: '1' }),
+      v7(),
+    ),
+  );
+  assert.equal(
+    (
+      await admin.query('SELECT 1 FROM zhiban_academic.courses WHERE tenant_id=$1 AND id=$2', [
+        tenant,
+        unused,
+      ])
+    ).rowCount,
+    0,
+  );
+  const beforeArchive = (
+    await admin.query(
+      'SELECT revision::text FROM zhiban_academic.courses WHERE tenant_id=$1 AND id=$2',
+      [tenant, course],
+    )
+  ).rows[0];
+  await tx(business, (c) =>
+    new AcademicPgTransaction(c, c, owner, new Map()).execute(
+      owner,
+      academicCommand({ type: 'ARCHIVE_COURSE', id: course, revision: beforeArchive.revision }),
+      v7(),
+    ),
+  );
+  assert.equal(
+    (
+      await admin.query('SELECT status FROM zhiban_academic.courses WHERE tenant_id=$1 AND id=$2', [
+        tenant,
+        course,
+      ])
+    ).rows[0].status,
+    'ARCHIVED',
+  );
+  assert.ok(
+    (await admin.query('SELECT 1 FROM zhiban_learning.submissions WHERE tenant_id=$1', [tenant]))
+      .rowCount,
+  );
   checks.push('unused course physically deleted; archive preserves submissions');
   console.log(
     JSON.stringify({

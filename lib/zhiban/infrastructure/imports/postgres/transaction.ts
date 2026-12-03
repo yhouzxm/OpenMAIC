@@ -147,7 +147,9 @@ export class ImportsPgTransaction {
       const group = command.type === 'CREATE_CLASS' ? command.registrationGroup : undefined;
       const archive = command.type === 'CREATE_CLASS' ? command.archive : undefined;
       if ((group || archive) && write)
-        await this.db.query('SELECT pg_advisory_xact_lock(hashtextextended($1,0))', ['registration-import:' + a.tenantId]);
+        await this.db.query('SELECT pg_advisory_xact_lock(hashtextextended($1,0))', [
+          'registration-import:' + a.tenantId,
+        ]);
       const table =
         c.type === 'CREATE_TERM'
           ? 'terms'
@@ -223,10 +225,12 @@ export class ImportsPgTransaction {
       if (archive) {
         existingClass = !!before;
         requireAcademic(!before || before.active === true, 'INVALID_STATE');
-        const [record] = before ? await query(
-          'SELECT revision::text, fields = $3::jsonb AS identical FROM zhiban_imports.class_archives WHERE tenant_id=$1 AND class_id=$2',
-          [a.tenantId, before.id, JSON.stringify(archive)],
-        ) : [];
+        const [record] = before
+          ? await query(
+              'SELECT revision::text, fields = $3::jsonb AS identical FROM zhiban_imports.class_archives WHERE tenant_id=$1 AND class_id=$2',
+              [a.tenantId, before.id, JSON.stringify(archive)],
+            )
+          : [];
         if (!record?.identical) state = 'READY';
         facts = { classFacts: facts, archiveRevision: record?.revision ?? null };
       }

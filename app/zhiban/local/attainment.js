@@ -138,7 +138,8 @@
   const alert = el('p');
   alert.setAttribute('role', 'alert');
   root.append(el('h1', mode === 'ADMIN' ? '校内证书与跨班学分管理' : '校内学习成果'), alert);
-  const scopeNote = '校内学习成果记录，仅供校内教学使用，不代表职业资格。记录固定总评依据；成绩更正后会标记需复核，撤销保留历史。';
+  const scopeNote =
+    '校内学习成果记录，仅供校内教学使用，不代表职业资格。记录固定总评依据；成绩更正后会标记需复核，撤销保留历史。';
   if (mode !== 'ADMIN') text(root, scopeNote);
   const work = el('div'),
     ledger = el('div');
@@ -256,7 +257,10 @@
               sourceDigest: total.sourceDigest,
               reason: n.value,
             }),
-            async () => { await records(); selectPanel(2); },
+            async () => {
+              await records();
+              selectPanel(2);
+            },
           );
     }
   }
@@ -373,7 +377,12 @@
           member = null;
           await refresh();
         });
-        text(sourcePanel, currentOffering ? '已选教学班：' + (offeringName || currentOffering) : '请先选择来源教学班。');
+        text(
+          sourcePanel,
+          currentOffering
+            ? '已选教学班：' + (offeringName || currentOffering)
+            : '请先选择来源教学班。',
+        );
         const r = await get({ view: 'RULES' });
         creditRules = r.rows;
         let source = null,

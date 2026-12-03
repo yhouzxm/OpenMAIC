@@ -338,118 +338,123 @@ const serve = process.argv.includes('--serve'),
     rosterTrial ||
     uatFixes ||
     process.argv.includes('--trial'),
-  evidenceName =
-    directoryContactEdit ? 'zhiban-directory-contact-edit' : classGradebook
+  evidenceName = directoryContactEdit
+    ? 'zhiban-directory-contact-edit'
+    : classGradebook
       ? 'zhiban-class-gradebook'
       : localPgMajor === 18
-      ? 'zhiban-pg18'
-      : courseLiveFocus
-        ? 'zhiban-course-live'
-        : courseResultsFocus
-          ? 'zhiban-course-results-harness'
-          : serviceCenterFocus
-            ? 'zhiban-service-center-harness'
-            : multimodalFocus
-              ? 'zhiban-multimodal'
-              : nativeArchiveFocus
-                ? 'zhiban-native-archive'
-                : nativePblFocus
-                  ? 'zhiban-native-pbl'
-                  : classroomAiFocus
-                    ? 'zhiban-classroom-ai'
-                    : authoringFocus
-                      ? 'zhiban-native-authoring'
-                      : attainmentFocus
-                        ? 'zhiban-attainment'
-                        : emaFocus
-                          ? 'zhiban-ema'
-                          : pblFocus
-                            ? 'zhiban-pbl'
-                            : flowFocus
-                              ? simulationFocus
-                                ? 'zhiban-simulation'
-                                : 'zhiban-flow'
-                              : resourcesFocus
-                                ? process.argv.includes('--resources-browser-continuation')
-                                  ? 'zhiban-resources-bundle-continuation'
-                                  : 'zhiban-resources-bundle'
-                                : avatarFocus
-                                  ? 'zhiban-avatar'
-                                  : gradebookExportFocus
-                                    ? 'zhiban-gradebook-export'
-                                    : importsFocus
-                                      ? 'zhiban-imports'
-                                      : loginIdentifiersFocus
-                                        ? 'zhiban-login-identifiers'
-                                        : accountStatusFocus
-                                          ? 'zhiban-account-status'
-                                          : onboardingFocus
-                                            ? accountOpeningFocus ? 'zhiban-account-opening' : onboardingBatchOnly ? 'zhiban-onboarding-batch' : 'zhiban-onboarding'
-                                            : tutorFocus
-                                              ? 'zhiban-tutor'
-                                              : learnerFocus
-                                                ? 'zhiban-learner'
-                                                : conceptFocus
-                                                  ? 'zhiban-concept'
-                                                  : riskFocus
-                                                    ? 'zhiban-risk'
-                                                    : remediationFocus
-                                                      ? 'zhiban-remediation'
-                                                      : remindersFocus
-                                                        ? 'zhiban-reminders'
-                                                        : casesFocus
-                                                          ? 'zhiban-followup-cases'
-                                                          : followupsFocus
-                                                            ? 'zhiban-teacher-followups'
-                                                            : resultsFocus
-                                                              ? 'zhiban-classroom-results'
-                                                              : jointFocus
-                                                                ? 'zhiban-joint-classroom'
-                                                                : attemptRuntimeFocus
-                                                                  ? 'zhiban-attempt-runtime'
-                                                                  : interactiveFocus
-                                                                    ? 'zhiban-interactive'
-                                                                    : playerFocus
-                                                                      ? nativeClassroomFocus
-                                                                        ? 'zhiban-native-classroom'
-                                                                        : 'zhiban-native-player'
-                                                                      : productFocus
-                                                                        ? 'zhiban-lesson-product'
-                                                                        : lessonFocus
-                                                                          ? 'zhiban-ai-lesson'
-                                                                          : unifiedTrial
-                                                                            ? 'zhiban-trial-content'
-                                                                            : trustedFiles
-                                                                              ? 'zhiban-trusted-files'
-                                                                              : attachments
-                                                                                ? 'zhiban-submission-files'
-                                                                                : gradebookCsv
-                                                                                  ? 'zhiban-gradebook-csv'
-                                                                                  : gradebook
-                                                                                    ? 'zhiban-gradebook'
-                                                                                    : classroomEdit
-                                                                                      ? 'zhiban-classroom-edit'
-                                                                                      : sharedClassroom
-                                                                                        ? 'zhiban-shared-classroom'
-                                                                                        : trialContent
-                                                                                          ? 'zhiban-trial-content'
-                                                                                          : classroomFixes
-                                                                                            ? 'zhiban-classroom-fixes'
-                                                                                            : rosterTrial
-                                                                                              ? 'zhiban-trial-roster-fixes'
-                                                                                              : uatRound2
-                                                                                                ? 'zhiban-trial-uat2-fixes'
-                                                                                                : uatFixes
-                                                                                                  ? 'zhiban-uat-fixes'
-                                                                                                  : trial
-                                                                                                    ? 'zhiban-trial'
-                                                                                                    : history
-                                                                                                      ? 'm6-management-history'
-                                                                                                      : courseOwner
-                                                                                                        ? 'm6-course-owner'
-                                                                                                        : adminWorkspace
-                                                                                                          ? 'm6-admin-workspace'
-                                                                                                          : 'm6-catalog',
+        ? 'zhiban-pg18'
+        : courseLiveFocus
+          ? 'zhiban-course-live'
+          : courseResultsFocus
+            ? 'zhiban-course-results-harness'
+            : serviceCenterFocus
+              ? 'zhiban-service-center-harness'
+              : multimodalFocus
+                ? 'zhiban-multimodal'
+                : nativeArchiveFocus
+                  ? 'zhiban-native-archive'
+                  : nativePblFocus
+                    ? 'zhiban-native-pbl'
+                    : classroomAiFocus
+                      ? 'zhiban-classroom-ai'
+                      : authoringFocus
+                        ? 'zhiban-native-authoring'
+                        : attainmentFocus
+                          ? 'zhiban-attainment'
+                          : emaFocus
+                            ? 'zhiban-ema'
+                            : pblFocus
+                              ? 'zhiban-pbl'
+                              : flowFocus
+                                ? simulationFocus
+                                  ? 'zhiban-simulation'
+                                  : 'zhiban-flow'
+                                : resourcesFocus
+                                  ? process.argv.includes('--resources-browser-continuation')
+                                    ? 'zhiban-resources-bundle-continuation'
+                                    : 'zhiban-resources-bundle'
+                                  : avatarFocus
+                                    ? 'zhiban-avatar'
+                                    : gradebookExportFocus
+                                      ? 'zhiban-gradebook-export'
+                                      : importsFocus
+                                        ? 'zhiban-imports'
+                                        : loginIdentifiersFocus
+                                          ? 'zhiban-login-identifiers'
+                                          : accountStatusFocus
+                                            ? 'zhiban-account-status'
+                                            : onboardingFocus
+                                              ? accountOpeningFocus
+                                                ? 'zhiban-account-opening'
+                                                : onboardingBatchOnly
+                                                  ? 'zhiban-onboarding-batch'
+                                                  : 'zhiban-onboarding'
+                                              : tutorFocus
+                                                ? 'zhiban-tutor'
+                                                : learnerFocus
+                                                  ? 'zhiban-learner'
+                                                  : conceptFocus
+                                                    ? 'zhiban-concept'
+                                                    : riskFocus
+                                                      ? 'zhiban-risk'
+                                                      : remediationFocus
+                                                        ? 'zhiban-remediation'
+                                                        : remindersFocus
+                                                          ? 'zhiban-reminders'
+                                                          : casesFocus
+                                                            ? 'zhiban-followup-cases'
+                                                            : followupsFocus
+                                                              ? 'zhiban-teacher-followups'
+                                                              : resultsFocus
+                                                                ? 'zhiban-classroom-results'
+                                                                : jointFocus
+                                                                  ? 'zhiban-joint-classroom'
+                                                                  : attemptRuntimeFocus
+                                                                    ? 'zhiban-attempt-runtime'
+                                                                    : interactiveFocus
+                                                                      ? 'zhiban-interactive'
+                                                                      : playerFocus
+                                                                        ? nativeClassroomFocus
+                                                                          ? 'zhiban-native-classroom'
+                                                                          : 'zhiban-native-player'
+                                                                        : productFocus
+                                                                          ? 'zhiban-lesson-product'
+                                                                          : lessonFocus
+                                                                            ? 'zhiban-ai-lesson'
+                                                                            : unifiedTrial
+                                                                              ? 'zhiban-trial-content'
+                                                                              : trustedFiles
+                                                                                ? 'zhiban-trusted-files'
+                                                                                : attachments
+                                                                                  ? 'zhiban-submission-files'
+                                                                                  : gradebookCsv
+                                                                                    ? 'zhiban-gradebook-csv'
+                                                                                    : gradebook
+                                                                                      ? 'zhiban-gradebook'
+                                                                                      : classroomEdit
+                                                                                        ? 'zhiban-classroom-edit'
+                                                                                        : sharedClassroom
+                                                                                          ? 'zhiban-shared-classroom'
+                                                                                          : trialContent
+                                                                                            ? 'zhiban-trial-content'
+                                                                                            : classroomFixes
+                                                                                              ? 'zhiban-classroom-fixes'
+                                                                                              : rosterTrial
+                                                                                                ? 'zhiban-trial-roster-fixes'
+                                                                                                : uatRound2
+                                                                                                  ? 'zhiban-trial-uat2-fixes'
+                                                                                                  : uatFixes
+                                                                                                    ? 'zhiban-uat-fixes'
+                                                                                                    : trial
+                                                                                                      ? 'zhiban-trial'
+                                                                                                      : history
+                                                                                                        ? 'm6-management-history'
+                                                                                                        : courseOwner
+                                                                                                          ? 'm6-course-owner'
+                                                                                                          : adminWorkspace
+                                                                                                            ? 'm6-admin-workspace'
+                                                                                                            : 'm6-catalog',
   httpsPort = shadow141
     ? 3477
     : localPgMajor === 18
@@ -783,7 +788,8 @@ async function main() {
     ]) {
       const dir = resolve(`lib/zhiban/infrastructure/${ctx}/postgres/migrations`);
       for (const f of (await readdir(dir)).filter((f) => f.endsWith('.sql')).sort()) {
-        if (directoryContactEdit && ctx === 'profile' && f === '0006_directory_contact_edits.sql') continue;
+        if (directoryContactEdit && ctx === 'profile' && f === '0006_directory_contact_edits.sql')
+          continue;
         const file = join(dir, f),
           sql = await readFile(file, 'utf8');
         sourceHashes[file] = hash(sql);
@@ -885,7 +891,8 @@ async function main() {
       await admin.query('SET LOCAL ROLE zhiban_identity_owner');
       await admin.query(sql);
       await admin.query('INSERT INTO zhiban_account_opening.schema_migrations VALUES($1,$2)', [
-        file.slice(0, 4), hash(sql),
+        file.slice(0, 4),
+        hash(sql),
       ]);
       await admin.query('COMMIT');
     }
@@ -918,12 +925,29 @@ async function main() {
         environment_ref: admission.environment,
         created_at: String(now),
         window_ms: '60000',
-        global_limit: accountStatusFocus || loginIdentifiersFocus || onboardingBatchOnly ? '1000' : '100',
-        ip_limit: initial ? null : accountStatusFocus || loginIdentifiersFocus || onboardingBatchOnly ? '300' : '30',
-        locator_limit: initial ? null : accountStatusFocus || loginIdentifiersFocus || onboardingBatchOnly ? '200' : '15',
-        pair_limit: initial ? null : accountStatusFocus || loginIdentifiersFocus || onboardingBatchOnly ? '200' : '15',
+        global_limit:
+          accountStatusFocus || loginIdentifiersFocus || onboardingBatchOnly ? '1000' : '100',
+        ip_limit: initial
+          ? null
+          : accountStatusFocus || loginIdentifiersFocus || onboardingBatchOnly
+            ? '300'
+            : '30',
+        locator_limit: initial
+          ? null
+          : accountStatusFocus || loginIdentifiersFocus || onboardingBatchOnly
+            ? '200'
+            : '15',
+        pair_limit: initial
+          ? null
+          : accountStatusFocus || loginIdentifiersFocus || onboardingBatchOnly
+            ? '200'
+            : '15',
         user_limit:
-          purpose === 'LOGIN' ? null : accountStatusFocus || loginIdentifiersFocus || onboardingBatchOnly ? '200' : '15',
+          purpose === 'LOGIN'
+            ? null
+            : accountStatusFocus || loginIdentifiersFocus || onboardingBatchOnly
+              ? '200'
+              : '15',
         max_buckets: '1000',
       };
       const digest = admissionPolicyDigest(policy);
@@ -1253,7 +1277,8 @@ async function main() {
       await loadClassroom(businessPool, unifiedTrial && !!contentInstallation?.jointHash),
       true,
     );
-  const profileEnabled = directoryContactEdit || (unifiedTrial && (await loadProfile(businessPool)));
+  const profileEnabled =
+    directoryContactEdit || (unifiedTrial && (await loadProfile(businessPool)));
   if (unifiedTrial) assert.equal(profileEnabled, true);
   const identifiersEnabled = unifiedTrial && (await loadLoginIdentifiers(auth));
   const identifiers = new LoginIdentifiers(auth, composition, identifiersEnabled);
@@ -1274,8 +1299,9 @@ async function main() {
   const materialEnabled = unifiedTrial && (await loadMaterial(businessPool));
   if (unifiedTrial) assert.equal(materialEnabled, true);
   const scanner =
-    !onboardingBatchOnly && trustedFiles &&
-      (localPgMajor === 16 || Boolean(process.env.ZHIBAN_SCANNER_PROFILE))
+    !onboardingBatchOnly &&
+    trustedFiles &&
+    (localPgMajor === 16 || Boolean(process.env.ZHIBAN_SCANNER_PROFILE))
       ? await loadClamAv(
           process.env.ZHIBAN_SCANNER_PROFILE ?? '',
           process.env.ZHIBAN_SCANNER_PROFILE_SHA256 ?? '',
@@ -1354,7 +1380,9 @@ async function main() {
   const ordinaryCredentials = new OrdinaryCredentials(auth, hasher, onboardingEnabled);
   const httpPlatform = accountOpeningFocus ? platformHttp(composition, control, origin) : null;
   const httpAccountOpening = accountOpeningHttp(
-    accountOpeningFocus ? new AccountOpening(control, composition.security, admission.hmacKey, businessPool) : null,
+    accountOpeningFocus
+      ? new AccountOpening(control, composition.security, admission.hmacKey, businessPool)
+      : null,
     composition.security,
     origin,
   );
@@ -1838,10 +1866,12 @@ async function main() {
         '/zhiban/login-identifiers.js': ['login-identifiers.js', 'text/javascript'],
         '/zhiban/admin/onboarding': ['onboarding.html', 'text/html'],
         '/zhiban/onboarding.js': ['onboarding.js', 'text/javascript'],
-        ...(accountOpeningFocus ? {
-          '/zhiban/platform': ['platform.html', 'text/html'],
-          '/zhiban/platform.js': ['platform.js', 'text/javascript'],
-        } : {}),
+        ...(accountOpeningFocus
+          ? {
+              '/zhiban/platform': ['platform.html', 'text/html'],
+              '/zhiban/platform.js': ['platform.js', 'text/javascript'],
+            }
+          : {}),
         '/zhiban/account-opening.js': ['account-opening.js', 'text/javascript'],
         '/zhiban/onboarding.css': ['onboarding.css', 'text/css'],
         '/zhiban/activate-account': ['account-setup.html', 'text/html'],
@@ -2068,67 +2098,79 @@ async function main() {
                                           ? await httpDirectory(request)
                                           : url.pathname.startsWith('/api/zhiban/roster/')
                                             ? await httpRoster(request)
-                                            : httpPlatform && url.pathname.startsWith('/api/zhiban/platform')
+                                            : httpPlatform &&
+                                                url.pathname.startsWith('/api/zhiban/platform')
                                               ? await httpPlatform(request)
-                                              : url.pathname.startsWith('/api/zhiban/account-opening/')
+                                              : url.pathname.startsWith(
+                                                    '/api/zhiban/account-opening/',
+                                                  )
                                                 ? await httpAccountOpening(request)
-                                            : url.pathname === '/api/zhiban/onboarding/claim'
-                                              ? await httpAccountSetup(
-                                                  request,
-                                                  incoming.socket.remoteAddress ?? 'UNKNOWN',
-                                                )
-                                              : url.pathname.startsWith('/api/zhiban/onboarding/')
-                                                ? await httpAccountRequests(request)
-                                                : url.pathname.startsWith('/api/zhiban/tutor/') &&
-                                                    httpTutor
-                                                  ? await httpTutor(request)
-                                                  : url.pathname.startsWith('/api/zhiban/learner/')
-                                                    ? await httpLearner(request)
+                                                : url.pathname === '/api/zhiban/onboarding/claim'
+                                                  ? await httpAccountSetup(
+                                                      request,
+                                                      incoming.socket.remoteAddress ?? 'UNKNOWN',
+                                                    )
+                                                  : url.pathname.startsWith(
+                                                        '/api/zhiban/onboarding/',
+                                                      )
+                                                    ? await httpAccountRequests(request)
                                                     : url.pathname.startsWith(
-                                                          '/api/zhiban/concept/',
-                                                        )
-                                                      ? await httpConcept(request)
-                                                      : url.pathname.startsWith('/api/zhiban/risk/')
-                                                        ? await httpRisk(request)
+                                                          '/api/zhiban/tutor/',
+                                                        ) && httpTutor
+                                                      ? await httpTutor(request)
+                                                      : url.pathname.startsWith(
+                                                            '/api/zhiban/learner/',
+                                                          )
+                                                        ? await httpLearner(request)
                                                         : url.pathname.startsWith(
-                                                              '/api/zhiban/remediation/',
+                                                              '/api/zhiban/concept/',
                                                             )
-                                                          ? await httpRemediation(request)
+                                                          ? await httpConcept(request)
                                                           : url.pathname.startsWith(
-                                                                '/api/zhiban/reminders/',
+                                                                '/api/zhiban/risk/',
                                                               )
-                                                            ? await httpReminders(request)
+                                                            ? await httpRisk(request)
                                                             : url.pathname.startsWith(
-                                                                  '/api/zhiban/progress/',
+                                                                  '/api/zhiban/remediation/',
                                                                 )
-                                                              ? await httpProgress(request)
+                                                              ? await httpRemediation(request)
                                                               : url.pathname.startsWith(
-                                                                    '/api/zhiban/analytics/',
+                                                                    '/api/zhiban/reminders/',
                                                                   )
-                                                                ? await httpAnalytics(request)
+                                                                ? await httpReminders(request)
                                                                 : url.pathname.startsWith(
-                                                                      '/api/zhiban/academic/',
+                                                                      '/api/zhiban/progress/',
                                                                     )
-                                                                  ? await httpAcademic(request)
+                                                                  ? await httpProgress(request)
                                                                   : url.pathname.startsWith(
-                                                                        '/api/zhiban/learning/',
+                                                                        '/api/zhiban/analytics/',
                                                                       )
-                                                                    ? await httpLearning(request)
+                                                                    ? await httpAnalytics(request)
                                                                     : url.pathname.startsWith(
-                                                                          '/api/zhiban/assessment/',
+                                                                          '/api/zhiban/academic/',
                                                                         )
-                                                                      ? await httpAssessment(
-                                                                          request,
-                                                                        )
+                                                                      ? await httpAcademic(request)
                                                                       : url.pathname.startsWith(
-                                                                            '/api/zhiban/identity/',
+                                                                            '/api/zhiban/learning/',
                                                                           )
-                                                                        ? await facade.handle(
+                                                                        ? await httpLearning(
                                                                             request,
                                                                           )
-                                                                        : new Response(null, {
-                                                                            status: 404,
-                                                                          });
+                                                                        : url.pathname.startsWith(
+                                                                              '/api/zhiban/assessment/',
+                                                                            )
+                                                                          ? await httpAssessment(
+                                                                              request,
+                                                                            )
+                                                                          : url.pathname.startsWith(
+                                                                                '/api/zhiban/identity/',
+                                                                              )
+                                                                            ? await facade.handle(
+                                                                                request,
+                                                                              )
+                                                                            : new Response(null, {
+                                                                                status: 404,
+                                                                              });
       outgoing.writeHead(r.status, Object.fromEntries(r.headers));
       if (r.body) {
         const reader = r.body.getReader();
@@ -4198,7 +4240,9 @@ async function main() {
                                               : accountStatusFocus
                                                 ? 'CONTROLLED_GLOBAL_ACCOUNT_DISABLE_RESTORE_AND_TENANT_DIRECTORY_ONLY'
                                                 : onboardingFocus
-                                                  ? accountOpeningFocus ? 'LOCAL_ACCOUNT_OPENING_DELEGATION_APPROVAL_AND_BULK_REPLAY' : 'ORDINARY_ACCOUNT_CONTROL_CREATE_RECIPIENT_FIRST_PASSWORD_AND_LOGIN_ONLY'
+                                                  ? accountOpeningFocus
+                                                    ? 'LOCAL_ACCOUNT_OPENING_DELEGATION_APPROVAL_AND_BULK_REPLAY'
+                                                    : 'ORDINARY_ACCOUNT_CONTROL_CREATE_RECIPIENT_FIRST_PASSWORD_AND_LOGIN_ONLY'
                                                   : tutorFocus
                                                     ? 'COURSE_TUTOR_NATIVE_AGENT_AUTHORIZATION_AND_GOVERNANCE_ONLY'
                                                     : learnerFocus
@@ -4342,97 +4386,101 @@ try {
         at: new Date().toISOString(),
         node: process.version,
         ...(localPgMajor === 16 ? { pg16: pg } : { pg18: pg }),
-        scope: directoryContactEdit ? 'LOCAL_MEMBER_CONTACT_EDIT' : classGradebook
-          ? 'LOCAL_CLASS_GRADEBOOK_HTTP_DOWNLOAD'
-          : pg18Acceptance
-          ? 'PG18_FULL_HOST_NATIVE_PUBLICATION_RUNTIME_AND_NEGATIVE_GATES'
-          : courseLiveFocus
-            ? 'LOCAL_NATIVE_MP4_AND_TEACHER_SHARED_PRESENTATION'
-            : courseResultsFocus
-              ? 'LOCAL_TRUSTED_COURSE_RESULTS_TO_FORMAL_SUBMISSION'
-              : serviceCenterFocus
-                ? 'LOCAL_ADMIN_SERVICE_CENTER_NO_EXTERNAL_PROVIDER_CALLS'
-                : multimodalFocus
-                  ? 'LOCAL_MATERIALS_AND_MEDIA_AVAILABLE_SCOPE_NO_EXTERNAL_PROVIDER'
-                  : nativeArchiveFocus
-                    ? 'LOCAL_NATIVE_ARCHIVE_EXPORT_AND_OWNER_BOUND_RESTORE'
-                    : nativePblFocus
-                      ? 'LOCAL_NATIVE_AUTONOMOUS_PBL_FIXED_PUBLICATION_AND_PERSONAL_STATE'
-                      : classroomAiFocus
-                        ? 'LOCAL_NATIVE_AI_CLASSROOM_FIXED_PUBLICATION_AND_PERSONAL_RUNTIME'
-                        : authoringFocus
-                          ? 'LOCAL_NATIVE_WORKSPACE_FULL_DOCUMENT_ASSET_ADOPTION_PUBLICATION'
-                          : simulationFocus
-                            ? 'LOCAL_SERVER_CALCULATED_SIMULATION_AND_ORIGINAL_REPORT_GRADING'
-                            : attainmentFocus
-                              ? 'LOCAL_SCHOOL_CERTIFICATE_CROSS_CLASS_CREDIT_RESTRICTED_SERVICE_GRADING'
-                              : emaFocus
-                                ? 'LOCAL_EMA_SIX_DIMENSION_JOURNEY'
-                                : pblFocus
-                                  ? 'LOCAL_P6_NATIVE_DESIGN_GROUP_COLLABORATION_JOINT_SUBMISSION_TEACHER_EVALUATION'
-                                  : avatarFocus
-                                    ? 'LOCAL_SELF_AVATAR_AND_RESTRICTED_DIRECTORY'
-                                    : gradebookExportFocus
-                                      ? 'LOCAL_BOUNDED_FILTERED_GRADEBOOK_CSV_ONLY'
-                                      : importsFocus
-                                        ? 'ACADEMIC_MULTI_IMPORT_AND_DURABLE_BATCH_RESULTS_ONLY'
-                                        : loginIdentifiersFocus
-                                          ? 'CONTROLLED_LOGIN_IDENTIFIER_NOMINATION_RECIPIENT_BINDING_LOGIN_AND_DIRECTORY_ONLY'
-                                          : accountStatusFocus
-                                            ? 'CONTROLLED_GLOBAL_ACCOUNT_DISABLE_RESTORE_AND_TENANT_DIRECTORY_ONLY'
-                                            : onboardingFocus
-                                              ? accountOpeningFocus ? 'LOCAL_ACCOUNT_OPENING_DELEGATION_APPROVAL_AND_BULK_REPLAY' : 'ORDINARY_ACCOUNT_CONTROL_CREATE_RECIPIENT_FIRST_PASSWORD_AND_LOGIN_ONLY'
-                                              : tutorFocus
-                                                ? 'COURSE_TUTOR_NATIVE_AGENT_AUTHORIZATION_AND_GOVERNANCE_ONLY'
-                                                : learnerFocus
-                                                  ? 'LOCAL_P5_EVIDENCE_BACKED_LEARNER_OBSERVATIONS_AND_SELF_DISPUTES_DIMENSIONS_REVIEW'
-                                                  : conceptFocus
-                                                    ? 'LOCAL_P5_CONCEPT_EVIDENCE_TEACHER_CORRECTION_AND_STUDENT_RESPONSE'
-                                                    : riskFocus
-                                                      ? 'LOCAL_P5_EXPLAINABLE_RULES_PRIVATE_TEACHER_REVIEW_AND_EXPLICIT_SUPPORT'
-                                                      : remediationFocus
-                                                        ? 'LOCAL_P5_REMEDIATION_PLANS_STUDENT_TASKS_AND_EFFECT_REVIEW'
-                                                        : remindersFocus
-                                                          ? 'LOCAL_P5_IN_APP_REMINDERS_AND_EXPLICIT_CONFIRMATIONS'
-                                                          : casesFocus
-                                                            ? 'LOCAL_P5_MANUAL_FOLLOWUP_CASES_AND_RESOLUTION'
-                                                            : followupsFocus
-                                                              ? 'LOCAL_P5_TEACHER_FACT_BASED_FOLLOWUPS'
-                                                              : resultsFocus
-                                                                ? 'LOCAL_CLASSROOM_RESULTS_AND_OWN_HISTORY'
-                                                                : jointFocus
-                                                                  ? 'LOCAL_TEACHER_JOINT_CLASSROOM_ATOMIC_ATTEMPT_BINDING'
-                                                                  : attemptRuntimeFocus
-                                                                    ? 'LOCAL_ATTEMPT_RUNTIME_SERVER_PROVENANCE_NOT_NATIVE_RUNTIME'
-                                                                    : interactiveFocus
-                                                                      ? 'LOCAL_OFFLINE_INTERACTIVE_NATIVE_HOST_BRIDGE_PUBLICATION'
-                                                                      : playerFocus
-                                                                        ? nativeClassroomFocus
-                                                                          ? 'LOCAL_NATIVE_CLASSROOM_PRESENTATION_NO_MAINTENANCE'
-                                                                          : 'LOCAL_FIXED_PUBLICATION_NATIVE_READONLY_PPT_PLAYER'
-                                                                        : productFocus
-                                                                          ? 'LOCAL_LESSON_FORMULA_ADOPT_CLASSROOM_PRESENTATION_NOT_MODEL'
-                                                                          : lessonFocus
-                                                                            ? 'LOCAL_AI_LESSON_DIRECTED_FIXTURE_NOT_MODEL'
-                                                                            : trialContent
-                                                                              ? 'LOCAL_UNIFIED_TEXT_PNG_DISPOSABLE'
-                                                                              : classroomFixes
-                                                                                ? 'LOCAL_CL_01_CL_02_DIRECTED_FIXES'
-                                                                                : rosterTrial
-                                                                                  ? 'LOCAL_UAT_04_ADMIN_CONTROL_STATE_REGRESSION'
-                                                                                  : uatRound2
-                                                                                    ? 'LOCAL_UAT_03_AND_01_02_REGRESSION'
-                                                                                    : uatFixes
-                                                                                      ? 'LOCAL_UAT_01_02_DIRECTED_FIXES'
-                                                                                      : trial
-                                                                                        ? 'LOCAL_SYNTHETIC_THREE_ROLE_TEACHING_TRIAL'
-                                                                                        : history
-                                                                                          ? 'M6_ADMIN_MANAGEMENT_HISTORY_DISPOSABLE_PG16_HTTPS_UI'
-                                                                                          : courseOwner
-                                                                                            ? 'M6_COURSE_OWNER_SELECTOR_DISPOSABLE_PG16_HTTPS_UI'
-                                                                                            : adminWorkspace
-                                                                                              ? 'M6_ADMIN_WORKSPACE_DIRECT_PAGING_DISPOSABLE_PG16_HTTPS_UI'
-                                                                                              : 'M6_MASTER_DATA_PAGING_OFFERING_SELECTORS_DISPOSABLE_PG16_HTTPS_UI',
+        scope: directoryContactEdit
+          ? 'LOCAL_MEMBER_CONTACT_EDIT'
+          : classGradebook
+            ? 'LOCAL_CLASS_GRADEBOOK_HTTP_DOWNLOAD'
+            : pg18Acceptance
+              ? 'PG18_FULL_HOST_NATIVE_PUBLICATION_RUNTIME_AND_NEGATIVE_GATES'
+              : courseLiveFocus
+                ? 'LOCAL_NATIVE_MP4_AND_TEACHER_SHARED_PRESENTATION'
+                : courseResultsFocus
+                  ? 'LOCAL_TRUSTED_COURSE_RESULTS_TO_FORMAL_SUBMISSION'
+                  : serviceCenterFocus
+                    ? 'LOCAL_ADMIN_SERVICE_CENTER_NO_EXTERNAL_PROVIDER_CALLS'
+                    : multimodalFocus
+                      ? 'LOCAL_MATERIALS_AND_MEDIA_AVAILABLE_SCOPE_NO_EXTERNAL_PROVIDER'
+                      : nativeArchiveFocus
+                        ? 'LOCAL_NATIVE_ARCHIVE_EXPORT_AND_OWNER_BOUND_RESTORE'
+                        : nativePblFocus
+                          ? 'LOCAL_NATIVE_AUTONOMOUS_PBL_FIXED_PUBLICATION_AND_PERSONAL_STATE'
+                          : classroomAiFocus
+                            ? 'LOCAL_NATIVE_AI_CLASSROOM_FIXED_PUBLICATION_AND_PERSONAL_RUNTIME'
+                            : authoringFocus
+                              ? 'LOCAL_NATIVE_WORKSPACE_FULL_DOCUMENT_ASSET_ADOPTION_PUBLICATION'
+                              : simulationFocus
+                                ? 'LOCAL_SERVER_CALCULATED_SIMULATION_AND_ORIGINAL_REPORT_GRADING'
+                                : attainmentFocus
+                                  ? 'LOCAL_SCHOOL_CERTIFICATE_CROSS_CLASS_CREDIT_RESTRICTED_SERVICE_GRADING'
+                                  : emaFocus
+                                    ? 'LOCAL_EMA_SIX_DIMENSION_JOURNEY'
+                                    : pblFocus
+                                      ? 'LOCAL_P6_NATIVE_DESIGN_GROUP_COLLABORATION_JOINT_SUBMISSION_TEACHER_EVALUATION'
+                                      : avatarFocus
+                                        ? 'LOCAL_SELF_AVATAR_AND_RESTRICTED_DIRECTORY'
+                                        : gradebookExportFocus
+                                          ? 'LOCAL_BOUNDED_FILTERED_GRADEBOOK_CSV_ONLY'
+                                          : importsFocus
+                                            ? 'ACADEMIC_MULTI_IMPORT_AND_DURABLE_BATCH_RESULTS_ONLY'
+                                            : loginIdentifiersFocus
+                                              ? 'CONTROLLED_LOGIN_IDENTIFIER_NOMINATION_RECIPIENT_BINDING_LOGIN_AND_DIRECTORY_ONLY'
+                                              : accountStatusFocus
+                                                ? 'CONTROLLED_GLOBAL_ACCOUNT_DISABLE_RESTORE_AND_TENANT_DIRECTORY_ONLY'
+                                                : onboardingFocus
+                                                  ? accountOpeningFocus
+                                                    ? 'LOCAL_ACCOUNT_OPENING_DELEGATION_APPROVAL_AND_BULK_REPLAY'
+                                                    : 'ORDINARY_ACCOUNT_CONTROL_CREATE_RECIPIENT_FIRST_PASSWORD_AND_LOGIN_ONLY'
+                                                  : tutorFocus
+                                                    ? 'COURSE_TUTOR_NATIVE_AGENT_AUTHORIZATION_AND_GOVERNANCE_ONLY'
+                                                    : learnerFocus
+                                                      ? 'LOCAL_P5_EVIDENCE_BACKED_LEARNER_OBSERVATIONS_AND_SELF_DISPUTES_DIMENSIONS_REVIEW'
+                                                      : conceptFocus
+                                                        ? 'LOCAL_P5_CONCEPT_EVIDENCE_TEACHER_CORRECTION_AND_STUDENT_RESPONSE'
+                                                        : riskFocus
+                                                          ? 'LOCAL_P5_EXPLAINABLE_RULES_PRIVATE_TEACHER_REVIEW_AND_EXPLICIT_SUPPORT'
+                                                          : remediationFocus
+                                                            ? 'LOCAL_P5_REMEDIATION_PLANS_STUDENT_TASKS_AND_EFFECT_REVIEW'
+                                                            : remindersFocus
+                                                              ? 'LOCAL_P5_IN_APP_REMINDERS_AND_EXPLICIT_CONFIRMATIONS'
+                                                              : casesFocus
+                                                                ? 'LOCAL_P5_MANUAL_FOLLOWUP_CASES_AND_RESOLUTION'
+                                                                : followupsFocus
+                                                                  ? 'LOCAL_P5_TEACHER_FACT_BASED_FOLLOWUPS'
+                                                                  : resultsFocus
+                                                                    ? 'LOCAL_CLASSROOM_RESULTS_AND_OWN_HISTORY'
+                                                                    : jointFocus
+                                                                      ? 'LOCAL_TEACHER_JOINT_CLASSROOM_ATOMIC_ATTEMPT_BINDING'
+                                                                      : attemptRuntimeFocus
+                                                                        ? 'LOCAL_ATTEMPT_RUNTIME_SERVER_PROVENANCE_NOT_NATIVE_RUNTIME'
+                                                                        : interactiveFocus
+                                                                          ? 'LOCAL_OFFLINE_INTERACTIVE_NATIVE_HOST_BRIDGE_PUBLICATION'
+                                                                          : playerFocus
+                                                                            ? nativeClassroomFocus
+                                                                              ? 'LOCAL_NATIVE_CLASSROOM_PRESENTATION_NO_MAINTENANCE'
+                                                                              : 'LOCAL_FIXED_PUBLICATION_NATIVE_READONLY_PPT_PLAYER'
+                                                                            : productFocus
+                                                                              ? 'LOCAL_LESSON_FORMULA_ADOPT_CLASSROOM_PRESENTATION_NOT_MODEL'
+                                                                              : lessonFocus
+                                                                                ? 'LOCAL_AI_LESSON_DIRECTED_FIXTURE_NOT_MODEL'
+                                                                                : trialContent
+                                                                                  ? 'LOCAL_UNIFIED_TEXT_PNG_DISPOSABLE'
+                                                                                  : classroomFixes
+                                                                                    ? 'LOCAL_CL_01_CL_02_DIRECTED_FIXES'
+                                                                                    : rosterTrial
+                                                                                      ? 'LOCAL_UAT_04_ADMIN_CONTROL_STATE_REGRESSION'
+                                                                                      : uatRound2
+                                                                                        ? 'LOCAL_UAT_03_AND_01_02_REGRESSION'
+                                                                                        : uatFixes
+                                                                                          ? 'LOCAL_UAT_01_02_DIRECTED_FIXES'
+                                                                                          : trial
+                                                                                            ? 'LOCAL_SYNTHETIC_THREE_ROLE_TEACHING_TRIAL'
+                                                                                            : history
+                                                                                              ? 'M6_ADMIN_MANAGEMENT_HISTORY_DISPOSABLE_PG16_HTTPS_UI'
+                                                                                              : courseOwner
+                                                                                                ? 'M6_COURSE_OWNER_SELECTOR_DISPOSABLE_PG16_HTTPS_UI'
+                                                                                                : adminWorkspace
+                                                                                                  ? 'M6_ADMIN_WORKSPACE_DIRECT_PAGING_DISPOSABLE_PG16_HTTPS_UI'
+                                                                                                  : 'M6_MASTER_DATA_PAGING_OFFERING_SELECTORS_DISPOSABLE_PG16_HTTPS_UI',
         checks,
         sourceHashes,
         lifecycle: {

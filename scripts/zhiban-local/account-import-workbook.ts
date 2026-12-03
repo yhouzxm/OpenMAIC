@@ -53,9 +53,14 @@ export function readAccountWorkbook(bytes: Buffer, key: string) {
   if (range.e.r < 1 || range.e.c !== headers.length - 1)
     throw Error('Account workbook dimensions rejected');
   const cell = (r: number, c: number) => sheet[xlsx.utils.encode_cell({ r, c })];
-  if (!headers.every((header, c) =>
-    (cell(0, c)?.v === header ||
-      (c === 2 && ['学号', '工号', '学号／工号', '学号/工号'].includes(cell(0, c)?.v))) && !cell(0, c)?.f))
+  if (
+    !headers.every(
+      (header, c) =>
+        (cell(0, c)?.v === header ||
+          (c === 2 && ['学号', '工号', '学号／工号', '学号/工号'].includes(cell(0, c)?.v))) &&
+        !cell(0, c)?.f,
+    )
+  )
     throw Error('Account workbook headers rejected');
   const rows = new Map<
     string,

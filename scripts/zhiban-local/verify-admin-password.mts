@@ -309,31 +309,56 @@ try {
       [login],
     )
   ).rows[0];
-  const opening = new AccountOpening(control, security, randomBytes(32), pool('zhiban_academic_runtime'));
+  const opening = new AccountOpening(
+    control,
+    security,
+    randomBytes(32),
+    pool('zhiban_academic_runtime'),
+  );
   const access = await opening.execute(operator.handle, tenant, { type: 'STATUS' });
   const organization = (access as { organization: string }).organization;
   const alternateLogin = 'passport-' + tenant.slice(-8);
   const alternatePassword = 'Synthetic-passport-credential!';
   const openWithPassport = {
-    type: 'CREATE_ORDINARY_USER', mode: 'DIRECT', revision: null,
-    row: { organization, name: '模拟护照开户', loginName: alternateLogin, role: '学生', status: '正常',
-      identityType: '护照', initialPassword: alternatePassword, phone: '13900000001' },
+    type: 'CREATE_ORDINARY_USER',
+    mode: 'DIRECT',
+    revision: null,
+    row: {
+      organization,
+      name: '模拟护照开户',
+      loginName: alternateLogin,
+      role: '学生',
+      status: '正常',
+      identityType: '护照',
+      initialPassword: alternatePassword,
+      phone: '13900000001',
+    },
   };
   const opened = await opening.execute(operator.handle, tenant, openWithPassport);
   assert.equal((opened as { rows: { state: string }[] }).rows[0].state, 'CLAIMED');
   await loginAs(alternateLogin, alternatePassword);
-  const savedDocument = (await admin.query(
-    'SELECT d.document_type, d.identity_number_mask FROM zhiban_profile.directory_records d JOIN zhiban_account_opening.imported_accounts a ON a.tenant_id=d.tenant_id AND a.member_id=d.membership_id WHERE a.tenant_id=$1 AND a.login=$2',
-    [tenant, alternateLogin],
-  )).rows[0];
+  const savedDocument = (
+    await admin.query(
+      'SELECT d.document_type, d.identity_number_mask FROM zhiban_profile.directory_records d JOIN zhiban_account_opening.imported_accounts a ON a.tenant_id=d.tenant_id AND a.member_id=d.membership_id WHERE a.tenant_id=$1 AND a.login=$2',
+      [tenant, alternateLogin],
+    )
+  ).rows[0];
   assert.deepEqual(savedDocument, { document_type: '护照', identity_number_mask: '' });
-  await assert.rejects(opening.execute(operator.handle, tenant, { ...openWithPassport,
-    row: { ...openWithPassport.row, initialPassword: 'Different-passport-credential!' },
-  }), { code: '23505' });
+  await assert.rejects(
+    opening.execute(operator.handle, tenant, {
+      ...openWithPassport,
+      row: { ...openWithPassport.row, initialPassword: 'Different-passport-credential!' },
+    }),
+    { code: '23505' },
+  );
   await loginAs(alternateLogin, alternatePassword);
-  await assert.rejects(opening.execute(operator.handle, tenant, { ...openWithPassport,
-    row: { ...openWithPassport.row, identityType: '身份证' },
-  }), { code: 'INVALID_INPUT' });
+  await assert.rejects(
+    opening.execute(operator.handle, tenant, {
+      ...openWithPassport,
+      row: { ...openWithPassport.row, identityType: '身份证' },
+    }),
+    { code: 'INVALID_INPUT' },
+  );
   const studentSessions = [await loginAs(login), await loginAs(login)];
   const http = adminPasswordHttp(security, origin);
   const call = (
@@ -565,7 +590,10 @@ try {
   // Concurrent submissions from independently authenticated sessions: one CAS winner.
   const race = await Promise.all([
     call(tenant, target.member_id, operator, { revision: '1', password: newPassword }),
-    call(tenant, target.member_id, institutionAdmin, { revision: '1', password: newPassword + '2' }),
+    call(tenant, target.member_id, institutionAdmin, {
+      revision: '1',
+      password: newPassword + '2',
+    }),
   ]);
   assert.deepEqual(race.map((r) => r.status).sort(), [200, 409]);
   const winningPassword = race[0].status === 200 ? newPassword : newPassword + '2';
@@ -613,7 +641,10 @@ try {
   const teacherLogin = login + '-teacher',
     teacherUser = ids.nextUserId(),
     teacherMember = ids.nextMembershipId();
-  await control.query('UPDATE zhiban_account_opening.delegations SET role_grant_id=$3,revision=revision+1 WHERE tenant_id=$1 AND member_id=$2', [tenant, mid, restoredAdminGrant]);
+  await control.query(
+    'UPDATE zhiban_account_opening.delegations SET role_grant_id=$3,revision=revision+1 WHERE tenant_id=$1 AND member_id=$2',
+    [tenant, mid, restoredAdminGrant],
+  );
   await invoke(control, [
     tenant,
     user,
@@ -629,7 +660,10 @@ try {
     '13900000000',
     'reset@example.edu',
   ]);
-  await control.query('UPDATE zhiban_account_opening.delegations SET enabled=false,revision=revision+1 WHERE tenant_id=$1 AND member_id=$2', [tenant, mid]);
+  await control.query(
+    'UPDATE zhiban_account_opening.delegations SET enabled=false,revision=revision+1 WHERE tenant_id=$1 AND member_id=$2',
+    [tenant, mid],
+  );
   const oldTeacher = await loginAs(teacherLogin);
   await status(
     200,
@@ -662,7 +696,13 @@ try {
     }),
   );
   await status(403, call(tenant, teacherMember));
-  await status(403, call(tenant, teacherMember, institutionAdmin, { revision: '2', password: newPassword + 'blocked' }));
+  await status(
+    403,
+    call(tenant, teacherMember, institutionAdmin, {
+      revision: '2',
+      password: newPassword + 'blocked',
+    }),
+  );
   const events = (
     await admin.query(
       "SELECT actor_user_id,subject_user_id,reason,event_payload FROM zhiban_identity.audit_events WHERE event_type='CREDENTIAL_REPLACED' ORDER BY event_id",

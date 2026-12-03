@@ -156,7 +156,15 @@ export function MaterialPreview({
     </section>
   );
 }
-export function CourseMaterials({ tenant, offering, compactLibrary = false }: { tenant: string; offering: string; compactLibrary?: boolean }) {
+export function CourseMaterials({
+  tenant,
+  offering,
+  compactLibrary = false,
+}: {
+  tenant: string;
+  offering: string;
+  compactLibrary?: boolean;
+}) {
   const base = `/api/zhiban/materials/${tenant}/offerings/${offering}`;
   const active = useRef(true);
   const pageRequest = useRef(0);
@@ -356,35 +364,51 @@ export function CourseMaterials({ tenant, offering, compactLibrary = false }: { 
   };
   if (dead) return <p>会话已变化，请返回工作台重新登录。</p>;
   return (
-    <section ref={root} className={compactLibrary ? 'resource-materials' : 'content-card'} aria-label="课程上传资源">
+    <section
+      ref={root}
+      className={compactLibrary ? 'resource-materials' : 'content-card'}
+      aria-label="课程上传资源"
+    >
       {compactLibrary ? (
         <div className="resource-list-toolbar">
           <h3>资料列表</h3>
           <div className="resource-actions">
-            <button type="button" className="button secondary" disabled={busy || paging || !!pending} onClick={() => void refresh()}>
+            <button
+              type="button"
+              className="button secondary"
+              disabled={busy || paging || !!pending}
+              onClick={() => void refresh()}
+            >
               刷新资料
             </button>
             {list?.canUpload && (
-              <button type="button" className="button primary" disabled={busy || !!pending}
-                aria-controls="resource-upload-form" aria-expanded={uploadOpen}
-                onClick={() => setUploadOpen(!uploadOpen)}>
+              <button
+                type="button"
+                className="button primary"
+                disabled={busy || !!pending}
+                aria-controls="resource-upload-form"
+                aria-expanded={uploadOpen}
+                onClick={() => setUploadOpen(!uploadOpen)}
+              >
                 上传资料
               </button>
             )}
           </div>
         </div>
-      ) : <h2>上传与发布教学资源</h2>}
+      ) : (
+        <h2>上传与发布教学资源</h2>
+      )}
       <details className="resource-format-help" open={!compactLibrary || undefined}>
         <summary>支持的文件与解析要求</summary>
-      <p>
-        每文件≤1MiB。TXT／Markdown／CSV及文本PDF可直接解析；Office／图片OCR／音视频需配置相应解析服务。只展示提取正文并提供原件下载，阅读不计完成率或成绩。
-      </p>
-      {list?.upload && (
-        <p role="status">
-          {list.upload.scannerReady ? '可信扫描已配置。' : '扫描器不可用，新上传暂时关闭。'}{' '}
-          Office／OCR／音视频未配置解析服务时拒绝上传；已有发布资源仍可查看下载。
+        <p>
+          每文件≤1MiB。TXT／Markdown／CSV及文本PDF可直接解析；Office／图片OCR／音视频需配置相应解析服务。只展示提取正文并提供原件下载，阅读不计完成率或成绩。
         </p>
-      )}
+        {list?.upload && (
+          <p role="status">
+            {list.upload.scannerReady ? '可信扫描已配置。' : '扫描器不可用，新上传暂时关闭。'}{' '}
+            Office／OCR／音视频未配置解析服务时拒绝上传；已有发布资源仍可查看下载。
+          </p>
+        )}
       </details>
       {flow?.kind === 'MATERIAL' && lastId && !dirty && !pending && !busy && (
         <a className="button secondary" href={flow.returnUrl(lastId)}>
@@ -392,17 +416,23 @@ export function CourseMaterials({ tenant, offering, compactLibrary = false }: { 
         </a>
       )}
       <p role="status">{notice}</p>
-      {!compactLibrary && <button disabled={busy || paging || !!pending} onClick={() => void refresh()}>
-        读取最新上传资源
-      </button>}
+      {!compactLibrary && (
+        <button disabled={busy || paging || !!pending} onClick={() => void refresh()}>
+          读取最新上传资源
+        </button>
+      )}
       {pending && (
         <button disabled={busy} onClick={() => void execute(pending.command, true)}>
           按原资源命令重试
         </button>
       )}
       {list?.canUpload && (
-        <form id={compactLibrary ? 'resource-upload-form' : undefined} className={compactLibrary ? 'resource-upload-form' : undefined}
-          hidden={compactLibrary && !uploadOpen && !target && !pending} onSubmit={upload}>
+        <form
+          id={compactLibrary ? 'resource-upload-form' : undefined}
+          className={compactLibrary ? 'resource-upload-form' : undefined}
+          hidden={compactLibrary && !uploadOpen && !target && !pending}
+          onSubmit={upload}
+        >
           <h3>{target ? '替换资源草稿文件' : '新增课程资源'}</h3>
           <label>
             资源标题
@@ -448,13 +478,31 @@ export function CourseMaterials({ tenant, offering, compactLibrary = false }: { 
         </form>
       )}
       {!list && !notice && <p>正在读取课程上传资源…</p>}
-      {list?.rows.length === 0 && (compactLibrary ? <div className="resource-empty"><h4>暂无资料文件</h4></div> : <p>暂无可查看的上传资源。</p>)}
-      <div className={compactLibrary ? 'resource-material-list' : undefined} aria-label="课程上传资源列表">
+      {list?.rows.length === 0 &&
+        (compactLibrary ? (
+          <div className="resource-empty">
+            <h4>暂无资料文件</h4>
+          </div>
+        ) : (
+          <p>暂无可查看的上传资源。</p>
+        ))}
+      <div
+        className={compactLibrary ? 'resource-material-list' : undefined}
+        aria-label="课程上传资源列表"
+      >
         {list?.rows.map((r) => (
-          <article key={r.id} id={'material-' + r.id} className={compactLibrary ? 'resource-material-row' : 'content-card'}>
+          <article
+            key={r.id}
+            id={'material-' + r.id}
+            className={compactLibrary ? 'resource-material-row' : 'content-card'}
+          >
             <h3>{r.title}</h3>
             <p>
-              {r.name} · {r.size < 1024 ? r.size + ' B' : (r.size / 1024).toFixed(1) + ' KB'} · {({ DRAFT: '草稿', PUBLISHED: '已发布', ARCHIVED: '已归档' } as Record<string,string>)[r.status] ?? r.status} · 已发布 {r.publicationNo} 次
+              {r.name} · {r.size < 1024 ? r.size + ' B' : (r.size / 1024).toFixed(1) + ' KB'} ·{' '}
+              {(
+                { DRAFT: '草稿', PUBLISHED: '已发布', ARCHIVED: '已归档' } as Record<string, string>
+              )[r.status] ?? r.status}{' '}
+              · 已发布 {r.publicationNo} 次
             </p>
             {r.owned && (
               <p>
@@ -463,57 +511,61 @@ export function CourseMaterials({ tenant, offering, compactLibrary = false }: { 
               </p>
             )}
             <div className={compactLibrary ? 'resource-actions' : undefined}>
-            {r.owned && (
-              <button disabled={busy || !!pending} onClick={() => void show(r, true)}>
-                查看解析草稿 {r.title}
-              </button>
-            )}
-            {r.status === 'PUBLISHED' && (
-              <button disabled={busy || !!pending} onClick={() => void show(r, false)}>
-                查看已发布资源 {r.title}
-              </button>
-            )}
-            {flow?.kind === 'MATERIAL' && r.status === 'PUBLISHED' && list.canUpload &&
-              !dirty && !pending && !busy && (
-                <a className="button secondary" href={flow.returnUrl(r.id)}>
-                  加入原章节 {r.title}
-                </a>
+              {r.owned && (
+                <button disabled={busy || !!pending} onClick={() => void show(r, true)}>
+                  查看解析草稿 {r.title}
+                </button>
               )}
-            {r.owned && list.canUpload && r.status !== 'ARCHIVED' && (
-              <>
-                <button
-                  disabled={busy || !!pending}
-                  onClick={() => {
-                    if (dirty && !confirm('放弃当前资源输入并替换此资源？')) return;
-                    setTarget(r);
-                    setUploadOpen(true);
-                    setTitle(r.title);
-                    setFile(null);
-                    setInputKey((k) => k + 1);
-                  }}
-                >
-                  替换草稿 {r.title}
+              {r.status === 'PUBLISHED' && (
+                <button disabled={busy || !!pending} onClick={() => void show(r, false)}>
+                  查看已发布资源 {r.title}
                 </button>
-                <button
-                  disabled={busy || !!pending || r.sourceRevision === r.publishedRevision}
-                  onClick={() => {
-                    if (confirm('发布当前解析结果及原文件？学生将读取此固定版本。'))
-                      void execute({ type: 'PUBLISH_MATERIAL', id: r.id, revision: r.revision });
-                  }}
-                >
-                  发布资源 {r.title}
-                </button>
-                <button
-                  disabled={busy || !!pending}
-                  onClick={() => {
-                    if (confirm('归档后学生不能再读取该资源，目录引用也将停止展示。确认归档？'))
-                      void execute({ type: 'ARCHIVE_MATERIAL', id: r.id, revision: r.revision });
-                  }}
-                >
-                  归档资源 {r.title}
-                </button>
-              </>
-            )}
+              )}
+              {flow?.kind === 'MATERIAL' &&
+                r.status === 'PUBLISHED' &&
+                list.canUpload &&
+                !dirty &&
+                !pending &&
+                !busy && (
+                  <a className="button secondary" href={flow.returnUrl(r.id)}>
+                    加入原章节 {r.title}
+                  </a>
+                )}
+              {r.owned && list.canUpload && r.status !== 'ARCHIVED' && (
+                <>
+                  <button
+                    disabled={busy || !!pending}
+                    onClick={() => {
+                      if (dirty && !confirm('放弃当前资源输入并替换此资源？')) return;
+                      setTarget(r);
+                      setUploadOpen(true);
+                      setTitle(r.title);
+                      setFile(null);
+                      setInputKey((k) => k + 1);
+                    }}
+                  >
+                    替换草稿 {r.title}
+                  </button>
+                  <button
+                    disabled={busy || !!pending || r.sourceRevision === r.publishedRevision}
+                    onClick={() => {
+                      if (confirm('发布当前解析结果及原文件？学生将读取此固定版本。'))
+                        void execute({ type: 'PUBLISH_MATERIAL', id: r.id, revision: r.revision });
+                    }}
+                  >
+                    发布资源 {r.title}
+                  </button>
+                  <button
+                    disabled={busy || !!pending}
+                    onClick={() => {
+                      if (confirm('归档后学生不能再读取该资源，目录引用也将停止展示。确认归档？'))
+                        void execute({ type: 'ARCHIVE_MATERIAL', id: r.id, revision: r.revision });
+                    }}
+                  >
+                    归档资源 {r.title}
+                  </button>
+                </>
+              )}
             </div>
           </article>
         ))}

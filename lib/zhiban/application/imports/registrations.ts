@@ -78,7 +78,9 @@ export function registrationInput(value: unknown) {
       'courseName',
       'status',
       'confirmed',
-      ...(Object.hasOwn(row as object, 'headTeacherNo') ? ['headTeacherNo', 'headTeacherName'] : []),
+      ...(Object.hasOwn(row as object, 'headTeacherNo')
+        ? ['headTeacherNo', 'headTeacherName']
+        : []),
     ]);
     requireAcademic(row.status === '成功' && row.confirmed === '已确认');
     const term = safeText(row.term);
@@ -111,7 +113,7 @@ export function registrationInput(value: unknown) {
       studentName: safeText(row.studentName),
       courseCode,
       courseName,
-      headTeacherNo: row.headTeacherNo ? academicText(row.headTeacherNo,64) : '',
+      headTeacherNo: row.headTeacherNo ? academicText(row.headTeacherNo, 64) : '',
       headTeacherName: row.headTeacherName ? safeText(row.headTeacherName) : '',
     };
   });

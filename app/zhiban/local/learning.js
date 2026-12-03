@@ -33,9 +33,16 @@ const fileMime = (name) => attachmentMimeByExtension[name.split('.').pop().toLow
     value === null
       ? '无截止时间'
       : new Date(Number(value)).toLocaleString('zh-CN', { timeZoneName: 'short' });
-  const workTime = (value) => new Date(Number(value)).toLocaleString('zh-CN', {
-    year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false,
-  });
+  const workTime = (value) =>
+    new Date(Number(value)).toLocaleString('zh-CN', {
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
+      hour: '2-digit',
+      minute: '2-digit',
+      second: '2-digit',
+      hour12: false,
+    });
   const receiptText = (version, time) =>
     `已提交第 ${version} 版${time == null ? '' : ' · ' + workTime(time)}`;
   const errors = {
@@ -111,7 +118,14 @@ const fileMime = (name) => attachmentMimeByExtension[name.split('.').pop().toLow
     'click',
     (event) => {
       const target = event.target.closest?.('a[href],button');
-      if (!target || approvedNavigation || !dirty() || target.closest('dialog') || target.closest('.portal-skip-link')) return;
+      if (
+        !target ||
+        approvedNavigation ||
+        !dirty() ||
+        target.closest('dialog') ||
+        target.closest('.portal-skip-link')
+      )
+        return;
       const link = target.closest('a[href]');
       if (
         link &&
@@ -173,7 +187,11 @@ const fileMime = (name) => attachmentMimeByExtension[name.split('.').pop().toLow
       const authorAcknowledgements = new Set();
       const returnAction = el('div', undefined, 'outline-toolbar');
       const pendingLeave = (e) => {
-        if (authorFlow && (busy || pending) && e.target.closest?.('a[href]:not(.portal-skip-link)')) {
+        if (
+          authorFlow &&
+          (busy || pending) &&
+          e.target.closest?.('a[href]:not(.portal-skip-link)')
+        ) {
           e.preventDefault();
           e.stopImmediatePropagation();
           notice.textContent = '操作结果尚未确认，请先完成当前操作或按原命令号重试。';
@@ -340,7 +358,10 @@ const fileMime = (name) => attachmentMimeByExtension[name.split('.').pop().toLow
           busy = false;
           await activities.load(preserveFiles);
           if (submittedAttempt) notice.focus({ preventScroll: false });
-          else if (savedAttempt) root.querySelector(`textarea[data-attempt="${savedAttempt}"]`)?.focus({ preventScroll: true });
+          else if (savedAttempt)
+            root
+              .querySelector(`textarea[data-attempt="${savedAttempt}"]`)
+              ?.focus({ preventScroll: true });
         } catch (e) {
           if (!live()) return;
           if (e.definitive) {
@@ -594,7 +615,9 @@ const fileMime = (name) => attachmentMimeByExtension[name.split('.').pop().toLow
               updateReturn();
             }
             if (kind === 'activities' && isTeacher && data.canManageContent === true) {
-              const creation = classroomHub ? el('div', undefined, 'classroom-assessment-create') : parent;
+              const creation = classroomHub
+                ? el('div', undefined, 'classroom-assessment-create')
+                : parent;
               if (classroomHub) parent.append(creation);
               authorForm(creation);
               const quizCreate = el('details');
@@ -805,17 +828,27 @@ const fileMime = (name) => attachmentMimeByExtension[name.split('.').pop().toLow
               const history = el('details', undefined, 'learning-attempt');
               history.open = !teacher && t.latest_attempt;
               const status = t.status === 'SUBMITTED' ? '已提交' : '草稿';
-              const currentFocus = !teacher && focusLink() && t.latest_attempt && t.activity_version === activity.published_version;
+              const currentFocus =
+                !teacher &&
+                focusLink() &&
+                t.latest_attempt &&
+                t.activity_version === activity.published_version;
               history.append(
                 el(
                   'summary',
-                  currentFocus ? `尝试 ${t.attempt_no} · ${status}` : `${teacher ? (t.display_name || person(t.membership_id)) + ' · ' : ''}尝试 ${t.attempt_no} · 活动版本 ${t.activity_version} · ${status}${t.latest_attempt ? ' · 最新尝试' : ''}`,
+                  currentFocus
+                    ? `尝试 ${t.attempt_no} · ${status}`
+                    : `${teacher ? (t.display_name || person(t.membership_id)) + ' · ' : ''}尝试 ${t.attempt_no} · 活动版本 ${t.activity_version} · ${status}${t.latest_attempt ? ' · 最新尝试' : ''}`,
                 ),
               );
               if (teacher || t.activity_version !== activity.published_version)
                 history.append(
                   el('p', t.prompt, 'learning-text'),
-                  el('p', `此尝试规则：${date(t.deadline_at)} · ${t.allow_resubmit ? '可重交' : '不可重交'}`, 'muted'),
+                  el(
+                    'p',
+                    `此尝试规则：${date(t.deadline_at)} · ${t.allow_resubmit ? '可重交' : '不可重交'}`,
+                    'muted',
+                  ),
                 );
               rows.append(history);
               if (t.lab_notebook_id) {
@@ -856,7 +889,9 @@ const fileMime = (name) => attachmentMimeByExtension[name.split('.').pop().toLow
               }
               if (!teacher && !t.lab_notebook_id) {
                 if (t.receipt_version && notice.dataset.receipt !== t.id + '/' + t.receipt_version)
-                  history.append(el('p', receiptText(t.receipt_version, t.receipt_time), 'learning-receipt'));
+                  history.append(
+                    el('p', receiptText(t.receipt_version, t.receipt_time), 'learning-receipt'),
+                  );
                 const answer = el('textarea');
                 answer.rows = focusLink() ? 4 : 6;
                 answer.maxLength = 4000;
@@ -883,7 +918,9 @@ const fileMime = (name) => attachmentMimeByExtension[name.split('.').pop().toLow
                   const saved = t.has_saved_draft ? '草稿已保存 · ' + workTime(t.updated_at) : '';
                   const updateState = () => {
                     const changed = answer.value !== drafts.get(answer);
-                    const message = changed ? '有未保存的修改' : saved || (t.status === 'SUBMITTED' ? '当前内容已提交' : '尚未保存草稿');
+                    const message = changed
+                      ? '有未保存的修改'
+                      : saved || (t.status === 'SUBMITTED' ? '当前内容已提交' : '尚未保存草稿');
                     if (state.textContent !== message) state.textContent = message;
                     state.classList.toggle('is-unsaved', changed);
                   };
@@ -893,7 +930,11 @@ const fileMime = (name) => attachmentMimeByExtension[name.split('.').pop().toLow
                 }
                 if (writable && attachmentsEnabled) {
                   const compact = focusLink();
-                  const files = el(compact ? 'details' : 'section', undefined, 'learning-attachments'),
+                  const files = el(
+                      compact ? 'details' : 'section',
+                      undefined,
+                      'learning-attachments',
+                    ),
                     label = el('label', '本次提交附件（文档／图片／音视频，最多1 MiB，可选）'),
                     picker = el('input');
                   picker.type = 'file';
@@ -973,7 +1014,14 @@ const fileMime = (name) => attachmentMimeByExtension[name.split('.').pop().toLow
                   const confirmations = el('div');
                   history.append(actions, confirmations);
                   for (const [type, label] of [
-                    ['SUBMIT', t.status === 'SUBMITTED' ? '提交新版本' : t.allow_resubmit ? '提交作业' : '最终提交'],
+                    [
+                      'SUBMIT',
+                      t.status === 'SUBMITTED'
+                        ? '提交新版本'
+                        : t.allow_resubmit
+                          ? '提交作业'
+                          : '最终提交',
+                    ],
                     ['SAVE_DRAFT', '保存作答草稿'],
                   ]) {
                     const submit = (value) => {
@@ -1026,12 +1074,15 @@ const fileMime = (name) => attachmentMimeByExtension[name.split('.').pop().toLow
                       );
                       confirmations.append(confirm);
                     } else actions.append(button(label, () => submit(answer.value)));
-                    if (type === 'SUBMIT') actions.lastElementChild.classList.replace('secondary', 'primary');
+                    if (type === 'SUBMIT')
+                      actions.lastElementChild.classList.replace('secondary', 'primary');
                   }
                 }
               }
               const submitted = el('details', undefined, 'learning-submission-history');
-              submitted.append(el('summary', !teacher && focusLink() ? '提交记录与反馈' : '查看提交版本与成绩'));
+              submitted.append(
+                el('summary', !teacher && focusLink() ? '提交记录与反馈' : '查看提交版本与成绩'),
+              );
               const body = el('section');
               submitted.append(body);
               history.append(submitted);
@@ -1208,18 +1259,20 @@ const fileMime = (name) => attachmentMimeByExtension[name.split('.').pop().toLow
         ];
         card.append(
           title,
-          el(
-            'p',
-            activityMeta.join(' · '),
-            'learning-activity-meta muted',
-          ),
+          el('p', activityMeta.join(' · '), 'learning-activity-meta muted'),
           el('p', a.prompt, 'learning-text'),
         );
-        if (!teacher && a.published_feedback && (!pinnedAttempt || a.published_feedback.attempt_id === pinnedAttempt)) {
+        if (
+          !teacher &&
+          a.published_feedback &&
+          (!pinnedAttempt || a.published_feedback.attempt_id === pinnedAttempt)
+        ) {
           const feedback = a.published_feedback;
           const disclosure = el('details', undefined, 'learning-feedback-shortcut');
           const label = el('summary', '查看教师反馈');
-          label.append(el('small', `尝试 ${feedback.attempt_no} · 提交第 ${feedback.submission_version} 版`));
+          label.append(
+            el('small', `尝试 ${feedback.attempt_no} · 提交第 ${feedback.submission_version} 版`),
+          );
           const panel = el('section');
           disclosure.append(label, panel);
           const revise = button('前往作答区', () => {
@@ -1235,8 +1288,11 @@ const fileMime = (name) => attachmentMimeByExtension[name.split('.').pop().toLow
           disclosure.addEventListener('toggle', () => {
             if (!disclosure.open || panel.hasChildNodes()) return;
             void window.zhibanAssessment.render(tenant, offering, panel, person, {
-              paged: true, compactFeedback: true, activities: [a],
-              attempts: [], submissions: [{ id: feedback.submission_id }],
+              paged: true,
+              compactFeedback: true,
+              activities: [a],
+              attempts: [],
+              submissions: [{ id: feedback.submission_id }],
             });
           });
         }

@@ -59,12 +59,22 @@ async function main() {
   assert(!sideBySide || !httpMode, 'Side-by-side verification uses direct HTTPS');
   type TeachingFixture = Awaited<ReturnType<typeof prepareProductionTeaching>>;
   const teachingChecks = [
-    { flag: '--teacher-interfaces', verify: verifyTeacherInterfaces, result: 'teacher portal, course navigation and responsive discussion draft' },
-    { flag: '--preparation-classroom', verify: verifyPreparationClassroom, result: 'preparation workspace, keyless generation feedback and classroom laboratory teaching loop' },
+    {
+      flag: '--teacher-interfaces',
+      verify: verifyTeacherInterfaces,
+      result: 'teacher portal, course navigation and responsive discussion draft',
+    },
+    {
+      flag: '--preparation-classroom',
+      verify: verifyPreparationClassroom,
+      result:
+        'preparation workspace, keyless generation feedback and classroom laboratory teaching loop',
+    },
     {
       flag: '--real-pptx-reader',
       verify: verifyRealPptxReader,
-      result: 'real PPTX scan/import, immutable adoption/publication and seven-page teacher/student reading',
+      result:
+        'real PPTX scan/import, immutable adoption/publication and seven-page teacher/student reading',
     },
     {
       flag: '--course-reader',
@@ -79,7 +89,8 @@ async function main() {
     {
       flag: '--chapter-study',
       verify: (lesson: TeachingFixture) => verifyChapterStudy(lesson, lesson.trial),
-      result: 'chapter publication, cross-device draft and receipt, published feedback and resubmission',
+      result:
+        'chapter publication, cross-device draft and receipt, published feedback and resubmission',
     },
     {
       flag: '--teaching-worklist',
@@ -287,8 +298,13 @@ async function main() {
           identity: proposed.identity,
         };
         if (process.argv.includes('--real-pptx-reader')) {
-          assert(process.env.ZHIBAN_PPTX_SCANNER_SELECTION, 'Explicit local scanner selection required');
-          const selected = JSON.parse(await readFile(process.env.ZHIBAN_PPTX_SCANNER_SELECTION, 'utf8'));
+          assert(
+            process.env.ZHIBAN_PPTX_SCANNER_SELECTION,
+            'Explicit local scanner selection required',
+          );
+          const selected = JSON.parse(
+            await readFile(process.env.ZHIBAN_PPTX_SCANNER_SELECTION, 'utf8'),
+          );
           assert.equal(selected.evidenceOrigin, 'LOCAL');
           runtime.scanner = { profileFile: selected.profile, pin: selected.sha256 };
         }
@@ -797,7 +813,10 @@ async function main() {
             403,
           );
           for (const code of ['abc', '12345678', '１２３', '123\n']) {
-            assert.equal((await call(lifecycle, { ...proposed, code }, login.cookie, csrfHeaders)).status, 400);
+            assert.equal(
+              (await call(lifecycle, { ...proposed, code }, login.cookie, csrfHeaders)).status,
+              400,
+            );
           }
           const created = await call(lifecycle, proposed, login.cookie, csrfHeaders);
           assert.equal(created.status, 200, created.body);
@@ -872,7 +891,12 @@ async function main() {
             [ids.nextRoleGrantId(), tenantId, fixtureMember, fixtureAt],
           );
           const lifecycleAs = (action: string, revision: string) =>
-            call(lifecycle, { action, tenantId, revision, code: null, name: null }, login.cookie, csrfHeaders);
+            call(
+              lifecycle,
+              { action, tenantId, revision, code: null, name: null },
+              login.cookie,
+              csrfHeaders,
+            );
           assert.equal((await lifecycleAs('TENANT_DISABLE', '4')).status, 200);
           assert.equal((await lifecycleAs('TENANT_RESTORE', '5')).status, 200);
           const audit = await x
@@ -937,13 +961,17 @@ async function main() {
           await expect(page.getByLabel('机构', { exact: true })).toHaveValue(tenantId);
           await page.getByRole('link', { name: '机构管理', exact: true }).click();
           await page.getByRole('button', { name: '删除机构' }).click();
-          await page.getByRole('dialog', { name: '删除机构' })
-            .getByRole('button', { name: '删除机构' }).click();
+          await page
+            .getByRole('dialog', { name: '删除机构' })
+            .getByRole('button', { name: '删除机构' })
+            .click();
           await expect(page.getByRole('row').filter({ hasText: proposed.code })).toHaveCount(0);
           assert.equal((await lifecycleAs('TENANT_RESTORE', '8')).status, 409);
           assert.equal((await call(lifecycle, proposed, login.cookie, csrfHeaders)).status, 409);
           assert.deepEqual(
-            JSON.parse((await call('/api/zhiban/platform/account-tenants', undefined, login.cookie)).body).rows,
+            JSON.parse(
+              (await call('/api/zhiban/platform/account-tenants', undefined, login.cookie)).body,
+            ).rows,
             [],
           );
           const archived = await owner.query(
@@ -953,159 +981,373 @@ async function main() {
                ON e.tenant_id=t.tenant_id AND e.revision=t.repository_revision WHERE t.tenant_id=$1`,
             [tenantId],
           );
-          assert.deepEqual(archived.rows, [{ status: 'ARCHIVED', action: 'TENANT_ARCHIVED', members: 1 }]);
-          const adminOrg = await call(lifecycle, { ...proposed, code: '0012346' }, login.cookie, csrfHeaders);
+          assert.deepEqual(archived.rows, [
+            { status: 'ARCHIVED', action: 'TENANT_ARCHIVED', members: 1 },
+          ]);
+          const adminOrg = await call(
+            lifecycle,
+            { ...proposed, code: '0012346' },
+            login.cookie,
+            csrfHeaders,
+          );
           assert.equal(adminOrg.status, 200);
           const adminTenant = JSON.parse(adminOrg.body).tenantId;
           const adminPassword = randomBytes(32).toString('base64url');
           const openingApi = '/api/zhiban/account-opening/' + adminTenant;
           const idStem = '11010119901209001';
-          const idWeights = [7,9,10,5,8,4,2,1,6,3,7,9,10,5,8,4,2];
-          const idNumber = idStem + '10X98765432'[idWeights.reduce((sum,w,i) => sum+w*Number(idStem[i]),0)%11];
-          const importedRows = [{
-            organization: proposed.name, name: '默认首密导入测试', loginName: '0070043',
-            role: '学生', status: '正常', identityType: '居民身份证', identityNumber: idNumber,
-          }, {
-            organization: proposed.name, name: '注册班主任', loginName: '0070045',
-            role: '教师', status: '正常', identityType: '居民身份证', identityNumber: idNumber,
-          }, ...['0070046','0070047'].map((loginName) => ({
-            organization: proposed.name, name:'并发选课学生'+loginName,loginName,
-            role:'学生',status:'正常',identityType:'居民身份证',identityNumber:idNumber,
-          }))];
-          const importValue = { type: 'IMPORT_USERS', commit: true, mode: 'DIRECT', revision: null, rows: importedRows };
+          const idWeights = [7, 9, 10, 5, 8, 4, 2, 1, 6, 3, 7, 9, 10, 5, 8, 4, 2];
+          const idNumber =
+            idStem +
+            '10X98765432'[idWeights.reduce((sum, w, i) => sum + w * Number(idStem[i]), 0) % 11];
+          const importedRows = [
+            {
+              organization: proposed.name,
+              name: '默认首密导入测试',
+              loginName: '0070043',
+              role: '学生',
+              status: '正常',
+              identityType: '居民身份证',
+              identityNumber: idNumber,
+            },
+            {
+              organization: proposed.name,
+              name: '注册班主任',
+              loginName: '0070045',
+              role: '教师',
+              status: '正常',
+              identityType: '居民身份证',
+              identityNumber: idNumber,
+            },
+            ...['0070046', '0070047'].map((loginName) => ({
+              organization: proposed.name,
+              name: '并发选课学生' + loginName,
+              loginName,
+              role: '学生',
+              status: '正常',
+              identityType: '居民身份证',
+              identityNumber: idNumber,
+            })),
+          ];
+          const importValue = {
+            type: 'IMPORT_USERS',
+            commit: true,
+            mode: 'DIRECT',
+            revision: null,
+            rows: importedRows,
+          };
           const directImport = await call(openingApi, importValue, login.cookie, csrfHeaders);
           assert.equal(directImport.status, 200, directImport.body);
           assert.equal(JSON.parse(directImport.body).rows[0].state, 'CLAIMED');
-          assert.equal((await call(openingApi, importValue, login.cookie, csrfHeaders)).status, 200);
-          assert.equal((await call('/api/zhiban/identity/login', {
-            userId: '0070043', password: 'Ouchn@19901209',
-          })).status, 200);
+          assert.equal(
+            (await call(openingApi, importValue, login.cookie, csrfHeaders)).status,
+            200,
+          );
+          assert.equal(
+            (
+              await call('/api/zhiban/identity/login', {
+                userId: '0070043',
+                password: 'Ouchn@19901209',
+              })
+            ).status,
+            200,
+          );
           const importedDirectory = await owner.query(
             "SELECT d.formal_name FROM zhiban_profile.directory_records d JOIN zhiban_account_opening.imported_accounts i ON i.tenant_id=d.tenant_id AND i.member_id=d.membership_id WHERE i.tenant_id=$1 AND i.login='0070043'",
             [adminTenant],
           );
           assert.deepEqual(importedDirectory.rows, [{ formal_name: '默认首密导入测试' }]);
-          const createdAdmin = await call(openingApi, {
-            type: 'CREATE_INSTITUTION_ADMIN', login: 'Office.Admin',
-            name: '测试机构管理员', password: adminPassword,
-          }, login.cookie, csrfHeaders);
+          const createdAdmin = await call(
+            openingApi,
+            {
+              type: 'CREATE_INSTITUTION_ADMIN',
+              login: 'Office.Admin',
+              name: '测试机构管理员',
+              password: adminPassword,
+            },
+            login.cookie,
+            csrfHeaders,
+          );
           assert.equal(createdAdmin.status, 200, createdAdmin.body);
           assert.deepEqual(JSON.parse(createdAdmin.body), { login: 'Office.Admin' });
-          assert.equal((await call('/api/zhiban/identity/login', { userId: 'office.admin', password: adminPassword })).status, 401);
-          const adminLogin = await call('/api/zhiban/identity/login', { userId: 'Office.Admin', password: adminPassword });
-          assert.equal(adminLogin.status, 200, adminLogin.body);
-          const adminSpaces = await call('/api/zhiban/identity/spaces', undefined, adminLogin.cookie);
-          assert.deepEqual(JSON.parse(adminSpaces.body).spaces.map((item: { tenantId: string }) => item.tenantId), [adminTenant]);
-          const registrationInstitution=JSON.parse(adminSpaces.body).spaces[0].tenantCode;
-          assert.equal((await call('/api/zhiban/platform', undefined, adminLogin.cookie)).status, 403);
-          const academicAccount = await call(openingApi, {
-            type:'CREATE_INSTITUTION_ADMIN',login:'Academic.Operator',name:'注册操作管理员',password:adminPassword,
-          },login.cookie,csrfHeaders);
-          assert.equal(academicAccount.status,200,academicAccount.body);
-          const academicLogin = await call('/api/zhiban/identity/login',{
-            userId:'Academic.Operator',password:adminPassword,
+          assert.equal(
+            (
+              await call('/api/zhiban/identity/login', {
+                userId: 'office.admin',
+                password: adminPassword,
+              })
+            ).status,
+            401,
+          );
+          const adminLogin = await call('/api/zhiban/identity/login', {
+            userId: 'Office.Admin',
+            password: adminPassword,
           });
-          assert.equal(academicLogin.status,200,academicLogin.body);
-          const adminCsrf = JSON.parse((await call('/api/zhiban/identity/csrf',undefined,academicLogin.cookie)).body).csrfToken;
+          assert.equal(adminLogin.status, 200, adminLogin.body);
+          const adminSpaces = await call(
+            '/api/zhiban/identity/spaces',
+            undefined,
+            adminLogin.cookie,
+          );
+          assert.deepEqual(
+            JSON.parse(adminSpaces.body).spaces.map((item: { tenantId: string }) => item.tenantId),
+            [adminTenant],
+          );
+          const registrationInstitution = JSON.parse(adminSpaces.body).spaces[0].tenantCode;
+          assert.equal(
+            (await call('/api/zhiban/platform', undefined, adminLogin.cookie)).status,
+            403,
+          );
+          const academicAccount = await call(
+            openingApi,
+            {
+              type: 'CREATE_INSTITUTION_ADMIN',
+              login: 'Academic.Operator',
+              name: '注册操作管理员',
+              password: adminPassword,
+            },
+            login.cookie,
+            csrfHeaders,
+          );
+          assert.equal(academicAccount.status, 200, academicAccount.body);
+          const academicLogin = await call('/api/zhiban/identity/login', {
+            userId: 'Academic.Operator',
+            password: adminPassword,
+          });
+          assert.equal(academicLogin.status, 200, academicLogin.body);
+          const adminCsrf = JSON.parse(
+            (await call('/api/zhiban/identity/csrf', undefined, academicLogin.cookie)).body,
+          ).csrfToken;
           const academicHeaders = { 'x-zhiban-csrf': adminCsrf };
           const registrationApi = '/api/zhiban/imports/' + adminTenant;
-          const sourceClass = { center:'0009', admission:'2026秋季', className:'自动匹配行政班' };
-          const mapping = await call(registrationApi, {
-            type:'LOOKUP_REGISTRATION_CLASSES',groups:[sourceClass],
-          },academicLogin.cookie,academicHeaders);
-          assert.equal(mapping.status,200,mapping.body);
+          const sourceClass = {
+            center: '0009',
+            admission: '2026秋季',
+            className: '自动匹配行政班',
+          };
+          const mapping = await call(
+            registrationApi,
+            {
+              type: 'LOOKUP_REGISTRATION_CLASSES',
+              groups: [sourceClass],
+            },
+            academicLogin.cookie,
+            academicHeaders,
+          );
+          assert.equal(mapping.status, 200, mapping.body);
           const [mappedClass] = JSON.parse(mapping.body).rows;
           const registration = {
-            type:'PREVIEW_REGISTRATIONS',
-            rows:[{ ...sourceClass,classCode:mappedClass.classCode,mappingRevision:null,
-              term:'2026秋季',studentNo:'0070043',studentName:'默认首密导入测试',
-              courseCode:'00023',courseName:'自动匹配课程',status:'成功',confirmed:'已确认',
-              headTeacherNo:'0070045',headTeacherName:'注册班主任' }],
-            terms:[{ name:'2026秋季',startsOn:'2026-09-01',endsOn:'2027-01-31' }],plan:null,
+            type: 'PREVIEW_REGISTRATIONS',
+            rows: [
+              {
+                ...sourceClass,
+                classCode: mappedClass.classCode,
+                mappingRevision: null,
+                term: '2026秋季',
+                studentNo: '0070043',
+                studentName: '默认首密导入测试',
+                courseCode: '00023',
+                courseName: '自动匹配课程',
+                status: '成功',
+                confirmed: '已确认',
+                headTeacherNo: '0070045',
+                headTeacherName: '注册班主任',
+              },
+            ],
+            terms: [{ name: '2026秋季', startsOn: '2026-09-01', endsOn: '2027-01-31' }],
+            plan: null,
           };
-          const preview = await call(registrationApi,registration,academicLogin.cookie,academicHeaders);
-          assert.equal(preview.status,200,preview.body);
-          const previewBody=JSON.parse(preview.body);
-          assert.equal(previewBody.blocked,false,preview.body);
-          assert.equal(previewBody.rows[0].createdClass,true);
-          for (const [change,field] of [
-            [{studentNo:'not-imported'},'STUDENT'],
-            [{studentName:'错误姓名'},'STUDENT_NAME'],
-            [{headTeacherName:'错误教师姓名'},'HEAD_TEACHER'],
-          ] as const) {
-            const bad=await call(registrationApi,{...registration,rows:[{...registration.rows[0],...change}]},academicLogin.cookie,academicHeaders);
-            assert.equal(bad.status,200,bad.body);
-            const body=JSON.parse(bad.body);
-            assert.equal(body.blocked,true,bad.body);
-            assert.equal(body.rows[0].field,field,bad.body);
-          }
-          const withoutTeacher={...registration,rows:[{...registration.rows[0],headTeacherNo:'missing-teacher',headTeacherName:'未开户班主任'}]};
-          const missingTeacher=await call(registrationApi,withoutTeacher,academicLogin.cookie,academicHeaders);
-          assert.equal(missingTeacher.status,200,missingTeacher.body);
-          const missingTeacherBody=JSON.parse(missingTeacher.body);
-          assert.equal(missingTeacherBody.blocked,false,missingTeacher.body);
-          assert.equal(missingTeacherBody.rows[0].teacherUnmatched,true,missingTeacher.body);
-          const registrationResult=await call(registrationApi,{
-            ...registration,type:'COMMIT_REGISTRATIONS',plan:previewBody.plan,
-          },academicLogin.cookie,academicHeaders);
-          assert.equal(registrationResult.status,200,registrationResult.body);
-          const registered=JSON.parse(registrationResult.body);
-          assert.equal(registered.rows[0].state,'IMPORTED',registrationResult.body);
-          const classHead=await owner.query(
-            'SELECT d.employee_no FROM zhiban_academic.classes c JOIN zhiban_profile.directory_records d ON d.tenant_id=c.tenant_id AND d.membership_id=c.head_teacher_id WHERE c.tenant_id=$1 AND c.code=$2',
-            [adminTenant,mappedClass.classCode],
+          const preview = await call(
+            registrationApi,
+            registration,
+            academicLogin.cookie,
+            academicHeaders,
           );
-          assert.deepEqual(classHead.rows,[{employee_no:'0070045'}]);
+          assert.equal(preview.status, 200, preview.body);
+          const previewBody = JSON.parse(preview.body);
+          assert.equal(previewBody.blocked, false, preview.body);
+          assert.equal(previewBody.rows[0].createdClass, true);
+          for (const [change, field] of [
+            [{ studentNo: 'not-imported' }, 'STUDENT'],
+            [{ studentName: '错误姓名' }, 'STUDENT_NAME'],
+            [{ headTeacherName: '错误教师姓名' }, 'HEAD_TEACHER'],
+          ] as const) {
+            const bad = await call(
+              registrationApi,
+              { ...registration, rows: [{ ...registration.rows[0], ...change }] },
+              academicLogin.cookie,
+              academicHeaders,
+            );
+            assert.equal(bad.status, 200, bad.body);
+            const body = JSON.parse(bad.body);
+            assert.equal(body.blocked, true, bad.body);
+            assert.equal(body.rows[0].field, field, bad.body);
+          }
+          const withoutTeacher = {
+            ...registration,
+            rows: [
+              {
+                ...registration.rows[0],
+                headTeacherNo: 'missing-teacher',
+                headTeacherName: '未开户班主任',
+              },
+            ],
+          };
+          const missingTeacher = await call(
+            registrationApi,
+            withoutTeacher,
+            academicLogin.cookie,
+            academicHeaders,
+          );
+          assert.equal(missingTeacher.status, 200, missingTeacher.body);
+          const missingTeacherBody = JSON.parse(missingTeacher.body);
+          assert.equal(missingTeacherBody.blocked, false, missingTeacher.body);
+          assert.equal(missingTeacherBody.rows[0].teacherUnmatched, true, missingTeacher.body);
+          const registrationResult = await call(
+            registrationApi,
+            {
+              ...registration,
+              type: 'COMMIT_REGISTRATIONS',
+              plan: previewBody.plan,
+            },
+            academicLogin.cookie,
+            academicHeaders,
+          );
+          assert.equal(registrationResult.status, 200, registrationResult.body);
+          const registered = JSON.parse(registrationResult.body);
+          assert.equal(registered.rows[0].state, 'IMPORTED', registrationResult.body);
+          const classHead = await owner.query(
+            'SELECT d.employee_no FROM zhiban_academic.classes c JOIN zhiban_profile.directory_records d ON d.tenant_id=c.tenant_id AND d.membership_id=c.head_teacher_id WHERE c.tenant_id=$1 AND c.code=$2',
+            [adminTenant, mappedClass.classCode],
+          );
+          assert.deepEqual(classHead.rows, [{ employee_no: '0070045' }]);
           const offeringBefore = await owner.query(
             'SELECT id,code,name FROM zhiban_academic.offerings WHERE tenant_id=$1 AND id=$2',
-            [adminTenant,registered.rows[0].bindings[3]],
+            [adminTenant, registered.rows[0].bindings[3]],
           );
-          assert.equal(offeringBefore.rows[0].code, registrationInstitution+'0002301');
-          assert.equal(offeringBefore.rows[0].name,'自动匹配课程 · 2026秋季');
-          const concurrent=[];
-          for (const studentNo of ['0070046','0070047']) {
-            const group={...sourceClass,className:'并发行政班'+studentNo};
-            const mapped=await call(registrationApi,{type:'LOOKUP_REGISTRATION_CLASSES',groups:[group]},academicLogin.cookie,academicHeaders);
-            assert.equal(mapped.status,200,mapped.body);
-            const input={...registration,rows:[{...registration.rows[0],...group,
-              studentNo,studentName:'并发选课学生'+studentNo,classCode:JSON.parse(mapped.body).rows[0].classCode}]};
-            const checked=await call(registrationApi,input,academicLogin.cookie,academicHeaders);
-            assert.equal(checked.status,200,checked.body);
-            assert.equal(JSON.parse(checked.body).blocked,false,checked.body);
-            concurrent.push({...input,type:'COMMIT_REGISTRATIONS',plan:JSON.parse(checked.body).plan});
+          assert.equal(offeringBefore.rows[0].code, registrationInstitution + '0002301');
+          assert.equal(offeringBefore.rows[0].name, '自动匹配课程 · 2026秋季');
+          const concurrent = [];
+          for (const studentNo of ['0070046', '0070047']) {
+            const group = { ...sourceClass, className: '并发行政班' + studentNo };
+            const mapped = await call(
+              registrationApi,
+              { type: 'LOOKUP_REGISTRATION_CLASSES', groups: [group] },
+              academicLogin.cookie,
+              academicHeaders,
+            );
+            assert.equal(mapped.status, 200, mapped.body);
+            const input = {
+              ...registration,
+              rows: [
+                {
+                  ...registration.rows[0],
+                  ...group,
+                  studentNo,
+                  studentName: '并发选课学生' + studentNo,
+                  classCode: JSON.parse(mapped.body).rows[0].classCode,
+                },
+              ],
+            };
+            const checked = await call(
+              registrationApi,
+              input,
+              academicLogin.cookie,
+              academicHeaders,
+            );
+            assert.equal(checked.status, 200, checked.body);
+            assert.equal(JSON.parse(checked.body).blocked, false, checked.body);
+            concurrent.push({
+              ...input,
+              type: 'COMMIT_REGISTRATIONS',
+              plan: JSON.parse(checked.body).plan,
+            });
           }
-          const committed=await Promise.all(concurrent.map((input)=>call(registrationApi,input,academicLogin.cookie,academicHeaders)));
+          const committed = await Promise.all(
+            concurrent.map((input) =>
+              call(registrationApi, input, academicLogin.cookie, academicHeaders),
+            ),
+          );
           for (const result of committed) {
-            assert.equal(result.status,200,result.body);
-            assert.equal(JSON.parse(result.body).rows[0].state,'IMPORTED',result.body);
+            assert.equal(result.status, 200, result.body);
+            assert.equal(JSON.parse(result.body).rows[0].state, 'IMPORTED', result.body);
           }
-          assert.deepEqual(committed.map((r)=>JSON.parse(r.body).rows[0].offeringCode).sort(),
-            [registrationInstitution+'0002302',registrationInstitution+'0002303']);
-          const replay=await call(registrationApi,{
-            ...registration,rows:[{...registration.rows[0],mappingRevision:'1'}],
-          },academicLogin.cookie,academicHeaders);
-          assert.equal(replay.status,200,replay.body);
-          assert.equal(JSON.parse(replay.body).rows[0].state,'SKIP',replay.body);
-          assert.equal(JSON.parse(replay.body).rows[0].offeringCode,registrationInstitution+'0002301');
+          assert.deepEqual(committed.map((r) => JSON.parse(r.body).rows[0].offeringCode).sort(), [
+            registrationInstitution + '0002302',
+            registrationInstitution + '0002303',
+          ]);
+          const replay = await call(
+            registrationApi,
+            {
+              ...registration,
+              rows: [{ ...registration.rows[0], mappingRevision: '1' }],
+            },
+            academicLogin.cookie,
+            academicHeaders,
+          );
+          assert.equal(replay.status, 200, replay.body);
+          assert.equal(JSON.parse(replay.body).rows[0].state, 'SKIP', replay.body);
+          assert.equal(
+            JSON.parse(replay.body).rows[0].offeringCode,
+            registrationInstitution + '0002301',
+          );
           // Only disposable fixture metadata is made legacy; the application must retain its UUID and Enrollment.
-          await owner.query('UPDATE zhiban_academic.offerings SET code=$3,name=$4 WHERE tenant_id=$1 AND id=$2',
-            [adminTenant,offeringBefore.rows[0].id,'reg_'+'a'.repeat(32),'旧生成名称']);
-          const legacyInput={...registration,rows:[{...registration.rows[0],mappingRevision:'1'}]};
-          const legacy=await call(registrationApi,legacyInput,academicLogin.cookie,academicHeaders);
-          assert.equal(legacy.status,200,legacy.body);
-          assert.equal(JSON.parse(legacy.body).rows[0].metadataChanged,true,legacy.body);
-          const normalized=await call(registrationApi,{...legacyInput,type:'COMMIT_REGISTRATIONS',plan:JSON.parse(legacy.body).plan},academicLogin.cookie,academicHeaders);
-          assert.equal(normalized.status,200,normalized.body);
-          const normalizedRow=JSON.parse(normalized.body).rows[0];
-          assert.equal(normalizedRow.state,'SKIP',normalized.body);
-          assert.equal(normalizedRow.bindings[3],offeringBefore.rows[0].id);
-          assert.equal(normalizedRow.offeringCode,registrationInstitution+'0002304');
-          assert.equal(Number((await owner.query('SELECT count(*) AS n FROM zhiban_academic.enrollments WHERE tenant_id=$1 AND offering_id=$2',
-            [adminTenant,offeringBefore.rows[0].id])).rows[0].n),1);
-          const imported = await call(openingApi, {
-            type: 'SUBMIT', mode: 'DIRECT', revision: null,
-            rows: [{ organization: proposed.name, name: '导入登录测试', loginName: '0070042', role: '学生', status: '正常' }],
-          }, login.cookie, csrfHeaders);
+          await owner.query(
+            'UPDATE zhiban_academic.offerings SET code=$3,name=$4 WHERE tenant_id=$1 AND id=$2',
+            [adminTenant, offeringBefore.rows[0].id, 'reg_' + 'a'.repeat(32), '旧生成名称'],
+          );
+          const legacyInput = {
+            ...registration,
+            rows: [{ ...registration.rows[0], mappingRevision: '1' }],
+          };
+          const legacy = await call(
+            registrationApi,
+            legacyInput,
+            academicLogin.cookie,
+            academicHeaders,
+          );
+          assert.equal(legacy.status, 200, legacy.body);
+          assert.equal(JSON.parse(legacy.body).rows[0].metadataChanged, true, legacy.body);
+          const normalized = await call(
+            registrationApi,
+            { ...legacyInput, type: 'COMMIT_REGISTRATIONS', plan: JSON.parse(legacy.body).plan },
+            academicLogin.cookie,
+            academicHeaders,
+          );
+          assert.equal(normalized.status, 200, normalized.body);
+          const normalizedRow = JSON.parse(normalized.body).rows[0];
+          assert.equal(normalizedRow.state, 'SKIP', normalized.body);
+          assert.equal(normalizedRow.bindings[3], offeringBefore.rows[0].id);
+          assert.equal(normalizedRow.offeringCode, registrationInstitution + '0002304');
+          assert.equal(
+            Number(
+              (
+                await owner.query(
+                  'SELECT count(*) AS n FROM zhiban_academic.enrollments WHERE tenant_id=$1 AND offering_id=$2',
+                  [adminTenant, offeringBefore.rows[0].id],
+                )
+              ).rows[0].n,
+            ),
+            1,
+          );
+          const imported = await call(
+            openingApi,
+            {
+              type: 'SUBMIT',
+              mode: 'DIRECT',
+              revision: null,
+              rows: [
+                {
+                  organization: proposed.name,
+                  name: '导入登录测试',
+                  loginName: '0070042',
+                  role: '学生',
+                  status: '正常',
+                },
+              ],
+            },
+            login.cookie,
+            csrfHeaders,
+          );
           assert.equal(imported.status, 200, imported.body);
           const [{ ticket }] = JSON.parse(imported.body).rows;
           const claimApi = '/api/zhiban/onboarding/claim';
@@ -1114,24 +1356,51 @@ async function main() {
           const { login: importedLogin, revision, proof } = JSON.parse(inspection.body);
           assert.equal(importedLogin, '0070042');
           const importedPassword = randomBytes(24).toString('base64url');
-          const claim = await call(claimApi, {
-            type: 'SET_PASSWORD', ticket, revision, proof,
-            password: importedPassword, confirmPassword: importedPassword,
-          }, inspection.cookie);
+          const claim = await call(
+            claimApi,
+            {
+              type: 'SET_PASSWORD',
+              ticket,
+              revision,
+              proof,
+              password: importedPassword,
+              confirmPassword: importedPassword,
+            },
+            inspection.cookie,
+          );
           assert.equal(claim.status, 200, claim.body);
-          assert.equal((await call('/api/zhiban/identity/login', {
-            userId: '0070042', password: importedPassword,
-          })).status, 200);
-          const roster = await call(openingApi, {
-            type: 'PLATFORM_MEMBERS', query: 'office.admin', after: null,
-          }, login.cookie, csrfHeaders);
+          assert.equal(
+            (
+              await call('/api/zhiban/identity/login', {
+                userId: '0070042',
+                password: importedPassword,
+              })
+            ).status,
+            200,
+          );
+          const roster = await call(
+            openingApi,
+            {
+              type: 'PLATFORM_MEMBERS',
+              query: 'office.admin',
+              after: null,
+            },
+            login.cookie,
+            csrfHeaders,
+          );
           assert.equal(roster.status, 200, roster.body);
           const [target] = JSON.parse(roster.body).rows;
           assert.equal(target.login, 'Office.Admin');
           assert.equal(target.name, '测试机构管理员');
-          const deletion = await call(openingApi, {
-            type: 'DELETE_USER', userId: target.userId,
-          }, login.cookie, csrfHeaders);
+          const deletion = await call(
+            openingApi,
+            {
+              type: 'DELETE_USER',
+              userId: target.userId,
+            },
+            login.cookie,
+            csrfHeaders,
+          );
           assert.equal(deletion.status, 200, deletion.body);
           const remaining = await owner.query(
             `SELECT (SELECT count(*)::int FROM zhiban_identity.users WHERE user_id=$1) AS users,
@@ -1141,8 +1410,13 @@ async function main() {
                     (SELECT count(*)::int FROM zhiban_identity.audit_events WHERE subject_user_id=$1 OR actor_user_id=$1) AS audit`,
             [target.userId],
           );
-          assert.deepEqual(remaining.rows, [{ users: 0, credentials: 0, sessions: 0, memberships: 0, audit: 0 }]);
-          assert.equal((await call('/api/zhiban/identity/spaces', undefined, adminLogin.cookie)).status, 401);
+          assert.deepEqual(remaining.rows, [
+            { users: 0, credentials: 0, sessions: 0, memberships: 0, audit: 0 },
+          ]);
+          assert.equal(
+            (await call('/api/zhiban/identity/spaces', undefined, adminLogin.cookie)).status,
+            401,
+          );
           await page.setViewportSize({ width: 390, height: 844 });
           assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
           await browser.close();

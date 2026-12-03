@@ -213,7 +213,10 @@
           summary.textContent = '本页 ' + data.students.length + ' 名学生';
           page.textContent = '第 ' + (index + 1) + ' 页';
           paginationUI.render(nav, {
-            key: JSON.stringify(query), page: index + 1, knownPages: cursors.length, hasNext: !!next,
+            key: JSON.stringify(query),
+            page: index + 1,
+            knownPages: cursors.length,
+            hasNext: !!next,
             size: query.limit,
             move: (target) => {
               if (externalDisabled || loading) return false;
@@ -221,7 +224,14 @@
               if (target > index + 1 && !history[target - 1]) history[target - 1] = next;
               return load(history[target - 1], target - 1, history);
             },
-            resize: (value) => { if (externalDisabled || loading) return; limit.value = query.limit = value; index = 0; cursors = [null]; next = null; return load(null, 0, [null]); },
+            resize: (value) => {
+              if (externalDisabled || loading) return;
+              limit.value = query.limit = value;
+              index = 0;
+              cursors = [null];
+              next = null;
+              return load(null, 0, [null]);
+            },
           });
         } catch (e) {
           if (current !== generation || destroyed) return;

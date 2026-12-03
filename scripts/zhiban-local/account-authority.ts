@@ -166,7 +166,12 @@ async function saveEnvelope(
   return value;
 }
 type Pools = { auth: Pool; tenant: Pool; control: Pool; business: Pool };
-type ReviewedRequest = { tenantId: string; requestDigest: string; initialPassword?: string; workbookPin?: string };
+type ReviewedRequest = {
+  tenantId: string;
+  requestDigest: string;
+  initialPassword?: string;
+  workbookPin?: string;
+};
 export async function withLocalAccountOperator<T>(
   cfg: MemberControlConfig,
   pools: Pools,
@@ -614,7 +619,9 @@ export async function withLocalAccountOperator<T>(
     if (initialPassword) {
       const credentials = new OrdinaryCredentials(
         pools.auth,
-        new Argon2PasswordHasher(new LocalCompromisedPasswordScreening(cfg.composition.corpus.values)),
+        new Argon2PasswordHasher(
+          new LocalCompromisedPasswordScreening(cfg.composition.corpus.values),
+        ),
         true,
       );
       // This legacy credential has its own restricted issuer. User-selected passwords still

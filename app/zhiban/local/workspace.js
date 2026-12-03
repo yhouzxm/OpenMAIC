@@ -284,7 +284,11 @@
         hero.append(heading);
         const titleBadges = el('span', undefined, 'course-title-badges');
         titleBadges.append(
-          el('span', o.status === 'OPEN' ? '进行中' : '已结束', `course-status${o.status === 'OPEN' ? ' is-open' : ''}`),
+          el(
+            'span',
+            o.status === 'OPEN' ? '进行中' : '已结束',
+            `course-status${o.status === 'OPEN' ? ' is-open' : ''}`,
+          ),
           el(
             'span',
             route.role === 'teacher'
@@ -357,7 +361,10 @@
                 ['tools', 'AI 学习辅导'],
               ];
         for (const [section, title] of items) {
-          if (!o.can_manage_content && ['agents', 'settings', 'auto-grading', 'classroom-plan'].includes(section))
+          if (
+            !o.can_manage_content &&
+            ['agents', 'settings', 'auto-grading', 'classroom-plan'].includes(section)
+          )
             continue;
           const a = el('a', title);
           a.dataset.destination = section;
@@ -436,7 +443,12 @@
               view.tabIndex = 0;
               tab.onclick = () => show(index);
               tab.onkeydown = (event) => {
-                const next = { ArrowLeft: (index + 2) % 3, ArrowRight: (index + 1) % 3, Home: 0, End: 2 }[event.key];
+                const next = {
+                  ArrowLeft: (index + 2) % 3,
+                  ArrowRight: (index + 1) % 3,
+                  Home: 0,
+                  End: 2,
+                }[event.key];
                 if (next === undefined) return;
                 event.preventDefault();
                 show(next);
@@ -453,7 +465,11 @@
               });
             }
             const deepLink = () => {
-              if (location.hash === '#course-assessments' || /^#(?:classroom-)?activity-/.test(location.hash)) show(1);
+              if (
+                location.hash === '#course-assessments' ||
+                /^#(?:classroom-)?activity-/.test(location.hash)
+              )
+                show(1);
               else if (/^#classroom-[0-9a-f-]+$/.test(location.hash)) show(0);
             };
             tabs.append(...buttons);
@@ -807,12 +823,19 @@
           titleRow.append(el('h3', o.course_name));
           const roleBadge = el(
             'span',
-            o.mode === 'TEACHER' ? (o.teacher_role === 'RESPONSIBLE' ? '责任教师' : '辅导教师') : '已选课程',
+            o.mode === 'TEACHER'
+              ? o.teacher_role === 'RESPONSIBLE'
+                ? '责任教师'
+                : '辅导教师'
+              : '已选课程',
             'course-role-badge',
           );
           const badges = el('div', undefined, 'course-list-badges');
           const meta = el('div', undefined, 'course-list-meta');
-          meta.append(el('span', `课程代码：${o.course_code || o.code || '—'}`), el('span', `学期：${o.term_name}`));
+          meta.append(
+            el('span', `课程代码：${o.course_code || o.code || '—'}`),
+            el('span', `学期：${o.term_name}`),
+          );
           summary.append(titleRow, badges, meta);
           const stateBadge = el(
             'span',
@@ -843,9 +866,17 @@
             if (o.mode === 'TEACHER' && o.can_manage_content && o.status === 'OPEN')
               shortcut = link('编辑课程结构', enter.href + '#edit-outline');
             else if (o.mode === 'TEACHER' && o.teacher_role === 'TUTOR')
-              shortcut = link('待批作业', courseHref('teacher', o.course_id, tenant, o.id, 'grades') + '#queue');
+              shortcut = link(
+                '待批作业',
+                courseHref('teacher', o.course_id, tenant, o.id, 'grades') + '#queue',
+              );
             else if (o.mode === 'STUDENT' && o.resume_activity_id)
-              shortcut = link('继续作答', courseHref('student', o.course_id, tenant, o.id, 'coursework') + '#activity-' + o.resume_activity_id);
+              shortcut = link(
+                '继续作答',
+                courseHref('student', o.course_id, tenant, o.id, 'coursework') +
+                  '#activity-' +
+                  o.resume_activity_id,
+              );
           }
           if (shortcut) {
             shortcut.classList.add('course-card-shortcut');

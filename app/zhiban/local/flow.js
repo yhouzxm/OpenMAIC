@@ -52,7 +52,16 @@
   };
   const button = (title, work) => {
     const b = el('button', title, 'button secondary');
-    if (['发布教案固定版本', '按教案开始课堂', '派发下一环节', '运行模拟并保存结果', '正式提交实验报告'].includes(title)) b.className = 'button primary';
+    if (
+      [
+        '发布教案固定版本',
+        '按教案开始课堂',
+        '派发下一环节',
+        '运行模拟并保存结果',
+        '正式提交实验报告',
+      ].includes(title)
+    )
+      b.className = 'button primary';
     if (['取消教案流程', '结束教案流程'].includes(title)) b.classList.add('operation-danger');
     b.type = 'button';
     b.onclick = () => void action(work);

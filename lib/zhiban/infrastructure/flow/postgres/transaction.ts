@@ -278,8 +278,7 @@ export class FlowPgTransaction {
     const learning = new LearningPgTransaction(this.c);
     const student = ['OPEN_LAB', 'SAVE_LAB', 'SUBMIT_LAB', 'RUN_SIMULATION'].includes(c.type);
     const access = await learning.access(a, o, student ? 'STUDENT' : 'TEACHER');
-    if (!student)
-      await learning.authorAccess(a, o);
+    if (!student) await learning.authorAccess(a, o);
     requireAcademic(access.offering.status === 'OPEN', 'INVALID_STATE');
     await this.c.query('SELECT pg_advisory_xact_lock(hashtextextended($1,0))', [
       `flow-command:${a.tenantId}:${key}`,

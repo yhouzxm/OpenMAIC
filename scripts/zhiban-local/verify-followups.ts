@@ -254,7 +254,11 @@ export async function verifyFollowups(input: Input) {
   await page.getByRole('link', { name: '查看提交与评分', exact: true }).click();
   await expect(page.getByRole('link', { name: '返回待跟进名单', exact: true })).toBeVisible();
   await expect(page.getByText('P5：待发布成绩', { exact: false }).first()).toBeVisible();
-  assert.ok(page.url().endsWith(`#followup-grading-${waiting.id}-${student.member}-${submission.submissionId}`));
+  assert.ok(
+    page
+      .url()
+      .endsWith(`#followup-grading-${waiting.id}-${student.member}-${submission.submissionId}`),
+  );
   await page.getByRole('link', { name: '返回待跟进名单', exact: true }).click();
   await expect(page.getByRole('heading', { name: '教师待跟进名单', exact: true })).toBeVisible();
   await page.getByRole('button', { name: '课程活动', exact: true }).click();

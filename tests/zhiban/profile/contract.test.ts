@@ -58,12 +58,14 @@ describe('P3 strict business profile contract', () => {
   });
 });
 
-
 it('accepts only known document classifications on directory saves', () => {
   const command = {
-    type: 'SAVE_DIRECTORY', revision: null,
+    type: 'SAVE_DIRECTORY',
+    revision: null,
     membershipId: '018f0000-0000-7000-8000-000000000001',
-    formalName: '测试成员', studentNo: 'S001', employeeNo: '',
+    formalName: '测试成员',
+    studentNo: 'S001',
+    employeeNo: '',
   };
   for (const documentType of ['身份证', '护照', '']) {
     expect(profileCommand({ ...command, documentType })).toEqual({ ...command, documentType });

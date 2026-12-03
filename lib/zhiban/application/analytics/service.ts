@@ -1,7 +1,11 @@
 import { createHmac, randomBytes } from 'node:crypto';
 import { caseCommand, type CaseCommand } from '../../domain/followup/model';
 import { followupQuery, followupCursor, type FollowupQuery, type FollowupPage } from './followups';
-import { objectiveSelection, type ObjectiveReviewPage, type ObjectiveSelection } from './objective-review';
+import {
+  objectiveSelection,
+  type ObjectiveReviewPage,
+  type ObjectiveSelection,
+} from './objective-review';
 import type { AcademicContext, AcademicStore } from '../academic/service';
 import {
   AcademicError,

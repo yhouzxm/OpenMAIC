@@ -98,10 +98,23 @@ export async function verifyImports(input: Input) {
     ).status,
     403,
   );
-  assert.equal((await http(base, manager, {
-    type: 'PREVIEW', kind: 'TERMS', csv: 'code,name,startsOn,endsOn\nIMP_TERM,导入学期,2026-10-01,2027-02-01',
-  })).status, 400);
-  const termCommand = { type: 'CREATE_TERM', code: 'IMP_TERM', name: '导入学期', startsOn: '2026-10-01', endsOn: '2027-02-01' };
+  assert.equal(
+    (
+      await http(base, manager, {
+        type: 'PREVIEW',
+        kind: 'TERMS',
+        csv: 'code,name,startsOn,endsOn\nIMP_TERM,导入学期,2026-10-01,2027-02-01',
+      })
+    ).status,
+    400,
+  );
+  const termCommand = {
+    type: 'CREATE_TERM',
+    code: 'IMP_TERM',
+    name: '导入学期',
+    startsOn: '2026-10-01',
+    endsOn: '2027-02-01',
+  };
   assert.equal(await audit(), count);
   assert.equal(await find('terms', 'IMP_TERM'), undefined);
   await ok(`/api/zhiban/management/${t}/commands`, termCommand);
@@ -122,19 +135,26 @@ export async function verifyImports(input: Input) {
   await commit(p.id);
   const cls = await find('classes', 'IMP_CLASS');
   assert.equal((await preview('CLASSES', 'code,name\nIMP_CLASS,导入行政班')).rows[0].state, 'SKIP');
-  assert.equal((await preview('CLASSES', 'code,name\nIMP_CLASS,别的名称')).rows[0].state, 'BLOCKED');
+  assert.equal(
+    (await preview('CLASSES', 'code,name\nIMP_CLASS,别的名称')).rows[0].state,
+    'BLOCKED',
+  );
   const mappedClass = 'code,name,center,year,season\nIMP_CLASS,导入行政班,0007,2026,春季';
-  const lookup = () => ok(base, {
-    type: 'LOOKUP_REGISTRATION_CLASSES',
-    groups: [{ center: '0007', admission: '2026春季', className: '导入行政班' }],
-  });
+  const lookup = () =>
+    ok(base, {
+      type: 'LOOKUP_REGISTRATION_CLASSES',
+      groups: [{ center: '0007', admission: '2026春季', className: '导入行政班' }],
+    });
   const mappingPlan = await preview('CLASSES', mappedClass);
   assert.equal(mappingPlan.rows[0].state, 'READY');
   assert.equal((await lookup()).rows.length, 0);
   assert.equal((await commit(mappingPlan.id)).rows[0].state, 'IMPORTED');
   assert.equal((await lookup()).rows[0].classCode, 'IMP_CLASS');
   assert.equal((await preview('CLASSES', mappedClass)).rows[0].state, 'SKIP');
-  assert.equal((await preview('CLASSES', mappedClass.replace('IMP_CLASS', 'IMP_OTHER'))).rows[0].code, 'CONFLICT');
+  assert.equal(
+    (await preview('CLASSES', mappedClass.replace('IMP_CLASS', 'IMP_OTHER'))).rows[0].code,
+    'CONFLICT',
+  );
   offeringCsv = `courseId,termId,classId,code,name,capacity\n${course.id},${term.id},${cls.id},IMP_OFFERING,导入教学班,1`;
   p = await preview('OFFERINGS', offeringCsv);
   await commit(p.id);
@@ -468,16 +488,35 @@ export async function verifyImports(input: Input) {
     const workbook = xlsx.read(await readFile((await template.path())!));
     const sheet = workbook.Sheets[workbook.SheetNames[0]];
     assert.deepEqual(xlsx.utils.sheet_to_json(sheet, { header: 1 })[0], [
-      '入学年度', '学期', '班级编码', '班级名称', '班主任', '班级人数', '学生类别', '学生类别代码',
-      '专业层次代码', '专业层次', '分校代码', '所属学院', '教学点代码', '所属学习中心', '专业代码',
-      '专业名称', '培养方案号',
+      '入学年度',
+      '学期',
+      '班级编码',
+      '班级名称',
+      '班主任',
+      '班级人数',
+      '学生类别',
+      '学生类别代码',
+      '专业层次代码',
+      '专业层次',
+      '分校代码',
+      '所属学院',
+      '教学点代码',
+      '所属学习中心',
+      '专业代码',
+      '专业名称',
+      '培养方案号',
     ]);
-    xlsx.utils.sheet_add_aoa(sheet, [
-      ['2026', '春季', '000071', '浏览器导入行政班', '', '', '', '', '', '', '', '', '0007'],
-      ...Array.from({ length: 100 }, (_, i) => ['', '', 'WIDE_' + i, '大表测试班' + i]),
-    ], { origin: -1 });
+    xlsx.utils.sheet_add_aoa(
+      sheet,
+      [
+        ['2026', '春季', '000071', '浏览器导入行政班', '', '', '', '', '', '', '', '', '0007'],
+        ...Array.from({ length: 100 }, (_, i) => ['', '', 'WIDE_' + i, '大表测试班' + i]),
+      ],
+      { origin: -1 },
+    );
     await page.locator('#imports-file').setInputFiles({
-      name: 'classes.xlsx', mimeType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+      name: 'classes.xlsx',
+      mimeType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
       buffer: Buffer.from(xlsx.write(workbook, { type: 'buffer', bookType: 'xlsx' })),
     });
     await page.getByRole('button', { name: '预览并保存批次', exact: true }).click();
@@ -486,7 +525,9 @@ export async function verifyImports(input: Input) {
     await page.getByRole('button', { name: '下一页明细' }).click();
     await expect(page.getByText('大表测试班99', { exact: true })).toBeVisible();
     await page.getByRole('button', { name: '确认导入', exact: true }).click();
-    await expect(page.getByRole('heading', { name: '行政班 · 导入完成' })).toBeVisible({ timeout: 30000 });
+    await expect(page.getByRole('heading', { name: '行政班 · 导入完成' })).toBeVisible({
+      timeout: 30000,
+    });
     assert.equal((await find('classes', '000071')).name, '浏览器导入行政班');
     assert.equal((await find('classes', 'WIDE_99')).name, '大表测试班99');
     const mapped = await ok(base, {
@@ -494,7 +535,9 @@ export async function verifyImports(input: Input) {
       groups: [{ center: '0007', admission: '2026春季', className: '浏览器导入行政班' }],
     });
     assert.equal(mapped.rows[0].classCode, '000071');
-    await page.waitForFunction(() => document.getElementById('imports')?.getAttribute('aria-busy') === 'false');
+    await page.waitForFunction(
+      () => document.getElementById('imports')?.getAttribute('aria-busy') === 'false',
+    );
     await page.getByRole('button', { name: '查看结果', exact: true }).first().click();
     await expect(page.getByRole('heading', { name: '行政班 · 导入完成' })).toBeVisible();
     await page.waitForURL((url) => url.searchParams.has('batch'));
@@ -510,11 +553,17 @@ export async function verifyImports(input: Input) {
     assert.ok(await page.getByRole('button', { name: '读取原批次结果', exact: true }).isVisible());
     await page.getByRole('button', { name: '继续导入', exact: true }).click();
     const legacy = xlsx.utils.book_new();
-    xlsx.utils.book_append_sheet(legacy, xlsx.utils.aoa_to_sheet([
-      ['班级名称', '班级代码'], ['同编号另一个名称', '000071'],
-    ]), '行政班');
+    xlsx.utils.book_append_sheet(
+      legacy,
+      xlsx.utils.aoa_to_sheet([
+        ['班级名称', '班级代码'],
+        ['同编号另一个名称', '000071'],
+      ]),
+      '行政班',
+    );
     await page.locator('#imports-file').setInputFiles({
-      name: 'classes.xls', mimeType: 'application/vnd.ms-excel',
+      name: 'classes.xls',
+      mimeType: 'application/vnd.ms-excel',
       buffer: Buffer.from(xlsx.write(legacy, { type: 'buffer', bookType: 'biff8' })),
     });
     await page.getByRole('button', { name: '预览并保存批次', exact: true }).click();
@@ -529,28 +578,46 @@ export async function verifyImports(input: Input) {
     const registrationBook = xlsx.read(await readFile((await registrationTemplate.path())!));
     const registrationSheet = registrationBook.Sheets[registrationBook.SheetNames[0]];
     const values: Record<string, string> = {
-      学生入学学期: '2026春季', 选课年度学期: '2026春季', 学习中心代码: '0007', 学号: 'IMP_STUDENT',
-      姓名: '浏览器导入测试学生', 课程ID: 'TRY_MECHA', 课程名称: '试用课程', 班级名称: '浏览器导入行政班',
-      选课状态: '成功', 是否确认: '已确认',
+      学生入学学期: '2026春季',
+      选课年度学期: '2026春季',
+      学习中心代码: '0007',
+      学号: 'IMP_STUDENT',
+      姓名: '浏览器导入测试学生',
+      课程ID: 'TRY_MECHA',
+      课程名称: '试用课程',
+      班级名称: '浏览器导入行政班',
+      选课状态: '成功',
+      是否确认: '已确认',
     };
     const [registrationHeaders] = xlsx.utils.sheet_to_json(registrationSheet, { header: 1 });
-    xlsx.utils.sheet_add_aoa(registrationSheet, [registrationHeaders.map((field: string) => values[field] ?? '')], { origin: -1 });
+    xlsx.utils.sheet_add_aoa(
+      registrationSheet,
+      [registrationHeaders.map((field: string) => values[field] ?? '')],
+      { origin: -1 },
+    );
     await page.locator('#imports-file').setInputFiles({
-      name: 'registration.xlsx', mimeType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+      name: 'registration.xlsx',
+      mimeType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
       buffer: Buffer.from(xlsx.write(registrationBook, { type: 'buffer', bookType: 'xlsx' })),
     });
     await page.getByRole('button', { name: '预览并保存批次', exact: true }).click();
     await expect(page.getByLabel(/行政班代码（0007 · 2026春季/)).toHaveValue('000071');
-    record('PASS class import mapping populated the course registration workbook without manual entry');
+    record(
+      'PASS class import mapping populated the course registration workbook without manual entry',
+    );
     if (process.env.ZHIBAN_LOCAL_CLASS_TEMPLATE) {
       await page.goto(origin + `/zhiban/admin/import?tenant=${t}`);
       await page.getByLabel('导入类别', { exact: true }).selectOption('CLASSES');
       await page.locator('#imports-file').setInputFiles(process.env.ZHIBAN_LOCAL_CLASS_TEMPLATE);
       await page.getByRole('button', { name: '预览并保存批次', exact: true }).click();
-      await expect(page.getByRole('heading', { name: '行政班 · 核对预览', exact: true })).toBeVisible();
+      await expect(
+        page.getByRole('heading', { name: '行政班 · 核对预览', exact: true }),
+      ).toBeVisible();
       await expect(page.getByRole('button', { name: '确认导入', exact: true })).toBeVisible();
 
-      record('PASS supplied 17-column workbook reached read-only preview; sample row was not committed');
+      record(
+        'PASS supplied 17-column workbook reached read-only preview; sample row was not committed',
+      );
     }
   } catch (error) {
     await page.screenshot({

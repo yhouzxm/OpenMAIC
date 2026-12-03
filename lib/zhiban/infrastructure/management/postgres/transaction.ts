@@ -73,7 +73,11 @@ export class ManagementPgTransaction implements ManagementTransaction {
     const profiles =
       (q.q && !exact) || q.employeeNo || q.teacherName
         ? (
-            await this.client.query<{ membership_id: string; display_name: string; employee_no: string | null }>(
+            await this.client.query<{
+              membership_id: string;
+              display_name: string;
+              employee_no: string | null;
+            }>(
               `SELECT p.membership_id,p.display_name,d.employee_no FROM zhiban_academic.people p
        LEFT JOIN zhiban_profile.directory_records d USING (tenant_id,membership_id)
        WHERE p.tenant_id=$1 AND ($2::uuid IS NULL OR p.membership_id>$2)
@@ -85,7 +89,15 @@ export class ManagementPgTransaction implements ManagementTransaction {
          THEN coalesce(nullif(d.formal_name,''),p.display_name)=$5
          ELSE strpos(lower(p.display_name),lower($5))>0 END)
        ORDER BY p.membership_id LIMIT 201`,
-              [actor.tenantId, q.after, q.q, q.employeeNo ?? '', q.teacherName ?? '', exactName, q.classId !== null],
+              [
+                actor.tenantId,
+                q.after,
+                q.q,
+                q.employeeNo ?? '',
+                q.teacherName ?? '',
+                exactName,
+                q.classId !== null,
+              ],
             )
           ).rows
         : null;
@@ -117,7 +129,11 @@ export class ManagementPgTransaction implements ManagementTransaction {
       profiles ??
       (page.length
         ? (
-            await this.client.query<{ membership_id: string; display_name: string; employee_no: string | null }>(
+            await this.client.query<{
+              membership_id: string;
+              display_name: string;
+              employee_no: string | null;
+            }>(
               'SELECT p.membership_id,p.display_name,d.employee_no FROM zhiban_academic.people p LEFT JOIN zhiban_profile.directory_records d USING (tenant_id,membership_id) WHERE p.tenant_id=$1 AND p.membership_id=ANY($2::uuid[])',
               [actor.tenantId, page.map((row) => row.id)],
             )
@@ -125,7 +141,11 @@ export class ManagementPgTransaction implements ManagementTransaction {
         : []);
     const nameMap = new Map(names.map((p) => [p.membership_id, p]));
     return {
-      rows: page.map((row) => ({ ...row, name: nameMap.get(row.id)?.display_name ?? null, employee_no: nameMap.get(row.id)?.employee_no ?? null })),
+      rows: page.map((row) => ({
+        ...row,
+        name: nameMap.get(row.id)?.display_name ?? null,
+        employee_no: nameMap.get(row.id)?.employee_no ?? null,
+      })),
       next:
         result.length > q.limit
           ? page.at(-1)!.id
@@ -168,11 +188,19 @@ export class ManagementPgTransaction implements ManagementTransaction {
         ).rows[0] ?? null;
       requireAcademic(!!classInfo, 'NOT_FOUND');
       if (q.kind === 'class-members' && typeof classInfo.archived_head_teacher_name === 'string') {
-        const match = await this.teachers(actor, {
-          ...q, q: '', after: null, limit: 10, teacherName: classInfo.archived_head_teacher_name,
-        }, true);
-        classInfo.head_teacher_no = match.rows.length === 1 && !match.next
-          ? match.rows[0].employee_no : null;
+        const match = await this.teachers(
+          actor,
+          {
+            ...q,
+            q: '',
+            after: null,
+            limit: 10,
+            teacherName: classInfo.archived_head_teacher_name,
+          },
+          true,
+        );
+        classInfo.head_teacher_no =
+          match.rows.length === 1 && !match.next ? match.rows[0].employee_no : null;
         classInfo.head_teacher_ambiguous = match.rows.length > 1 || !!match.next;
       }
     }
@@ -310,12 +338,23 @@ export class ManagementPgTransaction implements ManagementTransaction {
       ).rows;
     } else if (q.kind === 'enrollments') {
       detail = await offering(q.offering!);
-      const parameters = [actor.tenantId, q.offering, q.after, q.state, q.q, q.member,
-        q.limit + 1, q.admission ?? '', q.studentType ?? '', q.major ?? ''];
+      const parameters = [
+        actor.tenantId,
+        q.offering,
+        q.after,
+        q.state,
+        q.q,
+        q.member,
+        q.limit + 1,
+        q.admission ?? '',
+        q.studentType ?? '',
+        q.major ?? '',
+      ];
       if (q.state === 'PENDING') {
         // Business records are filtered before the bounded Identity eligibility lookup.
-        const candidates = (await this.client.query(
-          `SELECT s.membership_id, prior.revision, ${studentFields}
+        const candidates = (
+          await this.client.query(
+            `SELECT s.membership_id, prior.revision, ${studentFields}
            FROM (
              SELECT tenant_id,membership_id FROM zhiban_profile.directory_records WHERE tenant_id=$1
              UNION
@@ -333,37 +372,50 @@ export class ManagementPgTransaction implements ManagementTransaction {
                  AND e.status='ACTIVE' AND o.course_id=$11 AND o.term_id=$12
              )
            ORDER BY s.membership_id LIMIT 201`,
-          [...parameters, detail.course_id, detail.term_id],
-        )).rows;
+            [...parameters, detail.course_id, detail.term_id],
+          )
+        ).rows;
         const slice = candidates.slice(0, 200);
         if (!slice.length) return { rows: [], offering: detail, next: null };
-        const eligible = (await this.identity.query(
-          `SELECT m.membership_id FROM zhiban_identity.memberships m
+        const eligible = (
+          await this.identity.query(
+            `SELECT m.membership_id FROM zhiban_identity.memberships m
            WHERE m.tenant_id=$1 AND m.membership_id=ANY($2::uuid[]) AND m.status='ACTIVE'
              AND EXISTS (SELECT 1 FROM zhiban_identity.role_grants g
                WHERE g.tenant_id=m.tenant_id AND g.membership_id=m.membership_id
                  AND g.role_code='STUDENT' AND g.scope_kind='SELF' AND g.scope_id IS NULL
                  AND g.revoked_at IS NULL AND g.valid_from<=$3 AND (g.valid_until IS NULL OR g.valid_until>$3))`,
-          [actor.tenantId, slice.map(row => row.membership_id), actor.now],
-        )).rows;
-        const ids = new Set(eligible.map(row => row.membership_id));
-        const matches = slice.filter(row => ids.has(row.membership_id));
-        return { rows: matches.slice(0, q.limit), offering: detail, next: matches.length > q.limit
-          ? matches[q.limit - 1].membership_id
-          : candidates.length > 200 ? slice.at(-1).membership_id : null };
+            [actor.tenantId, slice.map((row) => row.membership_id), actor.now],
+          )
+        ).rows;
+        const ids = new Set(eligible.map((row) => row.membership_id));
+        const matches = slice.filter((row) => ids.has(row.membership_id));
+        return {
+          rows: matches.slice(0, q.limit),
+          offering: detail,
+          next:
+            matches.length > q.limit
+              ? matches[q.limit - 1].membership_id
+              : candidates.length > 200
+                ? slice.at(-1).membership_id
+                : null,
+        };
       }
-      rows = (await this.client.query(
-        `SELECT s.id,s.offering_id,s.membership_id,s.status,s.revision,s.valid_from,s.valid_until,${studentFields}
+      rows = (
+        await this.client.query(
+          `SELECT s.id,s.offering_id,s.membership_id,s.status,s.revision,s.valid_from,s.valid_until,${studentFields}
          FROM zhiban_academic.enrollments s ${studentJoins}
          WHERE s.tenant_id=$1 AND s.offering_id=$2 AND ($3::uuid IS NULL OR s.id>$3)
            AND ($4='ALL' OR s.status=$4) ${studentFilters}
            AND ($6::uuid IS NULL OR s.membership_id=$6) ORDER BY s.id LIMIT $7`,
-        parameters,
-      )).rows;
+          parameters,
+        )
+      ).rows;
     }
     if (q.kind === 'classes') {
-      rows = (await this.client.query(
-        `SELECT c.*, coalesce(nullif(d.formal_name,''),p.display_name) AS head_teacher_name,
+      rows = (
+        await this.client.query(
+          `SELECT c.*, coalesce(nullif(d.formal_name,''),p.display_name) AS head_teacher_name,
           ${archivedHeadTeacher},
           (SELECT count(*)::int FROM zhiban_academic.class_members m
            WHERE m.tenant_id=c.tenant_id AND m.class_id=c.id AND m.active) AS member_count,
@@ -389,8 +441,19 @@ export class ManagementPgTransaction implements ManagementTransaction {
            AND ($8='' OR strpos(lower(ar.fields->>'college'),lower($8))>0)
            AND ($9='' OR strpos(lower(ar.fields->>'major'),lower($9))>0 OR strpos(lower(ar.fields->>'majorCode'),lower($9))>0)
          ORDER BY c.id LIMIT $6`,
-        [actor.tenantId,q.after,q.q,q.admission ?? '',q.center ?? '',q.limit+1,q.branch ?? '',q.college ?? '',q.major ?? ''],
-      )).rows;
+          [
+            actor.tenantId,
+            q.after,
+            q.q,
+            q.admission ?? '',
+            q.center ?? '',
+            q.limit + 1,
+            q.branch ?? '',
+            q.college ?? '',
+            q.major ?? '',
+          ],
+        )
+      ).rows;
     }
     if (q.kind === 'courses' || q.kind === 'terms') {
       // Closed source-code map: no user-provided table or projection identifiers.

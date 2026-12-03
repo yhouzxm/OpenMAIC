@@ -20,7 +20,8 @@
       const controllers = new Set();
       const editors = new Map();
       let guardDialog = null;
-      const hasEdits = () => [...editors.values()].some((e) => e.dirty) ||
+      const hasEdits = () =>
+        [...editors.values()].some((e) => e.dirty) ||
         (classroomHub && [title, description, opens, closes].some((input) => input.value));
       const unloadGuard = (e) => {
         if (hasEdits()) {
@@ -275,7 +276,8 @@
       }
       function button(label, fn) {
         const b = el('button', label, 'button secondary');
-        if (['发布课堂', '派发所选任务', '派发互动＋作答'].includes(label)) b.className = 'button primary';
+        if (['发布课堂', '派发所选任务', '派发互动＋作答'].includes(label))
+          b.className = 'button primary';
         if (['结束当前任务', '结束课堂'].includes(label)) b.classList.add('operation-danger');
         b.type = 'button';
         b.disabled = busy || !!pending;
@@ -439,7 +441,8 @@
         list.replaceChildren();
         if (!value.sessions.length) {
           const empty = el('div', undefined, 'classroom-empty');
-          const icon = classroomHub && window.zhibanMemberPresentation?.icon?.('book', 'classroom-empty-icon');
+          const icon =
+            classroomHub && window.zhibanMemberPresentation?.icon?.('book', 'classroom-empty-icon');
           if (icon) empty.append(icon);
           empty.append(el('p', value.mode === 'TEACHER' ? '暂无课堂' : '当前没有开放的课堂。'));
           if (classroomHub && canCreate)

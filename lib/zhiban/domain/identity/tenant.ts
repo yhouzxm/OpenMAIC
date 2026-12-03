@@ -49,11 +49,7 @@ export class Tenant {
   }
 
   static create(id: TenantId, code: string, displayName: string, now: Instant): Tenant {
-    invariant(
-      isTenantCode(code),
-      'INVALID_ENTITY',
-      'Invalid tenant code.',
-    );
+    invariant(isTenantCode(code), 'INVALID_ENTITY', 'Invalid tenant code.');
     return new Tenant(
       constructionToken,
       tenantId(id),
@@ -138,11 +134,7 @@ export function rehydrateTenantForPersistence(input: unknown): Tenant {
     'disabledReason',
   ]);
   const id = tenantId(state.id);
-  invariant(
-    isTenantCode(state.code),
-    'INVALID_ENTITY',
-    'Invalid tenant code.',
-  );
+  invariant(isTenantCode(state.code), 'INVALID_ENTITY', 'Invalid tenant code.');
   const code = state.code;
   const displayName = persistenceText(state.displayName);
   const status = state.status;

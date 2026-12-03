@@ -107,7 +107,10 @@ export class ReminderPgTransaction implements ReminderTransaction {
            FOR SHARE OF a`,
           [t, offering, record.activity_id, record.activity_version],
         );
-        requireAcademic(activity?.deadline_at != null && Number(activity.deadline_at) <= actor.now, 'INVALID_STATE');
+        requireAcademic(
+          activity?.deadline_at != null && Number(activity.deadline_at) <= actor.now,
+          'INVALID_STATE',
+        );
         const [submitted] = await this.rows(
           `SELECT 1 FROM zhiban_learning.submissions s
            JOIN zhiban_learning.attempts a ON (a.tenant_id,a.id)=(s.tenant_id,s.attempt_id)

@@ -86,11 +86,12 @@ export async function audit(
         'user' in actor ? actor.user : null,
         service ? actor.service : null,
         requestId,
-        credentialReason ?? (service
-          ? 'ADMIN_REQUEST'
-          : type === 'AUTHENTICATION_REJECTED'
-            ? 'CREDENTIAL_REJECTED'
-            : 'USER_REQUEST'),
+        credentialReason ??
+          (service
+            ? 'ADMIN_REQUEST'
+            : type === 'AUTHENTICATION_REJECTED'
+              ? 'CREDENTIAL_REJECTED'
+              : 'USER_REQUEST'),
         subject,
         JSON.stringify(payload),
       ],

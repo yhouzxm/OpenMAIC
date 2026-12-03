@@ -52,13 +52,17 @@
         ['课程说明', info.course_description || '未填写'],
         ['引用课程版本', info.course_version],
       ]),
-      facts('教学班配置', [
-        ['教学班名称', info.name],
-        ['教学班代码', info.code],
-        ['所属学期', info.term_name],
-        ['教学班容量', info.capacity],
-        ['教学班配置版本', info.revision],
-      ], status),
+      facts(
+        '教学班配置',
+        [
+          ['教学班名称', info.name],
+          ['教学班代码', info.code],
+          ['所属学期', info.term_name],
+          ['教学班容量', info.capacity],
+          ['教学班配置版本', info.revision],
+        ],
+        status,
+      ),
     );
     const tools = el('section', undefined, 'course-settings-panel');
     const toolHeading = el('h3', '教学设置');
@@ -83,7 +87,11 @@
       nav.append(link);
     }
     tools.append(toolHeading, nav);
-    root.append(overview, el('p', '教务基础信息与任教安排由机构管理员维护。', 'course-settings-note'), tools);
+    root.append(
+      overview,
+      el('p', '教务基础信息与任教安排由机构管理员维护。', 'course-settings-note'),
+      tools,
+    );
     return;
   }
   root.classList.add('course-teacher-roster');

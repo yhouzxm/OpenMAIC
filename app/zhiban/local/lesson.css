@@ -38,9 +38,18 @@
   line-height: 1.4;
 }
 
-.portal .lesson-panel .lesson-heading h2 { font-size: 24px; font-weight: 600; }
-.lesson-panel h3 { font-size: 18px; }
-.lesson-panel p { margin: 0; line-height: 1.65; overflow-wrap: anywhere; }
+.portal .lesson-panel .lesson-heading h2 {
+  font-size: 24px;
+  font-weight: 600;
+}
+.lesson-panel h3 {
+  font-size: 18px;
+}
+.lesson-panel p {
+  margin: 0;
+  line-height: 1.65;
+  overflow-wrap: anywhere;
+}
 
 .lesson-heading p {
   margin-block-start: 6px;
@@ -78,8 +87,14 @@
   padding-top: 24px;
 }
 
-.lesson-columns > section { min-width: 0; }
-.lesson-generation-controls { display: grid; gap: 16px; margin-block-start: 16px; }
+.lesson-columns > section {
+  min-width: 0;
+}
+.lesson-generation-controls {
+  display: grid;
+  gap: 16px;
+  margin-block-start: 16px;
+}
 
 .lesson-generation-controls label {
   display: grid;
@@ -102,7 +117,9 @@
   font-weight: 400;
 }
 
-.lesson-generation-controls select { max-width: 16rem; }
+.lesson-generation-controls select {
+  max-width: 16rem;
+}
 .lesson-generation-controls textarea {
   min-height: 9rem;
   resize: vertical;
@@ -153,10 +170,17 @@
   padding-block: 14px;
 }
 
-.lesson-panel article .button { justify-self: start; }
+.lesson-panel article .button {
+  justify-self: start;
+}
 .lesson-panel article h3,
-.lesson-panel pre { overflow-wrap: anywhere; }
-.lesson-panel pre { white-space: pre-wrap; font: inherit; }
+.lesson-panel pre {
+  overflow-wrap: anywhere;
+}
+.lesson-panel pre {
+  white-space: pre-wrap;
+  font: inherit;
+}
 
 .lesson-panel summary,
 .lesson-library summary {
@@ -165,7 +189,9 @@
   font-weight: 600;
 }
 
-.lesson-panel > details[open] > summary { margin-block-end: 16px; }
+.lesson-panel > details[open] > summary {
+  margin-block-end: 16px;
+}
 
 .lesson-library {
   margin-block-start: 16px;
@@ -174,11 +200,18 @@
   background: #fff;
 }
 
-.lesson-library > summary { padding: 12px 16px; }
-.lesson-panel :is([role='status'], [role='alert']):empty { display: none; }
+.lesson-library > summary {
+  padding: 12px 16px;
+}
+.lesson-panel :is([role='status'], [role='alert']):empty {
+  display: none;
+}
 
 @media (max-width: 900px) {
-  .lesson-columns { grid-template-columns: minmax(0, 1fr); gap: 24px; }
+  .lesson-columns {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 24px;
+  }
   .lesson-queue {
     padding: 16px 0 0;
     border-inline-start: 0;
@@ -189,5 +222,8 @@
 @media (max-width: 480px) {
   .lesson-heading .button,
   .lesson-generation-controls select,
-  .lesson-generation-actions .button { width: 100%; max-width: none; }
+  .lesson-generation-actions .button {
+    width: 100%;
+    max-width: none;
+  }
 }

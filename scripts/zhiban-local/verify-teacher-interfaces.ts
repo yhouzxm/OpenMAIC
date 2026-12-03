@@ -5,7 +5,12 @@ import { expect } from '@playwright/test';
 import type { prepareProductionTeaching } from '../zhiban-deploy/verify-production-teaching';
 
 export async function verifyTeacherInterfaces({
-  browser, origin, tenant, trial, actors, http,
+  browser,
+  origin,
+  tenant,
+  trial,
+  actors,
+  http,
 }: Awaited<ReturnType<typeof prepareProductionTeaching>>) {
   const context = await browser.newContext({ viewport: { width: 1440, height: 900 } });
   const evidence = process.env.ZHIBAN_TEACHER_AUDIT_SCREENSHOTS;
@@ -32,7 +37,10 @@ export async function verifyTeacherInterfaces({
         if (layout.used > layout.available)
           layoutIssues.push(`${label} overflows at ${width}px: ${JSON.stringify(layout)}`);
         if (evidence && [1440, 390].includes(width)) {
-          await page.screenshot({ path: join(evidence, `${label}-${width}.png`), animations: 'disabled' });
+          await page.screenshot({
+            path: join(evidence, `${label}-${width}.png`),
+            animations: 'disabled',
+          });
         }
       }
       await page.setViewportSize({ width: 1440, height: 900 });
@@ -60,7 +68,11 @@ export async function verifyTeacherInterfaces({
         }),
       );
       assert.equal(geometry.length, 3);
-      if (!geometry.every(({ height, bottom }) => height >= 44 && Math.abs(bottom - geometry[0].bottom) < 1))
+      if (
+        !geometry.every(
+          ({ height, bottom }) => height >= 44 && Math.abs(bottom - geometry[0].bottom) < 1,
+        )
+      )
         layoutIssues.push(`${title} toolbar: ${JSON.stringify(geometry)}`);
       await inspect(title);
     }
@@ -84,13 +96,21 @@ export async function verifyTeacherInterfaces({
         page.locator(':is(main, [role="main"], .course-panel) :is(h1, h2):visible').first(),
         label,
       ).toBeVisible();
-      await expect(page.getByText(/登录已失效|请返回工作台登录|课程不可访问|此教学班已不可访问/)).toHaveCount(0);
+      await expect(
+        page.getByText(/登录已失效|请返回工作台登录|课程不可访问|此教学班已不可访问/),
+      ).toHaveCount(0);
       if (label === '教案与实验') {
-        await expect(page.getByRole('button', { name: '重试同一操作', exact: true })).toHaveCount(0);
-        await expect(page.getByRole('button', { name: '刷新课堂与教案', exact: true })).toBeVisible();
+        await expect(page.getByRole('button', { name: '重试同一操作', exact: true })).toHaveCount(
+          0,
+        );
+        await expect(
+          page.getByRole('button', { name: '刷新课堂与教案', exact: true }),
+        ).toBeVisible();
       }
       if (label === 'PBL 项目') {
-        await expect(page.getByRole('button', { name: '重试同一操作', exact: true })).toHaveCount(0);
+        await expect(page.getByRole('button', { name: '重试同一操作', exact: true })).toHaveCount(
+          0,
+        );
         await expect(page.getByRole('button', { name: '刷新当前页', exact: true })).toBeVisible();
       }
       if (label === '六维证据与 EMA') {
@@ -99,7 +119,9 @@ export async function verifyTeacherInterfaces({
       }
       await inspect(label);
       if (new URL(href).pathname.endsWith('/agents'))
-        await expect(page.getByRole('main').getByRole('heading', { name: 'AI 备课', exact: true })).toBeVisible();
+        await expect(
+          page.getByRole('main').getByRole('heading', { name: 'AI 备课', exact: true }),
+        ).toBeVisible();
       if (new URL(href).pathname.endsWith('/analytics')) {
         const views = page.getByRole('navigation', { name: '学习分析视图', exact: true });
         for (const view of ['课程活动', '学习目标复盘', '待跟进名单', '跟进记录与结案']) {

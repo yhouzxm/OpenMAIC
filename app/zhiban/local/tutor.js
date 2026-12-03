@@ -52,7 +52,10 @@
   const privacy = el('details', undefined, 'tutor-help');
   privacy.append(
     el('summary', '使用说明与隐私'),
-    el('p', 'AI 回答仅供学习参考，不计入成绩。对话仅本人可见，教师无法查看学生的私人对话。请勿发送密码或不必要的个人信息。'),
+    el(
+      'p',
+      'AI 回答仅供学习参考，不计入成绩。对话仅本人可见，教师无法查看学生的私人对话。请勿发送密码或不必要的个人信息。',
+    ),
   );
   intro.append(privacy);
   root.append(intro);
@@ -277,7 +280,8 @@
           definitive: r.status >= 400 && r.status < 500,
         },
       );
-    if (mode === 'TEACHER' && typeof data.canManageContent === 'boolean') policyBox.hidden = !data.canManageContent;
+    if (mode === 'TEACHER' && typeof data.canManageContent === 'boolean')
+      policyBox.hidden = !data.canManageContent;
     return data;
   }
   const uncertainKeys = new Map();

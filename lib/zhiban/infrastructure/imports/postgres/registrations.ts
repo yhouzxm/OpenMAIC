@@ -37,14 +37,28 @@ export class RegistrationPgTransaction {
       [a.tenantId, JSON.stringify(groups)],
     );
     for (const group of groups) {
-      if (rows.some((row) => row.center===group.center && row.admission===group.admission && row.className===group.className)) continue;
+      if (
+        rows.some(
+          (row) =>
+            row.center === group.center &&
+            row.admission === group.admission &&
+            row.className === group.className,
+        )
+      )
+        continue;
       const matches = await this.db.query(
         'SELECT code AS "classCode",active FROM zhiban_academic.classes WHERE tenant_id=$1 AND name=$2 LIMIT 2',
-        [a.tenantId,group.className],
+        [a.tenantId, group.className],
       );
-      requireAcademic(matches.rows.length<=1,'CONFLICT');
-      rows.push({ ...group, classCode: matches.rows[0]?.classCode ||
-        codeFor('regcls_',group.center,group.admission,group.className), active: matches.rows[0]?.active ?? true, revision: null });
+      requireAcademic(matches.rows.length <= 1, 'CONFLICT');
+      rows.push({
+        ...group,
+        classCode:
+          matches.rows[0]?.classCode ||
+          codeFor('regcls_', group.center, group.admission, group.className),
+        active: matches.rows[0]?.active ?? true,
+        revision: null,
+      });
     }
     return { rows };
   }
@@ -58,18 +72,25 @@ export class RegistrationPgTransaction {
       )
     ).rows;
     if (matches.length !== 1)
-      throw Object.assign(new AcademicError(matches.length ? 'CONFLICT' : 'NOT_FOUND'), { registrationField: 'STUDENT' });
+      throw Object.assign(new AcademicError(matches.length ? 'CONFLICT' : 'NOT_FOUND'), {
+        registrationField: 'STUDENT',
+      });
     if (matches[0].formal_name !== row.studentName)
       throw Object.assign(new AcademicError('CONFLICT'), { registrationField: 'STUDENT_NAME' });
     return matches[0].membership_id;
   }
 
-  async teacherMember(a: AcademicActor, row: RegistrationRow, lock = false): Promise<string | null> {
+  async teacherMember(
+    a: AcademicActor,
+    row: RegistrationRow,
+    lock = false,
+  ): Promise<string | null> {
     if (!row.headTeacherNo && !row.headTeacherName) return null;
     requireAcademic(row.headTeacherNo && row.headTeacherName);
     const { rows } = await this.db.query(
-      'SELECT membership_id,formal_name FROM zhiban_profile.directory_records WHERE tenant_id=$1 AND employee_no<>\'\' AND lower(employee_no)=lower($2)' + (lock ? ' FOR SHARE' : ''),
-      [a.tenantId,row.headTeacherNo],
+      "SELECT membership_id,formal_name FROM zhiban_profile.directory_records WHERE tenant_id=$1 AND employee_no<>'' AND lower(employee_no)=lower($2)" +
+        (lock ? ' FOR SHARE' : ''),
+      [a.tenantId, row.headTeacherNo],
     );
     if (!rows.length) return null;
     if (rows.length !== 1 || rows[0].formal_name !== row.headTeacherName)
@@ -152,7 +173,8 @@ export class RegistrationPgTransaction {
       [term] = terms;
     }
     let [cls] = await rows(
-      'SELECT id,name,active,head_teacher_id,revision::text FROM zhiban_academic.classes WHERE tenant_id=$1 AND code=$2' + lock,
+      'SELECT id,name,active,head_teacher_id,revision::text FROM zhiban_academic.classes WHERE tenant_id=$1 AND code=$2' +
+        lock,
       row.classCode,
     );
     requireAcademic(!cls || cls.name === row.className, 'CONFLICT');
@@ -162,25 +184,49 @@ export class RegistrationPgTransaction {
     let teacherId: string | null = null;
     if (row.headTeacherNo || row.headTeacherName) {
       requireAcademic(row.headTeacherNo && row.headTeacherName);
-      teacherId=await this.teacherMember(a,row,!!execute);
+      teacherId = await this.teacherMember(a, row, !!execute);
       if (teacherId) await this.teacher(teacherId);
-      requireAcademic(!teacherId || !cls?.head_teacher_id || cls.head_teacher_id===teacherId,'CONFLICT');
+      requireAcademic(
+        !teacherId || !cls?.head_teacher_id || cls.head_teacher_id === teacherId,
+        'CONFLICT',
+      );
     }
     if (execute && !cls) {
-      await run({ type:'CREATE_CLASS', code:row.classCode, name:row.className });
-      [cls]=await rows('SELECT id,name,active,head_teacher_id,revision::text FROM zhiban_academic.classes WHERE tenant_id=$1 AND code=$2 FOR UPDATE',row.classCode);
+      await run({ type: 'CREATE_CLASS', code: row.classCode, name: row.className });
+      [cls] = await rows(
+        'SELECT id,name,active,head_teacher_id,revision::text FROM zhiban_academic.classes WHERE tenant_id=$1 AND code=$2 FOR UPDATE',
+        row.classCode,
+      );
     }
-    const headTeacherChanged = !!teacherId && cls?.head_teacher_id!==teacherId;
+    const headTeacherChanged = !!teacherId && cls?.head_teacher_id !== teacherId;
     if (execute && headTeacherChanged)
-      await run({ type:'CLASS_HEAD_TEACHER',id:cls.id,revision:cls.revision,membershipId:teacherId });
-    const memberships = cls ? await rows(
-      'SELECT id,class_id,active FROM zhiban_academic.class_members WHERE tenant_id=$1 AND membership_id=$2 AND (class_id=$3 OR active)' + lock,
-      member, cls.id,
-    ) : [];
-    requireAcademic(memberships.every((entry) => entry.class_id === cls.id && entry.active), 'CONFLICT');
+      await run({
+        type: 'CLASS_HEAD_TEACHER',
+        id: cls.id,
+        revision: cls.revision,
+        membershipId: teacherId,
+      });
+    const memberships = cls
+      ? await rows(
+          'SELECT id,class_id,active FROM zhiban_academic.class_members WHERE tenant_id=$1 AND membership_id=$2 AND (class_id=$3 OR active)' +
+            lock,
+          member,
+          cls.id,
+        )
+      : [];
+    requireAcademic(
+      memberships.every((entry) => entry.class_id === cls.id && entry.active),
+      'CONFLICT',
+    );
     const addClassMember = memberships.length === 0;
     if (execute && addClassMember)
-      await run({ type: 'CLASS_MEMBER', classId: cls.id, membershipId: member, active: true, revision: null });
+      await run({
+        type: 'CLASS_MEMBER',
+        classId: cls.id,
+        membershipId: member,
+        active: true,
+        revision: null,
+      });
     const mappingKey = [a.tenantId, row.center, row.admission, row.className];
     const [mapping] = await rows(
       'SELECT class_id,revision::text FROM zhiban_imports.registration_class_mappings ' +
@@ -216,12 +262,14 @@ export class RegistrationPgTransaction {
     let offering = offerings[0];
     requireAcademic(!expected?.[3] || expected[3] === offering?.id, 'CONFLICT');
     const createdOffering = !offering;
-    const metadataChanged = !!offering && (offering.name !== offeringName || /^reg_[0-9a-f]{32}$/.test(offering.code));
+    const metadataChanged =
+      !!offering && (offering.name !== offeringName || /^reg_[0-9a-f]{32}$/.test(offering.code));
     const nextCode = async () => {
       // All registration commits for this institution already hold the transaction advisory lock.
       const prefix = tenantCode + row.courseCode;
       const existing = await rows(
-        'SELECT course_id,code FROM zhiban_academic.offerings WHERE tenant_id=$1 AND left(code,length($2))=$2', prefix,
+        'SELECT course_id,code FROM zhiban_academic.offerings WHERE tenant_id=$1 AND left(code,length($2))=$2',
+        prefix,
       );
       const used = new Set(existing.map((entry) => entry.code));
       let sequence = BigInt(0);
@@ -233,7 +281,9 @@ export class RegistrationPgTransaction {
         }
       }
       let code: string;
-      do { code = prefix + String(++sequence).padStart(2, '0'); } while (used.has(code));
+      do {
+        code = prefix + String(++sequence).padStart(2, '0');
+      } while (used.has(code));
       return academicCode(code);
     };
     if (execute && !offering) {
@@ -252,9 +302,22 @@ export class RegistrationPgTransaction {
     }
     if (execute && offering && metadataChanged) {
       if (/^reg_[0-9a-f]{32}$/.test(offering.code))
-        await run({ type:'NORMALIZE_IMPORTED_OFFERING',id:offering.id,revision:offering.revision,name:offeringName,code:await nextCode() });
+        await run({
+          type: 'NORMALIZE_IMPORTED_OFFERING',
+          id: offering.id,
+          revision: offering.revision,
+          name: offeringName,
+          code: await nextCode(),
+        });
       else
-        await run({ type:'UPDATE_OFFERING',id:offering.id,revision:offering.revision,name:offeringName,capacity:offering.capacity,status:offering.status });
+        await run({
+          type: 'UPDATE_OFFERING',
+          id: offering.id,
+          revision: offering.revision,
+          name: offeringName,
+          capacity: offering.capacity,
+          status: offering.status,
+        });
       [offering] = await offeringRows();
     }
     const target = JSON.stringify([row.term, row.courseCode, row.classCode]);

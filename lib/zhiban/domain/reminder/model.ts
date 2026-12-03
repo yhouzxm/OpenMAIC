@@ -1,7 +1,14 @@
 import { academicId, academicRevision, requireAcademic } from '../academic/model';
 import { discussionText } from '../discussion/model';
 export type ReminderCommand =
-  | { type: 'SEND_REMINDER'; caseId: string; revision: string; title: string; body: string; onlyIfOverdue?: true }
+  | {
+      type: 'SEND_REMINDER';
+      caseId: string;
+      revision: string;
+      title: string;
+      body: string;
+      onlyIfOverdue?: true;
+    }
   | { type: 'CONFIRM_REMINDER'; id: string };
 export function reminderCommand(input: unknown): ReminderCommand {
   requireAcademic(!!input && typeof input === 'object' && !Array.isArray(input));

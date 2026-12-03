@@ -20,20 +20,57 @@
     ENROLLMENTS: '教学班学生',
   };
   const registrationColumns = [
-    '学生入学学期', '选课年度学期', '学院名称', '学习中心名称', '学习中心代码', '专业层次',
-    '专业', '学生类别', '学号', '姓名', '课程ID', '课程名称', '班主任工号', '班主任姓名',
-    '班级名称', '学分', '学时', '考试单位', '课程类型', '课程性质', '建议开设学期',
-    '修读类型', '选课次数', '注册时间', '注册操作人', '是否转报考', '选课状态', '是否确认',
-    '确认时间', '确认操作人', '缴费状态', '备注',
+    '学生入学学期',
+    '选课年度学期',
+    '学院名称',
+    '学习中心名称',
+    '学习中心代码',
+    '专业层次',
+    '专业',
+    '学生类别',
+    '学号',
+    '姓名',
+    '课程ID',
+    '课程名称',
+    '班主任工号',
+    '班主任姓名',
+    '班级名称',
+    '学分',
+    '学时',
+    '考试单位',
+    '课程类型',
+    '课程性质',
+    '建议开设学期',
+    '修读类型',
+    '选课次数',
+    '注册时间',
+    '注册操作人',
+    '是否转报考',
+    '选课状态',
+    '是否确认',
+    '确认时间',
+    '确认操作人',
+    '缴费状态',
+    '备注',
   ];
   const registrationFields = {
-    学生入学学期: 'admission', 选课年度学期: 'term', 学习中心代码: 'center',
-    学号: 'studentNo', 姓名: 'studentName', 课程ID: 'courseCode', 课程名称: 'courseName',
-    班级名称: 'className', 选课状态: 'status', 是否确认: 'confirmed',
-    班主任工号: 'headTeacherNo', 班主任姓名: 'headTeacherName',
+    学生入学学期: 'admission',
+    选课年度学期: 'term',
+    学习中心代码: 'center',
+    学号: 'studentNo',
+    姓名: 'studentName',
+    课程ID: 'courseCode',
+    课程名称: 'courseName',
+    班级名称: 'className',
+    选课状态: 'status',
+    是否确认: 'confirmed',
+    班主任工号: 'headTeacherNo',
+    班主任姓名: 'headTeacherName',
   };
   const registrationIdentifiers = new Set(['学习中心代码', '学号', '课程ID', '班主任工号']);
-  let registrationRows = [], registrationClasses = new Map(), registrationDates = new Map();
+  let registrationRows = [],
+    registrationClasses = new Map(),
+    registrationDates = new Map();
   let savedRegistrationClasses = new Map();
   function renderRows(table, rows, append) {
     const body = table.createTBody();
@@ -41,31 +78,76 @@
       rows.forEach((row) => append(body, row));
       return;
     }
-    let page = 1, size = '10';
+    let page = 1,
+      size = '10';
     const pager = el('nav');
     pager.setAttribute('aria-label', '导入明细分页');
     const paginationUI = window.zhibanPagination.create();
     function draw() {
       body.replaceChildren();
-      const start = (page - 1) * Number(size), totalPages = Math.ceil(rows.length / Number(size));
+      const start = (page - 1) * Number(size),
+        totalPages = Math.ceil(rows.length / Number(size));
       rows.slice(start, start + Number(size)).forEach((row) => append(body, row));
       paginationUI.render(pager, {
-        key: size, page, totalPages, knownPages: totalPages, hasNext: page < totalPages,
-        size, sizes: ['10','20','50','100'],
-        move: (target) => { page = target; draw(); },
-        resize: (value) => { size = value; page = 1; draw(); },
+        key: size,
+        page,
+        totalPages,
+        knownPages: totalPages,
+        hasNext: page < totalPages,
+        size,
+        sizes: ['10', '20', '50', '100'],
+        move: (target) => {
+          page = target;
+          draw();
+        },
+        resize: (value) => {
+          size = value;
+          page = 1;
+          draw();
+        },
       });
     }
     table.parentElement?.append(pager);
     draw();
   }
-  const userColumns = ['所属机构', '姓名', '学号／工号', '手机号', '邮箱', '证件类型', '证件号码', '身份', '状态'];
-  const classColumns = [
-    '入学年度', '学期', '班级编码', '班级名称', '班主任', '班级人数', '学生类别', '学生类别代码',
-    '专业层次代码', '专业层次', '分校代码', '所属学院', '教学点代码', '所属学习中心', '专业代码',
-    '专业名称', '培养方案号',
+  const userColumns = [
+    '所属机构',
+    '姓名',
+    '学号／工号',
+    '手机号',
+    '邮箱',
+    '证件类型',
+    '证件号码',
+    '身份',
+    '状态',
   ];
-  const classCodeHeaders = ['行政班编号', '行政班代码', '行政班编码', '班级编号', '班级代码', '班级编码'];
+  const classColumns = [
+    '入学年度',
+    '学期',
+    '班级编码',
+    '班级名称',
+    '班主任',
+    '班级人数',
+    '学生类别',
+    '学生类别代码',
+    '专业层次代码',
+    '专业层次',
+    '分校代码',
+    '所属学院',
+    '教学点代码',
+    '所属学习中心',
+    '专业代码',
+    '专业名称',
+    '培养方案号',
+  ];
+  const classCodeHeaders = [
+    '行政班编号',
+    '行政班代码',
+    '行政班编码',
+    '班级编号',
+    '班级代码',
+    '班级编码',
+  ];
   const classNameHeaders = ['行政班名称', '班级名称'];
   const accountRequests = '/api/zhiban/onboarding/' + encodeURIComponent(tenant) + '/requests';
   const excelMaxBytes = 8 * 1024 * 1024;
@@ -121,15 +203,24 @@
       if (!csrf) {
         if (window.zhibanAdminForms) csrf = await window.zhibanAdminForms.csrfToken();
         else {
-          const r = await fetch('/api/zhiban/identity/csrf', { headers, credentials: 'same-origin', cache: 'no-store' });
-          if (!r.ok) throw Error(r.status === 401 ? '登录已失效，请重新登录。' : '安全校验服务暂不可用，请稍后重试。尚未提交本次操作。');
+          const r = await fetch('/api/zhiban/identity/csrf', {
+            headers,
+            credentials: 'same-origin',
+            cache: 'no-store',
+          });
+          if (!r.ok)
+            throw Error(
+              r.status === 401
+                ? '登录已失效，请重新登录。'
+                : '安全校验服务暂不可用，请稍后重试。尚未提交本次操作。',
+            );
           csrf = (await r.json()).csrfToken;
         }
       }
       headers['content-type'] = 'application/json';
       headers['x-zhiban-csrf'] = csrf;
     }
-    const read = payload ? fetch : (window.zhibanMemberPresentation?.read || fetch);
+    const read = payload ? fetch : window.zhibanMemberPresentation?.read || fetch;
     const r = await read(path, {
         method: payload ? 'POST' : 'GET',
         headers,
@@ -240,7 +331,11 @@
     sheet['!cols'] = rows[0].map(() => ({ wch: 18 }));
     xlsx.utils.book_append_sheet(book, sheet, sheetName);
     if (instructions.length)
-      xlsx.utils.book_append_sheet(book, xlsx.utils.aoa_to_sheet(instructions.map((line) => [line])), '填写说明');
+      xlsx.utils.book_append_sheet(
+        book,
+        xlsx.utils.aoa_to_sheet(instructions.map((line) => [line])),
+        '填写说明',
+      );
     save(name, xlsx.write(book, { bookType: 'xlsx', type: 'array' }), workbookType);
   }
   const template = button('下载 Excel 模板', () => {
@@ -268,19 +363,21 @@
       kind.value === 'REGISTRATIONS'
         ? '确认后会补建缺少的学期、课程、教学班及学生入班和选课关系。已有转班或退选记录须单独核对。'
         : kind.value === 'USERS'
-        ? openingAccess
-          ? '使用当前机构名称，身份填写学生或教师，状态填写正常。' + (openingAccess.mode === 'DIRECT'
-            ? '导入后可直接登录，初始密码为 Ouchn@ 加身份证中的8位出生日期。' : '确认后提交系统管理员审批。')
-          : '使用当前机构名称，身份填写学生或教师，状态填写正常。身份证号码请用文本格式填写。提交后，将原 Excel 与核验清单通过受控渠道交给平台操作人。'
-        : kind.value === 'CLASSES'
-        ? '支持 17 列行政班档案模板。教学点代码、入学年度和学期用于匹配课程注册；班主任姓名和班级人数按原表留档。'
-        : kind.value === 'DIRECTORY'
-        ? '正式姓名、学号与工号按文件更新；留空的学号／工号会清空。不会修改本人联系方式或登录标识。'
-        : kind.value === 'COURSES'
-          ? '课程只创建草稿，不自动发布或指定负责人。'
-          : kind.value === 'ENROLLMENTS' || kind.value === 'CLASS_MEMBERS'
-            ? '仅加入已有有效学生；曾退班、停用或需要转班的关系必须单独处理。'
-            : '已存在且内容相同的记录跳过；内容不同时拒绝覆盖。';
+          ? openingAccess
+            ? '使用当前机构名称，身份填写学生或教师，状态填写正常。' +
+              (openingAccess.mode === 'DIRECT'
+                ? '导入后可直接登录，初始密码为 Ouchn@ 加身份证中的8位出生日期。'
+                : '确认后提交系统管理员审批。')
+            : '使用当前机构名称，身份填写学生或教师，状态填写正常。身份证号码请用文本格式填写。提交后，将原 Excel 与核验清单通过受控渠道交给平台操作人。'
+          : kind.value === 'CLASSES'
+            ? '支持 17 列行政班档案模板。教学点代码、入学年度和学期用于匹配课程注册；班主任姓名和班级人数按原表留档。'
+            : kind.value === 'DIRECTORY'
+              ? '正式姓名、学号与工号按文件更新；留空的学号／工号会清空。不会修改本人联系方式或登录标识。'
+              : kind.value === 'COURSES'
+                ? '课程只创建草稿，不自动发布或指定负责人。'
+                : kind.value === 'ENROLLMENTS' || kind.value === 'CLASS_MEMBERS'
+                  ? '仅加入已有有效学生；曾退班、停用或需要转班的关系必须单独处理。'
+                  : '已存在且内容相同的记录跳过；内容不同时拒绝覆盖。';
   }
   kind.onchange = () => updateKind();
   file.onchange = () => {
@@ -298,11 +395,10 @@
     const bytes = new Uint8Array(await source.arrayBuffer());
     const signature = [...bytes.subarray(0, 8)].join(',');
     const isZip = signature.startsWith('80,75,3,4,');
-    const isXls = signature === '208,207,17,224,161,177,26,225' || (
-      [9, 25, 41, 73].includes(bytes[0]) && bytes[1] === 0
-    );
-    if (!(extension === 'xlsx' ? isZip : isXls))
-      throw Error('文件内容与 Excel 扩展名不匹配。');
+    const isXls =
+      signature === '208,207,17,224,161,177,26,225' ||
+      ([9, 25, 41, 73].includes(bytes[0]) && bytes[1] === 0);
+    if (!(extension === 'xlsx' ? isZip : isXls)) throw Error('文件内容与 Excel 扩展名不匹配。');
     let sheet;
     try {
       const book = xlsx.read(bytes, { sheets: 0, cellHTML: false });
@@ -314,23 +410,53 @@
     }
     const range = xlsx.utils.decode_range(sheet['!fullref'] || sheet['!ref']);
     if (readClasses && range.e.c > 63) throw Error('工作表列数超出行政班模板范围。');
-    const classCodeColumn = readClasses && Array.from({ length: range.e.c + 1 }, (_, c) =>
-      xlsx.utils.format_cell(sheet[xlsx.utils.encode_cell({ r: 0, c })] ?? {}).trim(),
-    ).findIndex((header) => header === 'code' || classCodeHeaders.includes(header));
+    const classCodeColumn =
+      readClasses &&
+      Array.from({ length: range.e.c + 1 }, (_, c) =>
+        xlsx.utils.format_cell(sheet[xlsx.utils.encode_cell({ r: 0, c })] ?? {}).trim(),
+      ).findIndex((header) => header === 'code' || classCodeHeaders.includes(header));
     for (const [address, entry] of Object.entries(sheet)) {
       if (address.startsWith('!')) continue;
       const { c, r } = xlsx.utils.decode_cell(address);
       if (entry.f || entry.F || entry.t === 'e')
         throw Error('第 ' + (r + 1) + ' 行包含公式或错误值，请填写固定值。');
-      if (expected === userColumns && r > 0 && c === 2 && entry.v !== undefined && entry.v !== '' && entry.t !== 's')
+      if (
+        expected === userColumns &&
+        r > 0 &&
+        c === 2 &&
+        entry.v !== undefined &&
+        entry.v !== '' &&
+        entry.t !== 's'
+      )
         throw Error('第 ' + (r + 1) + ' 行：学号／工号须使用文本单元格，避免丢失前导零。');
-      if (expected === userColumns && openingAccess?.mode === 'DIRECT' && r > 0 &&
-          c === userColumns.indexOf('证件号码') && entry.v !== undefined && entry.v !== '' && entry.t !== 's')
-        throw Error(`第 ${r + 1} 行：证件号码须使用文本单元格。请从原始资料重新粘贴完整号码，Excel 数值格式可能已丢失末位。`);
-      if (readClasses && r > 0 && c === classCodeColumn && entry.t === 'n' && !Number.isSafeInteger(entry.v))
+      if (
+        expected === userColumns &&
+        openingAccess?.mode === 'DIRECT' &&
+        r > 0 &&
+        c === userColumns.indexOf('证件号码') &&
+        entry.v !== undefined &&
+        entry.v !== '' &&
+        entry.t !== 's'
+      )
+        throw Error(
+          `第 ${r + 1} 行：证件号码须使用文本单元格。请从原始资料重新粘贴完整号码，Excel 数值格式可能已丢失末位。`,
+        );
+      if (
+        readClasses &&
+        r > 0 &&
+        c === classCodeColumn &&
+        entry.t === 'n' &&
+        !Number.isSafeInteger(entry.v)
+      )
         throw Error('第 ' + (r + 1) + ' 行：班级编码超出 Excel 数字精度，请使用文本格式。');
-      if (expected === registrationColumns && r > 0 && registrationIdentifiers.has(expected[c]) &&
-          entry.v !== undefined && entry.v !== '' && entry.t !== 's')
+      if (
+        expected === registrationColumns &&
+        r > 0 &&
+        registrationIdentifiers.has(expected[c]) &&
+        entry.v !== undefined &&
+        entry.v !== '' &&
+        entry.t !== 's'
+      )
         throw Error('第 ' + (r + 1) + ' 行：' + expected[c] + '须使用文本格式，保留前导零。');
       if (!readClasses && c >= expected.length && entry.v !== undefined && entry.v !== '')
         throw Error('工作表含有模板以外的列。');
@@ -355,57 +481,78 @@
   }
   async function classWorkbookRows() {
     const [head, ...rows] = await workbookRows(file.files?.[0], classColumns, true);
-    if (head.length === 2 && head[0] === 'code' && head[1] === 'name')
-      return [head, ...rows];
+    if (head.length === 2 && head[0] === 'code' && head[1] === 'name') return [head, ...rows];
     const uniqueColumn = (labels) => {
-      const matches = head.flatMap((value, index) => labels.includes(value.trim()) ? [index] : []);
+      const matches = head.flatMap((value, index) =>
+        labels.includes(value.trim()) ? [index] : [],
+      );
       if (matches.length !== 1) throw Error(`表头须包含唯一的${labels[0]}列。`);
       return matches[0];
     };
-    const code = uniqueColumn(classCodeHeaders), name = uniqueColumn(classNameHeaders);
+    const code = uniqueColumn(classCodeHeaders),
+      name = uniqueColumn(classNameHeaders);
     const mappingHeaders = ['教学点代码', '入学年度', '学期'];
     if (mappingHeaders.some((field) => head.includes(field))) {
       const mapping = mappingHeaders.map((field) => uniqueColumn([field]));
       const keys = [...columns.CLASSES, 'center', 'year', 'season'];
       const indices = [code, name, ...mapping];
       const metadata = [
-        ['班主任','headTeacher'], ['班级人数','declaredCount'], ['学生类别','studentType'],
-        ['学生类别代码','studentTypeCode'], ['专业层次代码','levelCode'], ['专业层次','level'],
-        ['分校代码','branchCode'], ['所属学院','college'], ['所属学习中心','centerName'],
-        ['专业代码','majorCode'], ['专业名称','major'], ['培养方案号','planCode'],
+        ['班主任', 'headTeacher'],
+        ['班级人数', 'declaredCount'],
+        ['学生类别', 'studentType'],
+        ['学生类别代码', 'studentTypeCode'],
+        ['专业层次代码', 'levelCode'],
+        ['专业层次', 'level'],
+        ['分校代码', 'branchCode'],
+        ['所属学院', 'college'],
+        ['所属学习中心', 'centerName'],
+        ['专业代码', 'majorCode'],
+        ['专业名称', 'major'],
+        ['培养方案号', 'planCode'],
       ];
       if (metadata.some(([name]) => head.includes(name))) {
-        for (const [name, key] of metadata) { indices.push(uniqueColumn([name])); keys.push(key); }
+        for (const [name, key] of metadata) {
+          indices.push(uniqueColumn([name]));
+          keys.push(key);
+        }
       }
-      return [keys, ...rows.map(row => indices.map(index => row[index].trim()))];
+      return [keys, ...rows.map((row) => indices.map((index) => row[index].trim()))];
     }
     return [columns.CLASSES, ...rows.map((row) => [row[code].trim(), row[name].trim()])];
   }
   function workbookCsv(rows) {
-    const csv = rows.map((row) => row.map((value) => '"' + value.replaceAll('"', '""') + '"').join(',')).join('\r\n');
+    const csv = rows
+      .map((row) => row.map((value) => '"' + value.replaceAll('"', '""') + '"').join(','))
+      .join('\r\n');
     if (new TextEncoder().encode(csv).length > 65536)
       throw Error('部分行的字段内容过长，请按模板缩短。');
     return csv;
   }
-  const identityCardProblem = (type, number) => window.zhibanAccountOpening.identityCardProblem(type, number);
+  const identityCardProblem = (type, number) =>
+    window.zhibanAccountOpening.identityCardProblem(type, number);
   async function sendUsers(commit) {
     const result = { rows: [], blocked: false };
     for (const part of segments(userRows, openingAccess?.mode === 'DIRECT' ? 20 : requestRows)) {
       notice.textContent = `正在${commit ? '提交' : '核对'}开户申请（${part.offset} / ${userRows.length}）…`;
       const direct = openingAccess?.mode === 'DIRECT';
-      const publicRows = part.rows.map(({ identityType: _type, identityNumber: _number, phone: _phone, email: _email, ...row }) => row);
+      const publicRows = part.rows.map(
+        ({ identityType: _type, identityNumber: _number, phone: _phone, email: _email, ...row }) =>
+          row,
+      );
       let response;
       try {
         if (openingAccess) {
           const { mode, revision } = openingAccess;
           const payload = direct
             ? { type: 'IMPORT_USERS', commit, rows: part.rows, mode, revision }
-            : commit ? { type: 'SUBMIT', rows: publicRows, mode, revision }
+            : commit
+              ? { type: 'SUBMIT', rows: publicRows, mode, revision }
               : { type: 'PREVIEW', rows: publicRows };
           response = await window.zhibanAccountOpening.request(tenant, payload);
         } else {
           response = await api(accountRequests, {
-            type: commit ? 'COMMIT_IMPORT' : 'PREVIEW_IMPORT', rows: part.rows,
+            type: commit ? 'COMMIT_IMPORT' : 'PREVIEW_IMPORT',
+            rows: part.rows,
           });
         }
       } catch (error) {
@@ -414,7 +561,10 @@
         const range = first === last ? `第 ${first} 行` : `第 ${first}–${last} 行`;
         throw Error(`${range}${commit ? '提交' : '预览'}失败：${error.message}`);
       }
-      if (openingAccess && (response.mode !== openingAccess.mode || response.revision !== openingAccess.revision))
+      if (
+        openingAccess &&
+        (response.mode !== openingAccess.mode || response.revision !== openingAccess.revision)
+      )
         throw Error('开户权限已变化，请重新预览。');
       result.rows.push(...response.rows.map((row) => ({ ...row, line: row.line + part.offset })));
       result.blocked ||= response.blocked;
@@ -424,12 +574,26 @@
   }
   async function readUsers() {
     const sheet = await workbookRows(file.files?.[0], userColumns);
-    const unit = openingAccess?.organization ?? await window.zhibanMemberPresentation?.spaceName(tenant).catch(() => '');
+    const unit =
+      openingAccess?.organization ??
+      (await window.zhibanMemberPresentation?.spaceName(tenant).catch(() => ''));
     if (!unit) throw Error('无法确认当前机构，请刷新后重试。');
     const logins = new Set();
     return sheet.slice(1).map((row, index) => {
-      const [organization, name, loginName, phone, email, identityType, identityNumber, role, status] = row.map((value) => value.trim());
-      const fail = (message) => { throw Error(`第 ${index + 2} 行：${message}`); };
+      const [
+        organization,
+        name,
+        loginName,
+        phone,
+        email,
+        identityType,
+        identityNumber,
+        role,
+        status,
+      ] = row.map((value) => value.trim());
+      const fail = (message) => {
+        throw Error(`第 ${index + 2} 行：${message}`);
+      };
       if (organization !== unit) fail(`所属机构须填写当前机构“${unit}”。`);
       if (!name || name.length > 80) fail('姓名须为 1–80 个字符。');
       if (!/^@?[A-Za-z0-9][A-Za-z0-9._-]{0,62}$/.test(loginName))
@@ -444,7 +608,14 @@
         const contactProblem = window.zhibanAccountOpening.contactProblem(phone, email);
         if (contactProblem) fail(contactProblem);
       }
-      return { organization, name, loginName, role, status, ...(openingAccess ? { identityType, identityNumber, phone, email } : {}) };
+      return {
+        organization,
+        name,
+        loginName,
+        role,
+        status,
+        ...(openingAccess ? { identityType, identityNumber, phone, email } : {}),
+      };
     });
   }
   function showUsers(result, committed) {
@@ -455,7 +626,14 @@
     wrap.className = 'roster-table';
     const table = el('table');
     const head = table.createTHead().insertRow();
-    for (const label of ['行号', '所属机构', '姓名', '登录账号（学号／工号）', '拟加入身份', '结果']) {
+    for (const label of [
+      '行号',
+      '所属机构',
+      '姓名',
+      '登录账号（学号／工号）',
+      '拟加入身份',
+      '结果',
+    ]) {
       const th = el('th', label);
       th.scope = 'col';
       head.append(th);
@@ -473,48 +651,85 @@
         PENDING: '待系统管理员审批',
         CLAIMED: '已开户，可使用默认密码登录',
       }[row.state];
-      for (const value of [row.line, source.organization, source.name, source.loginName, source.role, label])
+      for (const value of [
+        row.line,
+        source.organization,
+        source.name,
+        source.loginName,
+        source.role,
+        label,
+      ])
         tr.insertCell().textContent = String(value);
     });
     const actions = el('div');
     actions.className = 'import-actions';
     actions.append(button('更换文件', restart));
     if (openingAccess && committed) {
-      window.zhibanAccountOpening.delivery(actions, result.rows.map((row) => ({ ...row, name: userRows[row.line - 2].name })));
-    } else if (!openingAccess && !result.blocked && (committed || result.rows.every((row) => row.state === 'SKIP'))) {
+      window.zhibanAccountOpening.delivery(
+        actions,
+        result.rows.map((row) => ({ ...row, name: userRows[row.line - 2].name })),
+      );
+    } else if (
+      !openingAccess &&
+      !result.blocked &&
+      (committed || result.rows.every((row) => row.state === 'SKIP'))
+    ) {
       const requestIds = result.rows.map((row) => row.requestId).filter(Boolean);
       if (requestIds.length)
-        actions.append(button('下载平台核验清单', () => save(
-          '开户申请平台核验.json',
-          JSON.stringify({ kind: 'ZHIBAN_ACCOUNT_IMPORT_SELECTION_V1', tenantId: tenant, requestIds }, null, 2),
-          'application/json',
-        )));
-    } else if (!result.blocked && !committed && (openingAccess || result.rows.some((row) => row.state === 'READY'))) {
-      const submit = button(openingAccess ? openingAccess.mode === 'DIRECT' ? '确认批量开户' : '提交系统管理员审批' : '确认提交开户申请', async () => {
-        if (busy) return;
-        controls(true);
-        submit.disabled = true;
-        try {
-          const next = await sendUsers(true);
-          showUsers(next, true);
-        } catch (error) {
-          notice.textContent = error.message + ' 可用原文件重新预览核对。';
-          submit.disabled = false;
-        } finally {
-          controls(false);
-        }
-      });
+        actions.append(
+          button('下载平台核验清单', () =>
+            save(
+              '开户申请平台核验.json',
+              JSON.stringify(
+                { kind: 'ZHIBAN_ACCOUNT_IMPORT_SELECTION_V1', tenantId: tenant, requestIds },
+                null,
+                2,
+              ),
+              'application/json',
+            ),
+          ),
+        );
+    } else if (
+      !result.blocked &&
+      !committed &&
+      (openingAccess || result.rows.some((row) => row.state === 'READY'))
+    ) {
+      const submit = button(
+        openingAccess
+          ? openingAccess.mode === 'DIRECT'
+            ? '确认批量开户'
+            : '提交系统管理员审批'
+          : '确认提交开户申请',
+        async () => {
+          if (busy) return;
+          controls(true);
+          submit.disabled = true;
+          try {
+            const next = await sendUsers(true);
+            showUsers(next, true);
+          } catch (error) {
+            notice.textContent = error.message + ' 可用原文件重新预览核对。';
+            submit.disabled = false;
+          } finally {
+            controls(false);
+          }
+        },
+      );
       submit.classList.add('import-primary');
       actions.append(submit);
     }
     batchArea.replaceChildren(title, wrap, actions);
     notice.textContent = result.blocked
-      ? committed ? '提交已暂停。已成功的申请保留，请用原文件重新预览。' : '有申请冲突，请核对后更换文件。'
+      ? committed
+        ? '提交已暂停。已成功的申请保留，请用原文件重新预览。'
+        : '有申请冲突，请核对后更换文件。'
       : openingAccess && committed
-        ? openingAccess.mode === 'DIRECT' ? '开户结果已返回。' : '已提交系统管理员审批。'
-      : committed
-        ? '已提交的申请可在普通账户开通中核对。'
-        : '请核对姓名、名册引用和拟加入身份。确认前不会创建开户申请。';
+        ? openingAccess.mode === 'DIRECT'
+          ? '开户结果已返回。'
+          : '已提交系统管理员审批。'
+        : committed
+          ? '已提交的申请可在普通账户开通中核对。'
+          : '请核对姓名、名册引用和拟加入身份。确认前不会创建开户申请。';
     title.focus();
   }
   function controls(on) {
@@ -542,29 +757,55 @@
   }
   function combineBatches(parts) {
     return {
-      id: parts[0].batch.id, kind: parts[0].batch.kind, parts,
+      id: parts[0].batch.id,
+      kind: parts[0].batch.kind,
+      parts,
       complete: parts.every(({ batch }) => batch.complete),
-      canCommit: parts.some(({ batch }) => batch.canCommit) && parts.every(({ batch }) => batch.complete || batch.canCommit),
+      canCommit:
+        parts.some(({ batch }) => batch.canCommit) &&
+        parts.every(({ batch }) => batch.complete || batch.canCommit),
       status: parts.some(({ batch }) => batch.status === 'BLOCKED') ? 'BLOCKED' : 'PREVIEW',
-      expiresAt: parts.reduce((earliest, { batch }) => Math.min(earliest, batch.expiresAt), Infinity),
-      rows: parts.flatMap(({ offset, batch }) => batch.rows.map((row) => ({ ...row, line: row.line + offset }))),
+      expiresAt: parts.reduce(
+        (earliest, { batch }) => Math.min(earliest, batch.expiresAt),
+        Infinity,
+      ),
+      rows: parts.flatMap(({ offset, batch }) =>
+        batch.rows.map((row) => ({ ...row, line: row.line + offset })),
+      ),
     };
   }
   async function previewWorkbook() {
-    const [header, ...rows] = kind.value === 'CLASSES'
-      ? await classWorkbookRows() : await workbookRows(file.files?.[0], columns[kind.value]);
+    const [header, ...rows] =
+      kind.value === 'CLASSES'
+        ? await classWorkbookRows()
+        : await workbookRows(file.files?.[0], columns[kind.value]);
     const seen = new Set();
     const code = (row, field) => row[header.indexOf(field)];
     for (const [index, row] of rows.entries()) {
-      const keys = ({
-        DIRECTORY: [JSON.stringify(['member', code(row, 'membershipId')]),
-          ...['studentNo', 'employeeNo'].filter((field) => code(row, field)).map((field) => JSON.stringify([field, code(row, field).trim()]))],
+      const keys = {
+        DIRECTORY: [
+          JSON.stringify(['member', code(row, 'membershipId')]),
+          ...['studentNo', 'employeeNo']
+            .filter((field) => code(row, field))
+            .map((field) => JSON.stringify([field, code(row, field).trim()])),
+        ],
         CLASS_MEMBERS: [code(row, 'membershipId')],
         ENROLLMENTS: [JSON.stringify([code(row, 'offeringId'), code(row, 'membershipId')])],
         OFFERINGS: [JSON.stringify([code(row, 'termId'), code(row, 'code')])],
-        CLASSES: [JSON.stringify(['code', code(row, 'code')]),
-          ...(code(row, 'center') ? [JSON.stringify([code(row, 'center'), code(row, 'year'), code(row, 'season'), code(row, 'name')])] : [])],
-      })[kind.value] ?? [code(row, 'code')];
+        CLASSES: [
+          JSON.stringify(['code', code(row, 'code')]),
+          ...(code(row, 'center')
+            ? [
+                JSON.stringify([
+                  code(row, 'center'),
+                  code(row, 'year'),
+                  code(row, 'season'),
+                  code(row, 'name'),
+                ]),
+              ]
+            : []),
+        ],
+      }[kind.value] ?? [code(row, 'code')];
       for (const key of keys) {
         if (seen.has(key)) throw Error(`第 ${index + 2} 行与原表其他行重复。`);
         seen.add(key);
@@ -572,31 +813,39 @@
     }
     const parts = [];
     // Preview requests accept at most 64 KiB of CSV, including the header.
-    for (let offset = 0; offset < rows.length;) {
+    for (let offset = 0; offset < rows.length; ) {
       let batchRows = rows.slice(offset, offset + requestRows);
       let csv;
       while (true) {
-        try { csv = workbookCsv([header, ...batchRows]); break; }
-        catch (error) {
+        try {
+          csv = workbookCsv([header, ...batchRows]);
+          break;
+        } catch (error) {
           if (batchRows.length === 1) throw error;
           batchRows = batchRows.slice(0, Math.ceil(batchRows.length / 2));
         }
       }
-      const part = {offset, rows: batchRows};
+      const part = { offset, rows: batchRows };
       offset += batchRows.length;
       notice.textContent = `正在核对 Excel（${part.offset} / ${rows.length}）…`;
-      parts.push({ offset: part.offset, batch: await api(base, {
-        type: 'PREVIEW', kind: kind.value, csv,
-      }) });
+      parts.push({
+        offset: part.offset,
+        batch: await api(base, {
+          type: 'PREVIEW',
+          kind: kind.value,
+          csv,
+        }),
+      });
     }
     return parts.length === 1 ? parts[0].batch : combineBatches(parts);
   }
   function show(b) {
     current = b;
     if (Object.hasOwn(kinds, b.kind)) kind.value = b.kind;
-    const outcome = b.complete || b.status === 'PARTIAL' || b.rows.some(
-      (row) => ['IMPORTED', 'SKIPPED', 'FAILED'].includes(row.state),
-    );
+    const outcome =
+      b.complete ||
+      b.status === 'PARTIAL' ||
+      b.rows.some((row) => ['IMPORTED', 'SKIPPED', 'FAILED'].includes(row.state));
     step(outcome ? 2 : 1);
     if (!b.parts) window.history.replaceState(null, '', contextUrl(b.id));
     batchArea.replaceChildren(
@@ -610,9 +859,16 @@
               ? '批次已过期'
               : b.status === 'BLOCKED'
                 ? '核对预览（需处理）'
-                : outcome ? '导入结果' : '核对预览'),
+                : outcome
+                  ? '导入结果'
+                  : '核对预览'),
       ),
-      el('p', b.parts ? `共 ${b.rows.length} 行。各段结果可在「我的批次结果」回查。` : '批次编号：' + b.id),
+      el(
+        'p',
+        b.parts
+          ? `共 ${b.rows.length} 行。各段结果可在「我的批次结果」回查。`
+          : '批次编号：' + b.id,
+      ),
       ...(b.canCommit ? [el('p', '确认有效至 ' + new Date(b.expiresAt).toLocaleString())] : []),
     );
     const wrap = el('div'),
@@ -655,7 +911,10 @@
             ),
           );
       const group = r.command?.registrationGroup;
-      if (group) details.append(el('p', `课程注册映射：${group.center} · ${group.admission} · ${group.className}`));
+      if (group)
+        details.append(
+          el('p', `课程注册映射：${group.center} · ${group.admission} · ${group.className}`),
+        );
       content.append(details);
       tr.append(content, el('td', states[r.state]), el('td', codes[r.code] || '—'));
       body.append(tr);
@@ -671,9 +930,13 @@
           for (const part of b.parts) {
             while (part.batch.canCommit) {
               notice.textContent = `正在导入 Excel（第 ${part.offset + 2} 行起）…`;
-              const done = part.batch.rows.filter((row) => ['IMPORTED', 'SKIPPED'].includes(row.state)).length;
+              const done = part.batch.rows.filter((row) =>
+                ['IMPORTED', 'SKIPPED'].includes(row.state),
+              ).length;
               part.batch = await api(base + '/' + part.batch.id, { type: 'COMMIT' });
-              const next = part.batch.rows.filter((row) => ['IMPORTED', 'SKIPPED'].includes(row.state)).length;
+              const next = part.batch.rows.filter((row) =>
+                ['IMPORTED', 'SKIPPED'].includes(row.state),
+              ).length;
               if (next === done) break;
             }
             if (!part.batch.complete) break;
@@ -700,12 +963,13 @@
       button('下载本批次结果 CSV', () =>
         save(
           'zhiban-import-' + b.id + '.csv',
-          '\uFEFF' + [
-            ['line', 'label', 'state', 'code'],
-            ...b.rows.map((r) => [r.line, r.label, r.state, r.code || '']),
-          ]
-            .map((r) => r.map(cell).join(','))
-            .join('\r\n'),
+          '\uFEFF' +
+            [
+              ['line', 'label', 'state', 'code'],
+              ...b.rows.map((r) => [r.line, r.label, r.state, r.code || '']),
+            ]
+              .map((r) => r.map(cell).join(','))
+              .join('\r\n'),
           'text/csv;charset=utf-8',
         ),
       ),
@@ -720,19 +984,24 @@
   async function prepareRegistrations() {
     const sheet = await workbookRows(file.files?.[0], registrationColumns);
     registrationRows = sheet.slice(1).map((row, index) => {
-      const values = Object.fromEntries(Object.entries(registrationFields).map(([header, field]) =>
-        [field, row[registrationColumns.indexOf(header)].trim()],
-      ));
-      if (Object.entries(values).some(([key,value]) => !key.startsWith('headTeacher') && !value))
+      const values = Object.fromEntries(
+        Object.entries(registrationFields).map(([header, field]) => [
+          field,
+          row[registrationColumns.indexOf(header)].trim(),
+        ]),
+      );
+      if (Object.entries(values).some(([key, value]) => !key.startsWith('headTeacher') && !value))
         throw Error('第 ' + (index + 2) + ' 行缺少选课学期、学生、课程、行政班或选课确认信息。');
       if (values.status !== '成功' || values.confirmed !== '已确认')
         throw Error('第 ' + (index + 2) + ' 行须为选课成功且已确认。');
       return values;
     });
-    const groups = new Map(registrationRows.map(({center, admission, className}) => {
-      const group = {center, admission, className};
-      return [registrationGroup(group), group];
-    }));
+    const groups = new Map(
+      registrationRows.map(({ center, admission, className }) => {
+        const group = { center, admission, className };
+        return [registrationGroup(group), group];
+      }),
+    );
     for (const part of segments([...groups.values()])) {
       const { rows } = await api(base, { type: 'LOOKUP_REGISTRATION_CLASSES', groups: part.rows });
       for (const row of rows) {
@@ -750,7 +1019,10 @@
     form.className = 'import-fields';
     const groups = new Map(registrationRows.map((row) => [registrationGroup(row), row]));
     for (const [key, row] of groups) {
-      const label = el('label', `行政班代码（${row.center} · ${row.admission} · ${row.className}）`);
+      const label = el(
+        'label',
+        `行政班代码（${row.center} · ${row.admission} · ${row.className}）`,
+      );
       const input = el('input');
       input.required = true;
       input.maxLength = 40;
@@ -759,20 +1031,28 @@
       input.oninput = () => registrationClasses.set(key, input.value.trim());
       label.append(input);
       const saved = savedRegistrationClasses.get(key);
-      if (saved) label.append(el('small', saved.active ? '已按固定映射带入行政班' : '原行政班已停用，请重新核对'));
+      if (saved)
+        label.append(
+          el('small', saved.active ? '已按固定映射带入行政班' : '原行政班已停用，请重新核对'),
+        );
       form.append(label);
     }
     const datesToShow = new Set([...registrationDates.keys(), ...neededTerms]);
     for (const name of datesToShow) {
       const pair = registrationDates.get(name) ?? { startsOn: '', endsOn: '' };
       registrationDates.set(name, pair);
-      for (const [key, caption] of [['startsOn', '开始日期'], ['endsOn', '结束日期']]) {
+      for (const [key, caption] of [
+        ['startsOn', '开始日期'],
+        ['endsOn', '结束日期'],
+      ]) {
         const label = el('label', name + ' · ' + caption);
         const input = el('input');
         input.type = 'date';
         input.required = true;
         input.value = pair[key];
-        input.oninput = () => { pair[key] = input.value; };
+        input.oninput = () => {
+          pair[key] = input.value;
+        };
         label.append(input);
         form.append(label);
       }
@@ -801,7 +1081,8 @@
       }
     };
     batchArea.replaceChildren(title, form, button('更换文件', restart));
-    notice.textContent = '已匹配的行政班会自动带入。补齐或更正后，确认导入会保存通过核验的对应关系。';
+    notice.textContent =
+      '已匹配的行政班会自动带入。补齐或更正后，确认导入会保存通过核验的对应关系。';
   }
   async function sendRegistrations(approved) {
     const result = { rows: [], blocked: false, committed: !!approved, plan: [] };
@@ -814,10 +1095,12 @@
     }
     for (const part of segments(registrationRows)) {
       const rows = part.rows.map((row) => ({
-        ...row, classCode: registrationClasses.get(registrationGroup(row)),
+        ...row,
+        classCode: registrationClasses.get(registrationGroup(row)),
         mappingRevision: savedRegistrationClasses.get(registrationGroup(row))?.revision ?? null,
       }));
-      const terms = [...new Set(rows.map((row) => row.term))].filter((name) => registrationDates.has(name))
+      const terms = [...new Set(rows.map((row) => row.term))]
+        .filter((name) => registrationDates.has(name))
         .map((name) => ({ name, ...registrationDates.get(name) }));
       const payload = { type: 'PREVIEW_REGISTRATIONS', rows, terms, plan: null };
       notice.textContent = `正在${approved ? '导入' : '核对'}课程注册（${part.offset} / ${registrationRows.length}）…`;
@@ -827,10 +1110,17 @@
         const approvedRows = previous.rows;
         const compatible = response.rows.every((row, i) => {
           const original = approvedRows[i];
-          return row.studentBinding === original.studentBinding && row.teacherBinding === original.teacherBinding && row.teacherUnmatched === original.teacherUnmatched &&
-            row.bindings && original.bindings && original.bindings.every((id, j) => id === row.bindings[j] ||
-            (!id && created.has(row.bindings[j]))) &&
-            (original.state !== 'SKIP' || row.state === 'SKIP');
+          return (
+            row.studentBinding === original.studentBinding &&
+            row.teacherBinding === original.teacherBinding &&
+            row.teacherUnmatched === original.teacherUnmatched &&
+            row.bindings &&
+            original.bindings &&
+            original.bindings.every(
+              (id, j) => id === row.bindings[j] || (!id && created.has(row.bindings[j])),
+            ) &&
+            (original.state !== 'SKIP' || row.state === 'SKIP')
+          );
         });
         if (!compatible) throw Error(`第 ${part.offset + 2} 行所在区段已变化，请重新生成预览。`);
         const plan = created.size ? response.plan : previous.plan;
@@ -879,26 +1169,41 @@
       head.append(th);
     }
     const outcome = (row) => {
-      if (row.state === 'BLOCKED' && row.field) return ({
-        STUDENT: row.code === 'NOT_FOUND' ? '本机构未找到该学号，请核对学号及导入机构' : '该学号对应多条档案，请先处理重复档案',
-        STUDENT_NAME: '学号已匹配，但姓名与用户档案不一致',
-        HEAD_TEACHER: '班主任工号已匹配，但姓名不符或档案重复',
-      })[row.field] || '匹配信息冲突';
-      if (row.state === 'BLOCKED') return ({
-        NOT_FOUND: '关联对象不存在，请重新核对',
-        CONFLICT: '学生、行政班关系、课程或学期信息冲突',
-        INACTIVE_MEMBER: '学生资格或行政班成员关系无效',
-        INVALID_STATE: '课程未发布、教学班已关闭、对象已停用或有历史退选',
-      })[row.code] || codes[row.code] || '需重新核对';
+      if (row.state === 'BLOCKED' && row.field)
+        return (
+          {
+            STUDENT:
+              row.code === 'NOT_FOUND'
+                ? '本机构未找到该学号，请核对学号及导入机构'
+                : '该学号对应多条档案，请先处理重复档案',
+            STUDENT_NAME: '学号已匹配，但姓名与用户档案不一致',
+            HEAD_TEACHER: '班主任工号已匹配，但姓名不符或档案重复',
+          }[row.field] || '匹配信息冲突'
+        );
+      if (row.state === 'BLOCKED')
+        return (
+          {
+            NOT_FOUND: '关联对象不存在，请重新核对',
+            CONFLICT: '学生、行政班关系、课程或学期信息冲突',
+            INACTIVE_MEMBER: '学生资格或行政班成员关系无效',
+            INVALID_STATE: '课程未发布、教学班已关闭、对象已停用或有历史退选',
+          }[row.code] ||
+          codes[row.code] ||
+          '需重新核对'
+        );
       if (row.state === 'NEED_TERM') return '待填写学期日期';
       if (row.state === 'PENDING') return '尚未处理';
-      if (row.state === 'SKIP') return [
-        row.mappingChanged && (result.committed ? '已保存行政班映射' : '保存行政班映射'),
-        row.addClassMember && (result.committed ? '已加入行政班' : '加入行政班'),
-        row.teacherUnmatched && '班主任账号未匹配，未建立班主任关联',
-        row.metadataChanged && (result.committed ? '已规范教学班名称与编号' : '规范教学班名称与编号'),
-        '已选课',
-      ].filter(Boolean).join(' · ');
+      if (row.state === 'SKIP')
+        return [
+          row.mappingChanged && (result.committed ? '已保存行政班映射' : '保存行政班映射'),
+          row.addClassMember && (result.committed ? '已加入行政班' : '加入行政班'),
+          row.teacherUnmatched && '班主任账号未匹配，未建立班主任关联',
+          row.metadataChanged &&
+            (result.committed ? '已规范教学班名称与编号' : '规范教学班名称与编号'),
+          '已选课',
+        ]
+          .filter(Boolean)
+          .join(' · ');
       return [
         row.createdTerm && (result.committed ? '已建学期' : '新建学期'),
         row.createdCourse && (result.committed ? '已发布课程' : '新建并发布课程'),
@@ -906,30 +1211,65 @@
         row.addClassMember && (result.committed ? '已加入行政班' : '加入行政班'),
         row.teacherUnmatched && '班主任账号未匹配，未建立班主任关联',
         result.committed ? '已选课' : '添加选课',
-      ].filter(Boolean).join('、');
+      ]
+        .filter(Boolean)
+        .join('、');
     };
     const exportRows = [['行号', '课程ID', '教学班编号', '选课学期', '结果']];
     for (const row of result.rows) {
       const source = registrationRows[row.line - 2];
-      exportRows.push([row.line, source.courseCode, row.offeringCode || '', source.term, outcome(row)]);
+      exportRows.push([
+        row.line,
+        source.courseCode,
+        row.offeringCode || '',
+        source.term,
+        outcome(row),
+      ]);
     }
     wrap.append(table);
     renderRows(table, result.rows, (body, row) => {
       const source = registrationRows[row.line - 2];
       const tr = body.insertRow();
       const label = outcome(row);
-      for (const value of [row.line, source.studentName, source.courseName, row.offeringCode || '确认导入后自动编号', source.term, source.className, label])
+      for (const value of [
+        row.line,
+        source.studentName,
+        source.courseName,
+        row.offeringCode || '确认导入后自动编号',
+        source.term,
+        source.className,
+        label,
+      ])
         tr.insertCell().textContent = String(value);
     });
     const actions = el('div');
     actions.className = 'import-actions';
-    actions.append(button('更换文件', restart), button('返回核对', () => registrationSetup()));
+    actions.append(
+      button('更换文件', restart),
+      button('返回核对', () => registrationSetup()),
+    );
     if (result.committed)
-      actions.append(button('下载本次结果 CSV', () =>
-        save('课程注册导入结果.csv', '\uFEFF' + exportRows.map((row) => row.map(cell).join(',')).join('\r\n'),
-          'text/csv;charset=utf-8'),
-      ));
-    if (!result.committed && !result.blocked && result.rows.some((row) => row.state === 'READY' || row.mappingChanged || row.addClassMember || row.metadataChanged || row.headTeacherChanged)) {
+      actions.append(
+        button('下载本次结果 CSV', () =>
+          save(
+            '课程注册导入结果.csv',
+            '\uFEFF' + exportRows.map((row) => row.map(cell).join(',')).join('\r\n'),
+            'text/csv;charset=utf-8',
+          ),
+        ),
+      );
+    if (
+      !result.committed &&
+      !result.blocked &&
+      result.rows.some(
+        (row) =>
+          row.state === 'READY' ||
+          row.mappingChanged ||
+          row.addClassMember ||
+          row.metadataChanged ||
+          row.headTeacherChanged,
+      )
+    ) {
       const commit = button('确认导入课程注册', async () => {
         if (busy) return;
         controls(true);
@@ -1028,7 +1368,9 @@
         view.classList.add('import-text-button');
         actions.append(view);
         row.append(actions);
-        [...row.cells].forEach((cell, index) => { cell.dataset.label = labels[index]; });
+        [...row.cells].forEach((cell, index) => {
+          cell.dataset.label = labels[index];
+        });
         body.append(row);
       }
       table.append(head, body);
@@ -1037,12 +1379,17 @@
     }
     const pager = el('div');
     pager.className = 'import-actions';
-    pager.append(button('刷新首批', () => {
-      if (!busy) list(false).catch((e) => (notice.textContent = e.message));
-    }));
-    if (after) pager.append(button('下一批', () => {
-      if (!busy) list(true).catch((e) => (notice.textContent = e.message));
-    }));
+    pager.append(
+      button('刷新首批', () => {
+        if (!busy) list(false).catch((e) => (notice.textContent = e.message));
+      }),
+    );
+    if (after)
+      pager.append(
+        button('下一批', () => {
+          if (!busy) list(true).catch((e) => (notice.textContent = e.message));
+        }),
+      );
     history.append(pager);
   }
   const inputs = el('div');

@@ -137,9 +137,13 @@ export async function assembleApplication(input: ApplicationInput) {
       if (!p) throw Error('Undeclared runtime pool');
       return p;
     };
-    const smsSchemaReady = input.recoverySms && (await auth.query<{ ready: boolean }>(
-      "SELECT to_regprocedure('zhiban_account_opening.sms_subject_lock(uuid)') IS NOT NULL AND to_regclass('zhiban_account_opening.sms_phones') IS NOT NULL AS ready",
-    )).rows[0]?.ready;
+    const smsSchemaReady =
+      input.recoverySms &&
+      (
+        await auth.query<{ ready: boolean }>(
+          "SELECT to_regprocedure('zhiban_account_opening.sms_subject_lock(uuid)') IS NOT NULL AND to_regclass('zhiban_account_opening.sms_phones') IS NOT NULL AS ready",
+        )
+      ).rows[0]?.ready;
     const composition = await createIdentityComposition(
       { auth, tenant: tenantPool, control },
       { ...input.identity, operator: null },
@@ -152,13 +156,25 @@ export async function assembleApplication(input: ApplicationInput) {
         ),
       },
     );
-    const adminPasswordReady = (await auth.query<{ ready: boolean }>(
-      "SELECT to_regprocedure('zhiban_account_opening.admin_password_target(uuid,uuid,uuid)') IS NOT NULL AS ready",
-    )).rows[0]?.ready === true;
+    const adminPasswordReady =
+      (
+        await auth.query<{ ready: boolean }>(
+          "SELECT to_regprocedure('zhiban_account_opening.admin_password_target(uuid,uuid,uuid)') IS NOT NULL AS ready",
+        )
+      ).rows[0]?.ready === true;
     const httpAdminPassword = adminPasswordHttp(composition.security, origin, adminPasswordReady);
-    const httpSmsRecovery = smsRecoveryHttp(input.recoverySms && smsSchemaReady
-      ? new SmsRecovery(auth, composition.security, input.recoverySms.storageKey, input.recoverySms.send)
-      : null, composition.security, origin);
+    const httpSmsRecovery = smsRecoveryHttp(
+      input.recoverySms && smsSchemaReady
+        ? new SmsRecovery(
+            auth,
+            composition.security,
+            input.recoverySms.storageKey,
+            input.recoverySms.send,
+          )
+        : null,
+      composition.security,
+      origin,
+    );
     const businessPool = pool('zhiban_academic_runtime');
     const httpPlatform = platformHttp(composition, control, origin);
     const openingReady = (
@@ -168,7 +184,12 @@ export async function assembleApplication(input: ApplicationInput) {
     ).rows[0].ready;
     const httpAccountOpening = accountOpeningHttp(
       openingReady
-        ? new AccountOpening(control, composition.security, input.identity.admission.hmacKey, businessPool)
+        ? new AccountOpening(
+            control,
+            composition.security,
+            input.identity.admission.hmacKey,
+            businessPool,
+          )
         : null,
       composition.security,
       origin,

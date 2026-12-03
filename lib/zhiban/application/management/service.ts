@@ -1,6 +1,11 @@
 import { createHash } from 'node:crypto';
 import type { AcademicContext, AcademicStore } from '../academic/service';
-import { classGradebookCsv, classGradebookQuery, type ClassGradebookQuery, type ClassGradebookRow } from './class-gradebook';
+import {
+  classGradebookCsv,
+  classGradebookQuery,
+  type ClassGradebookQuery,
+  type ClassGradebookRow,
+} from './class-gradebook';
 import {
   academicAdmin,
   academicId,
@@ -117,20 +122,21 @@ export function managementQuery(
         'cursor',
         ...(kind === 'offerings'
           ? ['source']
-            : kind === 'classes' ? ['admission', 'center', 'branch', 'college', 'major']
-          : kind === 'enrollments'
-            ? ['offering', 'member', 'admission', 'studentType', 'major']
-          : kind === 'assignments'
-            ? ['offering', 'member']
-            : kind === 'class-members'
-              ? ['classId', 'member']
-              : kind === 'teachers'
-                ? ['offering', 'classId', 'employeeNo', 'teacherName', 'localSchool']
-                : kind === 'owner-candidates'
-                  ? ['purpose', 'courseId', 'employeeNo', 'teacherName', 'localSchool']
-                  : kind === 'history'
-                    ? ['event', 'from', 'through', 'timeZone']
-                    : []),
+          : kind === 'classes'
+            ? ['admission', 'center', 'branch', 'college', 'major']
+            : kind === 'enrollments'
+              ? ['offering', 'member', 'admission', 'studentType', 'major']
+              : kind === 'assignments'
+                ? ['offering', 'member']
+                : kind === 'class-members'
+                  ? ['classId', 'member']
+                  : kind === 'teachers'
+                    ? ['offering', 'classId', 'employeeNo', 'teacherName', 'localSchool']
+                    : kind === 'owner-candidates'
+                      ? ['purpose', 'courseId', 'employeeNo', 'teacherName', 'localSchool']
+                      : kind === 'history'
+                        ? ['event', 'from', 'through', 'timeZone']
+                        : []),
       ].includes(k),
     ),
   );
@@ -213,8 +219,16 @@ export function managementQuery(
     query.purpose = input.purpose;
     query.courseId = input.purpose === 'EDIT_COURSE' ? academicId(input.courseId) : null;
   }
-  if (input.employeeNo !== undefined || input.teacherName !== undefined || input.localSchool !== undefined) {
-    requireAcademic(((kind === 'teachers' && (query.offering || query.classId)) || (kind === 'owner-candidates' && query.courseId)) && !q);
+  if (
+    input.employeeNo !== undefined ||
+    input.teacherName !== undefined ||
+    input.localSchool !== undefined
+  ) {
+    requireAcademic(
+      ((kind === 'teachers' && (query.offering || query.classId)) ||
+        (kind === 'owner-candidates' && query.courseId)) &&
+        !q,
+    );
     query.employeeNo = academicText((input.employeeNo ?? '').trim(), 120, true);
     query.teacherName = academicText((input.teacherName ?? '').trim(), 120, true);
     query.localSchool = input.localSchool ?? 'YES';
@@ -243,7 +257,8 @@ export class ManagementService {
       if (!tx.management) throw new AcademicError('UNAVAILABLE');
       return tx.management.classGradebook(actor, query);
     });
-    if (!rows.length && (query.report !== 'gradebook' || query.termId || query.courseId)) return null;
+    if (!rows.length && (query.report !== 'gradebook' || query.termId || query.courseId))
+      return null;
     const names = {
       gradebook: 'zhiban-class-gradebook.csv',
       roster: 'zhiban-class-roster.csv',

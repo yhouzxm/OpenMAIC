@@ -7,7 +7,8 @@ export function importedContact(phone: unknown, email: unknown) {
     requireAcademic(v === null || (v.length <= max && !/[\x00-\x1f\x7f]/.test(v)));
     return v;
   };
-  const p = text(phone, 32), e = text(email, 254);
+  const p = text(phone, 32),
+    e = text(email, 254);
   requireAcademic(p === null || /^[+0-9][0-9 ()-]{2,31}$/.test(p));
   requireAcademic(e === null || /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e));
   return { phone: p, email: e };

@@ -247,8 +247,16 @@
         nav.setAttribute('aria-label', name + '分页');
         if (!paginations.has(name)) paginations.set(name, window.zhibanPagination.create());
         paginations.get(name).render(nav, {
-          key: JSON.stringify([name === '主题' ? null : selected, state, limit]), page: page + 1, knownPages: cursors.length, hasNext: !!next, size: limit,
-          move: (target) => { if (busy || pending) return false; if (target > page + 1 && !cursors[target - 1]) cursors[target - 1] = next; return change(target - 1); },
+          key: JSON.stringify([name === '主题' ? null : selected, state, limit]),
+          page: page + 1,
+          knownPages: cursors.length,
+          hasNext: !!next,
+          size: limit,
+          move: (target) => {
+            if (busy || pending) return false;
+            if (target > page + 1 && !cursors[target - 1]) cursors[target - 1] = next;
+            return change(target - 1);
+          },
           resize: async (value) => {
             if (!leave()) {
               nav.querySelector('select').value = limit;
@@ -334,12 +342,15 @@
           const save = el('button', '保存主题草稿', 'button primary');
           save.type = 'submit';
           const formActions = el('div', undefined, 'discussion-actions');
-          formActions.append(save, button('收起表单', () => {
-            composeOpen = false;
-            form.hidden = true;
-            create.setAttribute('aria-expanded', 'false');
-            create.focus();
-          }));
+          formActions.append(
+            save,
+            button('收起表单', () => {
+              composeOpen = false;
+              form.hidden = true;
+              create.setAttribute('aria-expanded', 'false');
+              create.focus();
+            }),
+          );
           form.append(formActions);
           form.onsubmit = (e) => {
             e.preventDefault();
@@ -383,7 +394,8 @@
           const summary = el('div');
           const open = button(topic.title, async () => {
             await select(topic.id);
-            if (selected === topic.id && posts) root.querySelector('.discussion-detail h3')?.focus();
+            if (selected === topic.id && posts)
+              root.querySelector('.discussion-detail h3')?.focus();
           });
           open.className = 'discussion-topic-link';
           open.setAttribute('aria-label', '打开主题 ' + topic.title);

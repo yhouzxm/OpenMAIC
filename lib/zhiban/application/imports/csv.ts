@@ -15,10 +15,24 @@ export const importColumns = {
   ENROLLMENTS: ['offeringId', 'membershipId'],
 } as const;
 export type ImportKind = keyof typeof importColumns;
-export type ImportCommand = (AcademicCommand & { registrationGroup?: RegistrationGroup; archive?: Record<string, string> }) | ProfileCommand;
+export type ImportCommand =
+  | (AcademicCommand & { registrationGroup?: RegistrationGroup; archive?: Record<string, string> })
+  | ProfileCommand;
 const classMappingColumns = ['code', 'name', 'center', 'year', 'season'];
-const archiveKeys = ['headTeacher', 'declaredCount', 'studentType', 'studentTypeCode', 'levelCode',
-  'level', 'branchCode', 'college', 'centerName', 'majorCode', 'major', 'planCode'];
+const archiveKeys = [
+  'headTeacher',
+  'declaredCount',
+  'studentType',
+  'studentTypeCode',
+  'levelCode',
+  'level',
+  'branchCode',
+  'college',
+  'centerName',
+  'majorCode',
+  'major',
+  'planCode',
+];
 const archiveColumns = [...classMappingColumns, ...archiveKeys];
 export interface ParsedImportRow {
   line: number;
@@ -61,8 +75,13 @@ export function importCsv(kind: ImportKind, value: unknown): ParsedImportRow[] {
   }
   const header = JSON.stringify(fields(lines[0]));
   const fullArchive = kind === 'CLASSES' && header === JSON.stringify(archiveColumns);
-  const hasClassMapping = fullArchive || kind === 'CLASSES' && header === JSON.stringify(classMappingColumns);
-  const columns = fullArchive ? archiveColumns : hasClassMapping ? classMappingColumns : importColumns[kind];
+  const hasClassMapping =
+    fullArchive || (kind === 'CLASSES' && header === JSON.stringify(classMappingColumns));
+  const columns = fullArchive
+    ? archiveColumns
+    : hasClassMapping
+      ? classMappingColumns
+      : importColumns[kind];
   requireAcademic(header === JSON.stringify(columns));
   const seen = new Set<string>();
   const numbers = new Set<string>();
@@ -101,11 +120,23 @@ export function importCsv(kind: ImportKind, value: unknown): ParsedImportRow[] {
           c = academicCommand({ type: 'CREATE_CLASS', code: v.code, name: v.name });
           if (fullArchive) {
             requireAcademic(!v.declaredCount || /^\d{1,9}$/.test(v.declaredCount));
-            c = { ...c, archive: Object.fromEntries(['year', 'season', 'center', ...archiveKeys].map(key => [key, academicText(v[key], 120, true)])) };
+            c = {
+              ...c,
+              archive: Object.fromEntries(
+                ['year', 'season', 'center', ...archiveKeys].map((key) => [
+                  key,
+                  academicText(v[key], 120, true),
+                ]),
+              ),
+            };
           }
           if (hasClassMapping && (v.center || v.year || v.season)) {
             requireAcademic(/^[1-9][0-9]{3}$/.test(v.year) && ['春季', '秋季'].includes(v.season));
-            const group = registrationGroup({ center: v.center, admission: v.year + v.season, className: v.name });
+            const group = registrationGroup({
+              center: v.center,
+              admission: v.year + v.season,
+              className: v.name,
+            });
             const key = JSON.stringify(group);
             requireAcademic(!classGroups.has(key) && !seen.has(v.code), 'CONFLICT');
             classGroups.add(key);

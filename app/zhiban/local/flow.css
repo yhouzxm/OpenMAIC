@@ -158,15 +158,44 @@
   }
 }
 
-#flow { color:var(--ui-ink,#26364b); }
-#flow > h2 { font-size:24px; font-weight:600; line-height:1.4; }
-#flow :is(button,a.button) { min-height:44px; box-sizing:border-box; font-size:14px; border-radius:6px; }
-#flow :is(input,select) { min-height:44px; font-size:14px; }
-#flow textarea { font-size:16px; line-height:1.75; }
-#flow :is(.flow-note,.flow-error):empty { display:none; }
-#flow .operation-danger { color:var(--ui-error,#b42318); background:#fff; border:1px solid currentColor; }
-#flow .flow-retry[hidden] { display: none; }
+#flow {
+  color: var(--ui-ink, #26364b);
+}
+#flow > h2 {
+  font-size: 24px;
+  font-weight: 600;
+  line-height: 1.4;
+}
+#flow :is(button, a.button) {
+  min-height: 44px;
+  box-sizing: border-box;
+  font-size: 14px;
+  border-radius: 6px;
+}
+#flow :is(input, select) {
+  min-height: 44px;
+  font-size: 14px;
+}
+#flow textarea {
+  font-size: 16px;
+  line-height: 1.75;
+}
+#flow :is(.flow-note, .flow-error):empty {
+  display: none;
+}
+#flow .operation-danger {
+  color: var(--ui-error, #b42318);
+  background: #fff;
+  border: 1px solid currentColor;
+}
+#flow .flow-retry[hidden] {
+  display: none;
+}
 @media (max-width: 800px) {
-  #flow { padding-inline: 12px; }
-  .flow-run-actions .button { flex: 1 1 140px; }
+  #flow {
+    padding-inline: 12px;
+  }
+  .flow-run-actions .button {
+    flex: 1 1 140px;
+  }
 }

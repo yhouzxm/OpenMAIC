@@ -86,7 +86,10 @@ export function cookie(request: Request, configuredOrigin = request.url) {
 }
 export function query(request: Request, allowed: readonly string[], maxTargetBytes = 2048) {
   const url = new URL(request.url);
-  if (Buffer.byteLength(url.pathname + url.search) > maxTargetBytes || /%2f|%5c|%00|%25/i.test(url.pathname))
+  if (
+    Buffer.byteLength(url.pathname + url.search) > maxTargetBytes ||
+    /%2f|%5c|%00|%25/i.test(url.pathname)
+  )
     invalid();
   const result: Record<string, string> = {};
   for (const [k, v] of url.searchParams) {

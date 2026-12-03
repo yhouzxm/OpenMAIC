@@ -198,4 +198,6 @@ summary {
 #course-results-root :is(select, input:not([type='checkbox'], [type='radio'])) {
   block-size: 44px;
 }
-#course-results-root [role='status']:empty { display: none; }
+#course-results-root [role='status']:empty {
+  display: none;
+}

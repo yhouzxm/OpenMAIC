@@ -12,7 +12,13 @@ export class MaterialPgTransaction implements MaterialTransaction {
     const result = write ? await learning.authorAccess(a, o) : await learning.access(a, o);
     if (write) requireAcademic(result.offering.status === 'OPEN', 'INVALID_STATE');
   }
-  async list(a: AcademicActor, o: string, after: string | null, limit: number, targets?: readonly string[]) {
+  async list(
+    a: AcademicActor,
+    o: string,
+    after: string | null,
+    limit: number,
+    targets?: readonly string[],
+  ) {
     const { mode, offering, canManageContent } = await new LearningPgTransaction(
       this.client,
     ).access(a, o);

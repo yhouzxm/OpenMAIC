@@ -104,7 +104,37 @@ describe('academic authority and command boundary', () => {
   });
 });
 
-it('accepts optional editable codes while retaining old edit command shapes',()=>{
- const commands=[{type:'EDIT_TERM',id:v7(),revision:'1',name:'学期',startsOn:'2026-01-01',endsOn:'2026-12-31'}, {type:'EDIT_COURSE',id:v7(),revision:'1',name:'课程',description:'',ownerMembershipId:null}, {type:'UPDATE_OFFERING',id:v7(),revision:'1',name:'教学班',capacity:20,status:'OPEN'}];
- for(const command of commands){expect(academicCommand(command)).not.toHaveProperty('code');expect(academicCommand({...command,code:'00023'}).code).toBe('00023');for(const code of ['', 'wrong code', 'x'.repeat(41)])expect(()=>academicCommand({...command,code})).toThrow();}
+it('accepts optional editable codes while retaining old edit command shapes', () => {
+  const commands = [
+    {
+      type: 'EDIT_TERM',
+      id: v7(),
+      revision: '1',
+      name: '学期',
+      startsOn: '2026-01-01',
+      endsOn: '2026-12-31',
+    },
+    {
+      type: 'EDIT_COURSE',
+      id: v7(),
+      revision: '1',
+      name: '课程',
+      description: '',
+      ownerMembershipId: null,
+    },
+    {
+      type: 'UPDATE_OFFERING',
+      id: v7(),
+      revision: '1',
+      name: '教学班',
+      capacity: 20,
+      status: 'OPEN',
+    },
+  ];
+  for (const command of commands) {
+    expect(academicCommand(command)).not.toHaveProperty('code');
+    expect(academicCommand({ ...command, code: '00023' }).code).toBe('00023');
+    for (const code of ['', 'wrong code', 'x'.repeat(41)])
+      expect(() => academicCommand({ ...command, code })).toThrow();
+  }
 });

@@ -162,7 +162,10 @@ body.published-player {
   .published-player-embedded #openmaic-player footer > div {
     gap: 4px;
   }
-  .published-player-embedded #openmaic-player footer :is([data-testid='previous'], [data-testid='next']) {
+  .published-player-embedded
+    #openmaic-player
+    footer
+    :is([data-testid='previous'], [data-testid='next']) {
     padding-inline: 6px;
     font-size: 12px;
     white-space: nowrap;

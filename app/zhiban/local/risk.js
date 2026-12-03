@@ -455,8 +455,10 @@
       nav.setAttribute('aria-label', '风险审阅分页');
       root.append(nav);
       pagination.render(nav, {
-        key: JSON.stringify([view, filters]), page: page + 1,
-        knownPages: cursors.length, hasNext: !!data.next,
+        key: JSON.stringify([view, filters]),
+        page: page + 1,
+        knownPages: cursors.length,
+        hasNext: !!data.next,
         move: (target) => {
           if (target === page + 2) cursors[target - 1] = data.next;
           page = target - 1;

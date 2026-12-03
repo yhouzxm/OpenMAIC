@@ -1,7 +1,14 @@
 (() => {
   const documentOptions = [
     ['', '未登记'],
-    ...['身份证', '护照', '港澳居民来往内地通行证', '台湾居民来往大陆通行证', '港澳台居民居住证', '其他'].map(type => [type, type]),
+    ...[
+      '身份证',
+      '护照',
+      '港澳居民来往内地通行证',
+      '台湾居民来往大陆通行证',
+      '港澳台居民居住证',
+      '其他',
+    ].map((type) => [type, type]),
   ];
   const el = (tag, text) => {
     const node = document.createElement(tag);
@@ -11,15 +18,21 @@
   async function request(tenant, value) {
     const headers = { 'x-zhiban-request': 'identity-v1' };
     if (value) {
-      if (window.zhibanAdminForms) headers['x-zhiban-csrf'] = await window.zhibanAdminForms.csrfToken();
+      if (window.zhibanAdminForms)
+        headers['x-zhiban-csrf'] = await window.zhibanAdminForms.csrfToken();
       else {
         const csrf = await fetch('/api/zhiban/identity/csrf', { headers, cache: 'no-store' });
-        if (!csrf.ok) throw Error(csrf.status === 401 ? '请重新登录。' : '安全校验服务暂不可用，请稍后重试。尚未提交本次操作。');
+        if (!csrf.ok)
+          throw Error(
+            csrf.status === 401
+              ? '请重新登录。'
+              : '安全校验服务暂不可用，请稍后重试。尚未提交本次操作。',
+          );
         headers['x-zhiban-csrf'] = (await csrf.json()).csrfToken;
       }
       headers['content-type'] = 'application/json';
     }
-    const read = value ? fetch : (window.zhibanMemberPresentation?.read || fetch);
+    const read = value ? fetch : window.zhibanMemberPresentation?.read || fetch;
     const response = await read('/api/zhiban/account-opening/' + encodeURIComponent(tenant), {
       method: value ? 'POST' : 'GET',
       cache: 'no-store',
@@ -29,12 +42,16 @@
     if (!response.ok) {
       const directImport = ['IMPORT_USERS', 'CREATE_ORDINARY_USER'].includes(value?.type);
       const requestId = directImport ? response.headers.get('x-request-id') : '';
-      const reference = requestId && /^[a-zA-Z0-9-]{1,64}$/.test(requestId)
-        ? `（请求编号：${requestId}）` : '';
+      const reference =
+        requestId && /^[a-zA-Z0-9-]{1,64}$/.test(requestId) ? `（请求编号：${requestId}）` : '';
       throw Object.assign(
         Error(
           ({
-            400: directImport ? '服务端未接受开户数据，请重新预览并检查各行标注的原因。' : value?.type === 'CREATE_INSTITUTION_ADMIN' ? '开户数据未被接受：请检查姓名、登录名（最长 32 位）和初始密码（至少 8 个字符）。' : '本次数据未被接受，请重新选择机构、成员和操作项后重试。',
+            400: directImport
+              ? '服务端未接受开户数据，请重新预览并检查各行标注的原因。'
+              : value?.type === 'CREATE_INSTITUTION_ADMIN'
+                ? '开户数据未被接受：请检查姓名、登录名（最长 32 位）和初始密码（至少 8 个字符）。'
+                : '本次数据未被接受，请重新选择机构、成员和操作项后重试。',
             401: '请重新登录。',
             403: '当前账号没有执行此操作的权限。',
             404: '该机构内未找到对应记录。',
@@ -70,7 +87,10 @@
     if (!tickets.length) return;
     parent.append(el('p', '请逐人通过受控渠道交付设密凭证，凭证 30 分钟内有效。'));
     for (const row of tickets) {
-      const line = el('p', [row.name, row.login?.replace(/^@/, '')].filter(Boolean).join(' · ') + ' ');
+      const line = el(
+        'p',
+        [row.name, row.login?.replace(/^@/, '')].filter(Boolean).join(' · ') + ' ',
+      );
       const link = el('a', '下载本人设密凭证');
       link.href = '/zhiban/activate-account';
       link.onclick = (event) => {
@@ -148,7 +168,10 @@
         form.reset();
         notice.textContent = '机构管理员已创建，可使用账号 ' + result.login + ' 登录。';
       } catch (error) {
-        notice.textContent = error.status === 409 ? '该登录名已被使用。' : (window.zhibanAdminForms?.message(error) || error.message);
+        notice.textContent =
+          error.status === 409
+            ? '该登录名已被使用。'
+            : window.zhibanAdminForms?.message(error) || error.message;
       } finally {
         password.value = '';
         save.disabled = false;
@@ -179,8 +202,10 @@
   }
 
   function contactProblem(phone, email) {
-    if (phone && !/^[+0-9][0-9 ()-]{2,31}$/.test(phone)) return '手机号格式有误，请使用 3–32 位数字、加号、空格、括号或连字符。';
-    if (email && (email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))) return '邮箱格式有误，请填写完整邮箱地址。';
+    if (phone && !/^[+0-9][0-9 ()-]{2,31}$/.test(phone))
+      return '手机号格式有误，请使用 3–32 位数字、加号、空格、括号或连字符。';
+    if (email && (email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)))
+      return '邮箱格式有误，请填写完整邮箱地址。';
     return '';
   }
 
@@ -199,15 +224,19 @@
       documentType = el('select'),
       identityNumber = el('input'),
       initialPassword = el('input'),
-      phone = el('input'), email = el('input');
+      phone = el('input'),
+      email = el('input');
     phone.type = 'tel';
     phone.required = access.mode === 'DIRECT';
     phone.maxLength = 16;
     phone.pattern = '(?:1[3-9][0-9]{9}|\\+[1-9][0-9]{7,14})';
-    phone.dataset.validationMessage = '请填写有效手机号。中国大陆手机号可直接填写，国际号码须带 + 和国家区号。';
-    email.type = 'email'; email.maxLength = 254;
+    phone.dataset.validationMessage =
+      '请填写有效手机号。中国大陆手机号可直接填写，国际号码须带 + 和国家区号。';
+    email.type = 'email';
+    email.maxLength = 254;
     const direct = access.mode === 'DIRECT';
-    for (const [value, name] of documentOptions) documentType.add(new Option(name, value, value === '身份证', value === '身份证'));
+    for (const [value, name] of documentOptions)
+      documentType.add(new Option(name, value, value === '身份证', value === '身份证'));
     initialPassword.type = 'password';
     initialPassword.autocomplete = 'new-password';
     initialPassword.minLength = 8;
@@ -220,12 +249,17 @@
     name.maxLength = 80;
     login.maxLength = 64;
     login.pattern = '@?[A-Za-z0-9][A-Za-z0-9._\\-]{0,62}';
-    login.dataset.validationMessage = '请输入有效的学号或工号，可使用字母、数字、点、下划线或短横线。';
+    login.dataset.validationMessage =
+      '请输入有效的学号或工号，可使用字母、数字、点、下划线或短横线。';
     login.autocapitalize = 'off';
     login.spellcheck = false;
     role.required = true;
     role.setAttribute('aria-label', '角色');
-    role.append(new Option('请选择角色', '', true, true), new Option('学生', '学生'), new Option('教师', '教师'));
+    role.append(
+      new Option('请选择角色', '', true, true),
+      new Option('学生', '学生'),
+      new Option('教师', '教师'),
+    );
     for (const input of [identityNumber, phone, email]) {
       input.addEventListener('input', () => input.setCustomValidity(''));
     }
@@ -307,7 +341,12 @@
       delete notice.dataset.state;
       if (direct) {
         for (const [input, problem] of [
-          [identityNumber, usesIdentityCard() ? identityCardProblem(documentType.value, identityNumber.value.trim()) : ''],
+          [
+            identityNumber,
+            usesIdentityCard()
+              ? identityCardProblem(documentType.value, identityNumber.value.trim())
+              : '',
+          ],
           [email, contactProblem('', email.value.trim())],
         ]) {
           if (!problem) continue;
@@ -334,35 +373,44 @@
             status: '正常',
           };
           const authority = { mode: access.mode, revision: access.revision };
-          const result = await request(tenant, direct ? {
-            type: 'CREATE_ORDINARY_USER',
-            ...authority,
-            row: {
-              ...row,
-              identityType: documentType.value,
-              ...(usesIdentityCard() ? { identityNumber: identityNumber.value.trim() } : { initialPassword: initialPassword.value }),
-              phone: phone.value.trim(),
-              email: email.value.trim(),
-            },
-          } : { type: 'SUBMIT', ...authority, rows: [row] });
+          const result = await request(
+            tenant,
+            direct
+              ? {
+                  type: 'CREATE_ORDINARY_USER',
+                  ...authority,
+                  row: {
+                    ...row,
+                    identityType: documentType.value,
+                    ...(usesIdentityCard()
+                      ? { identityNumber: identityNumber.value.trim() }
+                      : { initialPassword: initialPassword.value }),
+                    phone: phone.value.trim(),
+                    email: email.value.trim(),
+                  },
+                }
+              : { type: 'SUBMIT', ...authority, rows: [row] },
+          );
           delivery(
             results,
             result.rows.map((row) => ({ ...row, name: name.value })),
           );
           const state = result.rows[0].state;
           notice.dataset.state = 'success';
-          notice.textContent = state === 'PENDING'
-            ? '已提交，等待系统管理员审批。'
-            : direct
-              ? '开户已完成。新账户首次登录后请修改密码。'
-              : '账户已开通。';
+          notice.textContent =
+            state === 'PENDING'
+              ? '已提交，等待系统管理员审批。'
+              : direct
+                ? '开户已完成。新账户首次登录后请修改密码。'
+                : '账户已开通。';
           form.reset();
           if (direct) syncDocument();
         } catch (error) {
           notice.dataset.state = 'error';
-          notice.textContent = error.status === 400
-            ? '开户资料未通过校验，请核对姓名、学号或工号、角色与联系信息。'
-            : (window.zhibanAdminForms?.message(error) || error.message);
+          notice.textContent =
+            error.status === 400
+              ? '开户资料未通过校验，请核对姓名、学号或工号、角色与联系信息。'
+              : window.zhibanAdminForms?.message(error) || error.message;
         } finally {
           fields.disabled = false;
           submit.disabled = false;
@@ -421,5 +469,13 @@
       root.append(permissions);
     }
   }
-  window.zhibanAccountOpening = { documentOptions, request, panel, delivery, label, identityCardProblem, contactProblem };
+  window.zhibanAccountOpening = {
+    documentOptions,
+    request,
+    panel,
+    delivery,
+    label,
+    identityCardProblem,
+    contactProblem,
+  };
 })();

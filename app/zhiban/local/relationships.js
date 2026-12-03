@@ -293,9 +293,26 @@
           prev.disabled = page === 0;
           next.disabled = !data.nextCursor;
           teacherPagination.render(nav, {
-            key: JSON.stringify([query, pageSize]), page: page + 1, knownPages: history.length, hasNext: !!data.nextCursor, size: pageSize,
-            move: (target) => { if (blocked() || loading) return false; if (target > page + 1 && !history[target - 1]) history[target - 1] = data.nextCursor; cursor = history[target - 1]; page = target - 1; return read(); },
-            resize: (value) => { if (blocked() || loading) return; size.value = pageSize = value; cursor = null; history = [null]; page = 0; return read(); },
+            key: JSON.stringify([query, pageSize]),
+            page: page + 1,
+            knownPages: history.length,
+            hasNext: !!data.nextCursor,
+            size: pageSize,
+            move: (target) => {
+              if (blocked() || loading) return false;
+              if (target > page + 1 && !history[target - 1]) history[target - 1] = data.nextCursor;
+              cursor = history[target - 1];
+              page = target - 1;
+              return read();
+            },
+            resize: (value) => {
+              if (blocked() || loading) return;
+              size.value = pageSize = value;
+              cursor = null;
+              history = [null];
+              page = 0;
+              return read();
+            },
           });
           results.append(nav);
         } catch (e) {
@@ -319,20 +336,32 @@
       const headRoster = classId !== null;
       const removeLabel = headRoster ? '移除班主任' : '移除教师';
       const applyLabel = choosing ? (headRoster ? '确定' : '保存') : removeLabel;
-      const selected = new Map(), pager = window.zhibanPagination.create();
-      let page = 0, size = '10', history = [null], filters = {}, reading = false, writing = false;
-      let retry = null, disposed = false;
+      const selected = new Map(),
+        pager = window.zhibanPagination.create();
+      let page = 0,
+        size = '10',
+        history = [null],
+        filters = {},
+        reading = false,
+        writing = false;
+      let retry = null,
+        disposed = false;
       frame.classList.add('teacher-roster-dialog', choosing ? 'teacher-picker' : 'teacher-current');
       if (headRoster) frame.classList.add('head-teacher-dialog');
       frame.querySelector('.admin-operation-header button').textContent = '×';
       const toolbar = el('form', undefined, 'teacher-dialog-toolbar');
       const list = el('div', undefined, 'teacher-dialog-list');
       const footer = el('div', undefined, 'teacher-dialog-footer');
-      const dismiss = button('取消', () => { if (!locked()) frame.close(); });
+      const dismiss = button('取消', () => {
+        if (!locked()) frame.close();
+      });
       const apply = button(applyLabel, submitSelection);
-      function locked() { return writing || !!retry; }
+      function locked() {
+        return writing || !!retry;
+      }
       function flags() {
-        for (const n of host.querySelectorAll('input,button,select')) n.disabled = reading || locked();
+        for (const n of host.querySelectorAll('input,button,select'))
+          n.disabled = reading || locked();
         apply.disabled = reading || writing || !selected.size;
         apply.textContent = retry ? '重试未确认操作' : applyLabel;
       }
@@ -340,30 +369,60 @@
         const employee = input(toolbar, headRoster ? '工号' : '教工号');
         if (headRoster) employee.placeholder = '输入完整工号';
         const name = input(toolbar, '姓名');
-        const school = select(toolbar, '是否本校', [['YES', '是'], ['NO', '否']], 'YES');
+        const school = select(
+          toolbar,
+          '是否本校',
+          [
+            ['YES', '是'],
+            ['NO', '否'],
+          ],
+          'YES',
+        );
         filters = { localSchool: 'YES' };
         const find = el('button', '查询');
-        toolbar.append(find, button('重置', () => { employee.value = ''; name.value = ''; school.value = 'YES'; toolbar.requestSubmit(); }));
+        toolbar.append(
+          find,
+          button('重置', () => {
+            employee.value = '';
+            name.value = '';
+            school.value = 'YES';
+            toolbar.requestSubmit();
+          }),
+        );
         toolbar.onsubmit = (e) => {
           e.preventDefault();
-          filters = { employeeNo: employee.value.trim(), teacherName: name.value.trim(), localSchool: school.value };
-          selected.clear(); page = 0; history = [null]; void read();
+          filters = {
+            employeeNo: employee.value.trim(),
+            teacherName: name.value.trim(),
+            localSchool: school.value,
+          };
+          selected.clear();
+          page = 0;
+          history = [null];
+          void read();
         };
         footer.append(dismiss, apply);
       } else {
         const arrange = button(headRoster ? '安排班主任' : '安排教师', () => {
           if (headRoster && !detail) return;
-          openDialog(headRoster ? '安排班主任' : '安排辅导老师',
-            (body, status, child) => teacherTable(body, status, child, true, read));
+          openDialog(headRoster ? '安排班主任' : '安排辅导老师', (body, status, child) =>
+            teacherTable(body, status, child, true, read),
+          );
         });
         toolbar.append(arrange, apply);
-        footer.append(dismiss, button('确定', () => { if (!locked()) frame.close(); }));
+        footer.append(
+          dismiss,
+          button('确定', () => {
+            if (!locked()) frame.close();
+          }),
+        );
       }
       const paging = el('div', undefined, 'teacher-dialog-paging');
       host.append(toolbar, list, paging, footer);
       async function submitSelection() {
         if (writing || reading || !selected.size) return;
-        writing = true; flags();
+        writing = true;
+        flags();
         let done = 0;
         try {
           for (const [member, row] of selected) {
@@ -374,73 +433,122 @@
                   selected.delete(member);
                   continue;
                 }
-                command = { type: 'CLASS_HEAD_TEACHER', id: classId, revision: detail.revision,
-                  membershipId: choosing ? member : null };
+                command = {
+                  type: 'CLASS_HEAD_TEACHER',
+                  id: classId,
+                  revision: detail.revision,
+                  membershipId: choosing ? member : null,
+                };
               } else if (choosing) {
-                const prior = (await api('assignments', { offering, member, state: 'ALL', limit: '10' })).rows[0];
-                if (prior?.status === 'ACTIVE') { selected.delete(member); continue; }
-                command = { type: 'ASSIGN_TEACHER', offeringId: offering, membershipId: member, revision: prior?.revision ?? null };
+                const prior = (
+                  await api('assignments', { offering, member, state: 'ALL', limit: '10' })
+                ).rows[0];
+                if (prior?.status === 'ACTIVE') {
+                  selected.delete(member);
+                  continue;
+                }
+                command = {
+                  type: 'ASSIGN_TEACHER',
+                  offeringId: offering,
+                  membershipId: member,
+                  revision: prior?.revision ?? null,
+                };
               } else command = { type: 'END_TEACHER', id: row.id, revision: row.revision };
               retry = { command, key: crypto.randomUUID() };
             }
             await api('commands', {}, retry.command, retry.key);
-            retry = null; selected.delete(member); done++;
+            retry = null;
+            selected.delete(member);
+            done++;
           }
           writing = false;
-          if (choosing) { frame.close(); await onSaved(); }
-          else await read();
+          if (choosing) {
+            frame.close();
+            await onSaved();
+          } else await read();
         } catch (error) {
           writing = false;
           if (error.definitive) retry = null;
           notice.textContent = (done ? '已处理 ' + done + ' 人。' : '') + error.message;
-          if (!retry) { selected.clear(); await read(); }
-        } finally { writing = false; flags(); }
+          if (!retry) {
+            selected.clear();
+            await read();
+          }
+        } finally {
+          writing = false;
+          flags();
+        }
       }
       async function read() {
         if (disposed || closed) return;
-        reading = true; flags();
+        reading = true;
+        flags();
         try {
           const data = await api(choosing ? 'teachers' : kind, {
-            ...target, ...filters, limit: headRoster && !choosing ? '10' : size,
-            cursor: history[page], ...(choosing ? {} : { state: 'ACTIVE' }),
+            ...target,
+            ...filters,
+            limit: headRoster && !choosing ? '10' : size,
+            cursor: history[page],
+            ...(choosing ? {} : { state: 'ACTIVE' }),
           });
           if (headRoster && !choosing) {
             detail = data.classInfo;
-            data.rows = detail.head_teacher_id ? [{
-              membership_id: detail.head_teacher_id, name: detail.head_teacher_name,
-              employee_no: detail.head_teacher_no,
-            }] : detail.archived_head_teacher_name ? [{
-              name: detail.archived_head_teacher_name,
-              employee_no: detail.head_teacher_no,
-            }] : [];
+            data.rows = detail.head_teacher_id
+              ? [
+                  {
+                    membership_id: detail.head_teacher_id,
+                    name: detail.head_teacher_name,
+                    employee_no: detail.head_teacher_no,
+                  },
+                ]
+              : detail.archived_head_teacher_name
+                ? [
+                    {
+                      name: detail.archived_head_teacher_name,
+                      employee_no: detail.head_teacher_no,
+                    },
+                  ]
+                : [];
             data.nextCursor = null;
           }
           if (disposed || closed) return;
-          const school = choosing && !headRoster ? await window.zhibanMemberPresentation.spaceName(tenant).catch(() => '') : '';
+          const school =
+            choosing && !headRoster
+              ? await window.zhibanMemberPresentation.spaceName(tenant).catch(() => '')
+              : '';
           if (disposed || closed) return;
           const table = el('table', undefined, 'teacher-assignment-table');
           const head = table.createTHead().insertRow();
-          const all = el('input'); all.type = 'checkbox'; all.setAttribute('aria-label','选择本页教师');
+          const all = el('input');
+          all.type = 'checkbox';
+          all.setAttribute('aria-label', '选择本页教师');
           const singleChoice = headRoster && choosing;
-          const columns = singleChoice ? ['', '工号', '姓名', '学习中心']
+          const columns = singleChoice
+            ? ['', '工号', '姓名', '学习中心']
             : ['', '序号', '教工号', '教师姓名', ...(choosing ? ['学校名称'] : [])];
           for (const title of columns) {
-            const th = el('th', title); th.scope = 'col'; if (!title && !singleChoice) th.append(all); head.append(th);
+            const th = el('th', title);
+            th.scope = 'col';
+            if (!title && !singleChoice) th.append(all);
+            head.append(th);
           }
           const body = table.createTBody();
           const boxes = [];
           const update = () => {
-            all.checked = boxes.length > 0 && boxes.every(box => box.checked);
-            all.indeterminate = !all.checked && boxes.some(box => box.checked);
+            all.checked = boxes.length > 0 && boxes.every((box) => box.checked);
+            all.indeterminate = !all.checked && boxes.some((box) => box.checked);
             apply.disabled = !selected.size || writing;
           };
-          for (const [i,row] of data.rows.entries()) {
-            const tr = body.insertRow(), box = el('input');
+          for (const [i, row] of data.rows.entries()) {
+            const tr = body.insertRow(),
+              box = el('input');
             box.type = singleChoice ? 'radio' : 'checkbox';
             if (singleChoice) box.name = 'head-teacher-choice';
             const label = '选择' + (row.name || '教师');
-            box.setAttribute('aria-label', singleChoice && row.employee_no
-              ? label + '，工号 ' + row.employee_no : label);
+            box.setAttribute(
+              'aria-label',
+              singleChoice && row.employee_no ? label + '，工号 ' + row.employee_no : label,
+            );
             // An imported name has no member ID, but can be cleared from this class.
             const selectionKey = row.membership_id ?? classId;
             box.checked = selected.has(selectionKey);
@@ -455,33 +563,84 @@
             tr.insertCell().append(box);
             for (const value of [
               ...(singleChoice ? [] : [page * Number(size) + i + 1]),
-              row.employee_no || '—', row.name || '未登记姓名',
+              row.employee_no || '—',
+              row.name || '未登记姓名',
               ...(choosing ? [school || '—'] : []),
             ])
               tr.insertCell().textContent = String(value);
           }
-          all.onchange = () => { const checked = all.checked; for (const box of boxes) { box.checked = checked; box.onchange(); } };
-          update(); list.replaceChildren(table);
+          all.onchange = () => {
+            const checked = all.checked;
+            for (const box of boxes) {
+              box.checked = checked;
+              box.onchange();
+            }
+          };
+          update();
+          list.replaceChildren(table);
           if (headRoster && !choosing && detail.head_teacher_ambiguous)
             list.append(el('p', '有同名教师，请点击「安排班主任」，按工号选择。'));
-          if (!data.rows.length) list.append(el('p', choosing
-            ? (headRoster && filters.localSchool === 'NO' ? '当前机构暂无可安排的外校教师。' : '暂无匹配教师。')
-            : headRoster ? '尚未安排班主任。' : '尚未安排辅导教师。'));
-          const nav = el('nav'); nav.setAttribute('aria-label','教师名单分页');
-          paging.replaceChildren(el('small', headRoster && !choosing
-            ? '每页 ' + size + ' 条记录，共 ' + data.rows.length + ' 条'
-            : '本页 ' + boxes.length + ' 条'), nav);
-          reading = false; flags();
-          pager.render(nav,{key: JSON.stringify([filters,size]), page:page+1, knownPages:history.length,
-            hasNext:!!data.nextCursor, size,
-            move:(n) => { if (reading || locked()) return false; if (n === page+2) history[n-1]=data.nextCursor; page=n-1;return read(); },
-            resize:(n) => { if (reading || locked()) return;size=n;page=0;history=[null];return read(); }});
+          if (!data.rows.length)
+            list.append(
+              el(
+                'p',
+                choosing
+                  ? headRoster && filters.localSchool === 'NO'
+                    ? '当前机构暂无可安排的外校教师。'
+                    : '暂无匹配教师。'
+                  : headRoster
+                    ? '尚未安排班主任。'
+                    : '尚未安排辅导教师。',
+              ),
+            );
+          const nav = el('nav');
+          nav.setAttribute('aria-label', '教师名单分页');
+          paging.replaceChildren(
+            el(
+              'small',
+              headRoster && !choosing
+                ? '每页 ' + size + ' 条记录，共 ' + data.rows.length + ' 条'
+                : '本页 ' + boxes.length + ' 条',
+            ),
+            nav,
+          );
+          reading = false;
+          flags();
+          pager.render(nav, {
+            key: JSON.stringify([filters, size]),
+            page: page + 1,
+            knownPages: history.length,
+            hasNext: !!data.nextCursor,
+            size,
+            move: (n) => {
+              if (reading || locked()) return false;
+              if (n === page + 2) history[n - 1] = data.nextCursor;
+              page = n - 1;
+              return read();
+            },
+            resize: (n) => {
+              if (reading || locked()) return;
+              size = n;
+              page = 0;
+              history = [null];
+              return read();
+            },
+          });
         } catch (error) {
-          if (!disposed) { reading = false; paging.replaceChildren(); list.replaceChildren(button('重新读取',read)); notice.textContent=error.message; flags(); }
+          if (!disposed) {
+            reading = false;
+            paging.replaceChildren();
+            list.replaceChildren(button('重新读取', read));
+            notice.textContent = error.message;
+            flags();
+          }
         }
       }
       void read();
-      const dispose = () => { disposed = true; pager.cancel(); };
+      const dispose = () => {
+        disposed = true;
+        pager.cancel();
+      };
       dispose.canClose = () => !locked();
       return dispose;
     }
@@ -647,9 +806,24 @@
           });
         window.zhibanAdminShell?.table(list, kind);
         paginationUI.render(nav, {
-          key: JSON.stringify([q, state, limit]), page: index + 1, knownPages: cursors.length, hasNext: !!data.nextCursor, size: limit,
-          move: (target) => { if (blocked()) return false; if (target > index + 1 && !cursors[target - 1]) cursors[target - 1] = data.nextCursor; index = target - 1; return load(); },
-          resize: (value) => { if (blocked()) return; limit = value; cursors = [null]; index = 0; return load(); },
+          key: JSON.stringify([q, state, limit]),
+          page: index + 1,
+          knownPages: cursors.length,
+          hasNext: !!data.nextCursor,
+          size: limit,
+          move: (target) => {
+            if (blocked()) return false;
+            if (target > index + 1 && !cursors[target - 1]) cursors[target - 1] = data.nextCursor;
+            index = target - 1;
+            return load();
+          },
+          resize: (value) => {
+            if (blocked()) return;
+            limit = value;
+            cursors = [null];
+            index = 0;
+            return load();
+          },
         });
         root.append(nav);
         disable(false);

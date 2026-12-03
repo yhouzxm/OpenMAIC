@@ -7,8 +7,16 @@
     return item;
   };
   function create() {
-    let current, last = null, key, running = false, generation = 0, waiters = [];
-    const cancel = () => { generation++; running = false; };
+    let current,
+      last = null,
+      key,
+      running = false,
+      generation = 0,
+      waiters = [];
+    const cancel = () => {
+      generation++;
+      running = false;
+    };
     const announce = (text) => {
       const status = current?.nav.querySelector('.pagination-status');
       if (status) status.textContent = text;
@@ -23,20 +31,35 @@
       running = true;
       let failed = false;
       try {
-        while (current && (toEnd ? current.hasNext : current.page !== target) && version === generation) {
+        while (
+          current &&
+          (toEnd ? current.hasNext : current.page !== target) &&
+          version === generation
+        ) {
           const c = current;
-          if (target > c.page && !c.hasNext) { announce('已到最后一页。'); break; }
+          if (target > c.page && !c.hasNext) {
+            announce('已到最后一页。');
+            break;
+          }
           // Known cursors can jump directly; undiscovered cursors are read only on this request.
           const next = !toEnd && target <= c.knownPages ? target : c.page + 1;
           announce(toEnd ? '正在读取最后一页…' : `正在前往第 ${target} 页…`);
           let finish;
-          const rendered = new Promise((resolve) => { finish = resolve; waiters.push(resolve); });
+          const rendered = new Promise((resolve) => {
+            finish = resolve;
+            waiters.push(resolve);
+          });
           let timer;
           try {
             const moved = c.move(next);
             const completed = await Promise.race([
-              Promise.resolve(moved).then((result) => result === false ? false : rendered),
-              new Promise((_, reject) => { timer = setTimeout(() => reject(Error('分页未完成，请检查未保存内容或重试。')), 15000); }),
+              Promise.resolve(moved).then((result) => (result === false ? false : rendered)),
+              new Promise((_, reject) => {
+                timer = setTimeout(
+                  () => reject(Error('分页未完成，请检查未保存内容或重试。')),
+                  15000,
+                );
+              }),
             ]);
             if (completed === false) {
               if (version === generation) announce('');
@@ -59,7 +82,11 @@
       }
     };
     function render(nav, options) {
-      if (key !== options.key) { cancel(); key = options.key; last = null; }
+      if (key !== options.key) {
+        cancel();
+        key = options.key;
+        last = null;
+      }
       if (options.totalPages) last = options.totalPages;
       else if (!options.hasNext) last = options.page;
       else if (last && options.page >= last) last = null;
@@ -74,11 +101,19 @@
         button.onclick = fn;
         return button;
       };
-      if (options.page > 1) nav.append(action('< 上一页', () => void jump(options.page - 1), 'pagination-link'));
-      const end = last || Math.max(options.knownPages || options.page, options.page + (options.hasNext ? 1 : 0));
+      if (options.page > 1)
+        nav.append(action('< 上一页', () => void jump(options.page - 1), 'pagination-link'));
+      const end =
+        last ||
+        Math.max(options.knownPages || options.page, options.page + (options.hasNext ? 1 : 0));
       const pages = new Set([1]);
       if (!last) pages.add(end);
-      for (let page = Math.max(1, options.page - 1); page <= Math.min(end, options.page + 1); page++) pages.add(page);
+      for (
+        let page = Math.max(1, options.page - 1);
+        page <= Math.min(end, options.page + 1);
+        page++
+      )
+        pages.add(page);
       let previous = 0;
       for (const page of [...pages].sort((a, b) => a - b)) {
         if (last && page === last) continue;
@@ -99,7 +134,11 @@
       next.setAttribute('aria-disabled', String(!options.hasNext));
       if (last) {
         if (last - previous > 1) nav.append(node('span', '…', 'pagination-gap'));
-        const finalPage = action(String(last), () => void jump(last), 'pagination-page pagination-last');
+        const finalPage = action(
+          String(last),
+          () => void jump(last),
+          'pagination-page pagination-last',
+        );
         finalPage.setAttribute('aria-label', `最后一页，第 ${last} 页`);
         if (last === options.page) finalPage.setAttribute('aria-current', 'page');
         nav.append(finalPage);
@@ -109,19 +148,32 @@
         const size = node('select');
         size.setAttribute('aria-label', label + '每页条数');
         for (const value of options.sizes || ['10', '20', '50']) {
-          const item = node('option', String(value)); item.value = String(value); size.append(item);
+          const item = node('option', String(value));
+          item.value = String(value);
+          size.append(item);
         }
         size.value = String(options.size);
-        size.onchange = () => { cancel(); void options.resize(size.value); };
+        size.onchange = () => {
+          cancel();
+          void options.resize(size.value);
+        };
         nav.append(size, node('span', '项/页'));
       }
       const caption = node('label', '页码:');
       const input = node('input');
-      input.type = 'number'; input.min = '1'; input.step = '1'; input.value = String(options.page);
+      input.type = 'number';
+      input.min = '1';
+      input.step = '1';
+      input.value = String(options.page);
       if (last) input.max = String(last);
       input.setAttribute('aria-label', label + '跳转页码');
       const go = () => void jump(Number(input.value));
-      input.onkeydown = (event) => { if (event.key === 'Enter') { event.preventDefault(); go(); } };
+      input.onkeydown = (event) => {
+        if (event.key === 'Enter') {
+          event.preventDefault();
+          go();
+        }
+      };
       caption.append(input);
       nav.append(caption, action('Go', go, 'pagination-go'));
       const status = node('span', '', 'pagination-status');
@@ -226,11 +278,16 @@
       const spaces = [];
       let after = null;
       do {
-        const response = await read('/api/zhiban/identity/spaces?limit=50' +
-          (after ? '&afterMembershipId=' + encodeURIComponent(after) : ''), {
-          headers: { 'x-zhiban-request': 'identity-v1' },
-          credentials: 'same-origin', cache: 'no-store', signal: AbortSignal.timeout(10000),
-        });
+        const response = await read(
+          '/api/zhiban/identity/spaces?limit=50' +
+            (after ? '&afterMembershipId=' + encodeURIComponent(after) : ''),
+          {
+            headers: { 'x-zhiban-request': 'identity-v1' },
+            credentials: 'same-origin',
+            cache: 'no-store',
+            signal: AbortSignal.timeout(10000),
+          },
+        );
         if (!response.ok) throw Error('spaces');
         const page = await response.json();
         spaces.push(...page.spaces);
@@ -266,30 +323,47 @@
   let csrfReading = null;
   window.zhibanAdminForms = {
     csrfToken() {
-      if (!csrfReading) csrfReading = (async () => {
-        let response;
-        // Only this read is retried. A command is never replayed here.
-        for (let attempt = 0; attempt < 3; attempt++) {
-          response = await window.zhibanMemberPresentation.read('/api/zhiban/identity/csrf', {
-            headers: { 'x-zhiban-request': 'identity-v1' },
-            credentials: 'same-origin', cache: 'no-store', signal: AbortSignal.timeout(5000),
-          });
-          if (response.status !== 503 || attempt === 2) break;
-          await new Promise((resolve) => setTimeout(resolve, 80 * (attempt + 1)));
-        }
-        if (!response.ok) throw Error(response.status === 401 ? '登录已失效，请重新登录。' :
-          response.status === 403 ? '无法取得安全校验信息，请确认当前权限。' :
-          response.status === 429 ? '操作较频繁，请稍后重试。' : '安全校验服务暂不可用，请稍后重试。尚未提交本次操作。');
-        const value = await response.json();
-        if (typeof value.csrfToken !== 'string' || !/^[A-Za-z0-9_-]{43}$/.test(value.csrfToken))
-          throw Error('安全校验信息无效，请刷新后重试。尚未提交本次操作。');
-        return value.csrfToken;
-      })().finally(() => { csrfReading = null; });
+      if (!csrfReading)
+        csrfReading = (async () => {
+          let response;
+          // Only this read is retried. A command is never replayed here.
+          for (let attempt = 0; attempt < 3; attempt++) {
+            response = await window.zhibanMemberPresentation.read('/api/zhiban/identity/csrf', {
+              headers: { 'x-zhiban-request': 'identity-v1' },
+              credentials: 'same-origin',
+              cache: 'no-store',
+              signal: AbortSignal.timeout(5000),
+            });
+            if (response.status !== 503 || attempt === 2) break;
+            await new Promise((resolve) => setTimeout(resolve, 80 * (attempt + 1)));
+          }
+          if (!response.ok)
+            throw Error(
+              response.status === 401
+                ? '登录已失效，请重新登录。'
+                : response.status === 403
+                  ? '无法取得安全校验信息，请确认当前权限。'
+                  : response.status === 429
+                    ? '操作较频繁，请稍后重试。'
+                    : '安全校验服务暂不可用，请稍后重试。尚未提交本次操作。',
+            );
+          const value = await response.json();
+          if (typeof value.csrfToken !== 'string' || !/^[A-Za-z0-9_-]{43}$/.test(value.csrfToken))
+            throw Error('安全校验信息无效，请刷新后重试。尚未提交本次操作。');
+          return value.csrfToken;
+        })().finally(() => {
+          csrfReading = null;
+        });
       return csrfReading;
     },
     message(error) {
-      if (error?.name === 'AbortError') return '请求超时或连接已中断。若已提交保存，请先核对结果，再决定是否重试。';
-      if (/failed to fetch|fetch failed|networkerror|network request failed|load failed/i.test(error?.message || ''))
+      if (error?.name === 'AbortError')
+        return '请求超时或连接已中断。若已提交保存，请先核对结果，再决定是否重试。';
+      if (
+        /failed to fetch|fetch failed|networkerror|network request failed|load failed/i.test(
+          error?.message || '',
+        )
+      )
         return '无法连接服务，请检查网络。若已提交保存，请先核对结果，避免重复操作。';
       return error?.message || '操作未完成，请稍后核对结果。';
     },
@@ -298,38 +372,70 @@
   let validationId = 0;
   function fieldName(control) {
     const label = control.labels?.[0]?.cloneNode(true);
-    label?.querySelectorAll('input, select, textarea, .admin-field-error').forEach((node) => node.remove());
-    return control.getAttribute('aria-label') || label?.textContent.trim().replace(/^[*＊\s]+/, '') || '此项';
+    label
+      ?.querySelectorAll('input, select, textarea, .admin-field-error')
+      .forEach((node) => node.remove());
+    return (
+      control.getAttribute('aria-label') ||
+      label?.textContent.trim().replace(/^[*＊\s]+/, '') ||
+      '此项'
+    );
   }
   function fieldIssue(control) {
-    const name = fieldName(control), value = control.value, validity = control.validity;
-    if (control.required && (validity.valueMissing || value === '' || (control.type !== 'password' && !value.trim())))
+    const name = fieldName(control),
+      value = control.value,
+      validity = control.validity;
+    if (
+      control.required &&
+      (validity.valueMissing || value === '' || (control.type !== 'password' && !value.trim()))
+    )
       return `请${control.type === 'checkbox' ? '勾选' : control.tagName === 'SELECT' || ['radio', 'file'].includes(control.type) ? '选择' : '填写'}${name}。`;
     if (validity.badInput) return `${name}请输入有效数字。`;
-    if (validity.typeMismatch) return control.type === 'email' ? `${name}格式不正确，例如 name@example.com。` : `${name}格式不正确。`;
-    if (value && control.minLength > 0 && value.length < control.minLength) return `${name}至少需要 ${control.minLength} 个字符。`;
-    if (control.maxLength >= 0 && value.length > control.maxLength) return `${name}最多允许 ${control.maxLength} 个字符。`;
-    if (validity.patternMismatch) return control.dataset.validationMessage || `${name}格式不正确。${control.title || ''}`;
+    if (validity.typeMismatch)
+      return control.type === 'email'
+        ? `${name}格式不正确，例如 name@example.com。`
+        : `${name}格式不正确。`;
+    if (value && control.minLength > 0 && value.length < control.minLength)
+      return `${name}至少需要 ${control.minLength} 个字符。`;
+    if (control.maxLength >= 0 && value.length > control.maxLength)
+      return `${name}最多允许 ${control.maxLength} 个字符。`;
+    if (validity.patternMismatch)
+      return control.dataset.validationMessage || `${name}格式不正确。${control.title || ''}`;
     if (validity.rangeUnderflow) return `${name}不能小于 ${control.min}。`;
     if (validity.rangeOverflow) return `${name}不能大于 ${control.max}。`;
-    if (validity.stepMismatch) return `${name}请填写符合步长要求的数字${control.step === '1' || !control.step ? '（整数）' : ''}。`;
+    if (validity.stepMismatch)
+      return `${name}请填写符合步长要求的数字${control.step === '1' || !control.step ? '（整数）' : ''}。`;
     if (validity.customError) return control.validationMessage;
     if (!validity.valid) return `${name}格式不正确，请检查后重试。`;
     return '';
   }
   function validateAdminForm(form, focus = false) {
-    const controls = [...form.elements].filter((control) => control.matches('input,select,textarea'));
-    const problems = new Map(controls.map((control) => [control, control.willValidate ? fieldIssue(control) : '']));
-    const start = controls.find((control) => control.willValidate && control.type === 'date' && fieldName(control) === '开始日期');
-    const end = controls.find((control) => control.willValidate && control.type === 'date' && fieldName(control) === '结束日期');
+    const controls = [...form.elements].filter((control) =>
+      control.matches('input,select,textarea'),
+    );
+    const problems = new Map(
+      controls.map((control) => [control, control.willValidate ? fieldIssue(control) : '']),
+    );
+    const start = controls.find(
+      (control) =>
+        control.willValidate && control.type === 'date' && fieldName(control) === '开始日期',
+    );
+    const end = controls.find(
+      (control) =>
+        control.willValidate && control.type === 'date' && fieldName(control) === '结束日期',
+    );
     if (start?.value && end?.value && end.value < start.value)
       problems.set(end, '结束日期不能早于开始日期。');
-    let first, count = 0;
+    let first,
+      count = 0;
     for (const control of controls) {
       const issue = problems.get(control);
-      let error = control.parentElement?.querySelector(`.admin-field-error[data-field="${control.dataset.adminErrorId}"]`);
+      let error = control.parentElement?.querySelector(
+        `.admin-field-error[data-field="${control.dataset.adminErrorId}"]`,
+      );
       if (issue) {
-        if (!control.dataset.adminErrorId) control.dataset.adminErrorId = `admin-field-error-${++validationId}`;
+        if (!control.dataset.adminErrorId)
+          control.dataset.adminErrorId = `admin-field-error-${++validationId}`;
         if (!error) {
           error = document.createElement('span');
           error.className = 'admin-field-error';
@@ -343,24 +449,34 @@
           control.dataset.adminGeneratedLabel = 'true';
         }
         control.setAttribute('aria-invalid', 'true');
-        const descriptions = new Set((control.getAttribute('aria-describedby') || '').split(/\s+/).filter(Boolean));
-        descriptions.add(error.id);control.setAttribute('aria-describedby', [...descriptions].join(' '));
-        first ||= control;count++;
+        const descriptions = new Set(
+          (control.getAttribute('aria-describedby') || '').split(/\s+/).filter(Boolean),
+        );
+        descriptions.add(error.id);
+        control.setAttribute('aria-describedby', [...descriptions].join(' '));
+        first ||= control;
+        count++;
       } else if (control.dataset.adminErrorId) {
         control.removeAttribute('aria-invalid');
-        const descriptions = (control.getAttribute('aria-describedby') || '').split(/\s+/).filter((id) => id && id !== control.dataset.adminErrorId);
-        if (descriptions.length) control.setAttribute('aria-describedby', descriptions.join(' '));else control.removeAttribute('aria-describedby');
+        const descriptions = (control.getAttribute('aria-describedby') || '')
+          .split(/\s+/)
+          .filter((id) => id && id !== control.dataset.adminErrorId);
+        if (descriptions.length) control.setAttribute('aria-describedby', descriptions.join(' '));
+        else control.removeAttribute('aria-describedby');
         error?.remove();
         if (control.dataset.adminGeneratedLabel) {
-          control.removeAttribute('aria-label');delete control.dataset.adminGeneratedLabel;
+          control.removeAttribute('aria-label');
+          delete control.dataset.adminGeneratedLabel;
         }
       }
     }
     let summary = form.querySelector(':scope > .admin-validation-summary');
     if (count && !summary) {
-      summary = document.createElement('div');summary.className = 'admin-validation-summary';
+      summary = document.createElement('div');
+      summary.className = 'admin-validation-summary';
       summary.tabIndex = -1;
-      summary.setAttribute('role', 'alert');form.prepend(summary);
+      summary.setAttribute('role', 'alert');
+      form.prepend(summary);
     }
     if (summary) {
       summary.hidden = !count;
@@ -368,70 +484,121 @@
       if (count) {
         summary.append(document.createTextNode(`有 ${count} 项需要修改：`));
         const list = document.createElement('ul');
-        for (const [control, issue] of problems) if (issue) {
-          if (!control.id) control.id = `admin-control-${++validationId}`;
-          const item = document.createElement('li'), link = document.createElement('a');
-          link.href = '#' + control.id;
-          link.textContent = issue;
-          link.onclick = (event) => { event.preventDefault(); control.focus(); };
-          item.append(link); list.append(item);
-        }
+        for (const [control, issue] of problems)
+          if (issue) {
+            if (!control.id) control.id = `admin-control-${++validationId}`;
+            const item = document.createElement('li'),
+              link = document.createElement('a');
+            link.href = '#' + control.id;
+            link.textContent = issue;
+            link.onclick = (event) => {
+              event.preventDefault();
+              control.focus();
+            };
+            item.append(link);
+            list.append(item);
+          }
         summary.append(list);
       }
     }
     if (focus && first) (summary || first).focus();
     return count === 0;
   }
-  document.addEventListener('submit', (event) => {
-    const form = event.target;
-    if (!document.body.classList.contains('admin-portal') || form.tagName !== 'FORM' || form.method === 'dialog' || form.dataset.adminSkipValidation || event.submitter?.formNoValidate) return;
-    form.dataset.adminValidated = 'true';
-    if (!validateAdminForm(form, true)) { event.preventDefault();event.stopImmediatePropagation(); }
-  }, true);
-  for (const eventName of ['input', 'change']) document.addEventListener(eventName, (event) => {
-    if (event.target.form?.dataset.adminValidated) validateAdminForm(event.target.form);
-  });
+  document.addEventListener(
+    'submit',
+    (event) => {
+      const form = event.target;
+      if (
+        !document.body.classList.contains('admin-portal') ||
+        form.tagName !== 'FORM' ||
+        form.method === 'dialog' ||
+        form.dataset.adminSkipValidation ||
+        event.submitter?.formNoValidate
+      )
+        return;
+      form.dataset.adminValidated = 'true';
+      if (!validateAdminForm(form, true)) {
+        event.preventDefault();
+        event.stopImmediatePropagation();
+      }
+    },
+    true,
+  );
+  for (const eventName of ['input', 'change'])
+    document.addEventListener(eventName, (event) => {
+      if (event.target.form?.dataset.adminValidated) validateAdminForm(event.target.form);
+    });
   document.addEventListener('reset', (event) => {
     const form = event.target;
     if (!form.dataset.adminValidated) return;
     delete form.dataset.adminValidated;
     form.querySelector('.admin-validation-summary')?.remove();
     form.querySelectorAll('.admin-field-error').forEach((node) => node.remove());
-    for (const control of form.elements) if (control.dataset?.adminErrorId) {
-      control.removeAttribute('aria-invalid');
-      if (control.dataset.adminGeneratedLabel) {control.removeAttribute('aria-label');delete control.dataset.adminGeneratedLabel;}
-      const ids=(control.getAttribute('aria-describedby') || '').split(/\s+/).filter((id)=>id && id!==control.dataset.adminErrorId);
-      if(ids.length)control.setAttribute('aria-describedby',ids.join(' '));else control.removeAttribute('aria-describedby');
-    }
+    for (const control of form.elements)
+      if (control.dataset?.adminErrorId) {
+        control.removeAttribute('aria-invalid');
+        if (control.dataset.adminGeneratedLabel) {
+          control.removeAttribute('aria-label');
+          delete control.dataset.adminGeneratedLabel;
+        }
+        const ids = (control.getAttribute('aria-describedby') || '')
+          .split(/\s+/)
+          .filter((id) => id && id !== control.dataset.adminErrorId);
+        if (ids.length) control.setAttribute('aria-describedby', ids.join(' '));
+        else control.removeAttribute('aria-describedby');
+      }
   });
   function decorateAdminActions() {
     if (!document.body.classList.contains('admin-portal')) return;
-    for (const form of document.querySelectorAll('form')) if (!form.dataset.adminValidationReady) {
-      form.dataset.adminValidationReady = 'true';
-      if (form.noValidate) form.dataset.adminSkipValidation = 'true';
-      else form.noValidate = true;
-    }
+    for (const form of document.querySelectorAll('form'))
+      if (!form.dataset.adminValidationReady) {
+        form.dataset.adminValidationReady = 'true';
+        if (form.noValidate) form.dataset.adminSkipValidation = 'true';
+        else form.noValidate = true;
+      }
     for (const button of document.querySelectorAll('button')) {
       // Navigation, pagination and icon-only dismiss controls keep their own geometry.
-      if (button.closest('.topbar, nav, .management-pagination, .teacher-dialog-paging, .admin-operation-header') ||
-          button.matches('.nav-toggle, [aria-label="关闭"], [aria-label="关闭弹窗"]')) continue;
+      if (
+        button.closest(
+          '.topbar, nav, .management-pagination, .teacher-dialog-paging, .admin-operation-header',
+        ) ||
+        button.matches('.nav-toggle, [aria-label="关闭"], [aria-label="关闭弹窗"]')
+      )
+        continue;
       const label = button.textContent.trim();
       if (!label || /^[×✕<>]|^[0-9]+$/.test(label)) continue;
       button.classList.add('admin-control');
       const danger = /^(确认)?(删除|永久删除|移除|批量移除|撤销|撤权)/.test(label);
       const query = /^(搜索|查询)/.test(label);
-      const footer = button.closest('.management-actions, .teacher-dialog-footer, .member-edit-footer, dialog .platform-user-pagination');
-      const primary = !danger && (query || /^(保存|确认|确定|创建|新建|提交|应用|导入)/.test(label) ||
-        (button.classList.contains('primary') && !/^(取消|关闭|重置|返回)/.test(label)) ||
-        (/^安排/.test(label) && button.closest('.teacher-dialog-toolbar')));
+      const footer = button.closest(
+        '.management-actions, .teacher-dialog-footer, .member-edit-footer, dialog .platform-user-pagination',
+      );
+      const primary =
+        !danger &&
+        (query ||
+          /^(保存|确认|确定|创建|新建|提交|应用|导入)/.test(label) ||
+          (button.classList.contains('primary') && !/^(取消|关闭|重置|返回)/.test(label)) ||
+          (/^安排/.test(label) && button.closest('.teacher-dialog-toolbar')));
       button.classList.toggle('admin-control-primary', Boolean(primary));
       button.classList.toggle('admin-control-danger', danger);
       button.classList.toggle('admin-control-cancel', /^(取消|关闭|重置)$/.test(label));
-      button.classList.toggle('admin-control-compact', Boolean(button.closest('.offering-row-actions, .class-row-actions, .admin-row-actions, td')));
-      if (footer && /^(取消|关闭)$/.test(label) && footer.children.length > 1 && footer.firstElementChild !== button)
+      button.classList.toggle(
+        'admin-control-compact',
+        Boolean(
+          button.closest('.offering-row-actions, .class-row-actions, .admin-row-actions, td'),
+        ),
+      );
+      if (
+        footer &&
+        /^(取消|关闭)$/.test(label) &&
+        footer.children.length > 1 &&
+        footer.firstElementChild !== button
+      )
         footer.prepend(button);
     }
-    for (const footer of document.querySelectorAll('dialog .management-actions, .teacher-dialog-footer, dialog .platform-user-pagination')) {
+    for (const footer of document.querySelectorAll(
+      'dialog .management-actions, .teacher-dialog-footer, dialog .platform-user-pagination',
+    )) {
       if ([...footer.children].some((child) => /^(取消|关闭)$/.test(child.textContent.trim())))
         footer.classList.add('admin-control-footer');
     }
@@ -439,7 +606,9 @@
   function decorate() {
     if (!document.body.classList.contains('portal')) return;
     decorateAdminActions();
-    const main = document.querySelector('.course-panel') || document.querySelector('.member-main, .admin-main, main');
+    const main =
+      document.querySelector('.course-panel') ||
+      document.querySelector('.member-main, .admin-main, main');
     if (main) {
       if (!main.id) main.id = 'portal-main-content';
       main.setAttribute('tabindex', '-1');
@@ -452,7 +621,10 @@
       const href = '#' + main.id;
       if (skip.getAttribute('href') !== href) skip.setAttribute('href', href);
       // Reassign when the asynchronously mounted surface replaces the previous main.
-      skip.onclick = (event) => { event.preventDefault(); main.focus(); };
+      skip.onclick = (event) => {
+        event.preventDefault();
+        main.focus();
+      };
     }
     const top = document.querySelector('.topbar');
     document.querySelectorAll('.course-stat-icon').forEach((icon, i) => {
@@ -470,21 +642,24 @@
         const path = new URL(a.href).pathname;
         return path === '/zhiban/course-results' ? 'course-results' : (path.split('/')[5] ?? '');
       };
-      const order = courseRole === 'teacher' ? [
-        ['', '章节'],
-        ['classrooms', '课堂与互动'],
-        ['resources', '课程资源'],
-        ['grades', '学生成绩'],
-        ['analytics', '学习分析'],
-      ] : [
-        ['', '章节'],
-        ['coursework', '学习活动'],
-        ['resources', '课程资源'],
-        ['discussions', '课程讨论'],
-        ['grades', '学习成绩'],
-        ['reminders', '站内提醒'],
-        ['remediation', '补救任务'],
-      ];
+      const order =
+        courseRole === 'teacher'
+          ? [
+              ['', '章节'],
+              ['classrooms', '课堂与互动'],
+              ['resources', '课程资源'],
+              ['grades', '学生成绩'],
+              ['analytics', '学习分析'],
+            ]
+          : [
+              ['', '章节'],
+              ['coursework', '学习活动'],
+              ['resources', '课程资源'],
+              ['discussions', '课程讨论'],
+              ['grades', '学习成绩'],
+              ['reminders', '站内提醒'],
+              ['remediation', '补救任务'],
+            ];
       const primary = new Set([...order.map(([k]) => k), 'settings']);
       for (const [k, title] of order) {
         const a = anchors.find((a) => key(a) === k);
@@ -521,7 +696,10 @@
               const admin = document.body.classList.contains('admin-portal');
               const account = el(
                 'a',
-                (admin && (await adminIdentity(tenant)).name) || info.displayName || info.formalName || '个人资料',
+                (admin && (await adminIdentity(tenant)).name) ||
+                  info.displayName ||
+                  info.formalName ||
+                  '个人资料',
                 'header-account',
               );
               account.href = `/zhiban/profile?tenant=${tenant}`;
@@ -623,14 +801,23 @@
         title.prepend(vector('user', 'portal-user-icon'));
     for (const nav of document.querySelectorAll('.role-nav-item, .course-inner-nav a')) {
       if (nav.querySelector('.portal-nav-icon')) continue;
-      const courseIcon = { resources: 'folder', agents: 'bot', teachers: 'account', students: 'account', coursework: 'book', remediation: 'account' }[nav.dataset.destination];
-      const kind = courseIcon || (/课程|讲义|资源|章节|目录/.test(nav.textContent)
-        ? 'book'
-        : /资料|账户|学生|任教/.test(nav.textContent)
-          ? 'user'
-          : /成绩|分析|风险/.test(nav.textContent)
-            ? 'chart'
-            : 'grid');
+      const courseIcon = {
+        resources: 'folder',
+        agents: 'bot',
+        teachers: 'account',
+        students: 'account',
+        coursework: 'book',
+        remediation: 'account',
+      }[nav.dataset.destination];
+      const kind =
+        courseIcon ||
+        (/课程|讲义|资源|章节|目录/.test(nav.textContent)
+          ? 'book'
+          : /资料|账户|学生|任教/.test(nav.textContent)
+            ? 'user'
+            : /成绩|分析|风险/.test(nav.textContent)
+              ? 'chart'
+              : 'grid');
       nav.prepend(vector(kind, 'portal-nav-icon'));
     }
     for (const cover of document.querySelectorAll('.course-cover > span'))
@@ -646,7 +833,9 @@
   });
   const mobileNavigation = matchMedia('(max-width: 800px)');
   function setAdminNavigation(toggle, open) {
-    const frame = document.getElementById(toggle.getAttribute('aria-controls'))?.closest('.admin-frame');
+    const frame = document
+      .getElementById(toggle.getAttribute('aria-controls'))
+      ?.closest('.admin-frame');
     if (!frame) return;
     frame.classList.toggle('nav-open', open && mobileNavigation.matches);
     frame.classList.toggle('admin-nav-collapsed', !open && !mobileNavigation.matches);
@@ -659,12 +848,10 @@
     document
       .querySelectorAll('.nav-open,.course-nav-open')
       .forEach((frame) => frame.classList.remove('nav-open', 'course-nav-open'));
-    document
-      .querySelectorAll('.topbar .nav-toggle')
-      .forEach((toggle) => {
-        if (toggle.dataset.adminNavigation) setAdminNavigation(toggle, false);
-        else toggle.setAttribute('aria-expanded', 'false');
-      });
+    document.querySelectorAll('.topbar .nav-toggle').forEach((toggle) => {
+      if (toggle.dataset.adminNavigation) setAdminNavigation(toggle, false);
+      else toggle.setAttribute('aria-expanded', 'false');
+    });
     try {
       sessionStorage.setItem('zhiban-nav-open', 'false');
     } catch {}
@@ -681,7 +868,9 @@
   const resetNavigation = () => {
     closeNavigation();
     if (!mobileNavigation.matches)
-      document.querySelectorAll('.nav-toggle[data-admin-navigation]').forEach((toggle) => setAdminNavigation(toggle, true));
+      document
+        .querySelectorAll('.nav-toggle[data-admin-navigation]')
+        .forEach((toggle) => setAdminNavigation(toggle, true));
   };
   mobileNavigation.addEventListener('change', resetNavigation);
   window.addEventListener(
@@ -701,7 +890,8 @@
   };
   const params = new URLSearchParams(location.search);
   const tenant = params.get('tenant');
-  if (['/zhiban/admin/accounts', '/zhiban/admin/members'].includes(location.pathname)) document.body.dataset.adminPage = 'accounts';
+  if (['/zhiban/admin/accounts', '/zhiban/admin/members'].includes(location.pathname))
+    document.body.dataset.adminPage = 'accounts';
   let page = document.body.dataset.adminPage;
   const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
   const managementUrl = (tenant, section = 'offerings', offering = null) =>
@@ -716,24 +906,37 @@
     nav.replaceChildren();
     nav.setAttribute('aria-label', '管理员教务导航');
     const links = [
-      ['教务管理', [
-        ...Object.entries(labels).filter(([key]) => key !== 'history')
-          .map(([key, title]) => [key, title, managementUrl(tenant, key)]),
-        ['imports', '教务批量导入', `/zhiban/admin/import?tenant=${tenant}`],
-        ['attainment', '校内证书与跨班学分', `/zhiban/attainment?tenant=${tenant}&mode=ADMIN`],
-      ]],
-      ['成员管理', [
-        ['accounts', '成员账户目录', `/zhiban/admin/accounts?tenant=${tenant}`],
-        ['onboarding', '普通账户开通', `/zhiban/admin/onboarding?tenant=${tenant}`],
-      ]],
-      ['系统管理', [
-        ['history', labels.history, managementUrl(tenant, 'history')],
-        ['services', '服务与运行中心', `/zhiban/admin/services?tenant=${tenant}`],
-        ['profile', '个人资料与账户', `/zhiban/profile?tenant=${tenant}`],
-      ]],
+      [
+        '教务管理',
+        [
+          ...Object.entries(labels)
+            .filter(([key]) => key !== 'history')
+            .map(([key, title]) => [key, title, managementUrl(tenant, key)]),
+          ['imports', '教务批量导入', `/zhiban/admin/import?tenant=${tenant}`],
+          ['attainment', '校内证书与跨班学分', `/zhiban/attainment?tenant=${tenant}&mode=ADMIN`],
+        ],
+      ],
+      [
+        '成员管理',
+        [
+          ['accounts', '成员账户目录', `/zhiban/admin/accounts?tenant=${tenant}`],
+          ['onboarding', '普通账户开通', `/zhiban/admin/onboarding?tenant=${tenant}`],
+        ],
+      ],
+      [
+        '系统管理',
+        [
+          ['history', labels.history, managementUrl(tenant, 'history')],
+          ['services', '服务与运行中心', `/zhiban/admin/services?tenant=${tenant}`],
+          ['profile', '个人资料与账户', `/zhiban/profile?tenant=${tenant}`],
+        ],
+      ],
     ];
-    const current = directory ? 'accounts' :
-      !page || ['management', 'relationships', 'roster'].includes(page) ? section : page;
+    const current = directory
+      ? 'accounts'
+      : !page || ['management', 'relationships', 'roster'].includes(page)
+        ? section
+        : page;
     for (const [group, entries] of links) {
       nav.append(el('p', group, 'admin-nav-group'));
       for (const [key, title, href] of entries) {
@@ -760,7 +963,13 @@
     const items = el('div', undefined, 'admin-more-items');
     for (const button of remaining) {
       if (button.textContent.startsWith('删除')) button.classList.add('admin-danger');
-      button.addEventListener('click', () => { more.open = false; }, { capture: true });
+      button.addEventListener(
+        'click',
+        () => {
+          more.open = false;
+        },
+        { capture: true },
+      );
       items.append(button);
     }
     more.addEventListener('toggle', () => {
@@ -785,9 +994,17 @@
     list.setAttribute('role', 'table');
     list.setAttribute('aria-label', (labels[kind] || '成员') + '列表');
     const titles = catalog
-      ? [labels[kind] + '名称 / 编号', {
-          offerings: '课程与学期', courses: '版本与负责人', terms: '起止日期', classes: '班主任',
-        }[kind], '状态', '操作']
+      ? [
+          labels[kind] + '名称 / 编号',
+          {
+            offerings: '课程与学期',
+            courses: '版本与负责人',
+            terms: '起止日期',
+            classes: '班主任',
+          }[kind],
+          '状态',
+          '操作',
+        ]
       : kind === 'history'
         ? ['操作', '对象与操作人', '状态']
         : ['名称 / 编号', '信息 / 状态', '操作'];
@@ -810,7 +1027,8 @@
         cell.dataset.label = titles[i];
       });
       for (const node of [...article.children]) {
-        if (/^H[23]$/.test(node.tagName) || node.classList.contains('admin-record-code')) name.append(node);
+        if (/^H[23]$/.test(node.tagName) || node.classList.contains('admin-record-code'))
+          name.append(node);
         else if (catalog && node.classList.contains('admin-status')) status.append(node);
         else if (['BUTTON', 'A', 'DETAILS', 'FORM'].includes(node.tagName)) actions.append(node);
         else if (node.tagName === 'SMALL' && !name.querySelector('small')) name.append(node);
@@ -866,16 +1084,20 @@
       const organization = el('p', '', 'sidebar-unit');
       side.append(profile, organization);
       const identityRequest = adminIdentity(tenant);
-      void identityRequest.then(async (identity) => {
-        organization.textContent = identity.organization || (await spaceName(tenant)) || '';
-      }).catch(() => {});
+      void identityRequest
+        .then(async (identity) => {
+          organization.textContent = identity.organization || (await spaceName(tenant)) || '';
+        })
+        .catch(() => {});
       void Promise.all([
         identityRequest,
         read(`/api/zhiban/profile/${tenant}/me`, {
           headers: { 'x-zhiban-request': 'identity-v1' },
           credentials: 'same-origin',
           cache: 'no-store',
-        }).then((response) => response.ok ? response.json() : {}).catch(() => ({})),
+        })
+          .then((response) => (response.ok ? response.json() : {}))
+          .catch(() => ({})),
       ]).then(([identity, info]) => {
         name.textContent = identity.name || info.displayName || info.formalName || '个人资料';
         if (info.avatar?.png) {
@@ -909,7 +1131,8 @@
       toggle.type = 'button';
       toggle.dataset.adminNavigation = 'true';
       toggle.setAttribute('aria-controls', side.id);
-      toggle.onclick = () => setAdminNavigation(toggle, toggle.getAttribute('aria-expanded') !== 'true');
+      toggle.onclick = () =>
+        setAdminNavigation(toggle, toggle.getAttribute('aria-expanded') !== 'true');
       loading.replaceWith(toggle, frame);
       panel.append(main);
       frame.append(side, panel);
@@ -1061,7 +1284,9 @@
       credentials: 'same-origin',
       cache: 'no-store',
       signal: AbortSignal.timeout(10000),
-    }).then((response) => response.ok ? response.json() : {}).catch(() => ({}));
+    })
+      .then((response) => (response.ok ? response.json() : {}))
+      .catch(() => ({}));
   }
   function spaceName(id) {
     if (!spaceNames.has(id))
@@ -1095,5 +1320,12 @@
     return spaceNames.get(id);
   }
   void mountMemberNavigation();
-  window.zhibanAdminShell = { ready: bootstrap(), navigation, table, managementUrl, labels, adminIdentity };
+  window.zhibanAdminShell = {
+    ready: bootstrap(),
+    navigation,
+    table,
+    managementUrl,
+    labels,
+    adminIdentity,
+  };
 })();

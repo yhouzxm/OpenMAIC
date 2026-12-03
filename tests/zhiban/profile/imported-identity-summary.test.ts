@@ -26,8 +26,14 @@ it('never produces a display summary from an invalid or incomplete identity', ()
   expect(importedIdentitySummary('护照', number)).toBeNull();
 });
 it('keeps identity summaries outside ordinary directory-edit commands', () => {
-  const command = { type: 'SAVE_DIRECTORY', revision: null,
-    membershipId: '018f0000-0000-7000-8000-000000000001', formalName: '测试成员', studentNo: 'S001', employeeNo: '' };
+  const command = {
+    type: 'SAVE_DIRECTORY',
+    revision: null,
+    membershipId: '018f0000-0000-7000-8000-000000000001',
+    formalName: '测试成员',
+    studentNo: 'S001',
+    employeeNo: '',
+  };
   for (const key of ['identityType', 'identityNumber', 'identityNumberMask'])
     expect(() => profileCommand({ ...command, [key]: 'injected' })).toThrow();
 });

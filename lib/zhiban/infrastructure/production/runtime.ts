@@ -134,9 +134,14 @@ export async function startInstalled(runtimeFile: string) {
     await mkdir(materialRoot, { recursive: true, mode: 0o700 });
     const scanner = c.scanner ? await loadClamAv(c.scanner.profileFile, c.scanner.pin) : null;
     const membership = c.identity.membership;
-    const serviceEnvironment = c.serviceEnvironment ? await privateBytes(c.serviceEnvironment.file) : null;
+    const serviceEnvironment = c.serviceEnvironment
+      ? await privateBytes(c.serviceEnvironment.file)
+      : null;
     if (serviceEnvironment)
-      check(digest(serviceEnvironment) === c.serviceEnvironment?.pin, 'SERVICE_ENVIRONMENT_PIN_REJECTED');
+      check(
+        digest(serviceEnvironment) === c.serviceEnvironment?.pin,
+        'SERVICE_ENVIRONMENT_PIN_REJECTED',
+      );
     application = await assembleApplication({
       origin: c.origin,
       directoryPhoneLogin: c.directoryPhoneLogin,

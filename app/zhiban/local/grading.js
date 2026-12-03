@@ -20,11 +20,17 @@
   const noCourse = course === null && role === null;
   // Fixed UUID-only navigation hints; the queue still checks current teacher access.
   const classroom = /^#classroom-grading-([0-9a-f-]{36})-([0-9a-f-]{36})$/.exec(location.hash);
-  const followup = /^#followup-grading-([0-9a-f-]{36})-([0-9a-f-]{36})(?:-([0-9a-f-]{36}))?$/.exec(location.hash);
+  const followup = /^#followup-grading-([0-9a-f-]{36})-([0-9a-f-]{36})(?:-([0-9a-f-]{36}))?$/.exec(
+    location.hash,
+  );
   let followupSubmission = followup?.[3];
   const invalidFollowup =
     location.hash.startsWith('#followup-grading') &&
-    (!followup || !followup.slice(1).filter(Boolean).every((id) => uuid.test(id)));
+    (!followup ||
+      !followup
+        .slice(1)
+        .filter(Boolean)
+        .every((id) => uuid.test(id)));
   const invalidClassroom =
     location.hash.startsWith('#classroom-grading') &&
     (!classroom || !fromCourse || !classroom.slice(1).every((id) => uuid.test(id)));
@@ -335,15 +341,19 @@
           );
           const row = data.rows[0];
           if (row) {
-            root.append(button('打开评分', () => {
-              if (!selected) return review(row);
-              editor.scrollIntoView({ block: 'nearest' });
-            }));
+            root.append(
+              button('打开评分', () => {
+                if (!selected) return review(row);
+                editor.scrollIntoView({ block: 'nearest' });
+              }),
+            );
             if (!selected) void review(row);
           }
           if (!row) {
             closeEditor();
-            root.append(el('p', '这份提交已被新版本替代或已不可访问。请查看该学员的最新提交。', 'notice'));
+            root.append(
+              el('p', '这份提交已被新版本替代或已不可访问。请查看该学员的最新提交。', 'notice'),
+            );
           }
           return;
         }
@@ -460,7 +470,9 @@
       root.append(list);
       if (data.rows.length) {
         const headings = el('div', undefined, 'grades-queue-head');
-        headings.append(...['活动名称', '学生', '评分状态', '操作'].map((label) => el('span', label)));
+        headings.append(
+          ...['活动名称', '学生', '评分状态', '操作'].map((label) => el('span', label)),
+        );
         list.append(headings);
       }
       for (const row of data.rows) {
@@ -468,9 +480,11 @@
         const student = el('div', undefined, 'grades-student');
         student.append(
           el('p', row.student_name),
-          el('small', `尝试 ${row.attempt_no} · 活动版本 ${row.activity_version} · 提交版本 ${row.submission_version}`),
+          el(
+            'small',
+            `尝试 ${row.attempt_no} · 活动版本 ${row.activity_version} · 提交版本 ${row.submission_version}`,
+          ),
           // Internal membership IDs remain request keys, not learner-facing identifiers.
-
         );
         const actions = el('div', undefined, 'grades-actions');
         card.dataset.gradingState = row.grading_state;
@@ -521,8 +535,17 @@
       prev.disabled = page === 0;
       next.disabled = !data.nextCursor;
       paginationUI.render(nav, {
-        key: JSON.stringify([q, state, activity, limit, activityType]), page: page + 1, knownPages: cursors.length, hasNext: !!data.nextCursor,
-        move: (target) => { if (loading) return false; if (target > page + 1 && !cursors[target - 1]) cursors[target - 1] = data.nextCursor; page = target - 1; closeEditor(); return load(); },
+        key: JSON.stringify([q, state, activity, limit, activityType]),
+        page: page + 1,
+        knownPages: cursors.length,
+        hasNext: !!data.nextCursor,
+        move: (target) => {
+          if (loading) return false;
+          if (target > page + 1 && !cursors[target - 1]) cursors[target - 1] = data.nextCursor;
+          page = target - 1;
+          closeEditor();
+          return load();
+        },
       });
       root.append(nav);
     } catch (e) {

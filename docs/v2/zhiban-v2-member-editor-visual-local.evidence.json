@@ -6,26 +6,11 @@
   "profilePin": "280adcba6578ffd3caeb67400d675a4de900748b552c24236b879aa5f10eee10",
   "render": "ACTUAL_COMPONENT_SYNTHETIC_DIRECTORY_RESPONSE",
   "viewports": [
-    [
-      1440,
-      1000
-    ],
-    [
-      1024,
-      768
-    ],
-    [
-      768,
-      800
-    ],
-    [
-      390,
-      844
-    ],
-    [
-      320,
-      640
-    ]
+    [1440, 1000],
+    [1024, 768],
+    [768, 800],
+    [390, 844],
+    [320, 640]
   ],
   "checks": [
     "readonly contacts",

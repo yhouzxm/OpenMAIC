@@ -478,8 +478,14 @@ export async function verifyFlow(input: Input) {
       tp.getByRole('heading', { name: '安全电压测量实验', exact: true, level: 2 }),
     ).toBeVisible();
     await expect(tp.getByLabel('实验参数 电压', { exact: true })).toBeDisabled();
-    await sp.screenshot({ path: `${input.artifactDirectory ?? 'docs/v2/evidence'}/zhiban-flow-student-local.png`, fullPage: true });
-    await tp.screenshot({ path: `${input.artifactDirectory ?? 'docs/v2/evidence'}/zhiban-flow-teacher-local.png`, fullPage: true });
+    await sp.screenshot({
+      path: `${input.artifactDirectory ?? 'docs/v2/evidence'}/zhiban-flow-student-local.png`,
+      fullPage: true,
+    });
+    await tp.screenshot({
+      path: `${input.artifactDirectory ?? 'docs/v2/evidence'}/zhiban-flow-teacher-local.png`,
+      fullPage: true,
+    });
     recordFact(
       'student browser records measurements, saves/reloads, submits; original teacher grade is published; grading queue links to immutable experimental evidence; student sees the published grade',
     );
@@ -598,14 +604,14 @@ export async function verifyFlow(input: Input) {
       reason: '结束故障验证',
     });
     if (input.verifyLegacyCatalog !== false) {
-    assert.equal(await loadFlow(businessPool), true);
-    await admin.query('GRANT UPDATE ON zhiban_flow.reports TO zhiban_academic_runtime');
-    try {
-      await assert.rejects(loadFlow(businessPool), /ACL|catalog/);
-    } finally {
-      await admin.query('REVOKE UPDATE ON zhiban_flow.reports FROM zhiban_academic_runtime');
-    }
-    assert.equal(await loadFlow(businessPool), true);
+      assert.equal(await loadFlow(businessPool), true);
+      await admin.query('GRANT UPDATE ON zhiban_flow.reports TO zhiban_academic_runtime');
+      try {
+        await assert.rejects(loadFlow(businessPool), /ACL|catalog/);
+      } finally {
+        await admin.query('REVOKE UPDATE ON zhiban_flow.reports FROM zhiban_academic_runtime');
+      }
+      assert.equal(await loadFlow(businessPool), true);
     }
     const raw = await businessPool.query('SELECT count(*)::int n FROM zhiban_flow.notebooks');
     assert.equal(raw.rows[0].n, 0);

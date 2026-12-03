@@ -90,9 +90,10 @@ export function draft(v: any): Draft {
           e.y + e.height <= 540,
       );
     }
+    const elements: Draft['slides'][number]['elements'] = s.elements;
     lectureRefs(
-      s.elements.map((e: any) => e.text),
-      new Set(s.elements.filter((e: any) => e.assetId).map((e: any) => e.id)),
+      elements.map((e) => e.text),
+      new Set(elements.filter((e) => e.assetId).map((e) => e.id)),
     );
   }
   requireContent(Buffer.byteLength(JSON.stringify(v)) <= 262144);

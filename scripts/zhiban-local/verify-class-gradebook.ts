@@ -447,8 +447,13 @@ export async function verifyClassGradebook<A extends Actor>(input: Input<A>) {
       'SELECT fields FROM zhiban_imports.class_archives WHERE tenant_id=$1 AND class_id=ANY($2::uuid[])',
       [tenant, [main, second]],
     );
-    assert.deepEqual(archived.rows.map(row => row.fields.headTeacher).sort(), ['导入班主任乙', '导入班主任甲'].sort());
-    record('imported head teachers can be cleared in class list and detail; original import stays recorded and refresh shows no appointment');
+    assert.deepEqual(
+      archived.rows.map((row) => row.fields.headTeacher).sort(),
+      ['导入班主任乙', '导入班主任甲'].sort(),
+    );
+    record(
+      'imported head teachers can be cleared in class list and detail; original import stays recorded and refresh shows no appointment',
+    );
   } finally {
     await context.close();
   }

@@ -4,7 +4,11 @@ import { expect } from '@playwright/test';
 import type { prepareProductionTeaching } from '../zhiban-deploy/verify-production-teaching';
 
 export async function verifyCourseSettings({
-  browser, actors, origin, tenant, trial,
+  browser,
+  actors,
+  origin,
+  tenant,
+  trial,
 }: Awaited<ReturnType<typeof prepareProductionTeaching>>) {
   const context = await browser.newContext({ viewport: { width: 1440, height: 900 } });
   try {
@@ -30,7 +34,8 @@ export async function verifyCourseSettings({
       ['查看任教名单', 'teachers'],
     ]) {
       await expect(root.getByRole('link', { name: label, exact: true })).toHaveAttribute(
-        'href', base + '/' + section + query,
+        'href',
+        base + '/' + section + query,
       );
     }
     await root.getByRole('button', { name: '刷新课程配置', exact: true }).click();
@@ -40,7 +45,10 @@ export async function verifyCourseSettings({
     await page.setViewportSize({ width: 390, height: 844 });
     assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
     if (screenshots)
-      await page.screenshot({ path: join(screenshots, 'course-settings-mobile.png'), fullPage: true });
+      await page.screenshot({
+        path: join(screenshots, 'course-settings-mobile.png'),
+        fullPage: true,
+      });
     await root.getByRole('link', { name: '进入目录编排', exact: true }).click();
     await expect(page.getByRole('button', { name: '保存目录草稿', exact: true })).toBeVisible();
   } finally {
