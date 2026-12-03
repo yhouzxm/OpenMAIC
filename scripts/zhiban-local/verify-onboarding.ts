@@ -517,9 +517,10 @@ export async function verifyOnboarding(input: Input) {
         first.rows.map((row) => row.status),
         ['READY', 'WITHDRAWN', 'NOT_APPROVED', 'READY'],
       );
-      assert.notEqual(first.rows[0].claimId, first.rows[3].claimId);
-      const item = first.rows[0];
-      assert(item.deliveryFile && item.userId);
+      const [item, , , other] = first.rows;
+      assert('claimId' in item && 'claimId' in other);
+      assert(item.claimId && item.deliveryFile && item.userId);
+      assert.notEqual(item.claimId, other.claimId);
       const file = await delivery(item.deliveryFile);
       assert.equal(JSON.stringify(first).includes(file.ticket), false);
       await rename(item.deliveryFile, item.deliveryFile + '.held');
@@ -578,7 +579,7 @@ export async function verifyOnboarding(input: Input) {
       );
       const initial = (await applyLocalAccountBatch(cfg, pools, birthReview, bytes)).rows[0];
       assert.equal(initial.status, 'INITIAL_PASSWORD_SET');
-      assert(initial.userId && !initial.deliveryFile);
+      assert(initial.userId && !('deliveryFile' in initial && initial.deliveryFile));
       assert.equal(
         (await applyLocalAccountBatch(cfg, pools, birthReview, bytes)).rows[0].status,
         'ALREADY_CLAIMED',

@@ -16,16 +16,22 @@ export const official141 = Object.freeze({
   dsl: '0.13.0',
   renderer: '0.2.0',
 });
-export const official = Object.freeze({
+export const official150 = Object.freeze({
   sha: '98a57ebedc3e311e669de17366adb1c20129b7cc',
   storage: '0.39.4',
   dsl: '0.13.0',
   renderer: '0.2.4',
 });
+export const official = Object.freeze({
+  sha: 'acdcf4e0094d4143687c0100ff52224b4c959274',
+  storage: '0.39.5',
+  dsl: '0.13.0',
+  renderer: '0.2.5',
+});
 /** The installed host must never start newer SDKs against an older provider receipt. */
 export function assertReviewedHostSource() {
   if (
-    sourceVersion !== '1.5.0' ||
+    sourceVersion !== '1.6.0' ||
     storageVersion !== official.storage ||
     dslVersion !== official.dsl ||
     rendererVersion !== official.renderer
@@ -35,7 +41,7 @@ export function assertReviewedHostSource() {
     );
 }
 export async function catalogFingerprint(
-  client: BridgePgClient,
+  client: Pick<BridgePgClient, 'query'>,
   schema: 'public' | 'zhiban_bridge',
 ) {
   const result = await client.query(

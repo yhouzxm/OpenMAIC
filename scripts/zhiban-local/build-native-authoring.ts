@@ -7,7 +7,9 @@ import postcss from 'postcss';
 import tailwindcss from '@tailwindcss/postcss';
 import type { PluginBuild, BuildOptions } from 'esbuild';
 import { createRequire } from 'node:module';
-export async function buildNativeAuthoring(receiptPath = 'docs/v2/evidence/native-authoring-build-local.json') {
+export async function buildNativeAuthoring(
+  receiptPath = 'docs/v2/evidence/native-authoring-build-local.json',
+) {
   const digest = (b: Buffer | string) => createHash('sha256').update(b).digest('hex');
   const files = execFileSync(
     'rg',
@@ -98,10 +100,8 @@ export async function buildNativeAuthoring(receiptPath = 'docs/v2/evidence/nativ
     define: {
       'process.env': '{}',
       'process.env.NODE_ENV': '"production"',
-      'process.env.NEXT_PUBLIC_PRO_WORKBENCH_ENABLED': '"true"',
+      'process.env.NEXT_PUBLIC_WORKBENCH_ENABLED': '"true"',
       'process.env.NEXT_PUBLIC_MAIC_EDITOR_ENABLED': '"true"',
-      'process.env.NEXT_PUBLIC_MAIC_EDITOR_RENDERER_ENABLED': '"true"',
-      'process.env.NEXT_PUBLIC_MAIC_PLAYBACK_RENDERER_ENABLED': '"true"',
       'process.env.NEXT_PUBLIC_COURSEWARE_REFERENCE_ENABLED': '"true"',
     },
     loader: { '.woff': 'file', '.woff2': 'file', '.ttf': 'file', '.png': 'file', '.svg': 'file' },

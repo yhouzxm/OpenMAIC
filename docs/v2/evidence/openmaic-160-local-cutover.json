@@ -1,0 +1,35 @@
+{
+  "status": "PASS",
+  "evidenceOrigin": "LOCAL",
+  "githubActions": false,
+  "sourceVersion": "1.5.0",
+  "applicationVersion": "1.6.0",
+  "postgresMajor": 18,
+  "scope": "ACTUAL_3489_STOPPED_SNAPSHOT_MIGRATION_RESTORE_THREE_ROLES_AND_HTTP_CUTOVER",
+  "isolatedBrowserRoles": [
+    "TENANT_ADMIN",
+    "TEACHER",
+    "STUDENT"
+  ],
+  "isolatedFixtureAccounts": true,
+  "liveSystemAdministratorLoginAndOrganizationRead": true,
+  "history": {
+    "databases": 3,
+    "historicalTablesChecked": 309,
+    "historicalRowsRetained": 4879,
+    "operationalExclusion": "zhiban_identity.admission_gate"
+  },
+  "backup": {
+    "stoppedSnapshotVerified": true,
+    "isolatedRecoveryVerified": true,
+    "finalSnapshotManifestSha256": "e1abfb0faf7bd0f7365769c92dc541ee301a08d3187acc59792072b5fae4535c",
+    "previousStoppedDatabaseRetained": true
+  },
+  "installationProfileSha256": "7a0b45505dbe2603be80af15c906c3c31915028f5cc1d63e8579890a0d05eb28",
+  "lanOriginAtVerification": "http://192.168.43.7:3489",
+  "loopbackRedirectVerified": true,
+  "verifiedAssets": [
+    "workspace.css",
+    "native-workbench.bundle.js"
+  ]
+}

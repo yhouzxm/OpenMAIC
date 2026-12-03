@@ -1,4 +1,6 @@
-> 2026-11-27：[OpenMAIC v1.5.0 升级与本地切换](zhiban-v2-openmaic-150-upgrade.md)已完成独立 provider、PG16／PG18 隔离备份恢复和三角色验收，3489 已切换新版。实际 ECS／RDS 仍按持久化交付范围验收。
+> 2026-12-03：[OpenMAIC v1.6.0 升级与本地切换](zhiban-v2-openmaic-160-upgrade.md)已用 3489 实际 PG18 备份完成隔离迁移、恢复和三角色浏览器验收。3489 已切换到 v1.6.0，切换前停写备份和旧数据目录均已留存。实际 ECS／RDS 仍按持久化交付范围验收。
+
+> 2026-11-27：[OpenMAIC v1.5.0 升级与本地切换](zhiban-v2-openmaic-150-upgrade.md)保留原独立 provider、PG16／PG18 隔离备份恢复和三角色验收证据。
 
 > 2026-11-28 原 P3/P4：[责任教师与辅导教师](zhiban-v2-course-teacher-responsibility-local.md)按当前用户要求区分课程责任关系与教学班辅助任教；内容编辑／发布仅责任教师，辅导教师保留批改等辅助职责。验收范围见该文。
 

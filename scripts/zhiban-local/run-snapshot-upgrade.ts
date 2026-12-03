@@ -21,8 +21,7 @@ async function main() {
       format: 'esm',
       packages: 'external',
       alias: {
-        lodash: createRequire(require.resolve('tsx')).resolve('lodash'),
-        'lodash/isEqual': createRequire(require.resolve('tsx')).resolve('lodash/isEqual.js'),
+        lodash: resolve('node_modules/lodash'),
         'next/server': 'next/server.js',
         'next/headers': 'next/headers.js',
         '@openmaic/dsl/schema/scene.schema.json': resolve(

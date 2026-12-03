@@ -9,7 +9,7 @@ async function main() {
   try {
     const output = join(root, 'reference.mjs');
     await build({
-      entryPoints: ['scripts/zhiban-deploy/build-openmaic-150-reference.ts'],
+      entryPoints: ['scripts/zhiban-deploy/build-upstream-reference.ts'],
       outfile: output,
       bundle: true,
       platform: 'node',

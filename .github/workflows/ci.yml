@@ -29,6 +29,7 @@ on:
         integration/kv-asset-server-backend,
         integration/agent-workbench,
       ]
+  merge_group:
 
 concurrency:
   group: ci-${{ github.ref }}
@@ -98,10 +99,10 @@ jobs:
           cache: pnpm
 
       - name: Package version bumps
-        if: github.event_name == 'pull_request'
+        if: github.event_name == 'pull_request' || github.event_name == 'merge_group'
         run: node scripts/check-package-version-bumps.mjs "$BASE_SHA"
         env:
-          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha }}
 
       # A branch creation or a force push reports an unusable `before`. Fail
       # rather than substituting HEAD^: a force push can replace many commits at
@@ -270,7 +271,10 @@ jobs:
 
       - name: Install
         working-directory: render-service
-        run: npm ci
+        run: |
+          npm ci
+          # Shared generation source resolves dependencies from the repo root.
+          ln -s render-service/node_modules ../node_modules
 
       - name: TypeScript
         working-directory: render-service
@@ -280,8 +284,42 @@ jobs:
         working-directory: render-service
         run: npm test
 
+      # Limit pull request and merge queue builds to changes that affect the
+      # image so snapshot.debian.org outages only affect those builds.
+      # Every push still builds.
+      - name: Detect render image changes
+        id: changes
+        shell: bash
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          PR_BASE: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha }}
+        run: |
+          set -euo pipefail
+          case "$EVENT_NAME" in
+            pull_request | merge_group) ;;
+            *) echo "changed=true" >> "$GITHUB_OUTPUT"; exit 0 ;;
+          esac
+          if [ -z "$PR_BASE" ] || ! git rev-parse --verify --quiet "$PR_BASE^{commit}" >/dev/null; then
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          inputs="$(git diff --name-only "$PR_BASE" "$GITHUB_SHA" | grep -E \
+            -e '^render-service/' \
+            -e '^packages/@openmaic/generation/(package\.json|src/interactive-(libraries|library-mapper|post-processor)\.ts)$' \
+            -e '^scripts/sync-interactive-assets\.mjs$' \
+            -e '^\.github/workflows/ci\.yml$' || true)"
+          if [ -n "$inputs" ]; then
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+            echo "Render image inputs changed:"
+            printf '%s\n' "$inputs"
+          else
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+            echo "No render image input changed; skipping the image build."
+          fi
+
       - name: Build container image
-        run: docker build --tag openmaic-render-service:ci render-service
+        if: steps.changes.outputs.changed == 'true'
+        run: docker build --file render-service/Dockerfile --tag openmaic-render-service:ci .
 
   e2e:
     name: E2E Tests
@@ -352,7 +390,7 @@ jobs:
           COVER_LAYOUT_BROWSER: '1'
 
       - name: Interactive static HTML Chromium smoke
-        run: pnpm exec vitest run tests/video-export/interactive-static-html.browser.test.ts
+        run: pnpm exec vitest run tests/video-export/interactive-static-html.browser.test.ts tests/video-export/interactive-self-hosted.browser.test.ts
         env:
           INTERACTIVE_STATIC_BROWSER: '1'
 
@@ -362,7 +400,7 @@ jobs:
         env:
           HF_E2E_DIR: ${{ runner.temp }}/openmaic-hyperframes-samples
 
-      # Hyperframes 0.7.60 reports warning-only lint with exit status zero, so
+      # Hyperframes can report warning-only lint with exit status zero, so
       # require its plain clean summary as well as a successful process.
       - name: Lint Hyperframes samples
         shell: bash

@@ -251,7 +251,7 @@ export async function buildProductionSourceProfile(
         c.release(true);
       }
       profile = {
-        kind: 'ZHIBAN_OPENMAIC_150_SOURCE_PROFILE_V1',
+        kind: 'ZHIBAN_OPENMAIC_160_SOURCE_PROFILE_V1',
         major: 18,
         provider: official,
         databaseOwner: owner,

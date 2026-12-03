@@ -14,10 +14,10 @@ export async function verifyUpstreamPackage(pkg: string) {
   })
     .split('\0')
     .filter(Boolean);
-  // The quiz extension is rebased and independently hashed for v1.5.0.
+  // The quiz extension is rebased and independently hashed for v1.6.0.
   // Historical v1.2.0 extension evidence remains unchanged.
   const extension = JSON.parse(
-    await readFile('docs/v2/candidates/openmaic-150/quiz-extension-source.json', 'utf8'),
+    await readFile('docs/v2/candidates/openmaic-160/quiz-extension-source.json', 'utf8'),
   ) as { officialSha: string; extensionVersion: string; files: Record<string, string> };
   if (extension.officialSha !== official.sha || extension.extensionVersion !== '0.3.0')
     throw Error('Quiz extension pin rejected');

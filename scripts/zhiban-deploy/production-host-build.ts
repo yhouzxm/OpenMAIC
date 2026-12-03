@@ -24,8 +24,7 @@ export async function buildHost() {
       ),
       'next/server': 'next/server.js',
       'next/headers': 'next/headers.js',
-      lodash: resolve('node_modules/lodash/lodash.js'),
-      'lodash/isEqual': resolve('node_modules/lodash/isEqual.js'),
+      lodash: resolve('node_modules/lodash'),
     },
     banner: {
       js: 'import {createRequire as externalCreateRequire} from "node:module";const require=externalCreateRequire(import.meta.url);',
@@ -49,8 +48,7 @@ export async function buildHost() {
       ),
       'next/server': 'next/server.js',
       'next/headers': 'next/headers.js',
-      lodash: resolve('node_modules/lodash/lodash.js'),
-      'lodash/isEqual': resolve('node_modules/lodash/isEqual.js'),
+      lodash: resolve('node_modules/lodash'),
     },
     banner: {
       js: 'import {createRequire as externalCreateRequire} from "node:module";const require=externalCreateRequire(import.meta.url);',

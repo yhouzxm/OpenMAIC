@@ -40,7 +40,10 @@ try {for(const q of [reader,identityReader]){await q.query('BEGIN');await q.quer
  let page=await tx.members(actor,query);assert.equal(page.rows[0].phone,'13800000000');assert.equal(page.rows[0].email,'teacher@example.edu');
  await reader.query("INSERT INTO zhiban_profile.profiles(tenant_id,membership_id,display_name,email,qq,wechat,bio,updated_at) VALUES($1,$2,'联系人','personal@example.edu','','','',$3)",[tenant,target,Number(at)]);
  page=await tx.members(actor,query);assert.equal(page.rows[0].email,'personal@example.edu');
- const own=await tx.own({...actor,membershipId:target});assert.equal(own.phone,'13800000000');assert.equal(own.email,'personal@example.edu');
+ const own = await tx.own({ ...actor, membershipId: target });
+ assert('phone' in own && 'email' in own);
+ assert.equal(own.phone, '13800000000');
+ assert.equal(own.email, 'personal@example.edu');
  await reader.query("UPDATE zhiban_profile.profiles SET email='' WHERE tenant_id=$1 AND membership_id=$2",[tenant,target]);assert.equal((await tx.members(actor,query)).rows[0].email,'teacher@example.edu');
  const row = (await tx.members(actor, query)).rows[0];
  const directory = { type: 'SAVE_DIRECTORY' as const, membershipId: target, formalName: row.formalName, studentNo: row.studentNo, employeeNo: row.employeeNo };

@@ -224,8 +224,11 @@ export async function verifyClassGradebook<A extends Actor>(input: Input<A>) {
   await readFiltered({ term: spring, course }, ['计算机基础春季班']);
   const matching = await readFiltered({ term, course }, autumnIntro);
   assert.equal((await filtered({ term: spring, course: otherCourse })).status, 204);
-  for (const invalid of [{ term: foreignTerm }, { course: foreignCourse }])
-    assert.equal((await filtered(invalid)).status, 404);
+  const foreignFilters: Record<string, string>[] = [
+    { term: foreignTerm },
+    { course: foreignCourse },
+  ];
+  for (const invalid of foreignFilters) assert.equal((await filtered(invalid)).status, 404);
   assert.equal((await filtered({ course: 'bad-id' })).status, 400);
   assert.equal((await filtered({ term, course }, [main, second], teacher)).status, 403);
   assert.equal(

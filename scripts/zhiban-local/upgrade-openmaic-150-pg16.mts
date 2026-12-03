@@ -1,5 +1,6 @@
 /** Copy-only upgrade of a hash-pinned, v1.4.1 persistent LOCAL PG16 snapshot. */
 import assert from 'node:assert/strict';
+import { version as sourceVersion } from '@/package.json';
 import { createHash } from 'node:crypto';
 import { createRequire } from 'node:module';
 import { execFileSync } from 'node:child_process';
@@ -39,6 +40,7 @@ const require = createRequire(import.meta.url);
 const portable = require(resolve('scripts/zhiban-portable.cjs'));
 
 async function main() {
+  assert.equal(sourceVersion, '1.5.0', 'Use the historical v1.5.0 source for this upgrade');
   const [source, pin] = process.argv
     .slice(2)
     .filter((a) => !['--unified-trial', '--v150-shadow'].includes(a));

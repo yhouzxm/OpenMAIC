@@ -11,10 +11,12 @@ const entry = {
   'upgrade-tenant-admin-password': 'scripts/zhiban-deploy/upgrade-tenant-admin-password.mts',
   'upgrade-admin-password': 'scripts/zhiban-deploy/upgrade-admin-password.mts',
   'upgrade-imported-contacts': 'scripts/zhiban-deploy/upgrade-imported-contacts.mts',
-  'upgrade-imported-identity-summary': 'scripts/zhiban-deploy/upgrade-imported-identity-summary.mts',
+  'upgrade-imported-identity-summary':
+    'scripts/zhiban-deploy/upgrade-imported-identity-summary.mts',
   'upgrade-academic-codes': 'scripts/zhiban-deploy/upgrade-academic-codes.mts',
   'upgrade-course-teacher-roles': 'scripts/zhiban-deploy/upgrade-course-teacher-roles.mts',
   'upgrade-openmaic-150': 'scripts/zhiban-deploy/upgrade-openmaic-150-copy.mts',
+  'upgrade-openmaic-160': 'scripts/zhiban-deploy/upgrade-openmaic-160-copy.mts',
 }[process.argv[2]];
 if (!entry) throw Error('Use verify-authoring');
 const root = fs.mkdtempSync(path.join(process.cwd(), '.zhiban-production-run-'));
@@ -36,8 +38,7 @@ try {
       ),
       'next/server': 'next/server.js',
       'next/headers': 'next/headers.js',
-      lodash: require.resolve('lodash'),
-      'lodash/isEqual': require.resolve('lodash/isEqual.js'),
+      lodash: path.dirname(require.resolve('lodash/package.json')),
     },
     banner: {
       js: 'import {createRequire as externalCreateRequire} from "node:module";const require=externalCreateRequire(import.meta.url);',

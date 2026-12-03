@@ -4,6 +4,7 @@ import { slideMediaReferenceSlots } from '@/lib/media/slide-media-slots';
 import { isSlideContent } from '@openmaic/dsl';
 import { serverMediaConnection } from '@/lib/server/model-config/media';
 import { isGlmAsr, validateClassroomWav } from '@/lib/audio/asr-input-policy';
+import { DEPRECATED_PROVIDER_HEADERS } from '@/lib/config/provider-migration';
 /** Published AI classroom adapter. Native execution/history is personal practice, never a grade source. */
 import { NextRequest } from 'next/server';
 import type { Pool } from 'pg';
@@ -11,7 +12,7 @@ import * as persistence from '@/app/api/persistence/[...path]/route';
 import * as chat from '@/app/api/chat/pi/route';
 import * as visibility from '@/app/api/chat/pi/whiteboard-visibility/route';
 import * as modelConfig from '@/app/api/model-config/route';
-import * as providers from '@/app/api/server-providers/route';
+import * as capabilities from '@/app/api/generate-classroom/capabilities/route';
 import * as tts from '@/app/api/generate/tts/route';
 import * as transcription from '@/app/api/transcription/route';
 import * as quizGrade from '@/app/api/quiz-grade/route';
@@ -212,9 +213,8 @@ export function classroomAiHttp(
       forwarded.delete('content-length'); // all forwarded bodies are reconstructed locally
       for (const key of [
         'authorization',
-        'x-model-routes',
+        ...DEPRECATED_PROVIDER_HEADERS,
         'x-openmaic-legacy-import',
-        'x-api-key',
         'x-lesson-owner',
         'x-lesson-command',
         'x-lesson-intent',
@@ -265,8 +265,8 @@ export function classroomAiHttp(
         handler = (persistence as unknown as Record<string, Handler>)[request.method];
       } else if (path === '/api/model-config' && request.method === 'GET')
         handler = modelConfig.GET;
-      else if (path === '/api/server-providers' && request.method === 'GET')
-        handler = providers.GET;
+      else if (path === '/api/generate-classroom/capabilities' && request.method === 'GET')
+        handler = capabilities.GET;
       else if (path === '/api/chat/pi' && request.method === 'POST') {
         const v = (await body(request, 524288, 3000)) as StatelessChatRequest;
         requireContent(

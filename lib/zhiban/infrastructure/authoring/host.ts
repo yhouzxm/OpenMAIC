@@ -15,6 +15,7 @@ import { startAgentRunner } from '@/lib/server/agent-runtime/runner';
 import type { ContentContext, ContentService } from '../content/service';
 import { hash, requireContent } from '../content/model';
 import { nativeRoutes } from './routes';
+import { DEPRECATED_PROVIDER_HEADERS } from '@/lib/config/provider-migration';
 import {
   currentClassroomBinding,
   withClassroomBinding,
@@ -288,7 +289,7 @@ export async function nativeAuthoringRequest(
   requireContent(target, 'NOT_FOUND', 404);
   if (
     (tail.startsWith('/api/model-config/import') ||
-      tail.startsWith('/api/server-providers') ||
+      tail.startsWith('/api/generate-classroom/capabilities') ||
       tail.startsWith('/api/usage')) &&
     request.method !== 'GET'
   )
@@ -307,6 +308,7 @@ export async function nativeAuthoringRequest(
   // No browser-supplied upstream owner/legacy import credentials enter the native routes.
   for (const key of [
     'authorization',
+    ...DEPRECATED_PROVIDER_HEADERS,
     'x-openmaic-legacy-import',
     'x-lesson-owner',
     'x-lesson-command',
@@ -320,7 +322,9 @@ export async function nativeAuthoringRequest(
     ...(!['GET', 'HEAD'].includes(request.method) ? { body: await request.arrayBuffer() } : {}),
   });
   const settingsScope = <T>(work: () => Promise<T>) =>
-    pathname === '/api/model-config' ? withInstitutionSettings(x.tenant, work) : work();
+    ['/api/model-config', '/api/generate-classroom/capabilities'].includes(pathname)
+      ? withInstitutionSettings(x.tenant, work)
+      : work();
   const response = await content.authoring(x, () =>
     settingsScope(() =>
       withNativeOwner(owner, async () => {

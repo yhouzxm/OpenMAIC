@@ -95,7 +95,9 @@ jobs:
       - name: App-domain PostgreSQL contracts
         if: env.STORAGE_SUITE == 'full'
         run: |
-          pnpm exec vitest run \
+          pnpm exec vitest run --maxWorkers=2 --testTimeout=30000 --hookTimeout=30000 \
+            tests/chatgpt-plan/session.pg.test.ts \
+            tests/server/render-queue.pg.test.ts \
             tests/lib/whiteboard/runtime-store.pg.test.ts \
             tests/persistence/document-asset-references.pg.test.ts \
             tests/persistence/asset-reference-backfill.pg.test.ts \

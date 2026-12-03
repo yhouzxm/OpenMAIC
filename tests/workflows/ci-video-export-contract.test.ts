@@ -80,9 +80,9 @@ function normalizeShell(script: string | undefined): string {
 }
 
 function assertMainPushVersionGate(workflow: Workflow): void {
-  const mainPush = step(workflow, 'lint', 'Package version bumps (main push)');
+  const mainPush = step(workflow, 'check', 'Package version bumps (main push)');
 
-  expect(mainPush.if).toBe("github.event_name == 'push' && github.ref == 'refs/heads/main'");
+  expect(mainPush.if).toBe("github.event_name == 'push'");
   expect(mainPush.env).toEqual({ BEFORE_SHA: '${{ github.event.before }}' });
   expect(normalizeShell(mainPush.run)).toBe(EXPECTED_MAIN_PUSH_GATE);
 }
@@ -144,12 +144,12 @@ function e2eRenderCommands(workflow: Workflow): string[] {
 
 describe('CI video-export workflow contract', () => {
   it('uses the pinned local Hyperframes CLI instead of an ephemeral npx install', () => {
-    expect(rootPackage.devDependencies?.hyperframes).toBe('0.7.60');
+    expect(rootPackage.devDependencies?.hyperframes).toBe('0.7.107');
   });
 
   it('preserves package version-bump gates for pull requests, merge queue entries and main pushes', () => {
     const workflow = parseWorkflow();
-    const pullRequest = step(workflow, 'lint', 'Package version bumps');
+    const pullRequest = step(workflow, 'check', 'Package version bumps');
 
     expect(workflow.on).toHaveProperty('merge_group');
     expect(pullRequest).toMatchObject({
@@ -194,7 +194,7 @@ describe('CI video-export workflow contract', () => {
     expect(guard['continue-on-error']).toBeUndefined();
   });
 
-  it('materializes and warning-strict lints the exact seven samples with Hyperframes 0.7.60', () => {
+  it('materializes and warning-strict lints the exact seven samples with the pinned Hyperframes CLI', () => {
     assertHyperframesGateContract(parseWorkflow());
   });
 

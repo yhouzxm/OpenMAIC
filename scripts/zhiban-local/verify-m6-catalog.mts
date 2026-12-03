@@ -2947,8 +2947,7 @@ async function main() {
           : []),
       ],
     });
-    const verify = directoryContactEdit ? verifyDirectoryContactEdit : classGradebook ? verifyClassGradebook : verifyManagementHistory;
-    await verify({
+    const input = {
       members,
       browser,
       admin,
@@ -2958,7 +2957,10 @@ async function main() {
       otherTenant,
       origin,
       record,
-    });
+    };
+    if (directoryContactEdit) await verifyDirectoryContactEdit(input);
+    else if (classGradebook) await verifyClassGradebook(input);
+    else await verifyManagementHistory(input);
   } else if (courseOwner) {
     browser = await chromium.launch({
       headless: true,

@@ -1,4 +1,4 @@
-/** Trusted CLI host selection only. v1.5.0 references are separate from historical PG16/PG18 proofs. */
+/** Trusted CLI host selection only. v1.6.0 references are separate from historical PG16/PG18 proofs. */
 import { readFile } from 'node:fs/promises';
 import { createHash } from 'node:crypto';
 import { isAbsolute, normalize } from 'node:path';
@@ -20,8 +20,8 @@ export const localPgBin =
 if (!isAbsolute(localPgBin) || normalize(localPgBin) !== localPgBin)
   throw Error('Absolute versioned PG binary directory required');
 export const pg18Origin = 'https://127.0.0.1:3478';
-export const pg18ReferencePath = 'docs/v2/candidates/openmaic-150/reference-pg18.json';
-export const pg18PinPath = 'docs/v2/candidates/openmaic-150/pin-pg18.json';
+export const pg18ReferencePath = 'docs/v2/candidates/openmaic-160/reference-pg18.json';
+export const pg18PinPath = 'docs/v2/candidates/openmaic-160/pin-pg18.json';
 export const hashPgInput = (b: string | Buffer) => createHash('sha256').update(b).digest('hex');
 export function referenceScope(pg16: string) {
   return localPgMajor === 18 ? pg16.replaceAll('PG16', 'PG18') : pg16;
@@ -29,20 +29,20 @@ export function referenceScope(pg16: string) {
 async function currentReference(major: 16 | 18) {
   const suffix = major === 18 && pg18Lineage === 'PG16_IMPORTED_V1' ? '-imported' : '';
   const bytes = await readFile(
-      `docs/v2/candidates/openmaic-150/reference-pg${major}${suffix}.json`,
+      `docs/v2/candidates/openmaic-160/reference-pg${major}${suffix}.json`,
     ),
     pin = JSON.parse(
-      await readFile(`docs/v2/candidates/openmaic-150/pin-pg${major}${suffix}.json`, 'utf8'),
+      await readFile(`docs/v2/candidates/openmaic-160/pin-pg${major}${suffix}.json`, 'utf8'),
     );
   if (
-    pin.kind !== 'OPENMAIC_150_REFERENCE_PIN_V1' ||
+    pin.kind !== 'OPENMAIC_160_REFERENCE_PIN_V1' ||
     !/^[a-f0-9]{64}$/.test(pin.sha256) ||
     hashPgInput(bytes) !== pin.sha256
   )
-    throw Error('v1.5.0 reference pin rejected');
+    throw Error('v1.6.0 reference pin rejected');
   const r = JSON.parse(bytes.toString());
   if (
-    r.kind !== 'OPENMAIC_150_SOURCE_BUILT_REFERENCE_V1' ||
+    r.kind !== 'OPENMAIC_160_SOURCE_BUILT_REFERENCE_V1' ||
     r.major !== major ||
     r.evidenceOrigin !== 'LOCAL' ||
     r.githubActions !== false ||
@@ -50,7 +50,7 @@ async function currentReference(major: 16 | 18) {
     !r.profiles ||
     !r.sourceHashes
   )
-    throw Error('v1.5.0 reference origin/version rejected');
+    throw Error('v1.6.0 reference origin/version rejected');
   for (const [p, h] of Object.entries(r.sourceHashes)) {
     if (
       isAbsolute(p) ||
@@ -59,10 +59,10 @@ async function currentReference(major: 16 | 18) {
       !/^[a-f0-9]{64}$/.test(String(h)) ||
       hashPgInput(await readFile(p)) !== h
     )
-      throw Error('v1.5.0 reference source closure rejected: ' + p);
+      throw Error('v1.6.0 reference source closure rejected: ' + p);
   }
   if (major === 18 && r.sourceLineage !== pg18Lineage)
-    throw Error('v1.5.0 reference lineage mismatch');
+    throw Error('v1.6.0 reference lineage mismatch');
   const selected = r;
   return {
     ...selected,
@@ -77,7 +77,7 @@ export async function pg18Reference() {
 export async function readProfileReference(path: string): Promise<ReturnType<typeof JSON.parse>> {
   const r = await currentReference(localPgMajor);
   if (!Object.hasOwn(r.profiles, path))
-    throw Error('v1.5.0 reference does not contain requested profile: ' + path);
+    throw Error('v1.6.0 reference does not contain requested profile: ' + path);
   return structuredClone(r.profiles[path]);
 }
 export function executionEvidence() {

@@ -37,7 +37,10 @@ async function main() {
 
   if (
     (process.argv.includes('--trusted-files') || process.argv.includes('--unified-trial')) &&
-    !(process.argv.includes('--onboarding-focus') && process.argv.includes('--onboarding-batch-only')) &&
+    !(
+      process.argv.includes('--onboarding-focus') &&
+      process.argv.includes('--onboarding-batch-only')
+    ) &&
     localPgMajor === 16 &&
     !process.env.ZHIBAN_LOCAL_STATE &&
     !process.env.ZHIBAN_SCANNER_PROFILE &&
@@ -238,8 +241,7 @@ async function main() {
       alias: {
         // This bundle runs in Node outside the Next server-component compiler.
         'server-only': resolve('node_modules/server-only/empty.js'),
-        lodash: createRequire(require.resolve('tsx')).resolve('lodash'),
-        'lodash/isEqual': createRequire(require.resolve('tsx')).resolve('lodash/isEqual.js'),
+        lodash: resolve('node_modules/lodash'),
         'next/server': 'next/server.js',
         'next/headers': 'next/headers.js',
         '@openmaic/dsl/schema/scene.schema.json': resolve(

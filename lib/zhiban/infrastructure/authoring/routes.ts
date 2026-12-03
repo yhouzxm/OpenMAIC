@@ -3,7 +3,7 @@ import * as h0 from '@/app/api/generation-runs/events/route';
 import * as h1 from '@/app/api/agent/sessions/status/route';
 import * as h2 from '@/app/api/model-config/import/route';
 import * as h3 from '@/app/api/agent/owner-events/route';
-import * as h4 from '@/app/api/server-providers/route';
+import * as h4 from '@/app/api/generate-classroom/capabilities/route';
 import * as h5 from '@/app/api/folders/members/route';
 import * as h6 from '@/app/api/generation-runs/route';
 import * as h7 from '@/app/api/agent/sessions/route';
@@ -57,7 +57,7 @@ export const nativeRoutes = [
   { pattern: new RegExp('^/api/agent/sessions/status$'), keys: [], handlers: h1 },
   { pattern: new RegExp('^/api/model-config/import$'), keys: [], handlers: h2 },
   { pattern: new RegExp('^/api/agent/owner-events$'), keys: [], handlers: h3 },
-  { pattern: new RegExp('^/api/server-providers$'), keys: [], handlers: h4 },
+  { pattern: new RegExp('^/api/generate-classroom/capabilities$'), keys: [], handlers: h4 },
   { pattern: new RegExp('^/api/folders/members$'), keys: [], handlers: h5 },
   { pattern: new RegExp('^/api/generation-runs$'), keys: [], handlers: h6 },
   { pattern: new RegExp('^/api/agent/sessions$'), keys: [], handlers: h7 },

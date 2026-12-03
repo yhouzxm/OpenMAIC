@@ -206,6 +206,7 @@ export async function withLocalAccountOperator<T>(
   check(logged.status === 'ISSUED');
   const operatorHandle = await composition.security.authenticate(bearerForCookie(logged.bearer));
   check(operatorHandle);
+  const operatorSession = { handle: operatorHandle, control: composition.control };
   const sessionGuard = await composition.security.membershipSecurity();
   try {
     const operator = await q.connect();
@@ -338,7 +339,7 @@ export async function withLocalAccountOperator<T>(
         await c.query('SELECT user_id FROM zhiban_identity.users WHERE user_id=$1 FOR SHARE', [
           cfg.operator.uid,
         ]);
-        await sessionGuard.assertSession(c, operatorHandle);
+        await sessionGuard.assertSession(c, operatorSession.handle);
         const updated = await c.query(
           "UPDATE zhiban_onboarding.requests SET state='APPROVED',revision=revision+1,planned_user_id=$3,control_approval_id=$4,control_command_id=$5,control_manifest_digest=$6,source_ref=$7,updated_at=$8 WHERE id=$1 AND revision=$2 AND state='REQUESTED' RETURNING *",
           [
@@ -363,7 +364,7 @@ export async function withLocalAccountOperator<T>(
           JSON.stringify({ sourceRef: source, plannedUserId: uid }),
           clock,
         ]);
-        await sessionGuard.assertSession(c, operatorHandle);
+        await sessionGuard.assertSession(c, operatorSession.handle);
         check((await c.query('COMMIT')).command === 'COMMIT');
       } catch (e) {
         await c.query('ROLLBACK');
@@ -419,7 +420,7 @@ export async function withLocalAccountOperator<T>(
       const c = await q.connect();
       try {
         await c.query('BEGIN');
-        await sessionGuard.assertSession(c, operatorHandle);
+        await sessionGuard.assertSession(c, operatorSession.handle);
         const updated = await c.query(
           "UPDATE zhiban_onboarding.requests SET revision=revision+1,control_approval_id=$3,control_command_id=$4,control_manifest_digest=$5,source_ref=$6,updated_at=$7 WHERE id=$1 AND revision=$2 AND state='APPROVED' RETURNING *",
           [
@@ -443,7 +444,7 @@ export async function withLocalAccountOperator<T>(
           JSON.stringify({ sourceRef, plannedUserId: m.userId }),
           clock,
         ]);
-        await sessionGuard.assertSession(c, operatorHandle);
+        await sessionGuard.assertSession(c, operatorSession.handle);
         check((await c.query('COMMIT')).command === 'COMMIT');
       } catch (e) {
         await c.query('ROLLBACK');
@@ -454,8 +455,8 @@ export async function withLocalAccountOperator<T>(
       m = manifest;
     }
     if (r.state === 'APPROVED' && !creationProved) {
-      const handle = operatorHandle;
-      await composition.control.registerApproval(
+      const { handle, control } = operatorSession;
+      await control.registerApproval(
         handle,
         envelope.control.approval_ref,
         cfg.operator.password,
@@ -468,7 +469,7 @@ export async function withLocalAccountOperator<T>(
           [m.userId],
         )
       ).rows[0];
-      const result = await composition.control.execute(
+      const result = await control.execute(
         handle,
         {
           approvalRef: envelope.control.approval_ref,
@@ -567,7 +568,7 @@ export async function withLocalAccountOperator<T>(
           'SELECT user_id FROM zhiban_identity.users WHERE user_id IN($1,$2) ORDER BY user_id FOR UPDATE',
           [cfg.operator.uid, current.userId],
         );
-        await sessionGuard.assertSession(c, operatorHandle);
+        await sessionGuard.assertSession(c, operatorSession.handle);
         await c.query('SELECT zhiban_onboarding.register_claim($1,$2,$3,$4,$5)', [
           id,
           r.revision,
@@ -575,7 +576,7 @@ export async function withLocalAccountOperator<T>(
           onboardingDigest(current),
           ticketDigest(delivery.ticket),
         ]);
-        await sessionGuard.assertSession(c, operatorHandle);
+        await sessionGuard.assertSession(c, operatorSession.handle);
         check((await c.query('COMMIT')).command === 'COMMIT');
       } catch (e) {
         await c.query('ROLLBACK');

@@ -1,5 +1,6 @@
 /** Explicit LOCAL v1.4.1 → v1.5.0 upgrade, checked against an independent source profile. */
 import assert from 'node:assert/strict';
+import { version as sourceVersion } from '@/package.json';
 import { createPrivateKey, createPublicKey, sign, verify } from 'node:crypto';
 import { readFile, lstat, realpath } from 'node:fs/promises';
 import { join } from 'node:path';
@@ -9,7 +10,7 @@ import { applySchemaMigrations } from '@openmaic/storage/pg-migrations';
 import { authoringStores } from '@/lib/zhiban/infrastructure/production/authoring-schema';
 import { expectedSchemaState } from '@/lib/zhiban/infrastructure/openmaic/schema-state';
 import {
-  official,
+  official150 as official,
   official141,
   catalogFingerprint,
 } from '@/lib/zhiban/infrastructure/openmaic/catalog';
@@ -45,6 +46,7 @@ interface Input {
 }
 
 async function main() {
+  assert.equal(sourceVersion, '1.5.0', 'Use the historical v1.5.0 source for this upgrade');
   assert.equal(process.argv.length, 3);
   const input = await privateJson<Input>(process.argv[2]);
   assert.equal(input.kind, 'LOCAL_OPENMAIC_150_UPGRADE_V1');
