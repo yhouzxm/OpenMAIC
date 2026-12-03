@@ -73,10 +73,10 @@ describe('render-service container contract', () => {
 
   it('prewarms the slide bundle before the server starts accepting requests', () => {
     const main = read('src/main.ts');
-    expect(main.indexOf('await buildSlideClientBundle()')).toBeGreaterThan(0);
-    expect(main.indexOf('await buildSlideClientBundle()')).toBeLessThan(
-      main.indexOf('serve({ fetch:'),
-    );
+    const prewarm = main.indexOf('await buildSlideClientBundle()');
+    const listen = main.search(/\bserve\(\s*\{\s*fetch:/);
+    expect(prewarm).toBeGreaterThanOrEqual(0);
+    expect(listen).toBeGreaterThan(prewarm);
   });
 
   it.each([
