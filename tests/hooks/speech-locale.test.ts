@@ -143,6 +143,7 @@ describe('speech consumers follow the current locale', () => {
       vi.stubGlobal(
         'MediaRecorder',
         class {
+          static isTypeSupported = (mime: string) => mime === 'audio/webm';
           onstop?: () => Promise<void>;
           ondataavailable?: (event: { data: Blob }) => void;
           constructor() {

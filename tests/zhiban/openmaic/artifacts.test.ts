@@ -7,7 +7,7 @@ import { PgDocumentStore, PgAssetStore } from '@openmaic/storage';
 import { PgRuntimeStore } from '@openmaic/storage/runtime/pg';
 import { document } from './fixtures';
 
-const versions = {
+const historicalVersions = {
   dsl: '0.12.0',
   storage: '0.38.1',
   generation: '0.3.28',
@@ -15,6 +15,15 @@ const versions = {
   renderer: '0.2.0',
   importer: '0.3.1',
 };
+const currentVersions = {
+  dsl: '0.13.0',
+  storage: '0.39.5',
+  generation: '0.3.35',
+  editor: '0.0.14',
+  renderer: '0.2.5',
+  importer: '0.3.1',
+};
+const versions = process.env.B0_FRESH_REQUIRED === '1' ? historicalVersions : currentVersions;
 describe('P01-P06 pinned published artifact evidence', () => {
   test.each(Object.entries(versions))(
     '%s public JS/types export targets exist at pinned version',

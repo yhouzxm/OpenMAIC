@@ -16,6 +16,7 @@ import {
   resolvePDFApiKey,
   resolvePDFBaseUrl,
 } from '@/lib/server/provider-config';
+import { resolveManagedDocumentAccessKeys } from '@/lib/document/extractors/managed-credentials';
 import { PDF_PROVIDERS } from '@/lib/pdf/constants';
 import type { PDFProviderId } from '@/lib/pdf/types';
 import type { ParsedPdfContent } from '@/lib/types/pdf';
@@ -469,23 +470,20 @@ export async function analyzeMaterial(
     clientBaseUrl = checked.baseUrl;
   }
 
-  // For a managed AliDocMind provider, resolve server-owned AK/SK (env OR
-  // YAML) explicitly so a YAML-only deployment extracts successfully — the
-  // client-level env fallback reads env vars only.
-  const managedAliCreds =
-    managed && provider.id === 'alidocmind' ? resolveManagedAliDocMindCredentials() : undefined;
+  // Resolve provider-specific access keys inside server configuration.
+  const managedAccessKeys = managed ? resolveManagedDocumentAccessKeys(provider.id) : undefined;
   const config = {
     providerId: provider.id,
     apiKey: isPdfProviderId(provider.id)
       ? resolvePDFApiKey(provider.id, managed ? undefined : requestConfig.apiKey || undefined)
       : requestConfig.apiKey || undefined,
     baseUrl: isPdfProviderId(provider.id)
-      ? (managedAliCreds?.baseUrl ?? resolvePDFBaseUrl(provider.id, clientBaseUrl))
+      ? (managedAccessKeys?.baseUrl ?? resolvePDFBaseUrl(provider.id, clientBaseUrl))
       : clientBaseUrl,
     // AliDocMind uses AK/SK: managed → server-owned creds; else client values.
-    accessKeyId: managed ? managedAliCreds?.accessKeyId : requestConfig.accessKeyId || undefined,
+    accessKeyId: managed ? managedAccessKeys?.accessKeyId : requestConfig.accessKeyId || undefined,
     accessKeySecret: managed
-      ? managedAliCreds?.accessKeySecret
+      ? managedAccessKeys?.accessKeySecret
       : requestConfig.accessKeySecret || undefined,
     // Env fallback is a last resort for a managed provider (defensive; the
     // resolver already covers env+YAML).

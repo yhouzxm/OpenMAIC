@@ -1,4 +1,3 @@
-import { isAbortError } from '@openmaic/generation';
 import { PDFArray, PDFDict, PDFDocument, PDFName } from 'pdf-lib';
 
 import { chapterSourceFromBlocks, withChapterSource } from '@/lib/document/chapter-source';
@@ -101,7 +100,9 @@ export async function mergeMinerUChunks(
           signal,
         );
       } catch (error) {
-        if (signal?.aborted || isAbortError(error)) throw error;
+        if (signal?.aborted) throw error;
+        const { isAbortError } = await import('@openmaic/generation/browser');
+        if (isAbortError(error)) throw error;
         // Keep the text, but never publish images whose paths were not namespaced.
         imageEntries = [];
         log.warn('Chunk image rewriting failed; keeping text without chunk images', {

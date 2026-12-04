@@ -5,6 +5,9 @@ import { access, lstat, mkdir, mkdtemp, readFile, realpath, rm, writeFile } from
 import { constants } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { tmpdir } from 'node:os';
+import type { LegacyOfficeReceipt } from './legacy-office-receipt';
+
+export type { LegacyOfficeReceipt } from './legacy-office-receipt';
 
 export const LEGACY_OFFICE = {
   'application/msword': {
@@ -26,21 +29,7 @@ export const LEGACY_OFFICE = {
     filter: 'Calc MS Excel 2007 XML',
   },
 } as const;
-export type LegacyOfficeReceipt = {
-  kind: 'LOCAL_LEGACY_OFFICE_TO_OOXML';
-  sourceSha256: string;
-  outputSha256: string;
-  sourceMime: string;
-  outputMime: string;
-  sourceBytes: number;
-  outputBytes: number;
-  converterVersion: string;
-  converterBinarySha256: string;
-  networkIsolated: true;
-  outputScanned: true;
-  sourceScanned: true;
-  originalPreserved: true;
-};
+
 let scanner: ((bytes: Buffer, mime: string) => Promise<void>) | undefined;
 export function configureLegacyOfficeScanner(scan: NonNullable<typeof scanner>) {
   scanner = scan;

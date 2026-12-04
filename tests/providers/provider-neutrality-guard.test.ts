@@ -35,7 +35,7 @@ interface AllowedVendorDebt {
 const REGISTRY_SOURCES: readonly RegistrySource[] = [
   { file: 'lib/ai/providers.ts', declarations: ['PROVIDERS'] },
   { file: 'lib/audio/constants.ts', declarations: ['TTS_PROVIDERS', 'ASR_PROVIDERS'] },
-  { file: 'lib/media/image-providers.ts', declarations: ['IMAGE_PROVIDERS'] },
+  { file: 'lib/media/image-catalog.ts', declarations: ['IMAGE_PROVIDERS'] },
   { file: 'lib/media/video-providers.ts', declarations: ['VIDEO_PROVIDERS'] },
   { file: 'lib/server/media/image-registry.ts', declarations: ['IMAGE_REGISTRY'] },
   { file: 'lib/server/media/video-registry.ts', declarations: ['VIDEO_REGISTRY'] },
@@ -258,7 +258,7 @@ const TEMPORARY_VENDOR_DEBT: readonly AllowedVendorDebt[] = [
     'lib/server/generation/steps/material-analysis.ts',
     'Temporary: managed document-provider configuration and fallback policy remain in material analysis.',
     [
-      ['alidocmind', 6],
+      ['alidocmind', 5],
       ['mineru', 15],
       ['ffmpeg', 2],
       ['local', 2],

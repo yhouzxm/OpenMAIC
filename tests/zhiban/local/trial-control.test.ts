@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 /** Hermetic controller checks: all file/process access is mocked; no live PID is signalled. */
 import { beforeEach, afterEach, expect, it, vi } from 'vitest';
 import { createHash } from 'node:crypto';
@@ -96,9 +97,9 @@ afterEach(() => {
 });
 it('maps the product default to unified teaching and retains directed content/legacy commands', () => {
   const s = packageJson.scripts;
-  expect(s['trial:zhiban']).toBe(
-    'tsx scripts/zhiban-local/run-m6-catalog.ts --unified-trial --serve',
-  );
+  expect(s['trial:zhiban']).toBe('tsx scripts/zhiban-local/start-persistent.ts');
+  const launcher = readFileSync('scripts/zhiban-local/start-persistent.ts', 'utf8');
+  expect(launcher).toMatch(/'--unified-trial',\s*'--serve',\s*'--persistent'/);
   expect(s['trial:zhiban:info']).toBe(
     'tsx scripts/zhiban-local/trial-control.ts info --unified-trial',
   );

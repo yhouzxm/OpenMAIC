@@ -1,4 +1,5 @@
 import type { ASRModelConfig } from '@/lib/audio/types';
+import type { LegacyOfficeReceipt } from './legacy-office-receipt';
 export type DocumentExtractorProviderId = string;
 
 export interface DocumentExtractorCapabilities {
@@ -182,7 +183,7 @@ export interface DocumentArtifact {
     providerId?: string;
     processingTime?: number;
     /** Audit trail retained when a legacy Office original was converted before extraction. */
-    legacyConversion?: import('./legacy-office').LegacyOfficeReceipt;
+    legacyConversion?: LegacyOfficeReceipt;
   };
   blocks: DocumentBlock[];
   assets: DocumentAsset[];

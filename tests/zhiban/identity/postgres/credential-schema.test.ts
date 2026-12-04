@@ -93,6 +93,11 @@ describe('Credential schema and security boundary STATIC (not real PostgreSQL ev
       'lib/zhiban/infrastructure/identity/composition/operator.ts',
       // Approved E8-P03: only the private same-client recovery write boundary.
       'lib/zhiban/infrastructure/identity/recovery/composition.ts',
+      // Existing account creation and credential rotation write only the resulting
+      // verifier within the Identity transaction. The application ports stay opaque.
+      'lib/zhiban/infrastructure/account-opening/service.ts',
+      'lib/zhiban/infrastructure/identity/sms-recovery/service.ts',
+      'lib/zhiban/infrastructure/onboarding/credentials.ts',
     ]);
     const consumers = files(resolve('lib')).filter(
       (path) => path.endsWith('.ts') || path.endsWith('.tsx'),
@@ -102,12 +107,13 @@ describe('Credential schema and security boundary STATIC (not real PostgreSQL ev
       if (source.includes('verifier-material'))
         expect(
           [...approved].some((value) => path.replaceAll('\\', '/').endsWith('/' + value)),
+          path,
         ).toBe(true);
       // Session authentication composition is the one new security-only consumer:
       // it captures the exact verified snapshot for issuance, never extracts PHC.
       if (/from ['"][^'"]*repositories\/credential(?:-records)?['"]/.test(source))
         expect(path.replaceAll('\\', '/')).toMatch(
-          /\/infrastructure\/identity\/(credentials\/credential-verifier|postgres\/repositories\/credential|sessions\/session-authenticator|composition\/(authentication|operator|root|membership-security)|recovery\/(composition|security|root))\.ts$/,
+          /\/infrastructure\/(?:onboarding\/credentials\.ts$|identity\/(credentials\/credential-verifier|postgres\/repositories\/credential|sessions\/session-authenticator|composition\/(authentication|operator|root|membership-security)|recovery\/(composition|security|root))\.ts$)/,
         );
       if (path.includes('domain'))
         expect(source).not.toMatch(/@node-rs\/argon2|PasswordVerifierHandle|verifier_material/);

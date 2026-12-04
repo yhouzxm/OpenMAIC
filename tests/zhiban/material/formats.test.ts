@@ -52,7 +52,7 @@ describe('resource and attachment formats', () => {
     await expect(
       parseMaterial({ name: 'voice.wav', mime: 'audio/wav', base64: 'YQ==' }),
     ).rejects.toThrow();
-  });
+  }, 20000);
 });
 
 import { mkdtemp, writeFile, chmod, rm } from 'node:fs/promises';

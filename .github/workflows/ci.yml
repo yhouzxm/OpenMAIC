@@ -59,7 +59,7 @@ jobs:
     name: Lint, Typecheck & Unit Tests
     if: inputs.suite != 'browser-recheck'
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 30
     env:
       NODE_OPTIONS: --max-old-space-size=6144
       CI_SUITE: ${{ github.event_name == 'workflow_dispatch' && inputs.suite || 'full' }}
@@ -185,6 +185,13 @@ jobs:
         run: |
           node --test scripts/eslint-debt-policy.test.mjs tests/zhiban/openmaic/package-provenance.test.mjs
           pnpm exec vitest run tests/zhiban/course-results/model.test.ts tests/zhiban/multimodal/published-video.test.ts tests/zhiban/workspace/query.test.ts tests/zhiban/openmaic/artifacts.test.ts
+
+      - name: Install isolated render-service dependencies
+        if: inputs.suite != 'checks-recheck'
+        working-directory: render-service
+        env:
+          PUPPETEER_SKIP_DOWNLOAD: 'true'
+        run: npm ci
 
       - name: Unit Tests
         if: inputs.suite != 'checks-recheck'

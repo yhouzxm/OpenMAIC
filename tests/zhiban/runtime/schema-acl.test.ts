@@ -1,4 +1,5 @@
 import { it, expect } from 'vitest';
+import { version as storageVersion } from '@/packages/@openmaic/storage/package.json';
 import { readFileSync, readdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { execFileSync } from 'node:child_process';
@@ -7,12 +8,14 @@ import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { validateSuiteReport, localVitestArguments, localPg16Passes } from './run-local.mjs';
 const sql = readFileSync('tests/zhiban/runtime/schema.sql', 'utf8');
-it('fixture inventory is outside the 14-migration candidate; exact public and column capabilities', () => {
+it('fixture inventory stays outside the production migration ledger; exact public and column capabilities', () => {
   expect(
-    readdirSync('lib/zhiban/infrastructure/identity/postgres/migrations').filter((n) =>
-      n.endsWith('.sql'),
+    readdirSync('lib/zhiban/infrastructure/identity/postgres/migrations').filter((name) =>
+      /runtime_contract_test/.test(
+        readFileSync(`lib/zhiban/infrastructure/identity/postgres/migrations/${name}`, 'utf8'),
+      ),
     ),
-  ).toHaveLength(14);
+  ).toEqual([]);
   expect(sql.match(/CREATE TABLE zhiban_runtime_contract_test\./g)).toHaveLength(6);
   expect(sql).toContain('FORCE ROW LEVEL SECURITY');
   expect(sql).toContain('DEFERRABLE INITIALLY DEFERRED');
@@ -176,6 +179,13 @@ it('LOCAL receipts reject mixed origin and tampered evidence without GitHub impe
       stdio: 'pipe',
     });
   try {
+    // Only the exact historical provider checkout can issue a C9 receipt.
+    // Current provider packages must fail closed, even under the same local flags.
+    if (storageVersion !== '0.37.3') {
+      expect(() => run('--receipt')).toThrow('C9 provider source pin rejected');
+      expect(() => readFileSync(path)).toThrow(/ENOENT/);
+      return;
+    }
     run('--receipt');
     const proof = JSON.parse(readFileSync(path, 'utf8'));
     expect(proof.executionMode).toBe('LOCAL');

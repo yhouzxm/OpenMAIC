@@ -125,7 +125,7 @@ describe('Bridge document protocol with real public providers', () => {
           ])
         ).rows,
       ).toEqual([{ scene_id: 'scene', asset_id: asset.ref }]);
-      expect(official.dsl).toBe('0.11.3');
+      expect(official.dsl).toBe('0.13.0');
       expect(DSL_VERSION).toBe('0.3.0');
       connect.mockClear();
       const invalid = { ...doc, dslVersion: official.dsl };

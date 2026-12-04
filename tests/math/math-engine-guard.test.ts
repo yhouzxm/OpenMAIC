@@ -19,7 +19,11 @@ const ALLOWLIST: Record<string, { kind: 'render-calls' | 'reviewed'; reason: str
   },
   'lib/edit/slide-edit-elements.ts': { kind: 'render-calls', reason: 'slide latex elements' },
   'lib/export/latex-to-omml.ts': { kind: 'render-calls', reason: 'PPTX export via Temml' },
-  'lib/quiz/math-text.ts': {
+  'lib/zhiban/infrastructure/lesson/formula.ts': {
+    kind: 'render-calls',
+    reason: 'project MathML to plain lesson text',
+  },
+  'packages/@openmaic/renderer/src/quiz/math-text.ts': {
     kind: 'render-calls',
     reason: 'quiz math (also the standalone player)',
   },

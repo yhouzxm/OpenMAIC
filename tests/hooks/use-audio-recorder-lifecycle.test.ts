@@ -35,6 +35,7 @@ function microphone() {
 }
 const recorders: FakeRecorder[] = [];
 class FakeRecorder {
+  static isTypeSupported = (mime: string) => mime === 'audio/webm';
   state: RecordingState = 'inactive';
   ondataavailable: ((event: { data: Blob }) => void) | null = null;
   onstop: (() => void) | null = null;

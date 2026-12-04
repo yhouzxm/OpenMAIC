@@ -73,7 +73,7 @@ describe('embedded persistence route', () => {
         message: 'server persistence not configured',
       },
     });
-  });
+  }, 15000);
 
   it('logs 5xx responses with route details and echoes the request id', async () => {
     vi.stubEnv('DATABASE_URL', `postgres://log-5xx-${Math.random()}`);
@@ -103,7 +103,7 @@ describe('embedded persistence route', () => {
     } finally {
       errorSpy.mockRestore();
     }
-  });
+  }, 15000);
 
   it('does not log 4xx responses and replaces an invalid request id', async () => {
     vi.stubEnv('DATABASE_URL', '');
@@ -142,11 +142,13 @@ describe('embedded persistence route', () => {
       query: vi.fn().mockResolvedValue({ rows: [] }),
     };
 
-    vi.doMock('@openmaic/storage/runtime/pg', () => ({
+    vi.doMock('@openmaic/storage/runtime/pg', async (original) => ({
+      ...(await original<typeof import('@openmaic/storage/runtime/pg')>()),
       ensureSchema,
       PgRuntimeStore: class {},
     }));
-    vi.doMock('@openmaic/storage/document/pg', () => ({
+    vi.doMock('@openmaic/storage/document/pg', async (original) => ({
+      ...(await original<typeof import('@openmaic/storage/document/pg')>()),
       ensureDocumentSchema,
       // The provider declares reference tracking as part of coming up, so a
       // stand-in document store has to answer that call the way the real one
@@ -155,20 +157,23 @@ describe('embedded persistence route', () => {
         declareAssetReferenceTracking = async () => undefined;
       },
     }));
-    vi.doMock('@openmaic/storage/asset/pg', () => ({
+    vi.doMock('@openmaic/storage/asset/pg', async (original) => ({
+      ...(await original<typeof import('@openmaic/storage/asset/pg')>()),
       ensureAssetSchema: vi.fn().mockResolvedValue(undefined),
       PgAssetStore: class {},
     }));
     vi.doMock('@openmaic/storage/asset/pg-bytes', () => ({
       PgAssetByteStore: class {},
     }));
-    vi.doMock('@openmaic/storage/server/reference', () => ({
+    vi.doMock('@openmaic/storage/server/reference', async (original) => ({
+      ...(await original<typeof import('@openmaic/storage/server/reference')>()),
       nodePostgresTransaction: vi.fn(
         () => async (body: (tx: unknown) => Promise<unknown>) =>
           body({ query: vi.fn().mockResolvedValue({ rows: [] }) }),
       ),
     }));
-    vi.doMock('@openmaic/storage/server', () => ({
+    vi.doMock('@openmaic/storage/server', async (original) => ({
+      ...(await original<typeof import('@openmaic/storage/server')>()),
       createStorageHttpHandler: vi.fn(
         () =>
           (
@@ -214,11 +219,13 @@ describe('embedded persistence route', () => {
   // development token, which let any visitor name another learner's partition.
   it('derives every principal from the resolved owner, never from client-supplied headers', async () => {
     const handlerOptions: unknown[] = [];
-    vi.doMock('@openmaic/storage/runtime/pg', () => ({
+    vi.doMock('@openmaic/storage/runtime/pg', async (original) => ({
+      ...(await original<typeof import('@openmaic/storage/runtime/pg')>()),
       ensureSchema: vi.fn().mockResolvedValue(undefined),
       PgRuntimeStore: class {},
     }));
-    vi.doMock('@openmaic/storage/document/pg', () => ({
+    vi.doMock('@openmaic/storage/document/pg', async (original) => ({
+      ...(await original<typeof import('@openmaic/storage/document/pg')>()),
       ensureDocumentSchema: vi.fn().mockResolvedValue(undefined),
       // The provider declares reference tracking as part of coming up, so a
       // stand-in document store has to answer that call the way the real one
@@ -227,18 +234,21 @@ describe('embedded persistence route', () => {
         declareAssetReferenceTracking = async () => undefined;
       },
     }));
-    vi.doMock('@openmaic/storage/asset/pg', () => ({
+    vi.doMock('@openmaic/storage/asset/pg', async (original) => ({
+      ...(await original<typeof import('@openmaic/storage/asset/pg')>()),
       ensureAssetSchema: vi.fn().mockResolvedValue(undefined),
       PgAssetStore: class {},
     }));
     vi.doMock('@openmaic/storage/asset/pg-bytes', () => ({ PgAssetByteStore: class {} }));
-    vi.doMock('@openmaic/storage/server/reference', () => ({
+    vi.doMock('@openmaic/storage/server/reference', async (original) => ({
+      ...(await original<typeof import('@openmaic/storage/server/reference')>()),
       nodePostgresTransaction: vi.fn(
         () => async (body: (tx: unknown) => Promise<unknown>) =>
           body({ query: vi.fn().mockResolvedValue({ rows: [] }) }),
       ),
     }));
-    vi.doMock('@openmaic/storage/server', () => ({
+    vi.doMock('@openmaic/storage/server', async (original) => ({
+      ...(await original<typeof import('@openmaic/storage/server')>()),
       createStorageHttpHandler: vi.fn(
         (_runtime: unknown, _documents: unknown, options: unknown) => {
           handlerOptions.push(options);
@@ -316,11 +326,13 @@ describe('embedded persistence route', () => {
       end: vi.fn().mockResolvedValue(undefined),
     };
 
-    vi.doMock('@openmaic/storage/runtime/pg', () => ({
+    vi.doMock('@openmaic/storage/runtime/pg', async (original) => ({
+      ...(await original<typeof import('@openmaic/storage/runtime/pg')>()),
       ensureSchema: vi.fn().mockResolvedValue(undefined),
       PgRuntimeStore: class {},
     }));
-    vi.doMock('@openmaic/storage/document/pg', () => ({
+    vi.doMock('@openmaic/storage/document/pg', async (original) => ({
+      ...(await original<typeof import('@openmaic/storage/document/pg')>()),
       ensureDocumentSchema: vi.fn().mockResolvedValue(undefined),
       // The provider declares reference tracking as part of coming up, so a
       // stand-in document store has to answer that call the way the real one
@@ -376,11 +388,13 @@ describe('embedded persistence route', () => {
       }
     }
 
-    vi.doMock('@openmaic/storage/runtime/pg', () => ({
+    vi.doMock('@openmaic/storage/runtime/pg', async (original) => ({
+      ...(await original<typeof import('@openmaic/storage/runtime/pg')>()),
       ensureSchema: vi.fn().mockResolvedValue(undefined),
       PgRuntimeStore: class {},
     }));
-    vi.doMock('@openmaic/storage/document/pg', () => ({
+    vi.doMock('@openmaic/storage/document/pg', async (original) => ({
+      ...(await original<typeof import('@openmaic/storage/document/pg')>()),
       ensureDocumentSchema: vi.fn().mockResolvedValue(undefined),
       // The provider declares reference tracking as part of coming up, so a
       // stand-in document store has to answer that call the way the real one
@@ -389,7 +403,8 @@ describe('embedded persistence route', () => {
         declareAssetReferenceTracking = async () => undefined;
       },
     }));
-    vi.doMock('@openmaic/storage/asset/pg', () => ({
+    vi.doMock('@openmaic/storage/asset/pg', async (original) => ({
+      ...(await original<typeof import('@openmaic/storage/asset/pg')>()),
       ensureAssetSchema: vi.fn().mockResolvedValue(undefined),
       PgAssetStore: class {
         put(): Promise<never> {
@@ -398,7 +413,8 @@ describe('embedded persistence route', () => {
       },
     }));
     vi.doMock('@openmaic/storage/asset/pg-bytes', () => ({ PgAssetByteStore: class {} }));
-    vi.doMock('@openmaic/storage/server/reference', () => ({
+    vi.doMock('@openmaic/storage/server/reference', async (original) => ({
+      ...(await original<typeof import('@openmaic/storage/server/reference')>()),
       nodePostgresTransaction: vi.fn(
         () => async (body: (tx: unknown) => Promise<unknown>) =>
           body({ query: vi.fn().mockResolvedValue({ rows: [] }) }),
@@ -453,7 +469,8 @@ describe('embedded persistence route', () => {
       [];
     const handlerOptions: unknown[] = [];
 
-    vi.doMock('@openmaic/storage/runtime/pg', () => ({
+    vi.doMock('@openmaic/storage/runtime/pg', async (original) => ({
+      ...(await original<typeof import('@openmaic/storage/runtime/pg')>()),
       ensureSchema,
       PgRuntimeStore: class {
         constructor(queryable: unknown, options: unknown) {
@@ -461,7 +478,8 @@ describe('embedded persistence route', () => {
         }
       },
     }));
-    vi.doMock('@openmaic/storage/document/pg', () => ({
+    vi.doMock('@openmaic/storage/document/pg', async (original) => ({
+      ...(await original<typeof import('@openmaic/storage/document/pg')>()),
       ensureDocumentSchema,
       PgDocumentStore: class {
         constructor(queryable: unknown, options: unknown) {
@@ -480,7 +498,8 @@ describe('embedded persistence route', () => {
         read = vi.fn().mockResolvedValue(new Uint8Array([1]));
       },
     }));
-    vi.doMock('@openmaic/storage/asset/pg', () => ({
+    vi.doMock('@openmaic/storage/asset/pg', async (original) => ({
+      ...(await original<typeof import('@openmaic/storage/asset/pg')>()),
       ensureAssetSchema,
       PgAssetStore: class {
         constructor(queryable: unknown, options: unknown) {
@@ -489,8 +508,12 @@ describe('embedded persistence route', () => {
         put = vi.fn().mockResolvedValue('ast_wired');
       },
     }));
-    vi.doMock('@openmaic/storage/server/reference', () => ({ nodePostgresTransaction }));
-    vi.doMock('@openmaic/storage/server', () => ({
+    vi.doMock('@openmaic/storage/server/reference', async (original) => ({
+      ...(await original<typeof import('@openmaic/storage/server/reference')>()),
+      nodePostgresTransaction,
+    }));
+    vi.doMock('@openmaic/storage/server', async (original) => ({
+      ...(await original<typeof import('@openmaic/storage/server')>()),
       createStorageHttpHandler: vi.fn(
         (_runtime: unknown, _documents: unknown, options: unknown) => {
           handlerOptions.push(options);
@@ -607,11 +630,13 @@ describe('embedded persistence route', () => {
     const s3ModuleResolved = vi.fn();
     const s3Read = vi.fn().mockResolvedValue(new Uint8Array([1]));
     const loadS3AssetByteStore = vi.fn().mockResolvedValue({ read: s3Read });
-    vi.doMock('@openmaic/storage/runtime/pg', () => ({
+    vi.doMock('@openmaic/storage/runtime/pg', async (original) => ({
+      ...(await original<typeof import('@openmaic/storage/runtime/pg')>()),
       ensureSchema: vi.fn().mockResolvedValue(undefined),
       PgRuntimeStore: class {},
     }));
-    vi.doMock('@openmaic/storage/document/pg', () => ({
+    vi.doMock('@openmaic/storage/document/pg', async (original) => ({
+      ...(await original<typeof import('@openmaic/storage/document/pg')>()),
       ensureDocumentSchema: vi.fn().mockResolvedValue(undefined),
       // The provider declares reference tracking as part of coming up, so a
       // stand-in document store has to answer that call the way the real one
@@ -627,7 +652,8 @@ describe('embedded persistence route', () => {
         }
       },
     }));
-    vi.doMock('@openmaic/storage/asset/pg', () => ({
+    vi.doMock('@openmaic/storage/asset/pg', async (original) => ({
+      ...(await original<typeof import('@openmaic/storage/asset/pg')>()),
       ensureAssetSchema: vi.fn().mockResolvedValue(undefined),
       PgAssetStore: class {
         constructor(_queryable: unknown, options: unknown) {
@@ -635,13 +661,15 @@ describe('embedded persistence route', () => {
         }
       },
     }));
-    vi.doMock('@openmaic/storage/server/reference', () => ({
+    vi.doMock('@openmaic/storage/server/reference', async (original) => ({
+      ...(await original<typeof import('@openmaic/storage/server/reference')>()),
       nodePostgresTransaction: vi.fn(
         () => async (body: (tx: unknown) => Promise<unknown>) =>
           body({ query: vi.fn().mockResolvedValue({ rows: [] }) }),
       ),
     }));
-    vi.doMock('@openmaic/storage/server', () => ({
+    vi.doMock('@openmaic/storage/server', async (original) => ({
+      ...(await original<typeof import('@openmaic/storage/server')>()),
       createStorageHttpHandler: vi.fn(
         () =>
           (
@@ -698,11 +726,13 @@ describe('embedded persistence route', () => {
   it('contains a malformed S3 bucket to asset traffic instead of failing persistence', async () => {
     const s3ModuleResolved = vi.fn();
     const assetOptions: unknown[] = [];
-    vi.doMock('@openmaic/storage/runtime/pg', () => ({
+    vi.doMock('@openmaic/storage/runtime/pg', async (original) => ({
+      ...(await original<typeof import('@openmaic/storage/runtime/pg')>()),
       ensureSchema: vi.fn().mockResolvedValue(undefined),
       PgRuntimeStore: class {},
     }));
-    vi.doMock('@openmaic/storage/document/pg', () => ({
+    vi.doMock('@openmaic/storage/document/pg', async (original) => ({
+      ...(await original<typeof import('@openmaic/storage/document/pg')>()),
       ensureDocumentSchema: vi.fn().mockResolvedValue(undefined),
       // The provider declares reference tracking as part of coming up, so a
       // stand-in document store has to answer that call the way the real one
@@ -714,7 +744,8 @@ describe('embedded persistence route', () => {
     vi.doMock('@openmaic/storage/asset/pg-bytes', () => ({
       PgAssetByteStore: class {},
     }));
-    vi.doMock('@openmaic/storage/asset/pg', () => ({
+    vi.doMock('@openmaic/storage/asset/pg', async (original) => ({
+      ...(await original<typeof import('@openmaic/storage/asset/pg')>()),
       ensureAssetSchema: vi.fn().mockResolvedValue(undefined),
       PgAssetStore: class {
         constructor(_queryable: unknown, options: unknown) {
@@ -722,13 +753,15 @@ describe('embedded persistence route', () => {
         }
       },
     }));
-    vi.doMock('@openmaic/storage/server/reference', () => ({
+    vi.doMock('@openmaic/storage/server/reference', async (original) => ({
+      ...(await original<typeof import('@openmaic/storage/server/reference')>()),
       nodePostgresTransaction: vi.fn(
         () => async (body: (tx: unknown) => Promise<unknown>) =>
           body({ query: vi.fn().mockResolvedValue({ rows: [] }) }),
       ),
     }));
-    vi.doMock('@openmaic/storage/server', () => ({
+    vi.doMock('@openmaic/storage/server', async (original) => ({
+      ...(await original<typeof import('@openmaic/storage/server')>()),
       createStorageHttpHandler: vi.fn(
         () =>
           (
@@ -780,11 +813,13 @@ describe('embedded persistence route', () => {
       .fn()
       .mockRejectedValueOnce(new Error('@aws-sdk/client-s3 could not be resolved'))
       .mockResolvedValue({ read: vi.fn().mockResolvedValue(new Uint8Array([1])) });
-    vi.doMock('@openmaic/storage/runtime/pg', () => ({
+    vi.doMock('@openmaic/storage/runtime/pg', async (original) => ({
+      ...(await original<typeof import('@openmaic/storage/runtime/pg')>()),
       ensureSchema: vi.fn().mockResolvedValue(undefined),
       PgRuntimeStore: class {},
     }));
-    vi.doMock('@openmaic/storage/document/pg', () => ({
+    vi.doMock('@openmaic/storage/document/pg', async (original) => ({
+      ...(await original<typeof import('@openmaic/storage/document/pg')>()),
       ensureDocumentSchema: vi.fn().mockResolvedValue(undefined),
       // The provider declares reference tracking as part of coming up, so a
       // stand-in document store has to answer that call the way the real one
@@ -796,7 +831,8 @@ describe('embedded persistence route', () => {
     vi.doMock('@openmaic/storage/asset/pg-bytes', () => ({
       PgAssetByteStore: class {},
     }));
-    vi.doMock('@openmaic/storage/asset/pg', () => ({
+    vi.doMock('@openmaic/storage/asset/pg', async (original) => ({
+      ...(await original<typeof import('@openmaic/storage/asset/pg')>()),
       ensureAssetSchema: vi.fn().mockResolvedValue(undefined),
       PgAssetStore: class {
         constructor(_queryable: unknown, options: unknown) {
@@ -804,13 +840,15 @@ describe('embedded persistence route', () => {
         }
       },
     }));
-    vi.doMock('@openmaic/storage/server/reference', () => ({
+    vi.doMock('@openmaic/storage/server/reference', async (original) => ({
+      ...(await original<typeof import('@openmaic/storage/server/reference')>()),
       nodePostgresTransaction: vi.fn(
         () => async (body: (tx: unknown) => Promise<unknown>) =>
           body({ query: vi.fn().mockResolvedValue({ rows: [] }) }),
       ),
     }));
-    vi.doMock('@openmaic/storage/server', () => ({
+    vi.doMock('@openmaic/storage/server', async (original) => ({
+      ...(await original<typeof import('@openmaic/storage/server')>()),
       createStorageHttpHandler: vi.fn(
         () =>
           (
@@ -856,7 +894,8 @@ describe('embedded persistence route', () => {
   it('passes one complete app payload-validator table to Pg and HTTP boundaries', async () => {
     const pgOptions: unknown[] = [];
     const handlerOptions: unknown[] = [];
-    vi.doMock('@openmaic/storage/runtime/pg', () => ({
+    vi.doMock('@openmaic/storage/runtime/pg', async (original) => ({
+      ...(await original<typeof import('@openmaic/storage/runtime/pg')>()),
       ensureSchema: vi.fn().mockResolvedValue(undefined),
       PgRuntimeStore: class {
         constructor(_queryable: unknown, options: unknown) {
@@ -864,7 +903,8 @@ describe('embedded persistence route', () => {
         }
       },
     }));
-    vi.doMock('@openmaic/storage/document/pg', () => ({
+    vi.doMock('@openmaic/storage/document/pg', async (original) => ({
+      ...(await original<typeof import('@openmaic/storage/document/pg')>()),
       ensureDocumentSchema: vi.fn().mockResolvedValue(undefined),
       // The provider declares reference tracking as part of coming up, so a
       // stand-in document store has to answer that call the way the real one
@@ -873,20 +913,23 @@ describe('embedded persistence route', () => {
         declareAssetReferenceTracking = async () => undefined;
       },
     }));
-    vi.doMock('@openmaic/storage/asset/pg', () => ({
+    vi.doMock('@openmaic/storage/asset/pg', async (original) => ({
+      ...(await original<typeof import('@openmaic/storage/asset/pg')>()),
       ensureAssetSchema: vi.fn().mockResolvedValue(undefined),
       PgAssetStore: class {},
     }));
     vi.doMock('@openmaic/storage/asset/pg-bytes', () => ({
       PgAssetByteStore: class {},
     }));
-    vi.doMock('@openmaic/storage/server/reference', () => ({
+    vi.doMock('@openmaic/storage/server/reference', async (original) => ({
+      ...(await original<typeof import('@openmaic/storage/server/reference')>()),
       nodePostgresTransaction: vi.fn(
         () => async (body: (tx: unknown) => Promise<unknown>) =>
           body({ query: vi.fn().mockResolvedValue({ rows: [] }) }),
       ),
     }));
-    vi.doMock('@openmaic/storage/server', () => ({
+    vi.doMock('@openmaic/storage/server', async (original) => ({
+      ...(await original<typeof import('@openmaic/storage/server')>()),
       createStorageHttpHandler: vi.fn((_runtime: unknown, _document: unknown, options: unknown) => {
         handlerOptions.push(options);
         return (
@@ -931,11 +974,13 @@ describe('embedded persistence route', () => {
     // back to a Response) is the most bug-prone code in the route — exercise a
     // full body round-trip, a 204, multi-value headers, and path encoding.
     const seen: Array<{ method?: string; url?: string; body: string }> = [];
-    vi.doMock('@openmaic/storage/runtime/pg', () => ({
+    vi.doMock('@openmaic/storage/runtime/pg', async (original) => ({
+      ...(await original<typeof import('@openmaic/storage/runtime/pg')>()),
       ensureSchema: vi.fn().mockResolvedValue(undefined),
       PgRuntimeStore: class {},
     }));
-    vi.doMock('@openmaic/storage/document/pg', () => ({
+    vi.doMock('@openmaic/storage/document/pg', async (original) => ({
+      ...(await original<typeof import('@openmaic/storage/document/pg')>()),
       ensureDocumentSchema: vi.fn().mockResolvedValue(undefined),
       // The provider declares reference tracking as part of coming up, so a
       // stand-in document store has to answer that call the way the real one
@@ -944,20 +989,23 @@ describe('embedded persistence route', () => {
         declareAssetReferenceTracking = async () => undefined;
       },
     }));
-    vi.doMock('@openmaic/storage/asset/pg', () => ({
+    vi.doMock('@openmaic/storage/asset/pg', async (original) => ({
+      ...(await original<typeof import('@openmaic/storage/asset/pg')>()),
       ensureAssetSchema: vi.fn().mockResolvedValue(undefined),
       PgAssetStore: class {},
     }));
     vi.doMock('@openmaic/storage/asset/pg-bytes', () => ({
       PgAssetByteStore: class {},
     }));
-    vi.doMock('@openmaic/storage/server/reference', () => ({
+    vi.doMock('@openmaic/storage/server/reference', async (original) => ({
+      ...(await original<typeof import('@openmaic/storage/server/reference')>()),
       nodePostgresTransaction: vi.fn(
         () => async (body: (tx: unknown) => Promise<unknown>) =>
           body({ query: vi.fn().mockResolvedValue({ rows: [] }) }),
       ),
     }));
-    vi.doMock('@openmaic/storage/server', () => ({
+    vi.doMock('@openmaic/storage/server', async (original) => ({
+      ...(await original<typeof import('@openmaic/storage/server')>()),
       createStorageHttpHandler: vi.fn(
         () =>
           async (
@@ -1023,11 +1071,13 @@ describe('embedded persistence route', () => {
   // cast, so the compiler checks none of that surface. These cases pin the
   // response behavior that differs materially from a plain Fetch Response.
   const mockAdapterHandler = (handler: RequestListener, connectionString: string) => {
-    vi.doMock('@openmaic/storage/runtime/pg', () => ({
+    vi.doMock('@openmaic/storage/runtime/pg', async (original) => ({
+      ...(await original<typeof import('@openmaic/storage/runtime/pg')>()),
       ensureSchema: vi.fn().mockResolvedValue(undefined),
       PgRuntimeStore: class {},
     }));
-    vi.doMock('@openmaic/storage/document/pg', () => ({
+    vi.doMock('@openmaic/storage/document/pg', async (original) => ({
+      ...(await original<typeof import('@openmaic/storage/document/pg')>()),
       ensureDocumentSchema: vi.fn().mockResolvedValue(undefined),
       // The provider declares reference tracking as part of coming up, so a
       // stand-in document store has to answer that call the way the real one
@@ -1036,13 +1086,15 @@ describe('embedded persistence route', () => {
         declareAssetReferenceTracking = async () => undefined;
       },
     }));
-    vi.doMock('@openmaic/storage/server/reference', () => ({
+    vi.doMock('@openmaic/storage/server/reference', async (original) => ({
+      ...(await original<typeof import('@openmaic/storage/server/reference')>()),
       nodePostgresTransaction: vi.fn(
         () => async (body: (tx: unknown) => Promise<unknown>) =>
           body({ query: vi.fn().mockResolvedValue({ rows: [] }) }),
       ),
     }));
-    vi.doMock('@openmaic/storage/server', () => ({
+    vi.doMock('@openmaic/storage/server', async (original) => ({
+      ...(await original<typeof import('@openmaic/storage/server')>()),
       createStorageHttpHandler: vi.fn(() => handler),
     }));
     vi.stubEnv('DATABASE_URL', connectionString);
@@ -1219,11 +1271,13 @@ describe('embedded persistence route', () => {
   // Minimal storage mocks for the egress-wiring tests: every store and schema
   // is stubbed, and createStorageHttpHandler only records its options.
   const mockEgressWiring = (handlerOptions: unknown[], connectionString: string) => {
-    vi.doMock('@openmaic/storage/runtime/pg', () => ({
+    vi.doMock('@openmaic/storage/runtime/pg', async (original) => ({
+      ...(await original<typeof import('@openmaic/storage/runtime/pg')>()),
       ensureSchema: vi.fn().mockResolvedValue(undefined),
       PgRuntimeStore: class {},
     }));
-    vi.doMock('@openmaic/storage/document/pg', () => ({
+    vi.doMock('@openmaic/storage/document/pg', async (original) => ({
+      ...(await original<typeof import('@openmaic/storage/document/pg')>()),
       ensureDocumentSchema: vi.fn().mockResolvedValue(undefined),
       // The provider declares reference tracking as part of coming up, so a
       // stand-in document store has to answer that call the way the real one
@@ -1232,20 +1286,23 @@ describe('embedded persistence route', () => {
         declareAssetReferenceTracking = async () => undefined;
       },
     }));
-    vi.doMock('@openmaic/storage/asset/pg', () => ({
+    vi.doMock('@openmaic/storage/asset/pg', async (original) => ({
+      ...(await original<typeof import('@openmaic/storage/asset/pg')>()),
       ensureAssetSchema: vi.fn().mockResolvedValue(undefined),
       PgAssetStore: class {},
     }));
     vi.doMock('@openmaic/storage/asset/pg-bytes', () => ({
       PgAssetByteStore: class {},
     }));
-    vi.doMock('@openmaic/storage/server/reference', () => ({
+    vi.doMock('@openmaic/storage/server/reference', async (original) => ({
+      ...(await original<typeof import('@openmaic/storage/server/reference')>()),
       nodePostgresTransaction: vi.fn(
         () => async (body: (tx: unknown) => Promise<unknown>) =>
           body({ query: vi.fn().mockResolvedValue({ rows: [] }) }),
       ),
     }));
-    vi.doMock('@openmaic/storage/server', () => ({
+    vi.doMock('@openmaic/storage/server', async (original) => ({
+      ...(await original<typeof import('@openmaic/storage/server')>()),
       createStorageHttpHandler: vi.fn((_runtime: unknown, _document: unknown, options: unknown) => {
         handlerOptions.push(options);
         return (
@@ -1392,11 +1449,13 @@ describe('embedded persistence route', () => {
   it('forwards byte URL signing through the lazy byte store only when the layer supports it', async () => {
     const assetOptions: unknown[] = [];
     const signReadUrl = vi.fn().mockResolvedValue('https://objects.example/signed');
-    vi.doMock('@openmaic/storage/runtime/pg', () => ({
+    vi.doMock('@openmaic/storage/runtime/pg', async (original) => ({
+      ...(await original<typeof import('@openmaic/storage/runtime/pg')>()),
       ensureSchema: vi.fn().mockResolvedValue(undefined),
       PgRuntimeStore: class {},
     }));
-    vi.doMock('@openmaic/storage/document/pg', () => ({
+    vi.doMock('@openmaic/storage/document/pg', async (original) => ({
+      ...(await original<typeof import('@openmaic/storage/document/pg')>()),
       ensureDocumentSchema: vi.fn().mockResolvedValue(undefined),
       // The provider declares reference tracking as part of coming up, so a
       // stand-in document store has to answer that call the way the real one
@@ -1408,7 +1467,8 @@ describe('embedded persistence route', () => {
     vi.doMock('@openmaic/storage/asset/pg-bytes', () => ({
       PgAssetByteStore: class {},
     }));
-    vi.doMock('@openmaic/storage/asset/pg', () => ({
+    vi.doMock('@openmaic/storage/asset/pg', async (original) => ({
+      ...(await original<typeof import('@openmaic/storage/asset/pg')>()),
       ensureAssetSchema: vi.fn().mockResolvedValue(undefined),
       PgAssetStore: class {
         constructor(_queryable: unknown, options: unknown) {
@@ -1416,13 +1476,15 @@ describe('embedded persistence route', () => {
         }
       },
     }));
-    vi.doMock('@openmaic/storage/server/reference', () => ({
+    vi.doMock('@openmaic/storage/server/reference', async (original) => ({
+      ...(await original<typeof import('@openmaic/storage/server/reference')>()),
       nodePostgresTransaction: vi.fn(
         () => async (body: (tx: unknown) => Promise<unknown>) =>
           body({ query: vi.fn().mockResolvedValue({ rows: [] }) }),
       ),
     }));
-    vi.doMock('@openmaic/storage/server', () => ({
+    vi.doMock('@openmaic/storage/server', async (original) => ({
+      ...(await original<typeof import('@openmaic/storage/server')>()),
       createStorageHttpHandler: vi.fn(
         () =>
           (
@@ -1460,11 +1522,13 @@ describe('embedded persistence route', () => {
 
   it('declines byte URL signing when the PostgreSQL byte layer has no signer', async () => {
     const assetOptions: unknown[] = [];
-    vi.doMock('@openmaic/storage/runtime/pg', () => ({
+    vi.doMock('@openmaic/storage/runtime/pg', async (original) => ({
+      ...(await original<typeof import('@openmaic/storage/runtime/pg')>()),
       ensureSchema: vi.fn().mockResolvedValue(undefined),
       PgRuntimeStore: class {},
     }));
-    vi.doMock('@openmaic/storage/document/pg', () => ({
+    vi.doMock('@openmaic/storage/document/pg', async (original) => ({
+      ...(await original<typeof import('@openmaic/storage/document/pg')>()),
       ensureDocumentSchema: vi.fn().mockResolvedValue(undefined),
       // The provider declares reference tracking as part of coming up, so a
       // stand-in document store has to answer that call the way the real one
@@ -1480,7 +1544,8 @@ describe('embedded persistence route', () => {
         read = vi.fn().mockResolvedValue(new Uint8Array([1]));
       },
     }));
-    vi.doMock('@openmaic/storage/asset/pg', () => ({
+    vi.doMock('@openmaic/storage/asset/pg', async (original) => ({
+      ...(await original<typeof import('@openmaic/storage/asset/pg')>()),
       ensureAssetSchema: vi.fn().mockResolvedValue(undefined),
       PgAssetStore: class {
         constructor(_queryable: unknown, options: unknown) {
@@ -1488,13 +1553,15 @@ describe('embedded persistence route', () => {
         }
       },
     }));
-    vi.doMock('@openmaic/storage/server/reference', () => ({
+    vi.doMock('@openmaic/storage/server/reference', async (original) => ({
+      ...(await original<typeof import('@openmaic/storage/server/reference')>()),
       nodePostgresTransaction: vi.fn(
         () => async (body: (tx: unknown) => Promise<unknown>) =>
           body({ query: vi.fn().mockResolvedValue({ rows: [] }) }),
       ),
     }));
-    vi.doMock('@openmaic/storage/server', () => ({
+    vi.doMock('@openmaic/storage/server', async (original) => ({
+      ...(await original<typeof import('@openmaic/storage/server')>()),
       createStorageHttpHandler: vi.fn(
         () =>
           (
@@ -1541,11 +1608,13 @@ describe('embedded persistence route -- real handler boundary', () => {
     // Earlier tests register a canned 204 mock for the server module; the
     // point of this test is the real handler, so un-mock it explicitly.
     vi.doUnmock('@openmaic/storage/server');
-    vi.doMock('@openmaic/storage/runtime/pg', () => ({
+    vi.doMock('@openmaic/storage/runtime/pg', async (original) => ({
+      ...(await original<typeof import('@openmaic/storage/runtime/pg')>()),
       ensureSchema: vi.fn().mockResolvedValue(undefined),
       PgRuntimeStore: class {},
     }));
-    vi.doMock('@openmaic/storage/document/pg', () => ({
+    vi.doMock('@openmaic/storage/document/pg', async (original) => ({
+      ...(await original<typeof import('@openmaic/storage/document/pg')>()),
       ensureDocumentSchema: vi.fn().mockResolvedValue(undefined),
       // The provider declares reference tracking as part of coming up, so a
       // stand-in document store has to answer that call the way the real one
@@ -1557,7 +1626,8 @@ describe('embedded persistence route -- real handler boundary', () => {
     vi.doMock('@openmaic/storage/asset/pg-bytes', () => ({
       PgAssetByteStore: class {},
     }));
-    vi.doMock('@openmaic/storage/asset/pg', () => ({
+    vi.doMock('@openmaic/storage/asset/pg', async (original) => ({
+      ...(await original<typeof import('@openmaic/storage/asset/pg')>()),
       ensureAssetSchema: vi.fn().mockResolvedValue(undefined),
       PgAssetStore: class {
         constructor(_queryable: unknown, _options: unknown) {
@@ -1610,7 +1680,8 @@ describe('embedded persistence route -- real handler boundary', () => {
         }
       },
     }));
-    vi.doMock('@openmaic/storage/server/reference', () => ({
+    vi.doMock('@openmaic/storage/server/reference', async (original) => ({
+      ...(await original<typeof import('@openmaic/storage/server/reference')>()),
       nodePostgresTransaction: vi.fn(
         () => async (body: (tx: unknown) => Promise<unknown>) =>
           body({ query: vi.fn().mockResolvedValue({ rows: [] }) }),

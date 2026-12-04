@@ -12,6 +12,17 @@ import nextTs from 'eslint-config-next/typescript';
 // silently drop those blocks' own module boundaries.
 const AI_SDK_DYNAMIC_IMPORT_BAN = [
   {
+    selector: "CallExpression[callee.name='require'] > Literal[value='ai']",
+    message:
+      'Call the model through callLLM / streamLLM in @/lib/ai/llm instead of requiring the AI SDK.',
+  },
+  {
+    selector:
+      "CallExpression[callee.name='require'] > TemplateLiteral > TemplateElement[value.cooked='ai']",
+    message:
+      'Call the model through callLLM / streamLLM in @/lib/ai/llm instead of requiring the AI SDK.',
+  },
+  {
     selector: "ImportExpression > Literal[value='ai']",
     message:
       "Call the model through callLLM / streamLLM in @/lib/ai/llm instead of importing the AI SDK dynamically. A dynamic import('ai') reaches the same generateText / streamText and skips usage accounting, the LLM_THINKING_DISABLED kill switch and per-provider thinking resolution.",
@@ -620,8 +631,7 @@ const eslintConfig = defineConfig([
   //     namespace import when `importNames` is set, since the namespace would
   //     carry the restricted name
   //   - `require('ai')`                    → the repo-wide
-  //     `@typescript-eslint/no-require-imports` (inherited from
-  //     eslint-config-next/typescript) already forbids require() anywhere
+  //     syntax guard also covers CommonJS files where general require() is allowed
   //   - `await import('ai')`               → the no-restricted-syntax block below
   // An `eslint-disable` comment defeats any of them, which is the point: the
   // bypass has to be written down where a reviewer sees it.

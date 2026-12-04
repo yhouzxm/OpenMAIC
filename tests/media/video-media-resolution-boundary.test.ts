@@ -70,7 +70,11 @@ describe('video media resolution boundary', () => {
       /import\s+\{[^}]*\bresolveVideoMediaForElement\b[^}]*\}\s+from\s+'@\/lib\/media\/media-task-resolution'/,
     );
     expect(source).toMatch(
-      /el\.type === 'video'[\s\S]{0,200}?resolveVideoMediaForElement\([\s\S]{0,300}?documentElements/,
+      /video:\s*\(el, id, elements\)\s*=>\s*resolveVideoMediaForElement\([^,]+, el, id, elements\)/,
+    );
+    const builder = readFileSync(join(process.cwd(), 'lib/export/pptx-builder.ts'), 'utf8');
+    expect(builder).toMatch(
+      /el\.type === 'video'\s*\?\s*media!\.video\(el, stageId, documentElements\)/,
     );
   });
 });

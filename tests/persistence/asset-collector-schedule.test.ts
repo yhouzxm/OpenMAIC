@@ -160,7 +160,8 @@ function mockStorage(collect: () => Promise<Partial<CollectionPass>>): Harness {
       }
     },
   }));
-  vi.doMock('@openmaic/storage/asset/pg', () => ({
+  vi.doMock('@openmaic/storage/asset/pg', async (original) => ({
+    ...(await original<typeof import('@openmaic/storage/asset/pg')>()),
     ensureAssetSchema: harness.ensureAssetSchema,
     PgAssetStore: class {},
   }));

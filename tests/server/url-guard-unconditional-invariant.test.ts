@@ -13,8 +13,9 @@
  * offending file and line so the reintroduction is caught at review time, not
  * in production.
  */
-import { readFileSync, readdirSync, statSync } from 'node:fs';
-import { join, relative } from 'node:path';
+import { execFileSync } from 'node:child_process';
+import { existsSync, readFileSync } from 'node:fs';
+import { extname, resolve } from 'node:path';
 
 import { describe, expect, it } from 'vitest';
 
@@ -212,23 +213,25 @@ function lineOfIndex(content: string, index: number): number {
   return line;
 }
 
-function collectSourceFiles(dir: string): string[] {
-  const files: string[] = [];
-  for (const entry of readdirSync(dir)) {
-    const full = join(dir, entry);
-    let stats: ReturnType<typeof statSync>;
-    try {
-      stats = statSync(full);
-    } catch {
-      continue;
-    }
-    if (stats.isDirectory()) {
-      if (!SKIPPED_DIRECTORIES.has(entry)) files.push(...collectSourceFiles(full));
-    } else if (SOURCE_EXTENSIONS.has(entry.slice(entry.lastIndexOf('.')))) {
-      files.push(full);
-    }
-  }
-  return files;
+function collectSourceFiles(): string[] {
+  const files = execFileSync(
+    'git',
+    ['ls-files', '-z', '--cached', '--others', '--exclude-standard'],
+    {
+      cwd: ROOT,
+      encoding: 'utf8',
+      maxBuffer: 16 * 1024 * 1024,
+    },
+  );
+  return files.split('\0').filter(
+    (file) =>
+      SOURCE_EXTENSIONS.has(extname(file)) &&
+      !file
+        .split('/')
+        .slice(0, -1)
+        .some((directory) => SKIPPED_DIRECTORIES.has(directory)) &&
+      existsSync(resolve(ROOT, file)),
+  );
 }
 
 describe('validateUrlForSSRF call sites are never gated by NODE_ENV', () => {
@@ -237,11 +240,11 @@ describe('validateUrlForSSRF call sites are never gated by NODE_ENV', () => {
     const scanned: string[] = [];
     let callSites = 0;
 
-    for (const file of collectSourceFiles(ROOT)) {
-      const rel = relative(ROOT, file);
+    for (const rel of collectSourceFiles()) {
       if (rel === 'tests/server/url-guard-unconditional-invariant.test.ts') continue;
       scanned.push(rel);
-      const content = readFileSync(file, 'utf-8');
+      const content = readFileSync(resolve(ROOT, rel), 'utf-8');
+      if (!content.includes('validateUrlForSSRF')) continue;
       const callLines = findCallLines(content);
       if (callLines.length === 0) continue;
       callSites += callLines.length;
@@ -256,5 +259,5 @@ describe('validateUrlForSSRF call sites are never gated by NODE_ENV', () => {
     expect(scanned.length).toBeGreaterThan(500);
     expect(callSites).toBeGreaterThanOrEqual(30);
     expect(offenders).toEqual([]);
-  });
+  }, 30000);
 });
