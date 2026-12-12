@@ -16,7 +16,7 @@ import {
   authoringBindings,
   isAuthoringOwner,
 } from '../authoring/host';
-import type { QuizService } from '../../application/quiz/service';
+import type { LearningService } from '../../application/learning/service';
 import { AcademicError } from '../../domain/academic/model';
 import { QUIZ_PROJECTION_VERSION, quizProjection } from './quiz-projection';
 /** Thin host over the upstream durable run engine. No second generation scheduler. */
@@ -45,6 +45,7 @@ import type { GenerationRunInput } from '@/lib/server/generation/run/types';
 function safeRun(run: Parameters<typeof runSnapshot>[0]) {
   return {
     ...runSnapshot(run),
+    chapterId: run.hostAttributes?.chapterId ?? null,
     error: run.error ? { errorCode: run.error.errorCode ?? 'GENERATION_FAILED' } : null,
   };
 }
@@ -62,7 +63,7 @@ export class LessonService {
   private materialExtractor: ReturnType<typeof startOwnerMaterialExtractor> | null = null;
   constructor(
     private readonly content: ContentService,
-    private readonly quizzes?: QuizService,
+    private readonly learning: LearningService,
   ) {}
   private owner(x: ContentContext, quiz = false) {
     return `${quiz ? 'quiz' : 'lesson'}:${hash(`${x.tenant}:${x.offering}:${x.member}`)}`;
@@ -138,9 +139,15 @@ export class LessonService {
           'INSERT INTO zhiban_lesson_runs(owner_id,command_key,intent_digest,run_id,tenant_id,offering_id,member_id) VALUES($1,$2,$3,$4,$5,$6,$7)',
           [c.ownerId, key, intent, c.runId, x.tenant, x.offering, x.member],
         );
+        const chapterId = !isAuthoringOwner(c.ownerId) && c.request.headers.get('x-lesson-chapter');
         return {
           allow: true,
-          attributes: { tenant: x.tenant, offering: x.offering, member: x.member },
+          attributes: {
+            tenant: x.tenant,
+            offering: x.offering,
+            member: x.member,
+            ...(chapterId ? { chapterId } : {}),
+          },
         };
       },
       wrapExecution: async (c, execute) => {
@@ -228,7 +235,22 @@ export class LessonService {
   private async handleScoped(x: ContentContext, request: Request, value?: unknown) {
     const url = new URL(request.url);
     const quiz = url.searchParams.get('kind') === 'quiz';
-    requireContent(!url.search || url.search === '?kind=quiz');
+    const chapterId = url.searchParams.get('chapter');
+    requireContent(
+      [...url.searchParams.keys()].every(
+        (key) => (key === 'kind' || key === 'chapter') && url.searchParams.getAll(key).length === 1,
+      ) &&
+        (!url.searchParams.has('kind') || quiz),
+    );
+    if (chapterId !== null)
+      requireContent(
+        request.method === 'GET' && /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/.test(chapterId),
+      );
+    const outline = () =>
+      this.learning.outline(
+        { handle: x.handle, tenantId: x.tenant, actorMembershipId: x.member },
+        x.offering,
+      );
     const owner = this.owner(x, quiz);
     // All reads are teacher-only too; no native capability-by-id read is public here.
     await this.content.authoring(x, async () => {});
@@ -239,26 +261,45 @@ export class LessonService {
     if (request.method === 'GET') {
       const rows = (
         await this.native.query(
-          'SELECT run_id FROM zhiban_lesson_runs WHERE owner_id=$1 ORDER BY created_at DESC,run_id DESC LIMIT 20',
-          [owner],
+          `SELECT l.run_id FROM zhiban_lesson_runs l JOIN generation_runs g ON g.id=l.run_id AND g.owner_id=l.owner_id
+           WHERE l.owner_id=$1 AND ($2::text IS NULL OR g.host_attributes->>'chapterId'=$2)
+           ORDER BY l.created_at DESC,l.run_id DESC LIMIT 20`,
+          [owner, chapterId],
         )
       ).rows;
       const runs = [];
       for (const row of rows) {
         const run = await readGenerationRun(row.run_id, owner);
-        if (run)
-          runs.push({
-            ...runSnapshot(run),
-            error: run.error ? { errorCode: run.error.errorCode ?? 'GENERATION_FAILED' } : null,
-          });
+        if (run) runs.push(safeRun(run));
       }
-      return { capability: await this.capability(owner, quiz), runs };
+      const context = chapterId || runs.some((run) => run.chapterId) ? await outline() : null;
+      if (context) requireContent(context.canManageContent, 'FORBIDDEN', 403);
+      const chapters = new Map(context?.chapters.map((chapter) => [chapter.id, chapter.title]));
+      if (chapterId) requireContent(chapters.has(chapterId), 'CHAPTER_REMOVED', 409);
+      return {
+        capability: await this.capability(owner, quiz),
+        chapter: chapterId ? { id: chapterId, title: chapters.get(chapterId) } : null,
+        publicationNo: context?.publicationNo,
+        runs: runs.map((run) => ({
+          ...run,
+          chapterTitle: run.chapterId ? (chapters.get(run.chapterId) ?? null) : null,
+        })),
+      };
     }
     requireContent(body && typeof body.type === 'string');
     const key = request.headers.get('x-zhiban-command') ?? '';
     requireContent(/^[A-Za-z0-9_-]{16,80}$/.test(key));
     if (body.type === 'START') {
-      exact(body, ['type', 'requirement']);
+      const target = body.chapterId;
+      exact(
+        body,
+        target === undefined ? ['type', 'requirement'] : ['type', 'requirement', 'chapterId'],
+      );
+      if (target !== undefined)
+        requireContent(
+          typeof target === 'string' &&
+            /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/.test(target),
+        );
       requireContent(
         typeof body.requirement === 'string' &&
           body.requirement.trim().length >= 5 &&
@@ -277,7 +318,7 @@ export class LessonService {
         agents: { mode: 'preset', agentIds: ['default-1'] },
         outlineReview: 'wait',
       };
-      const intent = hash(canonical(input));
+      const intent = hash(canonical(target ? { input, chapterId: target } : input));
       const replay = async () => {
         const row = (
           await this.native.query(
@@ -293,6 +334,15 @@ export class LessonService {
       };
       const old = await replay();
       if (old) return old;
+      if (target) {
+        const context = await outline();
+        requireContent(context.canManageContent, 'FORBIDDEN', 403);
+        requireContent(
+          context.chapters.some((chapter) => chapter.id === target),
+          'CHAPTER_REMOVED',
+          409,
+        );
+      }
       requireContent(
         (await this.capability(owner, quiz)).ready,
         'MODEL_CONFIGURATION_REQUIRED',
@@ -315,6 +365,7 @@ export class LessonService {
                   'x-lesson-owner': owner,
                   'x-lesson-command': key,
                   'x-lesson-intent': intent,
+                  ...(target ? { 'x-lesson-chapter': target } : {}),
                 },
               }),
             });
@@ -351,11 +402,10 @@ export class LessonService {
     requireContent(binding, 'NOT_FOUND', 404);
     if (quiz && body.type === 'ADOPT') {
       exact(body, ['type', 'runId', 'sourceHash']);
-      requireContent(this.quizzes, 'SERVICE_UNAVAILABLE', 503);
       requireContent(typeof body.sourceHash === 'string' && /^[a-f0-9]{64}$/.test(body.sourceHash));
       const source = { runId, sourceHash: body.sourceHash, adapter: QUIZ_PROJECTION_VERSION };
       try {
-        return await this.quizzes.adoptGenerated(
+        return await this.learning.quizzes.adoptGenerated(
           { handle: x.handle, tenantId: x.tenant, actorMembershipId: x.member },
           x.offering,
           hash(`quiz-adopt:${owner}:${runId}`),

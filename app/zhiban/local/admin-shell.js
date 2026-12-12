@@ -1164,6 +1164,7 @@
       'global-support',
       'global-authoring',
       'global-tools',
+      'research',
       'attainment',
     ];
     const space = params.get('space') || params.get('tenant');

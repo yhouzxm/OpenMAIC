@@ -308,7 +308,72 @@ export async function verifyChapterStudy(
         [1, work, attemptId],
       ],
     );
+    await tp.getByRole('button', { name: '返回待评分列表', exact: true }).click();
+    const queueSearch = tp.getByLabel('搜索学生或活动');
+    await queueSearch.fill(trial.activityTitles[0]);
+    await tp.getByRole('button', { name: '查询评分', exact: true }).click();
+    await tp
+      .locator('.grading-rows article')
+      .filter({ hasText: trial.activityTitles[0] })
+      .getByRole('button', { name: '打开评分' })
+      .click();
+    const checked = tp.locator('#grading-editor');
+    await expect(checked.getByText(revised, { exact: true })).toBeVisible();
+    await expect(checked.locator('.grade-review-prior')).toContainText(feedback);
+    await expect(checked.locator('.grade-review-prior')).toContainText('提交第 1 版');
+    await expect(tp.locator('#grading-list')).toBeHidden();
+    await capture(tp, 'teacher-resubmission-comparison.png');
+    await tp.setViewportSize({ width: 390, height: 844 });
+    assert(await tp.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+    await capture(tp, 'teacher-resubmission-mobile.png');
+    await tp.goBack();
+    await expect(queueSearch).toHaveValue(trial.activityTitles[0]);
+    await expect(checked).toBeHidden();
+    await tp.goForward();
+    await expect(checked.locator('.grade-review-prior')).toContainText(feedback);
+    await checked.getByRole('button', { name: '返回待评分列表' }).click();
+    await expect(queueSearch).toHaveValue(trial.activityTitles[0]);
+    const own = await http(
+      `/api/zhiban/assessment/${tenant}/offerings/${trial.offeringId}/publications?submission=${versions.rows[0].id}`,
+      student,
+    );
+    assert.equal(own.status, 200);
+    assert.equal(Object.hasOwn(own.json as object, 'review'), false);
+    const forbiddenQueue = await http(
+      `/api/zhiban/assessment/${tenant}/offerings/${trial.offeringId}/queue`,
+      student,
+    );
+    assert.equal(forbiddenQueue.status, 403);
     await capture(dp, 'student-feedback-receipt.png', true);
+    const other = await http(
+      `/api/zhiban/assessment/${tenant}/offerings/${trial.offeringId}/publications?submission=${versions.rows[0].id}`,
+      actors[5],
+    );
+    assert.equal(other.status, 404);
+    for (const [role, page] of [
+      ['teacher', tp],
+      ['student', dp],
+    ] as const) {
+      const selector = origin + '/zhiban/' + role + '/grades?space=' + tenant;
+      await page.goto(selector);
+      const search = page.getByLabel('搜索课程或教学班');
+      await search.fill('机电');
+      await page.getByRole('button', { name: '查询', exact: true }).click();
+      await page
+        .getByRole('link', {
+          name: role === 'student' ? '查看本人课程成绩' : '进入课程成绩簿',
+          exact: true,
+        })
+        .first()
+        .click();
+      if (role === 'student') {
+        await expect(page.getByRole('button', { name: '保存评分草稿' })).toHaveCount(0);
+        await expect(page.getByRole('navigation', { name: '我的成绩视图' })).toBeVisible();
+      } else await expect(page.getByRole('navigation', { name: '成绩视图' })).toBeVisible();
+      await page.getByRole('link', { name: '返回全局成绩入口', exact: true }).click();
+      await expect(page).toHaveURL(selector);
+      await expect(search).toHaveValue('机电');
+    }
     await dp.goto(course('student'));
     await expect(dp.getByRole('link', { name: '查看提交', exact: true })).toBeVisible();
     await expect(dp.getByRole('link', { name: '继续作答', exact: true })).toHaveCount(0);

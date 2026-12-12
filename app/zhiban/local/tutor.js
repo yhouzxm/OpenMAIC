@@ -138,6 +138,8 @@
   source.append(new Option('不引用讲义，进行概念辅导', ''));
   for (const n of [title, source, style])
     n.addEventListener('input', () => dirty('new', !!title.value || !!source.value));
+  let supportDraft = null,
+    supportContextCard = null;
   const create = button('新建私人对话', async () =>
     act(create, async () => {
       const result = await post({
@@ -151,6 +153,11 @@
       title.value = '';
       source.value = '';
       await select(result.id);
+      if (supportDraft) {
+        question.value = supportDraft;
+        supportDraft = null;
+        dirty('question', true);
+      }
     }),
   );
   create.classList.add('tutor-primary');
@@ -306,6 +313,9 @@
     alert.textContent = e.message;
     if (e.blocked) {
       stopped = true;
+      supportContextCard?.remove();
+      supportDraft = null;
+      question.value = '';
       messages.replaceChildren();
       sessions.replaceChildren();
       compose.hidden = true;
@@ -454,10 +464,59 @@
     await refreshList();
     await refreshSession();
   }
+  async function loadProjectSupport() {
+    const match = /^#pbl-support-([0-9a-f-]{36}):([0-9a-f-]{36}):(PEER|TUTOR)$/.exec(location.hash);
+    if (!match || mode !== 'STUDENT') return;
+    const data = await api(
+      `/api/zhiban/pbl/${tenant}/offerings/${offering}?` +
+        new URLSearchParams({ group: match[1], request: match[2], kind: 'SUPPORT' }),
+    );
+    const record = data.rows[0];
+    if (!record) throw Error('这条项目求助当前不可访问。');
+    const context = el('section', undefined, 'tutor-panel');
+    supportContextCard = context;
+    context.append(el('h2', '本次项目学习困难'), el('p', record.facts.difficulty));
+    const explanation = el('p', '可自行决定是否将这段困难带入私人对话。', 'tutor-meta');
+    context.append(explanation);
+    const prepare = button('带入本次困难', () => {
+      if (!policy.enabled || (match[3] === 'PEER' && !policy.peer_enabled)) {
+        explanation.textContent = '本班对应 AI 服务当前未开启，请返回项目联系教师。';
+        return;
+      }
+      const text =
+        record.facts.difficulty + '\n请结合我已尝试的方法，帮助我确定一个可执行的下一步。';
+      if (selected) {
+        if (question.value) {
+          explanation.textContent = '请先处理当前尚未发送的问题。';
+          return;
+        }
+        question.value = text;
+        dirty('question', true);
+      } else {
+        supportDraft = text;
+        title.value = '项目学习支持';
+        style.value = match[3];
+        dirty('new', true);
+      }
+      explanation.textContent = selected
+        ? '困难已带入问题草稿，核对后可发送。'
+        : '已准备对话主题和困难草稿，创建私人对话后可核对发送。';
+    });
+    context.append(prepare);
+    const back = el('a', '返回项目学习支持');
+    back.href =
+      `/zhiban/student/courses/${params.get('course')}/pbl?` +
+      new URLSearchParams({ space: tenant, offering }) +
+      '#group-' +
+      match[1];
+    context.append(back);
+    layout.before(context);
+  }
   try {
     const match = /^#session-([0-9a-f-]{36})$/.exec(location.hash);
     selected = match ? match[1] : null;
     await refresh();
+    await loadProjectSupport();
     root.setAttribute('aria-busy', 'false');
   } catch (e) {
     fail(e);

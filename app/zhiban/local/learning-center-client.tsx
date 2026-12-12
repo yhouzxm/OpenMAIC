@@ -1,10 +1,9 @@
-import { publishedPlayerHref } from './published-player-link';
 import { PublishedExport } from './published-export';
+import { publishedPlayerHref } from './published-player-link';
 import { MaterialPreview } from './material-client';
 /** Course navigation adapter: published business references + public OpenMAIC SlideCanvas. */
 import React, { useEffect, useRef, useState } from 'react';
-import { SlideCanvas } from '@openmaic/renderer';
-import type { Slide } from '@openmaic/dsl';
+
 type Unit = {
   id: string;
   title: string;
@@ -56,36 +55,6 @@ export function learningCenterRoute(path: string) {
     `^/zhiban/(teacher|student)/courses/(${uuid})/learning-center(?:/(${uuid}))?$`,
   ).exec(path);
   return m ? { role: m[1], course: m[2], unit: m[3] ?? null } : null;
-}
-function canvas(page: Page): Slide {
-  return {
-    id: page.id,
-    viewportSize: 960,
-    viewportRatio: 0.5625,
-    elements: page.elements.map((e) => ({
-      id: e.id,
-      left: e.x,
-      top: e.y,
-      width: e.width,
-      height: e.height,
-      rotate: 0,
-      ...(e.assetId
-        ? { type: 'image' as const, src: 'asset:' + e.assetId, fixedRatio: true }
-        : {
-            type: 'text' as const,
-            content: e.text ?? '',
-            defaultFontName: 'sans-serif',
-            defaultColor: '#111111',
-          }),
-    })),
-    background: { type: 'solid', color: '#ffffff' },
-    theme: {
-      backgroundColor: '#ffffff',
-      themeColors: ['#111111'],
-      fontColor: '#111111',
-      fontName: 'sans-serif',
-    },
-  };
 }
 async function read<T>(path: string, signal: AbortSignal): Promise<T> {
   const response = await fetch(path, {
@@ -173,7 +142,16 @@ function Activity({
   }, [tenant, offering, id, teacher, status]);
   return <div ref={root} />;
 }
-export function CourseLearningCenter() {
+export function CourseLearningCenter({
+  renderReader,
+}: {
+  renderReader: (reader: {
+    tenant: string;
+    offering: string;
+    resourceId: string;
+    publicationId: string;
+  }) => React.ReactNode;
+}) {
   const route = learningCenterRoute(location.pathname)!;
   const offeringStatus =
     (window as Window & { zhibanCoursePage?: { offering?: { status: string } } }).zhibanCoursePage
@@ -186,7 +164,7 @@ export function CourseLearningCenter() {
     [preview, setPreview] = useState<Preview | null>(null),
     [error, setError] = useState(''),
     [loading, setLoading] = useState(true),
-    [page, setPage] = useState(0);
+    [retry, setRetry] = useState(0);
   const unit = units.find((u) => u.id === route.unit) ?? (!route.unit ? units[0] : undefined);
   const href = (u?: Unit) =>
     `/zhiban/${route.role}/courses/${route.course}/learning-center${u ? '/' + u.id : ''}?space=${tenant}&offering=${offering}`;
@@ -235,27 +213,40 @@ export function CourseLearningCenter() {
       clearTimeout(timer);
       controller.abort();
     };
-  }, [tenant, offering, route.role, route.unit]);
+  }, [tenant, offering, route.role, route.unit, retry]);
   if (error)
     return (
       <section role="alert">
         <p>{error}</p>
-        <a href={href()}>返回学习目录</a>
+        <button
+          onClick={() => {
+            setLoading(true);
+            setError('');
+            setPreview(null);
+            setRetry((n) => n + 1);
+          }}
+        >
+          重新加载
+        </button>
+        <a
+          href={`/zhiban/${route.role}/courses/${route.course}?space=${tenant}&offering=${offering}`}
+        >
+          返回课程章节
+        </a>
       </section>
     );
   if (loading) return <p role="status">正在读取已发布课程单元…</p>;
   if (!unit)
     return (
       <section>
-        <h1>课程学习中心</h1>
+        <h1>课程学习</h1>
         <p>尚无可学习的已发布单元，请等待教师发布课程目录。</p>
       </section>
     );
-  const index = units.findIndex((u) => u.id === unit.id),
-    current = preview?.slides[page];
+  const index = units.findIndex((u) => u.id === unit.id);
   return (
     <section className="learning-center">
-      <h1>课程学习中心</h1>
+      <h1>课程学习</h1>
       <p>
         目录版本 {outline?.publicationNo} ·{' '}
         {route.role === 'teacher' ? '教师预览（已发布内容）' : '按课程目录学习'}
@@ -295,54 +286,22 @@ export function CourseLearningCenter() {
       </nav>
       <article>
         <h2>{unit.title}</h2>
-        {unit.kind !== 'ACTIVITY' && preview?.html === undefined && (
-          <PublishedExport
-            key={unit.id}
-            tenant={tenant}
-            offering={offering}
-            unit={{ ...unit, kind: unit.kind }}
-          />
-        )}
-        {unit.kind === 'LECTURE' && current && (
-          <>
-            <p>
-              <a href={publishedPlayerHref(tenant, offering, unit.target, preview!.publicationId)}>
-                {preview?.html !== undefined
-                  ? '使用 OpenMAIC 互动播放器'
-                  : '使用 OpenMAIC 原生 PPT 播放器'}
-              </a>
-            </p>
-            {preview?.html === undefined && (
-              <>
-                <div className="content-preview">
-                  <SlideCanvas
-                    slide={canvas(current)}
-                    renderImage={(e) => (
-                      <img
-                        src={`/api/zhiban/content/${tenant}/offerings/${offering}/resources/${unit.target}/assets/${e.src.slice(6)}?source=published&version=${preview!.publicationId}&slide=${current.id}`}
-                        alt="课程讲义 PNG"
-                        referrerPolicy="same-origin"
-                      />
-                    )}
-                  />
-                </div>
-                <div className="content-controls">
-                  <button disabled={page === 0} onClick={() => setPage((p) => p - 1)}>
-                    上一页讲义
-                  </button>
-                  <span>
-                    第 {page + 1} / {preview!.slides.length} 页
-                  </span>
-                  <button
-                    disabled={page === preview!.slides.length - 1}
-                    onClick={() => setPage((p) => p + 1)}
-                  >
-                    下一页讲义
-                  </button>
-                </div>
-              </>
-            )}
-          </>
+        {unit.kind === 'LECTURE' &&
+          preview &&
+          preview.html === undefined &&
+          renderReader({
+            tenant,
+            offering,
+            resourceId: unit.target,
+            publicationId: preview.publicationId,
+          })}
+        {unit.kind === 'LECTURE' && preview?.html !== undefined && (
+          <a
+            className="button primary"
+            href={publishedPlayerHref(tenant, offering, unit.target, preview.publicationId)}
+          >
+            打开互动课件
+          </a>
         )}
         {unit.kind === 'MATERIAL' && (
           <MaterialPreview key={unit.target} tenant={tenant} offering={offering} id={unit.target} />
@@ -362,6 +321,17 @@ export function CourseLearningCenter() {
               status={offeringStatus}
             />
           </>
+        )}
+        {unit.kind !== 'ACTIVITY' && preview?.html === undefined && (
+          <details className="student-export-options">
+            <summary>下载与导出</summary>
+            <PublishedExport
+              key={unit.id}
+              tenant={tenant}
+              offering={offering}
+              unit={{ ...unit, kind: unit.kind }}
+            />
+          </details>
         )}
       </article>
       <nav className="content-controls" aria-label="单元导航">

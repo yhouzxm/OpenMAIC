@@ -156,8 +156,8 @@
           stateSelect.setAttribute('aria-label', statusLabel);
           for (const [v, t] of [
             ['ALL', '全部'],
-            ['OPEN', teacher ? '进行中' : '开放'],
-            ['CLOSED', teacher ? '已结束' : '关闭'],
+            ['OPEN', '进行中'],
+            ['CLOSED', '已结束'],
           ]) {
             const o = el('option', t);
             o.value = v;
@@ -351,13 +351,13 @@
                 ['grades', '学习成绩'],
                 ['attainment', '校内证书'],
                 ['reminders', '站内提醒'],
-                ['remediation', '补救任务'],
+                ['remediation', '巩固练习'],
                 ['concepts', '概念纠错'],
-                ['learning-profile', '学习观察与纠错'],
-                ['evidence-profile', '六维证据与 EMA'],
+                ['learning-profile', '教师观察与我的说明'],
+                ['evidence-profile', '学习反馈与自评'],
                 ['classroom-plan', '教案与实验'],
                 ['course-results', '课堂成果与共享结果'],
-                ['pbl', 'PBL 小组项目'],
+                ['pbl', '小组项目'],
                 ['tools', 'AI 学习辅导'],
               ];
         for (const [section, title] of items) {
@@ -479,7 +479,7 @@
             window.addEventListener('hashchange', deepLink);
             children.add(() => window.removeEventListener('hashchange', deepLink));
           }
-          if (!focused && window.zhibanClassrooms) {
+          if (!focused && window.zhibanClassrooms && route.role !== 'student') {
             if (!classroomHub) panel.append(classroomRoot);
             const done = await window.zhibanClassrooms.render(
               tenant,
@@ -511,6 +511,43 @@
               ),
             );
           if (!classroomHub) panel.append(activityRoot);
+          if (route.role === 'student' && window.zhibanClassrooms) {
+            panel.classList.add('student-coursework');
+            const classroomDisclosure = el('details', undefined, 'student-classroom-disclosure');
+            classroomDisclosure.append(el('summary', '本班课堂与课堂记录'), classroomRoot);
+            panel.append(classroomDisclosure);
+            let initialized = false;
+            const loadClassroom = () => {
+              if (!classroomDisclosure.open || initialized) return;
+              initialized = true;
+              void window.zhibanClassrooms
+                .render(tenant, o, classroomRoot, route.role, (part) =>
+                  courseHref(route.role, o.course_id, tenant, o.id, part),
+                )
+                .then((done) => {
+                  if (!classroomRoot.isConnected) {
+                    done?.();
+                    return;
+                  }
+                  if (typeof done === 'function') children.add(done);
+                })
+                .catch(() => {
+                  if (!classroomRoot.isConnected) return;
+                  initialized = false;
+                  const message = el('p', '课堂暂时未能读取，请重试。');
+                  message.setAttribute('role', 'alert');
+                  classroomRoot.replaceChildren(message, button('重试课堂', loadClassroom));
+                });
+            };
+            classroomDisclosure.addEventListener('toggle', loadClassroom);
+            if (
+              /^#classroom-/.test(location.hash) &&
+              !/^#classroom-activity-/.test(location.hash)
+            ) {
+              classroomDisclosure.open = true;
+              loadClassroom();
+            }
+          }
           if (window.zhibanLearning) {
             const cleanup = await window.zhibanLearning.render(tenant, o, activityRoot, (id) => id);
             if (typeof cleanup === 'function') children.add(cleanup);
@@ -800,15 +837,16 @@
             void load();
           },
         });
+        if (teacher) root.classList.add('teacher-catalog');
         catalogFilters.id = 'catalog-filters';
         const searchLabel = catalogFilters.querySelector('label');
         const searchInput = searchLabel.querySelector('input');
         searchInput.placeholder = '课程名称 / 课程代码';
         if (!teacher) {
+          root.classList.add('student-catalog');
           searchInput.setAttribute('form', catalogFilters.id);
           searchLabel.classList.add('catalog-search');
-          if (icon) searchLabel.prepend(icon('search', 'catalog-search-icon'));
-          header.append(searchLabel);
+          searchInput.type = 'search';
         }
         const list = el('div', undefined, 'academic-grid workspace-courses');
         root.append(list);
@@ -844,7 +882,7 @@
           );
           badges.append(stateBadge, roleBadge);
           const enter = link(
-            globalClassroom ? '进入课堂任务' : '进入课程工作区',
+            globalClassroom ? '进入课堂任务' : o.mode === 'STUDENT' ? '进入学习' : '进入课程工作区',
             courseHref(
               o.mode.toLowerCase(),
               o.course_id,
@@ -881,6 +919,14 @@
           if (shortcut) {
             shortcut.classList.add('course-card-shortcut');
             actions.append(shortcut);
+          }
+          if (o.mode === 'TEACHER' && !globalClassroom && o.teacher_role !== 'TUTOR') {
+            const review = link(
+              '待批作业',
+              courseHref('teacher', o.course_id, tenant, o.id, 'grades') + '#queue',
+            );
+            review.classList.add('course-card-review');
+            actions.append(review);
           }
           actions.append(enter);
           card.append(cover, summary, actions);
@@ -938,7 +984,7 @@
             return load();
           },
         });
-        root.append(nav);
+        if (index > 0 || data.nextCursor) root.append(nav);
       }
       async function load() {
         if (destroyed || loading) return true;

@@ -1,8 +1,9 @@
 /* Published score snapshots are server-authorized and tied to an exact submission. */
 (() => {
-  const el = (tag, text) => {
+  const el = (tag, text, cls) => {
     const n = document.createElement(tag);
     if (text !== undefined) n.textContent = text;
+    if (cls) n.className = cls;
     return n;
   };
   window.zhibanSubmissionFiles = async (tenant, offering, submission, root) => {
@@ -196,12 +197,18 @@
           if (pending) {
             await request(pending.command, pending.key);
             if (!live()) return;
+            const completed = pending.command.type;
             pending = null;
             committed = true;
             markDirty(false);
             cursors = [null];
             page = 0;
-            notice.textContent = '操作已完成。';
+            notice.textContent =
+              {
+                SAVE_GRADE: '评分草稿已保存，学生暂不可见。',
+                PUBLISH_GRADE: '成绩与反馈已发布，学生可在这版提交下查看。',
+                CORRECT_GRADE: '更正已发布，原成绩和更正说明已保留。',
+              }[completed] ?? '操作已完成。';
             void onChanged();
           }
           state = await request();
@@ -244,11 +251,14 @@
         const teacher = state.mode === 'TEACHER';
         const compactFeedback = !teacher && learning.compactFeedback;
         root.replaceChildren(
-          ...(compactFeedback ? [] : [el('h4', teacher ? '人工评分与成绩' : '查看成绩与反馈')]),
+          ...(compactFeedback || learning.review
+            ? []
+            : [el('h4', teacher ? '人工评分与成绩' : '查看成绩与反馈')]),
           notice,
         );
-        root.append(button('刷新成绩', () => void action()));
-        if (!compactFeedback)
+        const refresh = button('刷新成绩', () => void action());
+        if (!learning.review) root.append(refresh);
+        if (!compactFeedback && !learning.review)
           root.append(
             el(
               'p',
@@ -272,15 +282,16 @@
             const grade = state.grades.find((g) => g.submission_id === submission.id);
             const published = grade?.published_version > 0;
             if (!latest && !published) continue;
-            const card = el('details');
-            card.open = !!learning.paged;
+            const card = el(learning.review ? 'section' : 'details');
+            if (!learning.review) card.open = !!learning.paged;
             card.className = 'academic-form';
-            card.append(
-              el(
-                'summary',
-                `${learning.activities.find((a) => a.id === attempt.activity_id)?.title ?? '学习活动'} · ${person(attempt.membership_id)} · 尝试 ${attempt.attempt_no} · 提交版本 ${submission.version}${latest ? '' : '（历史提交）'}`,
-              ),
-            );
+            if (!learning.review)
+              card.append(
+                el(
+                  'summary',
+                  `${learning.activities.find((a) => a.id === attempt.activity_id)?.title ?? '学习活动'} · ${person(attempt.membership_id)} · 尝试 ${attempt.attempt_no} · 提交版本 ${submission.version}${latest ? '' : '（历史提交）'}`,
+                ),
+              );
             if (
               learning.activities.find((a) => a.id === attempt.activity_id)?.activity_type ===
               'QUIZ'
@@ -301,16 +312,42 @@
               root.append(card);
               continue;
             }
-            if (submission.prompt)
-              card.append(el('h5', '作业要求'), el('p', submission.prompt, 'learning-text'));
-            card.append(el('h5', '学生作品'), el('p', submission.answer, 'learning-text'));
+            const work = el('section', undefined, 'grade-review-work');
+            work.append(el('h3', '本次作品'), el('p', submission.answer, 'learning-text'));
+            if (submission.prompt) {
+              const instructions = el('details');
+              instructions.append(
+                el('summary', '作业要求'),
+                el('p', submission.prompt, 'learning-text'),
+              );
+              work.append(instructions);
+            }
+            const comparison = el('div', undefined, 'grade-review-comparison');
+            comparison.append(work);
+            if (learning.review && submission.version > 1) {
+              const prior = el('aside', undefined, 'grade-review-prior');
+              const publication = submission.prior_publication;
+              prior.append(el('h3', '上次反馈'));
+              if (publication) {
+                prior.append(
+                  el(
+                    'small',
+                    `提交第 ${publication.submission_version} 版 · 成绩第 ${publication.grade_version} 版`,
+                  ),
+                  el('p', publication.feedback || '该版成绩已发布，未填写评语。', 'learning-text'),
+                );
+              } else prior.append(el('p', '此前提交尚无已发布的成绩与反馈。'));
+              comparison.append(prior);
+            }
+            card.append(comparison);
             if (state.submissionAttachments) {
               const files = el('section');
               files.setAttribute('aria-label', '提交附件');
-              card.append(files);
+              work.append(files);
               void window.zhibanSubmissionFiles(tenant, offering.id, submission.id, files);
             }
             const f = el('form');
+            if (learning.review) f.className = 'grade-review-score-form';
             const field = (label, tag, value) => {
               const l = el('label', label),
                 n = el(tag);
@@ -438,6 +475,7 @@
           if (p.reason) section.append(el('p', '更正说明：' + p.reason));
           root.append(section);
         }
+        if (learning.review) root.append(refresh);
       };
       function destroy() {
         if (closed) return;
@@ -471,6 +509,9 @@
             button('重新读取成绩', () => action()),
           );
       }
+      destroy.busy = () => busy || !!pending;
+      destroy.canLeave = () =>
+        !destroy.busy() && (!unsaved || confirm('有未保存的评分修改，确认返回列表？'));
       return destroy;
     },
   };

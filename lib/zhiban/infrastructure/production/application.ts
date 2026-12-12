@@ -34,7 +34,6 @@ import { createFlowHttp } from '@/lib/zhiban/infrastructure/flow/http';
 import { loadMaterialParserProfile } from '@/lib/zhiban/infrastructure/material/config';
 import { QuizAdviceService } from '@/lib/zhiban/application/quiz/advice';
 import { nativeQuizAdvisor } from '@/lib/zhiban/infrastructure/quiz/advisor';
-import { QuizService } from '@/lib/zhiban/application/quiz/service';
 import { FinalGradeService } from '@/lib/zhiban/application/finalgrade/service';
 import { ImportsService } from '@/lib/zhiban/application/imports/service';
 import { createImportsHttp } from '@/lib/zhiban/infrastructure/imports/http';
@@ -248,8 +247,9 @@ export async function assembleApplication(input: ApplicationInput) {
       undefined,
       materialEnabled,
     );
+    const learning = new LearningService(store, scanner, true);
     const httpLearning = createLearningHttp(
-      new LearningService(store, scanner, true),
+      learning,
       composition.security,
       origin,
       undefined,
@@ -425,7 +425,7 @@ export async function assembleApplication(input: ApplicationInput) {
       bundlePath: input.contentBundle,
       csp: input.contentCsp,
     };
-    const lessonHost = new LessonService(contentHost.service, new QuizService(store));
+    const lessonHost = new LessonService(contentHost.service, learning);
     lessonCleanups.push(() => lessonHost.close());
     await lessonHost.initialize(input.authoringUrl, true, input.materialRoot);
     tutorHost = new TutorService(store, tutorContent(contentHost.service), nativeTutorEngine, true);

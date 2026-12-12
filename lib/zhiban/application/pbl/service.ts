@@ -1,3 +1,4 @@
+import { isStudyType } from '../../domain/pbl/study';
 import { academicId, requireAcademic, type AcademicActor } from '../../domain/academic/model';
 import { pblCommand } from '../../domain/pbl/model';
 import type { AcademicContext, AcademicStore, AcademicTransaction } from '../academic/service';
@@ -5,7 +6,9 @@ export type PblQuery = {
   project: string | null;
   group: string | null;
   submission: string | null;
-  kind: 'DETAIL' | 'REVISIONS' | 'EVALUATIONS';
+  request?: string | null;
+  study?: string | null;
+  kind: 'DETAIL' | 'REVISIONS' | 'EVALUATIONS' | 'SUPPORT' | 'STUDY';
   after: string | null;
 };
 export class PblService {
@@ -18,7 +21,7 @@ export class PblService {
     academicId(o);
     requireAcademic(
       Object.keys(input).every((k) =>
-        ['project', 'group', 'submission', 'kind', 'after'].includes(k),
+        ['project', 'group', 'submission', 'kind', 'after', 'request', 'study'].includes(k),
       ),
     );
     const q: PblQuery = {
@@ -27,14 +30,19 @@ export class PblService {
       submission: input.submission ? academicId(input.submission) : null,
       kind: (input.kind ?? 'DETAIL') as PblQuery['kind'],
       after: input.after ?? null,
+      request: input.request ? academicId(input.request) : null,
+      study: input.study ? academicId(input.study) : null,
     };
-    requireAcademic(['DETAIL', 'REVISIONS', 'EVALUATIONS'].includes(q.kind));
+    requireAcademic(['DETAIL', 'REVISIONS', 'EVALUATIONS', 'SUPPORT', 'STUDY'].includes(q.kind));
     requireAcademic(!(q.project && q.group) && (!q.submission || !!q.group));
     requireAcademic(q.kind === 'DETAIL' || !!q.group);
     requireAcademic(q.kind !== 'EVALUATIONS' || !!q.submission);
     requireAcademic(q.kind !== 'REVISIONS' || !q.submission);
+    requireAcademic(!q.request || (q.kind === 'SUPPORT' && !!q.group && !q.after));
+    requireAcademic(!q.study || q.kind === 'STUDY');
     if (q.after) {
-      if (q.kind === 'DETAIL') academicId(q.after);
+      if (q.kind === 'STUDY') requireAcademic(/^P[a-f0-9]{20}$/.test(q.after));
+      else if (q.kind === 'DETAIL' || q.kind === 'SUPPORT') academicId(q.after);
       else requireAcademic(/^[1-9][0-9]{0,14}$/.test(q.after));
     }
     return this.store.run(x, null, (a, t) => {
@@ -51,11 +59,25 @@ export class PblService {
       requireAcademic(t.pbl, 'UNAVAILABLE');
       return t.pbl.execute(a, o, c, key);
     };
+    if (c.type === 'STUDY_WITHDRAW') return this.store.run(x, null, work);
     requireAcademic(this.store.runForPbl, 'UNAVAILABLE');
     const groupId =
-      ['SET_MEMBERS', 'SAVE_WORK', 'CONFIRM_WORK', 'RETRACT_CONFIRMATION', 'SUBMIT_GROUP'].includes(
-        c.type,
-      ) && 'id' in c
+      (isStudyType(c.type) ||
+        [
+          'SET_MEMBERS',
+          'SAVE_WORK',
+          'CONFIRM_WORK',
+          'RETRACT_CONFIRMATION',
+          'SUBMIT_GROUP',
+          'REQUEST_SUPPORT',
+          'REPLY_SUPPORT',
+          'CHECK_SUPPORT',
+          'REVIEW_SUPPORT',
+          'SET_SUPPORT_POLICY',
+          'CHOOSE_SUPPORT',
+          'SET_SUPPORT_ROUTE',
+        ].includes(c.type)) &&
+      'id' in c
         ? c.id
         : null;
     return this.store.runForPbl(x, o, groupId, 'members' in c ? c.members : [], work);

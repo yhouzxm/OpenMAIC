@@ -17,6 +17,7 @@ const startup = createStartupDiagnostics('CATALOG');
 async function main() {
   assertReviewedHostSource();
   if (
+    process.env.ZHIBAN_VERIFY_SUPPORT_ONLY === '1' ||
     process.argv.includes('--authoring-focus') ||
     process.argv.includes('--classroom-ai-focus') ||
     process.argv.includes('--ema-focus') ||

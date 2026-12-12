@@ -127,3 +127,172 @@
     font-size: 1.4rem;
   }
 }
+
+.pbl-support {
+  border-radius: 6px;
+  border-top: 3px solid #1766bc;
+}
+.pbl-support-record {
+  padding: 20px 0;
+  border-top: 1px solid #d7e1ef;
+}
+.pbl-support-record p {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  line-height: 1.65;
+}
+#pbl .pbl-support select {
+  display: block;
+  width: 100%;
+  min-height: 44px;
+  padding: 8px 12px;
+  border: 1px solid #9aacc3;
+  border-radius: 6px;
+  background: white;
+  font: inherit;
+  color: inherit;
+}
+#pbl .pbl-support form {
+  max-width: 760px;
+}
+#pbl .pbl-support button {
+  min-height: 44px;
+}
+#pbl .pbl-support summary {
+  cursor: pointer;
+  padding: 12px 0;
+  font-weight: 600;
+}
+#pbl .pbl-support :is(input, select, textarea, button, a, summary):focus-visible {
+  outline: 3px solid #1766bc;
+  outline-offset: 3px;
+}
+
+#pbl .pbl-routing {
+  padding: 16px 20px;
+  background: #f4f7fb;
+  border-inline-start: 3px solid #3568a8;
+  margin-block: 16px;
+}
+#pbl .pbl-routing[data-route='TEACHER'] {
+  border-color: #995613;
+  background: #fff8ef;
+}
+#pbl .pbl-routing h4 {
+  margin: 0 0 8px;
+  font-size: 1rem;
+}
+#pbl .pbl-support-timeline {
+  list-style: none;
+  padding: 0 0 0 18px;
+  border-left: 2px solid #d7e1ef;
+  margin: 12px;
+}
+#pbl .pbl-support-timeline li {
+  position: relative;
+  padding: 0 0 20px 12px;
+}
+#pbl .pbl-support-timeline li::before {
+  content: '';
+  position: absolute;
+  left: -25px;
+  top: 7px;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: #3568a8;
+}
+#pbl .pbl-support-timeline time {
+  display: block;
+  color: #526a89;
+  font-size: 0.875rem;
+  margin-bottom: 6px;
+}
+#pbl .pbl-support-timeline strong {
+  display: block;
+}
+#pbl .pbl-support-timeline p {
+  margin: 6px 0;
+}
+#pbl .pbl-support-latest {
+  margin-block: 8px;
+}
+#pbl .pbl-support-stats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+  margin: 16px 0;
+}
+#pbl .pbl-support-stats div {
+  padding: 12px;
+  border-bottom: 2px solid #d7e1ef;
+}
+#pbl .pbl-support-stats strong {
+  display: block;
+  margin-top: 8px;
+  font-size: 1.25rem;
+}
+#pbl .pbl-trend-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.875rem;
+}
+#pbl .pbl-trend-table :is(th, td) {
+  text-align: left;
+  padding: 10px 6px;
+  border-bottom: 1px solid #d7e1ef;
+}
+@media (max-width: 600px) {
+  #pbl .pbl-support-stats {
+    grid-template-columns: 1fr;
+    gap: 4px;
+  }
+}
+#pbl .pbl-study {
+  padding: 16px 0;
+  border-block: 1px solid #d7e1ef;
+  margin: 16px 0;
+}
+#pbl .pbl-study > summary {
+  min-height: 44px;
+  cursor: pointer;
+  font-weight: 600;
+}
+#pbl .pbl-study select {
+  display: block;
+  width: 100%;
+  min-height: 44px;
+  padding: 8px;
+  font: inherit;
+  background: white;
+  border: 1px solid #9aacc3;
+  border-radius: 6px;
+}
+#pbl .pbl-study-table {
+  overflow-x: auto;
+  margin: 16px 0;
+}
+#pbl .pbl-study-table table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.875rem;
+}
+#pbl .pbl-study-table :is(th, td) {
+  padding: 12px;
+  text-align: left;
+  border-bottom: 1px solid #d7e1ef;
+  white-space: nowrap;
+}
+#pbl .pbl-study-phase {
+  font-weight: 600;
+  color: #1766bc;
+}
+#pbl .pbl-study-question {
+  padding: 12px 0;
+  border-bottom: 1px solid #d7e1ef;
+}
+#pbl .pbl-study {
+  min-inline-size: 0;
+  max-inline-size: 100%;
+  overflow-wrap: anywhere;
+}

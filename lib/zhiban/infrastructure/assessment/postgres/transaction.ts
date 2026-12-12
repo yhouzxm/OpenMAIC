@@ -66,6 +66,11 @@ export class AssessmentPgTransaction implements AssessmentTransaction {
     const [data] = await this.rows(
       `SELECT
       (SELECT to_jsonb(r) FROM (SELECT s.id,s.attempt_id,s.version,s.answer,s.submitted_at,t.activity_id,t.activity_version,t.membership_id,t.attempt_no,v.title,v.prompt,(SELECT activity_type FROM zhiban_learning.activities WHERE tenant_id=t.tenant_id AND id=t.activity_id) AS activity_type,
+        (SELECT jsonb_build_object('submission_version', prior.version, 'grade_version', published.version, 'feedback', published.feedback)
+         FROM zhiban_learning.submissions prior JOIN zhiban_assessment.publications published
+           ON published.tenant_id=prior.tenant_id AND published.submission_id=prior.id
+         WHERE prior.tenant_id=s.tenant_id AND prior.attempt_id=s.attempt_id AND prior.version<s.version
+         ORDER BY prior.version DESC, published.version DESC LIMIT 1) AS prior_publication,
         NOT EXISTS(SELECT 1 FROM zhiban_learning.submissions n WHERE n.tenant_id=s.tenant_id AND n.attempt_id=s.attempt_id AND n.version>s.version) AS latest_submission
         FROM zhiban_learning.submissions s JOIN zhiban_learning.attempts t ON t.tenant_id=s.tenant_id AND t.id=s.attempt_id
         JOIN zhiban_learning.activity_versions v ON v.tenant_id=t.tenant_id AND v.activity_id=t.activity_id AND v.version=t.activity_version

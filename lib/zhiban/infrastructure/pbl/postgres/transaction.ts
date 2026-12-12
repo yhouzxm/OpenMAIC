@@ -1,3 +1,7 @@
+import { isStudyType, type StudyCommand } from '../../../domain/pbl/study';
+import { PblStudyPg } from './study';
+import { isSupportType, type SupportCommand } from '../../../domain/pbl/support';
+import { PblSupportPg } from './support';
 import { v7 } from 'uuid';
 import type { PoolClient, QueryResultRow } from 'pg';
 import type { PBLProject } from '@openmaic/dsl';
@@ -102,6 +106,8 @@ export class PblPgTransaction {
     return Number(e.valid_from);
   }
   async read(a: AcademicActor, o: string, q: PblQuery) {
+    if (q.kind === 'STUDY')
+      return new PblStudyPg(this.c).read(a, o, q.group!, q.study ?? null, q.after);
     const access = await new LearningPgTransaction(this.c).access(a, o),
       teacher = access.mode === 'TEACHER',
       t = a.tenantId;
@@ -129,7 +135,11 @@ export class PblPgTransaction {
           )[0]
         : null;
       const rows = await this.rows(
-        `SELECT g.id,g.name,g.project_version::text,g.revision::text,(SELECT count(*)::int FROM zhiban_pbl.members WHERE tenant_id=g.tenant_id AND group_id=g.id AND active) AS member_count,g.latest_submission_id FROM zhiban_pbl.groups g WHERE g.tenant_id=$1 AND g.project_id=$2 AND ($3 OR EXISTS(SELECT 1 FROM zhiban_pbl.members m WHERE m.tenant_id=g.tenant_id AND m.group_id=g.id AND m.membership_id=$4 AND m.enrollment_id=$5 AND m.joined_at>=$8 AND m.active) OR EXISTS(SELECT 1 FROM zhiban_pbl.submissions s WHERE s.tenant_id=g.tenant_id AND s.group_id=g.id AND s.members @> $6::jsonb)) AND ($7::uuid IS NULL OR g.id<$7) ORDER BY g.id DESC LIMIT 21`,
+        `SELECT g.id,g.name,g.project_version::text,g.revision::text,(SELECT count(*)::int FROM zhiban_pbl.members WHERE tenant_id=g.tenant_id AND group_id=g.id AND active) AS member_count,g.latest_submission_id,
+          (SELECT count(*)::int FROM zhiban_pbl.events e WHERE e.tenant_id=g.tenant_id AND e.group_id=g.id AND e.action='REQUEST_SUPPORT'
+            AND ($3 OR (e.actor_id=$4 AND e.facts->>'enrollmentId'=$5::uuid::text))
+            AND coalesce((SELECT CASE WHEN h.action='CHOOSE_SUPPORT' THEN 'TEACHER' ELSE h.facts->>'outcome' END FROM zhiban_pbl.events h WHERE h.tenant_id=e.tenant_id AND h.group_id=e.group_id AND h.facts->>'request'=e.id::text AND (h.action IN ('CHECK_SUPPORT','REVIEW_SUPPORT') OR (h.action='CHOOSE_SUPPORT' AND h.facts->>'choice'='TEACHER')) ORDER BY h.id DESC LIMIT 1),'') NOT IN ('RESUMED','CONFIRMED')) AS support_count
+          FROM zhiban_pbl.groups g WHERE g.tenant_id=$1 AND g.project_id=$2 AND ($3 OR EXISTS(SELECT 1 FROM zhiban_pbl.members m WHERE m.tenant_id=g.tenant_id AND m.group_id=g.id AND m.membership_id=$4 AND m.enrollment_id=$5 AND m.joined_at>=$8 AND m.active) OR EXISTS(SELECT 1 FROM zhiban_pbl.submissions s WHERE s.tenant_id=g.tenant_id AND s.group_id=g.id AND s.members @> $6::jsonb)) AND ($7::uuid IS NULL OR g.id<$7) ORDER BY g.id DESC LIMIT 21`,
         [
           t,
           p.id,
@@ -158,6 +168,17 @@ export class PblPgTransaction {
       [t, g.id, JSON.stringify([{ membershipId: a.membershipId }])],
     );
     requireAcademic(teacher || mine || past.length, 'NOT_FOUND');
+    if (q.kind === 'SUPPORT') {
+      return new PblSupportPg(this.c).read(
+        a,
+        o,
+        g,
+        access.mode === 'TEACHER',
+        access.enrollmentId ? String(access.enrollmentId) : null,
+        q.after,
+        q.request ?? null,
+      );
+    }
     if (q.submission) {
       const [s] = await this.rows(
         'SELECT *,version::text,work_revision::text,membership_revision::text FROM zhiban_pbl.submissions WHERE tenant_id=$1 AND group_id=$2 AND id=$3 AND ($4 OR members @> $5::jsonb)',
@@ -221,6 +242,9 @@ export class PblPgTransaction {
     };
   }
   async execute(a: AcademicActor, o: string, c: PblCommand, key: string) {
+    if (isStudyType(c.type)) return new PblStudyPg(this.c).execute(a, o, c as StudyCommand, key);
+    if (isSupportType(c.type))
+      return new PblSupportPg(this.c).execute(a, o, c as SupportCommand, key);
     const access = await new LearningPgTransaction(this.c).access(
         a,
         o,

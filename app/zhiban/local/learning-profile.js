@@ -414,7 +414,13 @@
       );
     }
     const gen = reset();
-    header(view === 'ROSTER' ? '选择本班学生' : '学习证据画像');
+    header(
+      view === 'ROSTER'
+        ? '选择本班学生'
+        : mode === 'STUDENT'
+          ? '教师观察与我的说明'
+          : '学习证据画像',
+    );
     if (view !== 'OVERVIEW') filters(view);
     try {
       const data = await read({

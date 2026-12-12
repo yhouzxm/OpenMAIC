@@ -170,7 +170,7 @@
           el('p', `${row.name} · ${row.term_name} · ${row.status === 'OPEN' ? '开放' : '关闭'}`),
           link(
             role === 'teacher' ? '进入课程成绩簿' : '查看本人课程成绩',
-            `/zhiban/${role}/courses/${row.course_id}/grades?space=${tenant}&offering=${row.id}${course ? '&gradeCourse=' + course : ''}`,
+            `/zhiban/${role}/courses/${row.course_id}/grades?space=${tenant}&offering=${row.id}${course ? '&gradeCourse=' + course : ''}#gradebook-entry`,
           ),
         );
         list.append(card);

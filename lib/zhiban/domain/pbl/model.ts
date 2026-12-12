@@ -1,3 +1,5 @@
+import { isStudyType, studyCommand, type StudyCommand } from './study';
+import { isSupportType, supportCommand, type SupportCommand } from './support';
 /** Course collaboration adapts the native PBL design; it never accepts native AI/runtime facts from clients. */
 import { createHash } from 'node:crypto';
 import { isPBLProject, type PBLProject } from '@openmaic/dsl';
@@ -117,6 +119,8 @@ export function completeWork(work: GroupWork, design: PBLProject) {
   requireAcademic(!!work.reflection.trim(), 'INVALID_STATE');
 }
 export type PblCommand =
+  | StudyCommand
+  | SupportCommand
   | {
       type: 'CREATE_PROJECT';
       design: PBLProject;
@@ -156,6 +160,8 @@ export function pblCommand(v: unknown): PblCommand {
   const x = v as Record<string, unknown>,
     type = x.type;
   requireAcademic(typeof type === 'string');
+  if (isStudyType(type)) return studyCommand(x);
+  if (isSupportType(type)) return supportCommand(x);
   if (type === 'CREATE_PROJECT' || type === 'SAVE_PROJECT') {
     exact(
       x,

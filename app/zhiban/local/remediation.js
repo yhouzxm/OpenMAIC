@@ -317,7 +317,7 @@
   }
   async function showList(cursor = null) {
     const current = reset();
-    header(mode === 'TEACHER' ? '补救计划' : '我的补救任务');
+    header(mode === 'TEACHER' ? '补救计划' : '我的巩固练习');
     if (mode === 'TEACHER') {
       const a = el(
         'a',
@@ -401,7 +401,7 @@
   async function showDetail(id, cursor = null) {
     const current = reset();
     history.replaceState(null, '', '#plan-' + id);
-    header(mode === 'TEACHER' ? '补救计划与效果回看' : '补救任务详情');
+    header(mode === 'TEACHER' ? '补救计划与效果回看' : '巩固练习详情');
     button('返回计划列表', () => {
       history.replaceState(null, '', caseId ? '#case-' + caseId : '#plans');
       void showList(cursors[page]);
@@ -491,8 +491,8 @@
               ['NEEDS_HELP', '我需要帮助'],
             ]);
           form.append(
-            el('h2', '反馈补救任务'),
-            label('反馈的补救任务', task),
+            el('h2', '反馈巩固练习'),
+            label('反馈的练习', task),
             label('任务反馈状态', status),
             label('学生任务反馈', body),
             el('p', '此处仅记录本人反馈，作答仍需进入原活动正式提交。'),

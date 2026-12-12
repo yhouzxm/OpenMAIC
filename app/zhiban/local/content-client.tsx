@@ -38,6 +38,7 @@ const coursePage = (
 ).zhibanCoursePage;
 type AuthorFlow = {
   action: string;
+  adopted: boolean;
   chapter: string;
   kind: string;
   target?: string;
@@ -346,6 +347,27 @@ function App({ composer, reader }: { composer?: ChapterComposer; reader?: Chapte
     composer?.mode === 'create' ? composer.initialTitle : (authorFlow?.initialTitle ?? '');
   const composeDialog = useRef<HTMLDialogElement>(null);
   const [sourceDirty, setSourceDirty] = useState(false);
+  const [chapterContext, setChapterContext] = useState<{
+    title: string;
+    publicationNo: number;
+  } | null>(null);
+  const [contextError, setContextError] = useState('');
+  useEffect(() => {
+    if (!authorFlow?.adopted) return;
+    let active = true;
+    request(`/api/zhiban/learning/${tenant}/offerings/${offering}/outline`)
+      .then((data) => {
+        const chapter = data.chapters.find((c: { id: string }) => c.id === authorFlow.chapter);
+        if (!chapter || !data.canManageContent) throw Error('原章节已移除或无编辑权限。');
+        if (active) setChapterContext({ title: chapter.title, publicationNo: data.publicationNo });
+      })
+      .catch((error) => {
+        if (active) setContextError(error.message);
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
   useEffect(() => {
     if (composer) composeDialog.current?.showModal();
   }, [composer]);
@@ -1165,20 +1187,22 @@ function App({ composer, reader }: { composer?: ChapterComposer; reader?: Chapte
             >
               保存草稿
             </button>
-            <button
-              disabled={busy || dirty || current?.quarantined}
-              onClick={() =>
-                run(() =>
-                  finish({
-                    type: 'PUBLISH_CONTENT',
-                    id: current.id,
-                    revision: current.revision,
-                  }),
-                )
-              }
-            >
-              发布保存版本
-            </button>
+            {!authorFlow?.adopted && (
+              <button
+                disabled={busy || dirty || current?.quarantined}
+                onClick={() =>
+                  run(() =>
+                    finish({
+                      type: 'PUBLISH_CONTENT',
+                      id: current.id,
+                      revision: current.revision,
+                    }),
+                  )
+                }
+              >
+                发布保存版本
+              </button>
+            )}
             {current.state === 'PUBLISHED' && (
               <button
                 disabled={busy || dirty || current?.quarantined}
@@ -1629,24 +1653,32 @@ function App({ composer, reader }: { composer?: ChapterComposer; reader?: Chapte
         {authorFlow && list.canEdit && (
           <section className="content-card" aria-label="章节编辑接续">
             <a href={authorFlow.backUrl}>← 返回课程结构</a>
-            <p>
-              {authorFlow.action === 'compose' ? '为原章节新建讲义。' : '编辑原章节讲义。'}
-              保存后可返回原章节，目录仍需独立保存和发布。
-            </p>
-            {current?.teacher && !current.viewOnly && (
+            {authorFlow.adopted ? (
+              <p>
+                {chapterContext
+                  ? `采用草稿 · ${chapterContext.title}　｜　${chapterContext.publicationNo ? '学生当前可见目录 v' + chapterContext.publicationNo : '尚未发布课程目录'}`
+                  : contextError || '正在读取原章节…'}
+              </p>
+            ) : (
+              <p>
+                {authorFlow.action === 'compose' ? '为原章节新建讲义。' : '编辑原章节讲义。'}
+                保存后可返回原章节，目录仍需独立保存和发布。
+              </p>
+            )}
+            {current?.teacher && !current.viewOnly && (!authorFlow.adopted || chapterContext) && (
               <>
                 <a
                   className="button secondary"
                   href={
-                    !busy && !dirty && !current.quarantined
+                    !busy && !composerDirty && !current.quarantined
                       ? authorFlow.returnUrl(current.id)
                       : undefined
                   }
-                  aria-disabled={busy || dirty || current.quarantined}
+                  aria-disabled={busy || composerDirty || current.quarantined}
                 >
-                  返回原章节并加入目录
+                  {authorFlow.adopted ? '加入原章草稿，核对发布' : '返回原章节并加入目录'}
                 </a>
-                {dirty && <p>请先保存讲义草稿，再返回原章节。</p>}
+                {composerDirty && <p>请先保存讲义草稿，再返回原章节。</p>}
               </>
             )}
           </section>
@@ -2047,7 +2079,11 @@ void (async () => {
   retryLectureImages(target);
   createRoot(target).render(
     learningCenterRoute(location.pathname) ? (
-      <CourseLearningCenter />
+      <CourseLearningCenter
+        renderReader={(reader) => (
+          <App key={reader.resourceId + reader.publicationId} reader={reader} />
+        )}
+      />
     ) : incomingAuthorFlow?.interactive ? (
       <>
         <header className="course-subpage-header">

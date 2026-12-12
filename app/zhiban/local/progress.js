@@ -5,6 +5,7 @@
     params = new URLSearchParams(window.zhibanCoursePage?.query ?? location.search);
   const tenant = params.get('tenant'),
     offering = params.get('offering');
+  root.classList.add('student-course');
   const total = document.getElementById('final-grades');
   if (total) total.hidden = true;
   let generation = 0,
@@ -59,7 +60,17 @@
     box.append(
       el('p', '已发布成绩 ' + score(a) + ' · v' + a.gradeVersion + ' · ' + date(a.publishedAt)),
     );
-    if (a.feedback) box.append(el('p', '教师反馈：' + a.feedback, 'feedback-text'));
+    if (a.feedback) box.prepend(el('p', '教师反馈：' + a.feedback, 'feedback-text'));
+    const returnWork = el(
+      'a',
+      a.feedback ? '回到作品，查看或修改' : '查看已交作品',
+      'button secondary',
+    );
+    const course = /^\/zhiban\/student\/courses\/([0-9a-f-]{36})/.exec(location.pathname)?.[1];
+    if (course && a.activityId) {
+      returnWork.href = `/zhiban/student/courses/${course}/coursework?space=${tenant}&offering=${offering}#activity-${a.activityId}`;
+      box.append(returnWork);
+    }
     if (a.correctionReason) box.append(el('p', '更正说明：' + a.correctionReason, 'feedback-text'));
     parent.append(box);
   }
@@ -124,15 +135,19 @@
       c.append(el('span', name), el('strong', String(value)));
       cards.append(c);
     }
-    overview.append(
+    const summary = el('details', undefined, 'student-grade-summary');
+    summary.append(
+      el('summary', '学习概况与统计口径'),
       cards,
+
       el(
         'p',
         '汇总仅计算当前发布版本，每项活动取最新尝试及其最新提交。仅计已发布人工成绩；平均得分率为各活动得分率的未加权平均，不是课程总评。',
         'personal-note',
       ),
     );
-    overview.append(el('h2', '当前学习活动'));
+    overview.append(summary);
+    overview.append(el('h2', '我的任务与反馈'));
     if (!state.activities.length)
       overview.append(
         el('p', '暂无当前发布活动。已有尝试仍可在下方历史记录中查看。', 'empty-state'),
@@ -190,7 +205,27 @@
                     : '提交 v' + a.latest.submissionVersion + ' · ' + date(a.latest.submittedAt)),
               ),
             );
-          publication(card, a.latest);
+          publication(card, a.latest ? { ...a.latest, activityId: a.id } : null);
+          if (a.latest && a.latest.submissionVersion !== null && a.latest.gradeVersion === null) {
+            const course = /^\/zhiban\/student\/courses\/([0-9a-f-]{36})/.exec(
+              location.pathname,
+            )?.[1];
+            if (course) {
+              const receipt = el('a', '查看已交作品', 'button secondary');
+              receipt.href = `/zhiban/student/courses/${course}/coursework?space=${tenant}&offering=${offering}#activity-${a.id}`;
+              card.append(receipt);
+            }
+          }
+          if (!a.latest || a.latest.submissionVersion === null) {
+            const course = /^\/zhiban\/student\/courses\/([0-9a-f-]{36})/.exec(
+              location.pathname,
+            )?.[1];
+            if (course) {
+              const action = el('a', a.latest ? '继续作答' : '查看任务', 'button primary');
+              action.href = `/zhiban/student/courses/${course}/coursework?space=${tenant}&offering=${offering}#activity-${a.id}`;
+              card.append(action);
+            }
+          }
           list.append(card);
         }
         if (!selected.length) list.append(el('p', '没有符合筛选条件的活动。', 'empty-state'));

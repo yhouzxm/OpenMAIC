@@ -62,6 +62,7 @@
     return b;
   };
   let activityType = 'ALL';
+  let queryExpanded = false;
   let q = '',
     state = classroom || followupSubmission ? 'ALL' : 'TODO',
     activity = followup?.[1] ?? classroom?.[1] ?? null,
@@ -76,7 +77,11 @@
     gradeCleanup = null,
     pickerCleanup = () => {};
   let bookCleanup = null,
-    bookMode = !!window.zhibanGradebook && !classroom && !followup && location.hash !== '#queue';
+    bookMode =
+      !!window.zhibanGradebook &&
+      !classroom &&
+      !followup &&
+      ['#book', '#gradebook-entry'].includes(location.hash);
   const modeBar = el('nav');
   modeBar.setAttribute('aria-label', '成绩视图');
   modeBar.className = 'course-subpage-tabs grades-tabs';
@@ -90,7 +95,7 @@
   }
   function setView(view) {
     root.hidden = view === 'total';
-    editor.hidden = view === 'total';
+    editor.hidden = true;
     if (total) total.hidden = view !== 'total';
     for (const button of modeBar.querySelectorAll('button')) {
       button.removeAttribute('aria-current');
@@ -105,6 +110,8 @@
     if (loading || closed) return;
     bookMode = true;
     setView('book');
+    if (!followup && !classroom && location.hash !== '#gradebook-entry')
+      history.replaceState(null, '', '#book');
     closeEditor();
     pickerCleanup();
     await reloadBook();
@@ -126,6 +133,7 @@
       if (loading || closed) return;
       bookMode = false;
       setView('queue');
+      if (!followup && !classroom) history.replaceState(null, '', '#queue');
       bookCleanup?.();
       bookCleanup = null;
       closeEditor();
@@ -174,25 +182,82 @@
       controllers.delete(c);
     }
   }
+  let reviewEntry = null;
+  let confirmedReturn = false;
+  let returnFocus = null;
+  let listScroll = 0;
   function closeEditor() {
     selected = null;
     gradeCleanup?.();
     gradeCleanup = null;
     editor.replaceChildren();
+    editor.hidden = true;
+    document.body.classList.remove('grading-detail-open');
+    modeBar.hidden = false;
+    root.hidden = total ? !total.hidden : false;
   }
-  async function review(row) {
+  function returnToList() {
+    closeEditor();
+    if (closed) return;
+    const target = returnFocus?.isConnected
+      ? returnFocus
+      : root.querySelector('button:not(:disabled),input');
+    target?.focus({ preventScroll: true });
+    window.scrollTo(0, listScroll);
+  }
+  window.addEventListener('popstate', (event) => {
+    if (closed || !reviewEntry) return;
+    if (event.state?.gradingReview === reviewEntry.row.id) {
+      if (!selected) void review(reviewEntry.row, false);
+    } else if (selected) {
+      if (!confirmedReturn && gradeCleanup?.canLeave && !gradeCleanup.canLeave()) history.forward();
+      else returnToList();
+      confirmedReturn = false;
+    }
+  });
+  async function review(row, push = true) {
     closeEditor();
     selected = row.id;
+    if (push) {
+      reviewEntry = { row };
+      returnFocus = document.activeElement;
+      listScroll = window.scrollY;
+      history.pushState({ ...history.state, gradingReview: row.id }, '');
+    }
+    root.hidden = true;
+    modeBar.hidden = true;
+    editor.hidden = false;
+    document.body.classList.add('grading-detail-open');
     const slot = el('section');
     const heading = el('div', undefined, 'grades-heading');
+    const back = button(bookMode ? '返回成绩簿' : '返回待评分列表', () => {
+      if (gradeCleanup?.busy()) return;
+      if (history.state?.gradingReview === row.id && reviewEntry) {
+        confirmedReturn = true;
+        history.back();
+      } else returnToList();
+    });
+    back.className = 'grade-review-back';
+    // The course shell already prompts for unsaved changes on buttons outside the form.
+    const title = el('h2', row.activity_title);
+    title.tabIndex = -1;
     heading.append(
-      el('h2', row.student_name + ' · ' + row.activity_title),
-      button(bookMode ? '返回成绩簿' : '关闭评分', () => {
-        closeEditor();
-        if (bookMode) root.scrollIntoView({ block: 'nearest' });
-      }),
+      back,
+      title,
+      el(
+        'p',
+        row.student_name +
+          (row.submission_version ? ' · 第 ' + row.submission_version + ' 次提交' : ''),
+        'muted',
+      ),
     );
+    if (followup || classroom) {
+      const contextBack = root.querySelector('a[data-grading-origin]');
+      if (contextBack) heading.prepend(contextBack.cloneNode(true));
+    }
+    heading.className = 'grade-review-heading';
     editor.append(heading, slot);
+    title.focus();
     const destroy = await window.zhibanAssessment.render(
       tenant,
       { id: offering },
@@ -325,6 +390,7 @@
         : '/zhiban?space=' + tenant;
       if (followup) {
         const followupBack = el('a', '返回待跟进名单', 'button secondary');
+        followupBack.dataset.gradingOrigin = 'followup';
         followupBack.href = fromCourse
           ? `/zhiban/teacher/courses/${course}/analytics?space=${tenant}&offering=${offering}#followups`
           : `/zhiban/analytics?tenant=${tenant}&offering=${offering}#followups`;
@@ -347,7 +413,7 @@
                 editor.scrollIntoView({ block: 'nearest' });
               }),
             );
-            if (!selected) void review(row);
+            if (!selected) void review(row, false);
           }
           if (!row) {
             closeEditor();
@@ -360,6 +426,7 @@
       }
       if (classroom) {
         const classroomBack = el('a', '返回本次课堂', 'button secondary');
+        classroomBack.dataset.gradingOrigin = 'classroom';
         classroomBack.href =
           `/zhiban/teacher/courses/${course}/classrooms?space=${tenant}&offering=${offering}` +
           '#classroom-' +
@@ -376,6 +443,12 @@
       if (!window.zhibanCoursePage?.embedded) root.append(back);
       const heading = el('header', undefined, 'grades-heading');
       heading.append(el('h3', '最新正式提交'));
+      const count = el(
+        'p',
+        `本页 ${data.rows.length} 份${state === 'TODO' ? '待处理作品' : '作品'}${data.nextCursor ? ' · 后面还有更多' : ''}`,
+        'teacher-review-count',
+      );
+      heading.append(count);
       if (fromCourse && !followup && !classroom) {
         const worklist = el('a', '教学待办', 'button secondary');
         worklist.href = `/zhiban/teacher/courses/${course}/analytics?space=${tenant}&offering=${offering}#followups`;
@@ -451,7 +524,14 @@
         closeEditor();
         void load();
       };
-      root.append(f);
+      const queryDisclosure = el('details', undefined, 'teacher-review-filters');
+      queryDisclosure.open =
+        queryExpanded || !!q || state !== 'TODO' || activityType !== 'ALL' || !!activity;
+      queryDisclosure.addEventListener('toggle', () => {
+        queryExpanded = queryDisclosure.open;
+      });
+      queryDisclosure.append(el('summary', '筛选作品与评分状态'), f);
+      root.append(queryDisclosure);
       const filters = el('div', undefined, 'grades-activity-tools');
       if (activity) filters.append(el('p', '已选活动：' + activityName, 'muted'));
       if (activity)
@@ -465,7 +545,7 @@
           }),
         );
       picker(filters);
-      root.append(filters);
+      queryDisclosure.append(filters);
       const list = el('div', undefined, 'management-list grading-rows');
       root.append(list);
       if (data.rows.length) {
@@ -508,6 +588,16 @@
             review(row),
           ),
         );
+        actions.firstElementChild.className = 'button primary';
+        if (row.submitted_at) {
+          student.append(
+            el(
+              'small',
+              '提交于 ' + new Date(Number(row.submitted_at)).toLocaleString('zh-CN'),
+              'teacher-submitted-time',
+            ),
+          );
+        }
         if (row.lab_notebook_id && fromCourse) {
           const report = el('a', '查看完整实验数据与版本', 'button secondary');
           report.href = `/zhiban/teacher/courses/${course}/classroom-plan?space=${tenant}&offering=${offering}#notebook-${row.lab_notebook_id}`;
@@ -547,7 +637,7 @@
           return load();
         },
       });
-      root.append(nav);
+      if (page > 0 || data.nextCursor) root.append(nav);
     } catch (e) {
       if (!closed && generation === epoch) {
         pickerCleanup();

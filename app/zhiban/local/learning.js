@@ -177,7 +177,8 @@ const fileMime = (name) => attachmentMimeByExtension[name.split('.').pop().toLow
         pending = null,
         busy = false,
         focusActivity = options.activityId ?? null,
-        focusAttempt = null;
+        focusAttempt = null,
+        didFocusReceipt = false;
       const authorFlow = window.zhibanCurriculum?.flow();
       const focusedEditor = root.id === 'chapter-activity-editor';
       const studentCoursework =
@@ -353,7 +354,10 @@ const fileMime = (name) => attachmentMimeByExtension[name.split('.').pop().toLow
             attachmentDrafts.delete(pending.command.id);
             notice.dataset.receipt = pending.command.id + '/' + result.submissionVersion;
             notice.textContent = receiptText(result.submissionVersion, result.submittedAt);
-          } else notice.textContent = preserveFiles ? '' : '操作已完成。';
+          } else
+            notice.textContent = preserveFiles
+              ? '草稿已保存，重新登录后可继续；正式提交的作品保持原版本。'
+              : '操作已完成。';
           pending = null;
           busy = false;
           await activities.load(preserveFiles);
@@ -548,6 +552,7 @@ const fileMime = (name) => attachmentMimeByExtension[name.split('.').pop().toLow
             reset();
             focusActivity = null;
             focusAttempt = null;
+            didFocusReceipt = false;
             history.replaceState(null, '', location.pathname + location.search);
           }
           const focused = focusLink();
@@ -742,7 +747,7 @@ const fileMime = (name) => attachmentMimeByExtension[name.split('.').pop().toLow
             for (const row of data.rows) draw(row, rows, data, children);
             if (!data.rows.length)
               rows.append(el('p', '暂无匹配' + names[kind] + '记录。', 'muted'));
-            if (focused && index === 0 && !data.nextCursor) return;
+            if ((focused || !isTeacher) && index === 0 && !data.nextCursor) return;
             const nav = el('nav', undefined, 'course-pagination');
             nav.setAttribute('aria-label', names[kind] + '分页');
             const prev = button('上一页' + names[kind], () => {
@@ -813,7 +818,7 @@ const fileMime = (name) => attachmentMimeByExtension[name.split('.').pop().toLow
       }
       function attempts(activity, parent, teacher, owners) {
         const details = el('details', undefined, 'learning-attempts');
-        details.append(el('summary', teacher ? '查看学生尝试' : '我的尝试'));
+        details.append(el('summary', teacher ? '查看学生尝试' : '我的作答与已交作品'));
         const panel = el('section');
         details.append(panel);
         parent.append(details);
@@ -892,6 +897,16 @@ const fileMime = (name) => attachmentMimeByExtension[name.split('.').pop().toLow
                   history.append(
                     el('p', receiptText(t.receipt_version, t.receipt_time), 'learning-receipt'),
                   );
+                const editor = el(
+                  t.status === 'SUBMITTED' ? 'details' : 'section',
+                  undefined,
+                  'learning-answer-editor',
+                );
+                if (t.status === 'SUBMITTED')
+                  editor.append(
+                    el('summary', t.allow_resubmit ? '根据反馈修改作品' : '查看作答草稿'),
+                  );
+                history.append(editor);
                 const answer = el('textarea');
                 answer.rows = focusLink() ? 4 : 6;
                 answer.maxLength = 4000;
@@ -911,7 +926,7 @@ const fileMime = (name) => attachmentMimeByExtension[name.split('.').pop().toLow
                 }
                 const answerLabel = el('label', '作答', 'learning-answer-label');
                 answerLabel.append(answer);
-                history.append(answerLabel);
+                editor.append(answerLabel);
                 if (writable) {
                   const state = el('p', undefined, 'learning-draft-state');
                   state.setAttribute('role', 'status');
@@ -926,7 +941,7 @@ const fileMime = (name) => attachmentMimeByExtension[name.split('.').pop().toLow
                   };
                   answer.addEventListener('input', updateState);
                   updateState();
-                  history.append(state);
+                  editor.append(state);
                 }
                 if (writable && attachmentsEnabled) {
                   const compact = focusLink();
@@ -1006,13 +1021,13 @@ const fileMime = (name) => attachmentMimeByExtension[name.split('.').pop().toLow
                       info.textContent = '未选择附件。';
                     }),
                   );
-                  history.append(files);
+                  editor.append(files);
                 }
 
                 if (writable) {
                   const actions = el('div', undefined, 'learning-write-actions');
                   const confirmations = el('div');
-                  history.append(actions, confirmations);
+                  editor.append(actions, confirmations);
                   for (const [type, label] of [
                     [
                       'SUBMIT',
@@ -1157,6 +1172,15 @@ const fileMime = (name) => attachmentMimeByExtension[name.split('.').pop().toLow
                 history.open = true;
                 submitted.open = true;
                 show();
+                if (!teacher && focusLink() && !didFocusReceipt) {
+                  didFocusReceipt = true;
+                  requestAnimationFrame(() => {
+                    if (!live()) return;
+                    const summary = submitted.querySelector('summary');
+                    summary.focus({ preventScroll: true });
+                    history.closest('.learning-activity')?.scrollIntoView({ block: 'start' });
+                  });
+                }
               }
             },
             teacher,
@@ -1275,9 +1299,11 @@ const fileMime = (name) => attachmentMimeByExtension[name.split('.').pop().toLow
           );
           const panel = el('section');
           disclosure.append(label, panel);
-          const revise = button('前往作答区', () => {
+          const revise = button('根据反馈修改', () => {
             const answer = card.querySelector('textarea');
             if (answer) {
+              const editor = answer.closest('details.learning-answer-editor');
+              if (editor) editor.open = true;
               answer.focus();
               answer.scrollIntoView({ block: 'center' });
             }
@@ -1318,11 +1344,22 @@ const fileMime = (name) => attachmentMimeByExtension[name.split('.').pop().toLow
           const previous = Number(a.latest_attempt_no),
             active = a.has_active_attempt;
           if (previous > 0 && !(focusLink() && active))
-            card.append(button(active ? '继续未完成作答' : '查看已提交尝试', () => openAttempts()));
+            card.append(
+              button(active ? '继续未完成作答' : '查看已交作品', () => {
+                focusActivity = a.id;
+                if (studentCoursework)
+                  history.replaceState(
+                    null,
+                    '',
+                    location.pathname + location.search + '#activity-' + a.id,
+                  );
+                openAttempts();
+              }),
+            );
           if (!active) {
             const confirm = el('details', undefined, 'learning-start-confirm');
             confirm.append(
-              el('summary', previous ? '新建下一次尝试' : '开始首次尝试'),
+              el('summary', previous ? '重新开始一次作答' : '开始作答'),
               el(
                 'p',
                 `开始将占用 1 次尝试次数；当前已用 ${previous} 次，上限 ${a.max_attempts ?? '不限'} 次。使用当前发布版本 ${a.published_version}，${date(a.deadline_at)}。`,

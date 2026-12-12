@@ -38,7 +38,9 @@ export function createPblHttp(
       if (!['GET', 'POST'].includes(request.method)) return failure(id, 405, 'METHOD_NOT_ALLOWED');
       const selection = query(
         request,
-        request.method === 'GET' ? ['project', 'group', 'submission', 'kind', 'after'] : [],
+        request.method === 'GET'
+          ? ['project', 'group', 'submission', 'kind', 'after', 'request', 'study']
+          : [],
       );
       const tenant = academicId(match[1]);
       const offering = academicId(match[2]);

@@ -20,7 +20,7 @@ import {
 } from '@/lib/zhiban/infrastructure/production/deployment';
 import { setup, setupPlan, type SetupInput } from '@/lib/zhiban/infrastructure/production/setup';
 import { installationPlan, installFresh } from '@/lib/zhiban/infrastructure/production/install';
-import { saveJson, digest } from '@/lib/zhiban/infrastructure/production/files';
+import { saveJson, digest, privateBytes } from '@/lib/zhiban/infrastructure/production/files';
 import { type AdmissionPolicyRecord } from '@/lib/zhiban/infrastructure/identity/composition/admission';
 import { IdentityIds } from '@/lib/zhiban/infrastructure/identity/composition/ids';
 import {
@@ -30,12 +30,15 @@ import {
 import { buildHost } from './production-host-build';
 import { verifyProductionOperations } from './verify-production-operations';
 import { verifyChapterStudy } from '../zhiban-local/verify-chapter-study';
+import { verifyChapterPreparation } from '../zhiban-local/verify-chapter-preparation';
 import { verifyCourseSettings } from '../zhiban-local/verify-course-settings';
+import { verifyStudentExperience } from '../zhiban-local/verify-student-experience';
 import { verifyCourseReader } from '../zhiban-local/verify-course-reader';
 import { verifyRealPptxReader } from '../zhiban-local/verify-real-pptx-reader';
 import { verifyObjectiveReview } from '../zhiban-local/verify-objective-review';
 import { verifyPreparationClassroom } from '../zhiban-local/verify-preparation-classroom';
 import { verifyTeachingWorklist } from '../zhiban-local/verify-teaching-worklist';
+import { verifyTeacherWorkspace } from '../zhiban-local/verify-teacher-workspace';
 import { verifyTeacherInterfaces } from '../zhiban-local/verify-teacher-interfaces';
 import { prepareProductionTeaching, verifyProductionTeaching } from './verify-production-teaching';
 import { identityProposal, firstAdministratorProposal } from './production-proposals';
@@ -60,9 +63,26 @@ async function main() {
   type TeachingFixture = Awaited<ReturnType<typeof prepareProductionTeaching>>;
   const teachingChecks = [
     {
+      flag: '--teacher-workspace',
+      verify: verifyTeacherWorkspace,
+      result:
+        'teacher chapter preparation, publication, grading and responsive teaching workspaces',
+    },
+    {
+      flag: '--student-experience',
+      verify: verifyStudentExperience,
+      result: 'student reading, receipt, cross-device saved draft and resubmission',
+    },
+    {
       flag: '--teacher-interfaces',
       verify: verifyTeacherInterfaces,
       result: 'teacher portal, course navigation and responsive discussion draft',
+    },
+    {
+      flag: '--chapter-preparation',
+      verify: verifyChapterPreparation,
+      result:
+        'chapter-scoped preparation, adopted draft, published directory and student resource version',
     },
     {
       flag: '--preparation-classroom',
@@ -317,19 +337,30 @@ async function main() {
         }
         const controlDirectory = p('control-approvals');
         await mkdir(controlDirectory, { mode: 0o700 });
-        const key = await secret(
-          'no-services.json',
-          JSON.stringify({
-            providers: {},
-            slots: { llm: null, image: null, video: null, tts: null, asr: null, document: null },
-            allowUserKeys: false,
-          }),
-        );
+        const modelFile =
+          process.argv.includes('--chapter-preparation') && process.env.ZHIBAN_CHAPTER_MODEL_CONFIG;
+        const key = modelFile
+          ? resolve(modelFile)
+          : await secret(
+              'no-services.json',
+              JSON.stringify({
+                providers: {},
+                slots: {
+                  llm: null,
+                  image: null,
+                  video: null,
+                  tts: null,
+                  asr: null,
+                  document: null,
+                },
+                allowUserKeys: false,
+              }),
+            );
         const environmentFile = await secret('services.env', 'OPENMAIC_CONFIG=' + key + '\n');
         runtime.serviceEnvironment = {
           file: environmentFile,
           pin: digest(await readFile(environmentFile)),
-          files: { [key]: digest(await readFile(key)) },
+          files: { [key]: digest(await privateBytes(key)) },
         };
         runtime.membershipAuthority = {
           directory: controlDirectory,
@@ -706,7 +737,14 @@ async function main() {
               origin: runtime.origin,
               call,
             });
-            await verify(lesson);
+            if (verify === verifyTeacherWorkspace)
+              await verifyTeacherWorkspace(lesson, x.pool('postgres', dbs.authoring));
+            else if (verify === verifyChapterPreparation)
+              await verifyChapterPreparation(
+                lesson,
+                modelFile ? undefined : x.pool('postgres', dbs.authoring),
+              );
+            else await verify(lesson);
             console.log('PASS ' + result);
           }
           return;

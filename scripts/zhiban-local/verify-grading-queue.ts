@@ -231,6 +231,7 @@ export async function verifyGradingQueue({
   await page.goto(origin + `/zhiban?space=${tenant}`);
   await page.getByRole('link', { name: '待评分与成绩', exact: true }).first().click();
   await expect(page.locator('.grading-rows>article')).toHaveCount(20);
+  await page.locator('.teacher-review-filters > summary').click();
   await page.route(
     `**/api/zhiban/assessment/${tenant}/offerings/${offering}/queue?**`,
     (route) =>
@@ -279,8 +280,9 @@ export async function verifyGradingQueue({
   await expect(page.locator('.grading-rows>article')).toContainText('评分草稿待发布');
   await expect(page.getByRole('button', { name: '发布成绩', exact: true })).toBeVisible();
   await page.getByRole('button', { name: '发布成绩', exact: true }).click();
-  await expect(page.getByText('暂无匹配的正式提交。', { exact: true })).toBeVisible();
   await expect(page.getByText(/该提交当前成绩/)).toBeVisible();
+  await page.getByRole('button', { name: '返回待评分列表', exact: true }).click();
+  await expect(page.getByText('暂无匹配的正式提交。', { exact: true })).toBeVisible();
   await page.getByLabel('评分状态', { exact: true }).selectOption('PUBLISHED');
   await page.getByRole('button', { name: '查询评分', exact: true }).click();
   await page.getByRole('button', { name: '查看成绩／更正', exact: true }).click();
@@ -375,7 +377,7 @@ export async function verifyGradingQueue({
     finished = new Promise<void>((done) => {
       complete = done;
     });
-  await page.getByRole('button', { name: '关闭评分', exact: true }).click();
+  await page.getByRole('button', { name: '返回待评分列表', exact: true }).click();
   await page.route(
     `**/api/zhiban/assessment/${tenant}/offerings/${offering}/publications?**`,
     async (route) => {
@@ -398,7 +400,7 @@ export async function verifyGradingQueue({
   );
   await page.getByRole('button', { name: '查看成绩／更正', exact: true }).click();
   await seen;
-  await page.getByRole('button', { name: '关闭评分', exact: true }).click();
+  await page.getByRole('button', { name: '返回待评分列表', exact: true }).click();
   release();
   await finished;
   await expect(page.locator('#grading-editor')).toBeEmpty();

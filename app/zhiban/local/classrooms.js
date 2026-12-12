@@ -119,7 +119,9 @@
       root.className = 'basic-classrooms';
       root.replaceChildren(
         heading,
-        ...(classroomHub ? [] : [el('p', '向本教学班派发已发布的讲义或活动。', 'muted')]),
+        ...(classroomHub || role !== 'teacher'
+          ? []
+          : [el('p', '向本教学班派发已发布的讲义或活动。', 'muted')]),
         notice,
         newClassroom,
         list,

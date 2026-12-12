@@ -6,6 +6,9 @@
   const p = new URLSearchParams(course.query);
   if (p.get('role') !== 'teacher') return;
   const base = `/api/zhiban/content/${p.get('tenant')}/offerings/${p.get('offering')}/ai`;
+  const chapterId = course.authoringEntry
+    ? new URLSearchParams(location.search).get('chapter')
+    : null;
   let quizMode = false;
   const el = (tag, text) => {
     const n = document.createElement(tag);
@@ -18,10 +21,18 @@
   const nativeEntry = el('a', '打开原生备课工作台');
   nativeEntry.className = 'button secondary';
   nativeEntry.href = `/zhiban/native-workbench?tenant=${p.get('tenant')}&offering=${p.get('offering')}${p.get('course') ? '&returnCourse=' + p.get('course') : ''}`;
+  if (chapterId) nativeEntry.href += '&returnChapter=' + chapterId;
   const heading = el('header');
   heading.className = 'lesson-heading';
   const intro = el('div');
   intro.append(el('h2', 'AI 备课'), el('p', '为本课程起草讲义或测验，审核后再发布。'));
+  const chapterContext = el('p');
+  if (chapterId) {
+    const back = el('a', '← 返回原章');
+    back.href = course.href() + '#chapter-' + chapterId;
+    intro.replaceChildren(back, el('h2', '章节 AI 备课'), chapterContext);
+    chapterContext.textContent = '正在读取章节…';
+  }
   heading.append(intro, nativeEntry);
   const root = document.querySelector('#root');
   const workspace = el('div');
@@ -106,7 +117,16 @@
   start.type = 'submit';
   start.disabled = true;
   refresh.type = 'button';
-  actions.append(start);
+  const manual = el('button', '手工编辑讲义');
+  manual.type = 'button';
+  manual.className = 'button secondary';
+  manual.onclick = () => {
+    const library = workspace.querySelector('.lesson-library');
+    if (library) library.open = true;
+    root.scrollIntoView({ block: 'start' });
+    root.querySelector('input,button')?.focus({ preventScroll: true });
+  };
+  actions.append(start, manual);
   controls.append(kindLabel, label, notice, actions);
   const workflow = el('ol');
   workflow.className = 'preparation-workflow';
@@ -115,6 +135,7 @@
   const columns = el('div');
   columns.className = 'lesson-columns';
   const composer = el('section');
+  composer.className = 'lesson-composer';
   composer.append(el('h3', '新建备课任务'), controls);
   const queue = el('section');
   queue.className = 'lesson-queue';
@@ -124,6 +145,14 @@
   empty.className = 'lesson-empty';
   empty.hidden = true;
   queue.append(queueHeader, status, empty, list);
+  if (!chapterId) {
+    const context = el(
+      'p',
+      '本次草稿先保存在本课程资源中；需要放进某一章时，请从该章的 AI 备课入口进入。',
+    );
+    context.className = 'teacher-authoring-context';
+    composer.prepend(context);
+  }
   columns.append(composer, queue);
   heading.after(workflow, columns, adoptedEditors);
   let busy = false,
@@ -131,6 +160,7 @@
   const errors = {
     MODEL_CONFIGURATION_REQUIRED:
       '尚未配置生成模型。请由维护人员配置 openmaic.yml 后重启；现有手工备课不受影响。',
+    CHAPTER_REMOVED: '原章节已移除。请返回课程目录选择章节，已生成的任务可在课程 AI 备课中查看。',
     FORBIDDEN: '任教资格或登录状态已变化，请重新进入课程。',
     UNAUTHENTICATED: '登录已失效，请返回工作台。',
     GENERATION_NOT_COMPLETE: '生成尚未完成，暂不能采用。',
@@ -148,7 +178,10 @@
       headers['Content-Type'] = 'application/json';
       headers['x-zhiban-command'] = key;
     }
-    const r = await fetch(base + (quizMode ? '?kind=quiz' : ''), {
+    const params = new URLSearchParams();
+    if (quizMode) params.set('kind', 'quiz');
+    if (chapterId && !body) params.set('chapter', chapterId);
+    const r = await fetch(base + (params.size ? '?' + params : ''), {
       headers,
       method: body ? 'POST' : 'GET',
       body: body ? JSON.stringify(body) : undefined,
@@ -209,7 +242,10 @@
     }
   }
   async function load() {
+    start.disabled = true;
     const v = await api();
+    if (v.chapter)
+      chapterContext.textContent = `目标章节 · ${v.chapter.title}　｜　${v.publicationNo ? '学生当前可见目录 v' + v.publicationNo : '课程目录尚未发布'}`;
     list.replaceChildren();
     notice.dataset.modelReady = String(v.capability.ready);
     notice.textContent = v.capability.ready
@@ -233,6 +269,8 @@
           `${states[run.state] ?? run.state} · ${run.progress.scenesCompleted}/${run.progress.scenesTotal} 页`,
         ),
       );
+      if (run.chapterId)
+        item.append(el('p', run.chapterTitle ? '目标章节 · ' + run.chapterTitle : '原章节已移除'));
       if (run.error) item.append(el('p', `原因：${run.error.errorCode}。重试将继续原生检查点。`));
       if (run.outline) {
         const outlines = el('ol');
@@ -289,6 +327,12 @@
               runId: run.id,
               sourceHash: preview.sourceHash,
             });
+            if (run.chapterTitle) {
+              location.assign(
+                course.href('classrooms') + '#review-' + run.chapterId + '-ACTIVITY-' + result.id,
+              );
+              return;
+            }
             if (openedQuizzes.has(result.id)) {
               openedQuizzes.get(result.id).scrollIntoView();
               return;
@@ -322,6 +366,12 @@
           }
           const adoptButton = button(box, '采用为可编辑讲义草稿', async () => {
             const result = await send({ type: 'ADOPT', runId: run.id });
+            if (run.chapterTitle) {
+              location.assign(
+                course.href('resources') + '#review-' + run.chapterId + '-LECTURE-' + result.id,
+              );
+              return;
+            }
             status.textContent = '已采用。请在讲义编辑器审核并显式发布。';
             const link = el('a', '打开已采用草稿');
             link.href =
@@ -371,7 +421,7 @@
       return;
     }
     void act(async () => {
-      await send({ type: 'START', requirement: brief.value });
+      await send({ type: 'START', requirement: brief.value, ...(chapterId ? { chapterId } : {}) });
       brief.value = '';
       course.setDirty('lesson-brief', false, panel);
       await load();

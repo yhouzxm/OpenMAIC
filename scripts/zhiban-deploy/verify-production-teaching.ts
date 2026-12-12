@@ -27,6 +27,7 @@ type TeachingInput = {
   database: string;
   browser: Browser;
   browserLoginOnly?: boolean;
+  extraStudents?: number;
   origin: string;
   deliverAccounts?: (value: {
     workspace: string;
@@ -69,6 +70,7 @@ export async function prepareProductionTeaching(input: TeachingInput) {
     ['TENANT_ADMIN', t],
     ['STUDENT', t],
     ['STUDENT', t],
+    ...Array.from({ length: input.extraStudents ?? 0 }, () => ['STUDENT', t] as const),
   ] as const) {
     const uid = ids.nextUserId(),
       password = randomBytes(32).toString('base64url'),

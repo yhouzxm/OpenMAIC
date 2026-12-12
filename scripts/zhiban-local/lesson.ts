@@ -1,4 +1,4 @@
-import type { QuizService } from '@/lib/zhiban/application/quiz/service';
+import type { LearningService } from '@/lib/zhiban/application/learning/service';
 /** LOCAL disposable generation owns a third database; no old Bridge/Native privilege is widened. */
 import { join } from 'node:path';
 import type { Pool } from 'pg';
@@ -12,7 +12,7 @@ export async function installLesson(input: {
   port: number;
   pool(user: string, database: string): Pool;
   content: ContentService;
-  quizzes?: QuizService;
+  learning: LearningService;
 }) {
   if (
     !input.owned.startsWith('/tmp/zhiban-trial-content-') ||
@@ -48,7 +48,7 @@ export async function installLesson(input: {
   }
   // Owned private Unix socket is the only accepted endpoint; no credentials are emitted.
   const url = `postgresql:///${db}?host=${encodeURIComponent(input.socket)}&port=${input.port}&user=${role}`;
-  const service = new LessonService(input.content, input.quizzes);
+  const service = new LessonService(input.content, input.learning);
   try {
     await service.initialize(url, input.resume, join(input.owned, 'native-materials'));
   } catch (e) {

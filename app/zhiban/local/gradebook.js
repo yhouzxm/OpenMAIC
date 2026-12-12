@@ -72,7 +72,7 @@ window.zhibanGradebook = {
         heading.className = 'grades-heading';
         const tools = el('div');
         tools.className = 'grades-actions';
-        heading.append(el('h3', '学生与活动成绩（公开成绩）'), tools);
+        heading.append(el('h3', '单项成绩与提交状态'), tools);
         const notes = el('div');
         notes.className = 'grades-notes';
         notes.append(
@@ -274,6 +274,7 @@ window.zhibanGradebook = {
                   button(cell.state === 'PUBLISHED' ? '查看该提交成绩' : '评分该提交', () =>
                     review({
                       id: cell.submission_id,
+                      submission_version: cell.submission_version,
                       membership_id: row.membership_id,
                       student_name: row.display_name,
                       activity_title: data.activities.find((a) => a.id === cell.activity_id).title,
@@ -330,7 +331,7 @@ window.zhibanGradebook = {
           });
           const group = el('div');
           group.append(el('p', title + '分页'), nav);
-          pages.append(group);
+          if (page > 0 || next) pages.append(group);
         }
       } catch (e) {
         if (!dead) root.replaceChildren(el('p', e.message), button('重试成绩簿', load));

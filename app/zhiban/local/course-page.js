@@ -160,6 +160,7 @@
             ...(supportFrom !== null ? ['supportFrom'] : []),
             ...(hubCourse !== null ? ['hubCourse'] : []),
             ...(aiCourse !== null ? ['aiCourse'] : []),
+            ...(authoringEntry && uuid.test(input.get('chapter') ?? '') ? ['chapter'] : []),
             ...(toolsCourse !== null ? ['toolsCourse'] : []),
           ]
             .sort()
@@ -258,6 +259,7 @@
       authorizedOffering = Object.freeze({ id: o.id, status: o.status });
       authorizedInfo = Object.freeze({ ...o });
       document.body.classList.add('portal');
+      if (role === 'teacher') document.body.dataset.teachingWorkspace = 'true';
       document.body.dataset.screen = 'course';
       const top = document.querySelector('.topbar');
       const brand = top.querySelector('.brand');
@@ -274,42 +276,16 @@
       const icon = window.zhibanMemberPresentation?.icon;
       if (icon) back.prepend(icon('arrow', 'course-back-icon'));
       back.href = `/zhiban?space=${tenant}`;
-      if (toolsEntry || (role === 'student' && section === 'tutor')) {
-        const toolsBack = el('a', '返回 AI 学习辅导课程列表', 'button secondary');
-        toolsBack.href = `/zhiban/student/tools?space=${tenant}${toolsCourse ? '&courseId=' + toolsCourse : ''}`;
-        copy.append(toolsBack);
-      }
-      if (authoringEntry) {
-        const authoringBack = el('a', '返回教师 AI 备课课程列表', 'button secondary');
-        authoringBack.href = `/zhiban/teacher/agents?space=${tenant}${aiCourse ? '&courseId=' + aiCourse : ''}`;
-        copy.append(authoringBack);
-      }
-      if (section === 'grades') {
-        const gradesBack = el('a', '返回全局成绩入口', 'button secondary');
-        gradesBack.href = `/zhiban/${role}/grades?space=${tenant}${gradeCourse ? '&courseId=' + gradeCourse : ''}`;
-        copy.append(gradesBack);
-      }
-      if (supportFrom) {
-        const supportBack = el('a', '返回学习证据与支持入口', 'button secondary');
-        const hub =
-          supportFrom === 'profile'
-            ? role === 'teacher'
-              ? 'profiles'
-              : 'analysis'
-            : role === 'teacher'
-              ? 'risks'
-              : 'support';
-        supportBack.href = `/zhiban/${role}/courses/${course}/${hub}?space=${tenant}&offering=${offering}${hubCourse ? '&hubCourse=' + hubCourse : ''}`;
-        copy.append(supportBack);
+      if (section === 'grades' && (gradeCourse || location.hash === '#gradebook-entry')) {
+        back.textContent = '返回全局成绩入口';
+        if (icon) back.prepend(icon('arrow', 'course-back-icon'));
+        back.href = `/zhiban/${role}/grades?space=${tenant}${gradeCourse ? '&courseId=' + gradeCourse : ''}`;
       }
       copy.append(
         back,
         titleLine,
         el('p', `课程代码：${o.course_code ?? o.code}　学期：${o.term_name}`),
       );
-      copy.querySelectorAll('a').forEach((a) => {
-        if (a !== back) a.remove();
-      });
       hero.append(copy);
       const titleBadges = el('span', undefined, 'course-title-badges');
       titleBadges.append(
@@ -374,13 +350,13 @@
               ['grades', '学习成绩'],
               ['attainment', '校内证书'],
               ['reminders', '站内提醒'],
-              ['remediation', '补救任务'],
+              ['remediation', '巩固练习'],
               ['concepts', '概念纠错'],
-              ['learning-profile', '学习观察与纠错'],
-              ['evidence-profile', '六维证据与 EMA'],
+              ['learning-profile', '教师观察与我的说明'],
+              ['evidence-profile', '学习反馈与自评'],
               ['classroom-plan', '教案与实验'],
               ['course-results', '课堂成果与共享结果'],
-              ['pbl', 'PBL 小组项目'],
+              ['pbl', '小组项目'],
               ['tools', 'AI 学习辅导'],
             ];
       for (const [part, label] of items) {

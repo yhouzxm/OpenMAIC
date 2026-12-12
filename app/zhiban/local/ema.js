@@ -177,7 +177,7 @@
     };
   }
   function header() {
-    root.append(el('h1', '六维证据画像与 EMA'));
+    root.append(el('h1', mode === 'STUDENT' ? '学习反馈与自评' : '六维证据画像与 EMA'));
     text(
       root,
       '每维只呈现有来源的具体观察。未有观察或证据不足不代表能力不足，不生成能力分、排名或心理诊断。',

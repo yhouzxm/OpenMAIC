@@ -133,6 +133,7 @@ export async function verifyTeachingWorklist({
     expect(await grading.getAttribute('href')).toContain(latest.submissionId);
     await grading.click();
     await expect(teacherPage.getByText(work, { exact: true })).toBeVisible();
+    await teacherPage.locator('#grading-editor summary').filter({ hasText: '作业要求' }).click();
     await expect(teacherPage.getByText(prompt, { exact: true })).toBeVisible();
     await teacherPage.getByLabel('满分', { exact: true }).fill('100');
     await teacherPage.getByLabel('得分', { exact: true }).fill('90');

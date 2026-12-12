@@ -79,7 +79,9 @@
     if (courseGuard)
       window.zhibanCoursePage.setDirty('pbl-collaboration', dirty || !!pending, root);
   };
-  const changed = () => {
+  let nonSupportDirty = false;
+  const changed = (support = false) => {
+    if (support !== true) nonSupportDirty = true;
     dirty = true;
     syncDirty();
     note.textContent = '有未保存内容；刷新或离开前请先保存。';
@@ -119,6 +121,19 @@
     }
   };
   const send = async (command) => {
+    const studyEdit = root.querySelector('form[data-study-dirty]');
+    const research = [
+      'CREATE_STUDY',
+      'SET_STUDY_PHASE',
+      'SET_STUDY_ARM',
+      'STUDY_CONSENT',
+      'STUDY_SURVEY',
+      'STUDY_WITHDRAW',
+      'REVIEW_STUDY',
+      'EXPORT_STUDY',
+    ].includes(command.type);
+    if (studyEdit && !research && !confirm('研究表单有未保存输入，继续会放弃这些输入。'))
+      throw { code: 'STUDY_INPUT_RETAINED' };
     if (pending) throw { code: 'PENDING' };
     pending = { command, key: crypto.randomUUID() };
     syncDirty();
@@ -153,19 +168,21 @@
         error.textContent =
           e.status === 401
             ? '会话已过期，请返回工作台重新登录。'
-            : e.code === 'PENDING'
-              ? '上一操作结果尚未确认，请先重试同一操作。'
-              : e.status === 409
-                ? '版本或状态已变化，未覆盖服务器内容。请保留当前输入，刷新后核对；共同提交需全员确认当前版本。'
-                : e.status === 403
-                  ? '当前成员、任教或小组权限已变化，请联系教师核对名单。'
-                  : e.status === 404
-                    ? '该项目或小组不可访问。'
-                    : e.status === 400
-                      ? '内容格式不符合要求，请核对项目、任务和评价字段。'
-                      : e.message?.startsWith('JSON')
-                        ? '原生项目JSON格式有误。'
-                        : '结果尚未确认，可重试同一操作；不要重复创建新提交。';
+            : e.code === 'STUDY_INPUT_RETAINED'
+              ? '研究表单输入已保留。'
+              : e.code === 'PENDING'
+                ? '上一操作结果尚未确认，请先重试同一操作。'
+                : e.status === 409
+                  ? '版本或状态已变化，未覆盖服务器内容。请保留当前输入，刷新后核对；共同提交需全员确认当前版本。'
+                  : e.status === 403
+                    ? '当前成员、任教或小组权限已变化，请联系教师核对名单。'
+                    : e.status === 404
+                      ? '该项目或小组不可访问。'
+                      : e.status === 400
+                        ? '内容格式不符合要求，请核对项目、任务和评价字段。'
+                        : e.message?.startsWith('JSON')
+                          ? '原生项目JSON格式有误。'
+                          : '结果尚未确认，可重试同一操作；不要重复创建新提交。';
     } finally {
       busy = false;
       retryAction.hidden = !pending;
@@ -553,11 +570,454 @@
           `${x.member_count ? x.member_count + ' 人' : '空组，保留历史'} · 固定项目版本 ${x.project_version}`,
         ),
       );
+      if (x.support_count) card.append(el('p', `${x.support_count} 项学习求助待跟进`, 'pbl-note'));
       button('进入小组', () => go('group', x.id), card);
     }
     if (!data.rows.length)
       groups.append(el('p', teacher ? '尚无小组。' : '教师尚未分组，或当前只可回看历史共同提交。'));
     pager(data.next, (n) => go('project', p.id, n));
+  };
+  let sharedWorkDirty = false,
+    supportMoment = 'START';
+  const supportPanel = async (data, parent) => {
+    const g = data.group;
+    const section = panel(teacher ? '学习支持跟进' : '遇到困难，需要帮助？', parent);
+    section.classList.add('pbl-support');
+    section.append(
+      el(
+        'p',
+        teacher
+          ? '查看学员在项目中提出的具体困难，回应后对照后续作品。'
+          : '可随时求助，也可以跳过继续完成项目。记录仅供本人和本班教师查看。',
+        'pbl-note',
+      ),
+    );
+    const choose = (parent, name, options) => {
+      const select = el('select');
+      select.setAttribute('aria-label', name);
+      for (const [value, title] of options) {
+        const option = el('option', title);
+        option.value = value;
+        select.append(option);
+      }
+      return labelled(parent, name, select);
+    };
+    const submit = (form, title, command) => {
+      form.oninput = () => changed(true);
+      const b = el('button', title);
+      b.type = 'submit';
+      form.append(b);
+      form.onsubmit = (event) => {
+        event.preventDefault();
+        void run(async () => {
+          if (nonSupportDirty || sharedWorkDirty) {
+            error.textContent = '请先保存本页其他修改，再提交学习支持记录。';
+            return;
+          }
+          await send(command());
+          await load();
+          note.textContent = '学习支持记录已保存。';
+        });
+      };
+    };
+    if (!teacher && data.members.length) {
+      const details = el('details');
+      details.append(el('summary', '说明我遇到的困难'));
+      section.append(details);
+      const form = el('form');
+      details.append(form);
+      const milestone = choose(
+        form,
+        '所在里程碑',
+        data.version.design.milestones.map((m) => [m.id, m.title]),
+      );
+      const moment = choose(form, '当前环节', [
+        ['START', '开始任务'],
+        ['FEEDBACK', '收到反馈'],
+        ['RETRY', '准备重交'],
+        ['OTHER', '学习过程中'],
+      ]);
+      moment.value = supportMoment;
+      details.open = supportMoment === 'FEEDBACK';
+      supportMoment = 'START';
+      const difficulty = labelled(form, '哪一步卡住了', field('哪一步卡住了', '', 'textarea'));
+      difficulty.maxLength = 1000;
+      difficulty.required = true;
+      const confidence = choose(form, '对下一步的把握', [
+        ['UNSURE', '还不确定'],
+        ['LOW', '需要帮助'],
+        ['READY', '有把握，想再确认'],
+      ]);
+      const preference = choose(form, '希望获得的帮助', [
+        ['EXAMPLE', '示例或更详细的说明'],
+        ['TUTOR', 'AI 辅导'],
+        ['TEACHER', '请教师帮助'],
+      ]);
+      submit(form, '提交求助', () => ({
+        type: 'REQUEST_SUPPORT',
+        id: g.id,
+        milestone: milestone.value,
+        moment: moment.value,
+        difficulty: difficulty.value,
+        confidence: confidence.value,
+        preference: preference.value,
+      }));
+    }
+    const list = el('div');
+    section.append(list);
+    const render = async (after = null) => {
+      const records = await api(
+        '?' + new URLSearchParams({ group: g.id, kind: 'SUPPORT', ...(after ? { after } : {}) }),
+      );
+      list.replaceChildren();
+      const routes = {
+        NONE: '等待核对',
+        PEER: '一级 · 学习伙伴支持',
+        TUTOR: '二级 · 知识辅导',
+        TEACHER: '三级 · 教师接手',
+      };
+      const confidences = { LOW: '需要帮助', UNSURE: '还不确定', READY: '有把握' };
+      const actions = {
+        REPLY_SUPPORT: '教师回应',
+        CHECK_SUPPORT: '学员反馈',
+        REVIEW_SUPPORT: '作品复核',
+        CHOOSE_SUPPORT: '学员选择支持',
+        SET_SUPPORT_ROUTE: '教师审阅与接手',
+      };
+      const more = (parent, title) => {
+        const details = el('details');
+        details.append(el('summary', title));
+        parent.append(details);
+        return details;
+      };
+      if (teacher) {
+        const trend = records.classTrend;
+        if (trend) {
+          const totals = trend.rows.reduce(
+            (sum, day) => ({
+              requests: sum.requests + day.requests,
+              resumed: sum.resumed + day.resumed,
+              reviewed: sum.reviewed + day.reviewed,
+            }),
+            { requests: 0, resumed: 0, reviewed: 0 },
+          );
+          const stats = el('section', undefined, 'pbl-support-stats');
+          for (const [label, key] of [
+            ['提出困难', 'requests'],
+            ['学员表示能继续', 'resumed'],
+            ['教师确认作品改进', 'reviewed'],
+          ]) {
+            const stat = el('div');
+            stat.append(el('span', label), el('strong', String(totals[key]) + ' 次'));
+            stats.append(stat);
+          }
+          list.append(
+            el('h3', '本教学班近 30 天的支持变化'),
+            el('p', '按记录次数统计；同一学员可以有多条记录。', 'pbl-note'),
+            stats,
+          );
+          const detail = more(list, '查看每日支持记录');
+          const table = el('table');
+          table.className = 'pbl-trend-table';
+          const head = el('thead'),
+            heading = el('tr');
+          for (const label of ['日期', '提出困难', '表示能继续', '作品复核通过']) {
+            const th = el('th', label);
+            th.scope = 'col';
+            heading.append(th);
+          }
+          head.append(heading);
+          table.append(head);
+          const tbody = el('tbody');
+          for (const day of trend.rows) {
+            const tr = el('tr');
+            for (const value of [day.day, day.requests, day.resumed, day.reviewed])
+              tr.append(el('td', String(value)));
+            tbody.append(tr);
+          }
+          table.append(tbody);
+          detail.append(table);
+          if (!trend.rows.length) detail.append(el('p', '近 30 天暂无支持记录。', 'pbl-note'));
+        }
+        const settings = more(list, '本组分级支持设置');
+        const form = el('form');
+        settings.append(form);
+        const enabled = check(form, '启用分级支持建议', records.policy.enabled);
+        const threshold = choose(
+          form,
+          '仍有困难几次后建议教师接手',
+          [1, 2, 3, 4, 5].map((n) => [String(n), `${n} 次`]),
+        );
+        threshold.value = String(records.policy.stuckThreshold);
+        form.append(el('p', '建议依据学员自报和作品复核；学员可随时选择教师帮助。', 'pbl-note'));
+        submit(form, '保存支持设置', () => ({
+          type: 'SET_SUPPORT_POLICY',
+          id: g.id,
+          revision: records.policy.revision,
+          enabled: enabled.checked,
+          stuckThreshold: Number(threshold.value),
+        }));
+        const summary = el(
+          'p',
+          `本页 ${records.rows.length} 条求助，${records.rows.filter((r) => r.routing.route === 'TEACHER' && !r.routing.resolved).length} 条建议教师接手。`,
+          'pbl-note',
+        );
+        summary.setAttribute('role', 'status');
+        list.append(summary);
+      }
+      if (!records.rows.length)
+        list.append(el('p', teacher ? '当前小组暂无求助记录。' : '还没有求助记录。', 'pbl-note'));
+      for (const record of records.rows) {
+        const item = el('article', undefined, 'pbl-support-record');
+        const facts = record.facts;
+        const milestone = data.version.design.milestones.find((m) => m.id === facts.milestone);
+        const closed =
+          record.routing.resolved || (record.routing.resumed && record.routing.route !== 'TEACHER');
+        item.append(
+          el(
+            'h3',
+            (teacher ? (record.display_name ?? '学员') + ' · ' : '') +
+              (milestone?.title ?? '项目任务'),
+          ),
+          el(
+            'p',
+            `${closed ? '学员表示已能继续' : '待跟进'} · ${new Date(Number(record.created_at)).toLocaleString()}`,
+            'pbl-note',
+          ),
+          el(
+            'p',
+            { START: '开始任务', FEEDBACK: '收到反馈', RETRY: '准备重交', OTHER: '学习过程中' }[
+              facts.moment
+            ] +
+              ' · ' +
+              { LOW: '需要帮助', UNSURE: '还不确定', READY: '有把握，想再确认' }[facts.confidence],
+            'pbl-note',
+          ),
+          el('p', facts.difficulty),
+          el(
+            'p',
+            '希望获得：' +
+              { EXAMPLE: '示例或更详细的说明', TUTOR: 'AI 辅导', TEACHER: '教师帮助' }[
+                facts.preference
+              ],
+            'pbl-note',
+          ),
+        );
+        const routing = el('section', undefined, 'pbl-routing');
+        routing.dataset.route = record.routing.route;
+        routing.append(
+          el('h4', routes[record.routing.route]),
+          el('p', record.routing.reasons.join('；')),
+        );
+        if (record.routing.teacher) routing.append(el('p', '教师已确认接手', 'pbl-note'));
+        if (record.routing.decisionStale)
+          routing.append(el('p', '已有新证据或规则更新，需重新审阅支持安排。', 'pbl-note'));
+        if (record.routing.declined)
+          routing.append(el('p', '学员选择暂不采用此建议，可继续学习或联系教师。', 'pbl-note'));
+        item.append(routing);
+        const timeline = more(item, '查看学习变化');
+        const points = [
+          {
+            id: record.id,
+            at: record.created_at,
+            title: '提出困难',
+            message: facts.difficulty,
+            confidence: facts.confidence,
+          },
+          ...record.history.map((h) => ({ ...h, title: actions[h.action] ?? '支持记录' })),
+        ];
+        if (record.subsequent)
+          points.push({
+            id: record.subsequent.id,
+            at: record.subsequent.at,
+            title: '后续作品已提交',
+            message: `第 ${record.subsequent.version} 次共同提交`,
+          });
+        const flow = el('ol', undefined, 'pbl-support-timeline');
+        for (const h of points.sort(
+          (a, b) => Number(a.at) - Number(b.at) || a.id.localeCompare(b.id),
+        )) {
+          const point = el('li');
+          const time = el('time', new Date(Number(h.at)).toLocaleString('zh-CN'));
+          time.dateTime = new Date(Number(h.at)).toISOString();
+          point.append(time, el('strong', h.title), el('p', h.message));
+          if (h.confidence)
+            point.append(el('p', `学员自报把握：${confidences[h.confidence]}`, 'pbl-note'));
+          if (h.outcome)
+            point.append(
+              el(
+                'p',
+                {
+                  RESUMED: '学员表示已能继续',
+                  STUCK: '学员表示仍有困难',
+                  CONFIRMED: '教师复核可以继续',
+                  FOLLOW_UP: '教师要求继续跟进',
+                }[h.outcome],
+                'pbl-note',
+              ),
+            );
+          flow.append(point);
+        }
+        timeline.append(flow);
+        const latestMessages = ['REPLY_SUPPORT', 'CHECK_SUPPORT', 'REVIEW_SUPPORT']
+          .map((action) => record.history.filter((h) => h.action === action).at(-1))
+          .filter(Boolean);
+        for (const h of latestMessages) {
+          item.append(
+            el(
+              'p',
+              `${h.action === 'REVIEW_SUPPORT' ? (h.outcome === 'CONFIRMED' ? '教师复核 · 可以继续' : '教师复核 · 继续跟进') : h.action === 'REPLY_SUPPORT' ? '教师回应' : h.action === 'CHECK_SUPPORT' ? (h.outcome === 'RESUMED' ? '学员反馈 · 已恢复' : '学员反馈 · 仍需帮助') : actions[h.action]}：${h.message}`,
+              'pbl-support-latest',
+            ),
+          );
+        }
+        for (const h of record.history) {
+          if (h.reviewedSubmission)
+            button(
+              '查看该次复核作品',
+              () => go('submission', g.id + ':' + h.reviewedSubmission),
+              item,
+            );
+        }
+        const links = el('div', undefined, 'pbl-row');
+        const workLink = (id, text) => button(text, () => go('submission', g.id + ':' + id), links);
+        if (facts.baseline) workLink(facts.baseline, '查看求助前作品');
+        if (record.subsequent) workLink(record.subsequent.id, '查看后续作品');
+        else links.append(el('span', '后续提交尚未出现', 'pbl-note'));
+        item.append(links);
+        if (!teacher) {
+          const choices = el('div', undefined, 'pbl-row');
+          const chooseSupport = async (choice) => {
+            if (dirty) {
+              error.textContent = '请先保存本页输入，再选择支持。';
+              return;
+            }
+            await send({
+              type: 'CHOOSE_SUPPORT',
+              policyRevision: records.policy.revision,
+              expectedRoute: record.routing.route,
+              id: g.id,
+              request: record.id,
+              revision: record.revision,
+              choice,
+              message: {
+                ACCEPT: '愿意尝试这项支持',
+                DECLINE: '暂不采用，先继续尝试',
+                TEACHER: '希望由教师帮助',
+              }[choice],
+            });
+            await load();
+          };
+          if (record.routing.route !== 'NONE' && !record.routing.resolved) {
+            button('采用支持建议', () => chooseSupport('ACCEPT'), choices);
+            button('暂不采用', () => chooseSupport('DECLINE'), choices);
+          }
+          button('请教师接手', () => chooseSupport('TEACHER'), choices);
+          item.append(choices);
+          const route = record.routing.route;
+          if (
+            (route === 'PEER' || route === 'TUTOR') &&
+            records.channels[route === 'PEER' ? 'peer' : 'tutor']
+          ) {
+            const link = el('a', route === 'PEER' ? '进入课程 AI 学习伙伴' : '进入课程 AI 辅导');
+            link.href =
+              '/zhiban/tutor?' +
+              new URLSearchParams({ tenant, offering, course: q.get('course'), role: 'student' }) +
+              '#pbl-support-' +
+              g.id +
+              ':' +
+              record.id +
+              ':' +
+              route;
+            item.append(link);
+          } else if (route === 'PEER' || route === 'TUTOR')
+            item.append(el('p', '本班对应 AI 服务尚未开启，可直接请教师接手。', 'pbl-note'));
+        } else if (!record.routing.resolved) {
+          const decision = more(item, '审阅分级建议或接手');
+          const form = el('form');
+          decision.append(form);
+          const route = choose(form, '支持安排', Object.entries(routes));
+          route.value = record.routing.route;
+          const reason = labelled(
+            form,
+            '安排依据与下一步',
+            field('安排依据与下一步', '', 'textarea'),
+          );
+          reason.required = true;
+          reason.maxLength = 2000;
+          submit(form, '保存支持安排', () => ({
+            type: 'SET_SUPPORT_ROUTE',
+            policyRevision: records.policy.revision,
+            id: g.id,
+            request: record.id,
+            revision: record.revision,
+            route: route.value,
+            message: reason.value,
+          }));
+        }
+        if (
+          !closed &&
+          (teacher ||
+            record.history.some(
+              (h) =>
+                h.action === 'REPLY_SUPPORT' ||
+                (h.action === 'CHOOSE_SUPPORT' && h.choice === 'ACCEPT'),
+            ))
+        ) {
+          const form = el('form');
+          item.append(form);
+          let outcome;
+          if (!teacher)
+            outcome = choose(form, '目前进展', [
+              ['RESUMED', '已经能继续学习'],
+              ['STUCK', '仍需要帮助'],
+            ]);
+          const confidence = !teacher
+            ? choose(form, '现在对下一步的把握', Object.entries(confidences))
+            : null;
+          const message = labelled(
+            form,
+            teacher ? '回应与下一步建议' : '帮助后的反馈',
+            field(teacher ? '回应与下一步建议' : '帮助后的反馈', '', 'textarea'),
+          );
+          message.maxLength = 2000;
+          message.required = true;
+          submit(form, teacher ? '发送回应' : '保存反馈', () => ({
+            type: teacher ? 'REPLY_SUPPORT' : 'CHECK_SUPPORT',
+            id: g.id,
+            request: record.id,
+            revision: record.revision,
+            message: message.value,
+            ...(!teacher ? { outcome: outcome.value, confidence: confidence.value } : {}),
+          }));
+        }
+        if (teacher && record.subsequent) {
+          const review = el('form');
+          item.append(review);
+          const outcome = choose(review, '对照作品复核', [
+            ['CONFIRMED', '已体现改进，可以继续'],
+            ['FOLLOW_UP', '仍需继续跟进'],
+          ]);
+          const message = labelled(review, '作品复核说明', field('作品复核说明', '', 'textarea'));
+          message.maxLength = 2000;
+          message.required = true;
+          submit(review, '保存作品复核', () => ({
+            type: 'REVIEW_SUPPORT',
+            id: g.id,
+            request: record.id,
+            revision: record.revision,
+            outcome: outcome.value,
+            message: message.value,
+          }));
+        }
+        list.append(item);
+      }
+      const paging = el('div', undefined, 'pbl-row');
+      if (after) button('返回最新求助', () => render(), paging);
+      if (records.next) button('更早的求助', () => render(records.next), paging);
+      list.append(paging);
+    };
+    await render();
   };
   const loadGroup = async () => {
     const data = await api(
@@ -568,6 +1028,7 @@
         }),
     );
     body.replaceChildren();
+    sharedWorkDirty = false;
     const g = data.group,
       v = data.version,
       box = panel(g.name);
@@ -594,6 +1055,23 @@
       }
       box.append(list);
     }
+    await window.zhibanPblStudy({
+      parent: box,
+      group: g.id,
+      api,
+      send,
+      button,
+      el,
+      labelled,
+      field,
+      check,
+      changed,
+      reload: load,
+      tenant,
+      offering,
+      hasOtherEdits: () => nonSupportDirty || sharedWorkDirty || !!pending,
+    });
+    await supportPanel(data, box);
     if (g.work) {
       const status = el(
         'p',
@@ -624,7 +1102,10 @@
         );
         reflection.maxLength = 3000;
         form.oninput = (e) => {
-          if (e.target instanceof HTMLTextAreaElement) changed();
+          if (e.target instanceof HTMLTextAreaElement) {
+            sharedWorkDirty = true;
+            changed();
+          }
         };
         const save = el('button', '保存共享成果');
         save.type = 'submit';
@@ -761,6 +1242,15 @@
       evals.append(el('h3', `评价版本 ${e.version} · ${e.score}/100`), el('pre', e.feedback));
       if (e.reason) evals.append(el('p', '更正原因：' + e.reason));
     }
+    if (!teacher && latest)
+      button(
+        '就本次反馈求助',
+        async () => {
+          supportMoment = 'FEEDBACK';
+          await go('group', group);
+        },
+        evals,
+      );
     if (!latest) evals.append(el('p', '尚待教师评价。'));
     pager(data.next, (n) => go('submission', current.id, n), evals);
     if (teacher && !current.after) {
@@ -816,6 +1306,7 @@
   async function load() {
     if (dead) return;
     dirty = false;
+    nonSupportDirty = false;
     syncDirty();
     note.textContent = '';
     if (current.kind === 'projects') await loadProjects();
@@ -882,7 +1373,16 @@
   current = selectionFromHash(location.hash);
   await run(load);
   poll = setInterval(() => {
-    if (!dead && !busy && !dirty && !pending && !document.hidden && current.kind === 'group')
+    if (
+      !dead &&
+      !busy &&
+      !dirty &&
+      !pending &&
+      !root.contains(document.activeElement) &&
+      !root.querySelector('details[open] > form') &&
+      !document.hidden &&
+      current.kind === 'group'
+    )
       void run(load);
   }, 7000);
 })();

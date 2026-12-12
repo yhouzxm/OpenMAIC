@@ -35,6 +35,8 @@ import { PblService } from '../../lib/zhiban/application/pbl/service';
 import { createPblHttp } from '../../lib/zhiban/infrastructure/pbl/http';
 import { loadPbl } from './pbl';
 const pblFocus = process.argv.includes('--pbl-focus');
+const pblSupportFocus =
+  pblFocus && process.env.ZHIBAN_VERIFY_SUPPORT_ONLY === '1' && !process.argv.includes('--serve');
 import { verifyFlow } from './verify-flow';
 import { verifySimulation } from './verify-simulation';
 const simulationFocus = process.argv.includes('--simulation-focus');
@@ -48,7 +50,6 @@ const resourcesFocus = process.argv.includes('--resources-focus');
 import { loadMaterialParserProfile } from '../../lib/zhiban/infrastructure/material/config';
 import { QuizAdviceService } from '../../lib/zhiban/application/quiz/advice';
 import { nativeQuizAdvisor } from '../../lib/zhiban/infrastructure/quiz/advisor';
-import { QuizService } from '../../lib/zhiban/application/quiz/service';
 import { FinalGradeService } from '../../lib/zhiban/application/finalgrade/service';
 import { loadFinalgrade } from './finalgrade';
 import { verifyAvatar } from './verify-avatar';
@@ -365,7 +366,9 @@ const serve = process.argv.includes('--serve'),
                           : emaFocus
                             ? 'zhiban-ema'
                             : pblFocus
-                              ? 'zhiban-pbl'
+                              ? pblSupportFocus
+                                ? 'zhiban-pbl-support'
+                                : 'zhiban-pbl'
                               : flowFocus
                                 ? simulationFocus
                                   ? 'zhiban-simulation'
@@ -775,6 +778,7 @@ async function main() {
             'learner',
             'tutor',
             'onboarding',
+            'account-opening',
             'login-identifiers',
             'imports',
             'finalgrade',
@@ -881,7 +885,7 @@ async function main() {
           certificateHash: hash(await privateFile('localhost.crt')),
         })
       : null;
-  if (accountOpeningFocus) {
+  if (accountOpeningFocus && !unifiedTrial) {
     const dir = resolve('lib/zhiban/infrastructure/account-opening/postgres/migrations');
     for (const file of (await readdir(dir)).filter((name) => name.endsWith('.sql')).sort()) {
       const path = join(dir, file);
@@ -1278,8 +1282,8 @@ async function main() {
       true,
     );
   const profileEnabled =
-    directoryContactEdit || (unifiedTrial && (await loadProfile(businessPool)));
-  if (unifiedTrial) assert.equal(profileEnabled, true);
+    directoryContactEdit || (unifiedTrial && !pblSupportFocus && (await loadProfile(businessPool)));
+  if (unifiedTrial && !pblSupportFocus) assert.equal(profileEnabled, true);
   const identifiersEnabled = unifiedTrial && (await loadLoginIdentifiers(auth));
   const identifiers = new LoginIdentifiers(auth, composition, identifiersEnabled);
   const httpLoginIdentifiers = createLoginIdentifiersHttp(identifiers, composition, origin);
@@ -1299,6 +1303,7 @@ async function main() {
   const materialEnabled = unifiedTrial && (await loadMaterial(businessPool));
   if (unifiedTrial) assert.equal(materialEnabled, true);
   const scanner =
+    !pblSupportFocus &&
     !onboardingBatchOnly &&
     trustedFiles &&
     (localPgMajor === 16 || Boolean(process.env.ZHIBAN_SCANNER_PROFILE))
@@ -1333,8 +1338,9 @@ async function main() {
     undefined,
     materialEnabled,
   );
+  const learning = new LearningService(store, scanner, unifiedTrial && !!contentInstallation?.jointHash);
   const httpLearning = createLearningHttp(
-    new LearningService(store, scanner, unifiedTrial && !!contentInstallation?.jointHash),
+    learning,
     composition.security,
     origin,
     undefined,
@@ -1572,7 +1578,7 @@ async function main() {
       port,
       pool,
       content: contentHost.service,
-      quizzes: new QuizService(store),
+      learning,
       resume: !!restored,
     });
     lessonCleanups.push(() => lessonHost!.close());
@@ -1887,6 +1893,9 @@ async function main() {
         '/zhiban/pbl-entry': ['pbl-entry.html', 'text/html'],
         '/zhiban/pbl': ['pbl.html', 'text/html'],
         '/zhiban/pbl.js': ['pbl.js', 'text/javascript'],
+        '/zhiban/pbl-study.js': ['pbl-study.js', 'text/javascript'],
+        '/zhiban/research': ['research.html', 'text/html'],
+        '/zhiban/research.js': ['research.js', 'text/javascript'],
         '/zhiban/pbl.css': ['pbl.css', 'text/css'],
         '/zhiban/flow': ['flow.html', 'text/html'],
         '/zhiban/flow.js': ['flow.js', 'text/javascript'],

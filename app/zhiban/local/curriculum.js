@@ -33,7 +33,7 @@
     ).exec(path);
     const [fragment, titleHint] = hash.split('?title=');
     const intent = new RegExp(
-      '^#(compose|edit|attach)-(' +
+      '^#(compose|edit|attach|review|adopt)-(' +
         uuid +
         ')-(LECTURE|ACTIVITY|MATERIAL|QUIZ|INTERACTIVE)(?:-(' +
         uuid +
@@ -47,7 +47,11 @@
       ![query.get('space'), query.get('offering')].every((x) => identity.test(x ?? ''))
     )
       return null;
-    const [, action, chapter, inputKind, target] = intent;
+    const [, intentName, chapter, inputKind, target] = intent;
+    const adopted = intentName === 'review' || intentName === 'adopt';
+    if (adopted && !['LECTURE', 'ACTIVITY'].includes(inputKind)) return null;
+    const action =
+      intentName === 'review' ? 'edit' : intentName === 'adopt' ? 'attach' : intentName;
     let initialTitle = '';
     if (titleHint !== undefined) {
       if (action !== 'compose' || hash !== fragment + '?title=' + titleHint) return null;
@@ -72,6 +76,7 @@
     const base = `/zhiban/teacher/courses/${route[1]}?space=${query.get('space')}&offering=${query.get('offering')}`;
     return {
       action,
+      adopted,
       chapter,
       kind,
       target,
@@ -81,7 +86,7 @@
       backUrl: base + `#chapter-${chapter}`,
       returnUrl(id) {
         if (!identity.test(id)) throw Error('内容地址无效');
-        return base + `#attach-${chapter}-${kind}-${id}`;
+        return base + `#${adopted ? 'adopt' : 'attach'}-${chapter}-${kind}-${id}`;
       },
     };
   }
@@ -293,6 +298,16 @@
           focusChapter = returnChapter;
           root.classList.add('is-editing');
         }
+        const publishedChapter = new RegExp('^#published-chapter-(' + uuid + ')$').exec(
+          location.hash,
+        )?.[1];
+        if (
+          publishedChapter &&
+          (data.published ?? data.chapters).some((c) => c.id === publishedChapter)
+        ) {
+          focusChapter = publishedChapter;
+          chapterDisclosure.set(publishedChapter, true);
+        }
         if (reviewLink && !reviewChecked && data.canManageContent === true) {
           reviewChecked = true;
           const [, chapter, activity, publication, version] = reviewLink;
@@ -350,7 +365,7 @@
                   target: target.id,
                 });
                 changed();
-                autoSave = nativeResource(target);
+                autoSave = incoming.adopted || nativeResource(target);
                 if (autoSave) savingAttachment = incoming.chapter;
                 else
                   notice.textContent =
@@ -388,7 +403,9 @@
             savingAttachment = null;
           }
           notice.textContent = savedAttachment
-            ? '课件已保存到当前章节。点击标题可预览；核对后选择「发布本章」供学生查看。'
+            ? '内容已加入「' +
+              (chapters.find((c) => c.id === savedAttachment)?.title ?? '原章节') +
+              '」的目录草稿。核对后选择「发布本章」。'
             : type === 'RESTORE_OUTLINE'
               ? `已将 v${version} 恢复为目录草稿。学生仍使用当前发布版，请核对后发布。`
               : type === 'REPLACE_UNIT'
@@ -689,10 +706,21 @@
           }
           if (!live()) return;
           notice.textContent = '正在发布已保存的课程目录…';
-          await request({ type: 'PUBLISH_OUTLINE', revision }, crypto.randomUUID());
+          const published = await request(
+            { type: 'PUBLISH_OUTLINE', revision },
+            crypto.randomUUID(),
+          );
+          focusChapter = chapter.id;
+          chapterDisclosure.set(chapter.id, true);
+          history.replaceState(
+            history.state,
+            '',
+            location.pathname + location.search + '#published-chapter-' + chapter.id,
+          );
+          root.classList.remove('is-editing');
           releaseChapter = null;
           historyOpen = false;
-          message = `课程目录已发布。本次新增发布 ${completed} 项内容。`;
+          message = `「${chapter.title}」已发布。学生可见课程目录 v${published.publicationNo}，本次发布 ${completed} 项内容。`;
         } catch (error) {
           message = `发布中止，已确认发布 ${completed} 项内容。${error.message} 请核对最新发布状态后继续。`;
         } finally {
@@ -730,6 +758,13 @@
         panel.append(
           el('h5', '本章发布清单'),
           list,
+          el(
+            'p',
+            value.publicationNo
+              ? `学生当前可见目录 v${value.publicationNo}。`
+              : '学生当前还没有已发布目录。',
+            'muted',
+          ),
           el('p', '确认后先发布本章待发布草稿，再发布全课程已保存的目录。', 'muted'),
         );
         const changes = replacements();
@@ -1045,6 +1080,15 @@
           `所属章节：${readingEntries.find((entry) => entry.unit.id === unit.id)?.chapter.title ?? ''}　｜　类型：${activityLabel(unit)}`,
           'course-reading-metadata',
         );
+        const publication = value.resources.find(
+          (resource) => resource.id === unit.target,
+        )?.publication;
+        if (unit.kind === 'LECTURE' && publication?.publication_no)
+          metadata.append(
+            document.createTextNode(
+              `　｜　讲义 v${publication.publication_no} · 目录 v${value.publicationNo}`,
+            ),
+          );
         content.append(title, metadata, panel);
         const footer = el('nav', undefined, 'course-reading-pagination');
         footer.setAttribute('aria-label', '知识点切换');
@@ -1088,6 +1132,17 @@
         function rowForPanel() {
           return trigger.closest('.outline-unit');
         }
+      }
+      function preparationLink(chapter) {
+        const prepare = el(
+          'a',
+          'AI 备课',
+          'button secondary outline-content-action outline-preparation-link',
+        );
+        prepare.href = href('agents') + '&chapter=' + chapter.id;
+        prepare.dataset.authorLaunch = 'true';
+        prepare.setAttribute('aria-label', '为「' + chapter.title + '」AI 备课');
+        return prepare;
       }
       function chapterContext(chapter) {
         return new URLSearchParams({
@@ -1839,6 +1894,14 @@
         summary.textContent = `${editing ? '目录草稿' : value.publicationNo ? '当前已发布 v' + value.publicationNo : '尚未发布'} · ${displayed.length} 个章节 · ${units} 个活动`;
         if (teacher) updateDraftInfo();
         if (authorizedTeacher && !preview) {
+          const visibleVersion = el(
+            'span',
+            value.publicationNo ? `学生当前可见 v${value.publicationNo}` : '学生尚不可见',
+            'teacher-visible-version',
+          );
+          summary.append(' · ', visibleVersion);
+        }
+        if (authorizedTeacher && !preview) {
           const edit = button(
             root.classList.contains('is-editing') ? '结束编辑' : '编辑课程结构',
             async () => {
@@ -2020,6 +2083,7 @@
           if (teacher) {
             const controls = el('div', undefined, 'outline-row-actions');
             controls.append(
+              preparationLink(chapter),
               rowButton('章节上移', '↑', () => move(chapters, ci, -1), ci === 0),
               rowButton('章节下移', '↓', () => move(chapters, ci, 1), ci === chapters.length - 1),
               nameEdit(chapter, `章节 ${ci + 1} 名称`, name),
@@ -2081,6 +2145,19 @@
                 ),
               );
             line.append(label, a);
+            if (
+              !editing &&
+              authorizedTeacher &&
+              location.hash === '#published-chapter-' + chapter.id &&
+              resource?.publication?.publication_no
+            )
+              line.append(
+                el(
+                  'span',
+                  '学生可见 · 讲义 v' + resource.publication.publication_no,
+                  'outline-publication-version',
+                ),
+              );
             if (unit.progress)
               line.append(el('span', unit.progress.required ? '必修' : '选修', 'outline-required'));
             if (a instanceof HTMLAnchorElement) {
@@ -2230,6 +2307,13 @@
             units.append(row);
           });
           if (teacher) card.append(addActivity(chapter, ci), releasePanel(chapter));
+          if (
+            authorizedTeacher &&
+            !editing &&
+            !preview &&
+            chapters.some((draft) => draft.id === chapter.id)
+          )
+            head.append(preparationLink(chapter));
           outline.append(card);
         });
         if (teacher) outline.append(chapterForm());

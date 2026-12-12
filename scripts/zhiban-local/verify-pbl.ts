@@ -1,3 +1,4 @@
+import { verifyPblStudy } from './verify-pbl-study';
 /** Directed real PG16/Identity and browser journey for course PBL collaboration. No model/native runtime completion is fabricated. */
 import assert from 'node:assert/strict';
 import { writeFile } from 'node:fs/promises';
@@ -103,11 +104,11 @@ export async function verifyPbl(input: Input) {
   let project: Row, group: Row, firstSubmission: Row;
   try {
     const tp = await pageFor(teacher, 'teacher');
-    await tp.getByText('复用原生PBL v2项目', { exact: true }).click();
+    await tp.getByText('导入已有项目设计', { exact: true }).click();
     const imported = projectExample();
     imported.submissions = [{ content: 'not a group submission' }];
     imported.evaluations = [{ score: 100 }];
-    await tp.getByLabel('原生PBL项目JSON（可选）', { exact: true }).fill(JSON.stringify(imported));
+    await tp.getByLabel('项目设计 JSON（可选）', { exact: true }).fill(JSON.stringify(imported));
     await tp.getByRole('button', { name: '创建项目', exact: true }).click();
     await expect(tp.getByRole('button', { name: '发布项目版本', exact: true })).toBeVisible();
     await settled(tp);
@@ -129,6 +130,435 @@ export async function verifyPbl(input: Input) {
     record(
       'PBL: teacher browser adopts native PBL v2 design, strips learner/agent state, publishes and builds a four-person course group through existing paged roster',
     );
+    if (process.env.ZHIBAN_VERIFY_SUPPORT_ONLY === '1') {
+      await send(
+        {
+          type: 'SAVE_WORK',
+          id: group.id,
+          revision: detail.group.revision,
+          work: {
+            answers: { 'task-1': '记录一组读数', 'task-2': '初步说明方案' },
+            reflection: '先提交初步作品。',
+          },
+        },
+        student,
+      );
+      const initial = await read('?group=' + group.id);
+      for (const actor of [student, ...peers])
+        await send({ type: 'CONFIRM_WORK', id: group.id, revision: initial.group.revision }, actor);
+      const baseline = await send(
+        { type: 'SUBMIT_GROUP', id: group.id, revision: initial.group.revision },
+        student,
+      );
+      await send({
+        type: 'PUBLISH_EVALUATION',
+        id: baseline.id,
+        revision: '0',
+        score: 55,
+        feedback: '请补充两组读数的对照和判断依据。',
+        reason: '',
+      });
+      const sp = await pageFor(student, 'student', '#submission-' + group.id + ':' + baseline.id);
+      await sp.setViewportSize({ width: 390, height: 844 });
+      await sp.getByRole('button', { name: '就本次反馈求助', exact: true }).click();
+      await expect(sp.getByLabel('当前环节', { exact: true })).toHaveValue('FEEDBACK');
+      await settled(sp);
+      await sp
+        .getByLabel('哪一步卡住了', { exact: true })
+        .fill('看不懂修改要求，希望给一个对照示例。');
+      await expect(sp.getByLabel('哪一步卡住了', { exact: true })).toHaveValue(
+        '看不懂修改要求，希望给一个对照示例。',
+      );
+      await sp.getByRole('button', { name: '提交求助', exact: true }).click();
+      await expect(
+        sp.getByText('看不懂修改要求，希望给一个对照示例。', { exact: true }).first(),
+      ).toBeVisible();
+      await settled(sp);
+      const supportQuery = '?group=' + group.id + '&kind=SUPPORT';
+      const support = (await read(supportQuery, student)).rows[0];
+      assert.equal(support.facts.baseline, baseline.id);
+      assert.equal((await read(supportQuery, peers[0])).rows.length, 0);
+      assert.equal((await http(base + supportQuery, actors[2])).status, 403);
+      const requestCommand = {
+        type: 'REQUEST_SUPPORT',
+        id: group.id,
+        milestone: projectExample().milestones[0].id,
+        moment: 'START',
+        difficulty: '需要帮助',
+        confidence: 'LOW',
+        preference: 'TEACHER',
+      };
+      assert.equal((await request(requestCommand, student)).status, 409);
+      const second = await send(requestCommand, peers[0]);
+      assert.equal((await read(supportQuery, student)).rows.length, 1);
+      assert.equal((await read(supportQuery)).rows.length, 2);
+      const reply = {
+        type: 'REPLY_SUPPORT',
+        id: group.id,
+        request: support.id,
+        revision: '1',
+        message: '先写明两组原始读数，再说明差值；参考任务提示中的对照示例。',
+      };
+      assert.equal((await request(reply, peers[0])).status, 403);
+      const race = await Promise.all([request(reply), request(reply)]);
+      assert.deepEqual(race.map((r) => r.status).sort(), [200, 409]);
+      await sp.getByRole('button', { name: '刷新当前页', exact: true }).click();
+      await expect(sp.getByText('教师回应：' + reply.message, { exact: true })).toBeVisible();
+      await sp.getByLabel('帮助后的反馈', { exact: true }).fill('已经理解，准备补充作品。');
+      await sp.getByRole('button', { name: '保存反馈', exact: true }).click();
+      await expect(
+        sp.getByText('学员反馈 · 已恢复：已经理解，准备补充作品。', { exact: true }),
+      ).toBeVisible();
+      await settled(sp);
+      const afterSupport = await read('?group=' + group.id);
+      const work = {
+        answers: { 'task-1': '两组原始读数与差值', 'task-2': '根据反馈说明判断依据' },
+        reflection: '对照示例后重新组织成果。',
+      };
+      await send(
+        { type: 'SAVE_WORK', id: group.id, revision: afterSupport.group.revision, work },
+        student,
+      );
+      const saved = await read('?group=' + group.id);
+      // Two peers deliberately skipped self-report and can still confirm and submit normally.
+      for (const actor of [student, ...peers])
+        await send({ type: 'CONFIRM_WORK', id: group.id, revision: saved.group.revision }, actor);
+      const submitted = await send(
+        { type: 'SUBMIT_GROUP', id: group.id, revision: saved.group.revision },
+        student,
+      );
+      const currentSupport = (await read(supportQuery, student)).rows[0];
+      assert.equal(currentSupport.subsequent.id, submitted.id);
+      assert.equal(currentSupport.revision, '3');
+      await send({
+        type: 'REVIEW_SUPPORT',
+        id: group.id,
+        request: support.id,
+        revision: '3',
+        outcome: 'CONFIRMED',
+        message: '后续作品已写出对照数据和判断依据。',
+      });
+      assert.equal(
+        (await read(supportQuery, student)).rows[0].history.at(-1).action,
+        'REVIEW_SUPPORT',
+      );
+      const badOwner = {
+        type: 'CHECK_SUPPORT',
+        id: group.id,
+        request: second.id,
+        revision: '1',
+        outcome: 'RESUMED',
+        message: '伪造他人反馈',
+      };
+      assert.equal((await request(badOwner, student)).status, 403);
+      const replayKey = v7();
+      const peerReply = { ...reply, request: second.id, revision: '1' };
+      const delivered = await send(peerReply, teacher, replayKey);
+      assert.deepEqual(await send(peerReply, teacher, replayKey), delivered);
+      await tp.goto(url('teacher', '#group-' + group.id));
+      await expect(
+        tp.getByRole('button', { name: '查看后续作品', exact: true }).first(),
+      ).toBeVisible();
+      await tp.screenshot({ path: '/tmp/zhiban-pbl-support-teacher.png', fullPage: true });
+      await sp.getByRole('button', { name: '刷新当前页', exact: true }).click();
+      await expect(sp.getByRole('button', { name: '查看后续作品', exact: true })).toBeVisible();
+      await sp.screenshot({ path: '/tmp/zhiban-pbl-support-student.png', fullPage: true });
+      const overflow = await sp.evaluate(() => document.documentElement.scrollWidth > innerWidth);
+      assert.equal(overflow, false);
+      assert.deepEqual(errors, []);
+      assert.equal(
+        (await http(`/api/zhiban/pbl/${v7()}/offerings/${o}` + supportQuery, student)).status,
+        403,
+      );
+      if (process.env.ZHIBAN_VERIFY_RESILIENCE === '1') {
+        const rg = await send({
+          type: 'CREATE_GROUP',
+          projectId: project.id,
+          name: '学习变化与分级支持验收组',
+          members: [other.member],
+        });
+        const report = await send(
+          {
+            ...requestCommand,
+            id: rg.id,
+            preference: 'EXAMPLE',
+            confidence: 'UNSURE',
+            difficulty: '不知道先做哪一步，希望梳理任务。',
+          },
+          other,
+        );
+        const rq = `?group=${rg.id}&kind=SUPPORT&request=${report.id}`;
+        const routing = async () => (await read(rq, other)).rows[0];
+        assert.equal((await routing()).routing.route, 'NONE');
+        const policy = {
+          type: 'SET_SUPPORT_POLICY',
+          id: rg.id,
+          revision: '0',
+          enabled: true,
+          stuckThreshold: 2,
+        };
+        assert.equal((await request(policy, other)).status, 403);
+        const policyRace = await Promise.all([request(policy), request(policy)]);
+        assert.deepEqual(policyRace.map((r) => r.status).sort(), [200, 409]);
+        assert.equal((await routing()).routing.route, 'PEER');
+        assert.equal((await http(base + rq, student)).status, 404);
+        const accept = {
+          type: 'CHOOSE_SUPPORT',
+          policyRevision: '1',
+          expectedRoute: 'PEER',
+          id: rg.id,
+          request: report.id,
+          revision: '1',
+          choice: 'ACCEPT',
+          message: '先尝试整理下一步',
+        };
+        assert.equal((await request(accept, other)).status, 503);
+        const tutor = `/api/zhiban/tutor/${t}/offerings/${o}`;
+        const tutorConfig = await http(tutor + '?mode=TEACHER', teacher);
+        assert.equal(tutorConfig.status, 200, JSON.stringify(tutorConfig.json));
+        const enabled = await http(
+          tutor,
+          teacher,
+          {
+            type: 'SET_POLICY',
+            mode: 'TEACHER',
+            revision: (tutorConfig.json as Row).policy.revision,
+            enabled: true,
+            peerEnabled: true,
+            guidance: '围绕项目任务帮助学员梳理下一步。',
+          },
+          'POST',
+          { 'x-zhiban-command': v7() },
+        );
+        assert.equal(enabled.status, 200, JSON.stringify(enabled.json));
+        const rp = await pageFor(other, 'student', '#group-' + rg.id);
+        await rp.setViewportSize({ width: 390, height: 844 });
+        await rp.getByRole('button', { name: '采用支持建议', exact: true }).click();
+        await settled(rp);
+        assert.equal((await routing()).revision, '2');
+        await rp.getByRole('link', { name: '进入课程 AI 学习伙伴', exact: true }).click();
+        await expect(
+          rp.getByRole('heading', { name: '本次项目学习困难', exact: true }),
+        ).toBeVisible();
+        await rp.getByRole('button', { name: '带入本次困难', exact: true }).click();
+        await expect(rp.getByLabel('对话方式', { exact: true })).toHaveValue('PEER');
+        await rp.getByRole('button', { name: '新建私人对话', exact: true }).click();
+        await expect(rp.getByLabel('向 AI 提问', { exact: true })).toHaveValue(/不知道先做哪一步/);
+        // Only a learner-reviewed draft is prepared. No model output is fabricated.
+        await send(
+          {
+            type: 'CHECK_SUPPORT',
+            id: rg.id,
+            request: report.id,
+            revision: '2',
+            outcome: 'STUCK',
+            confidence: 'LOW',
+            message: '梳理后仍不理解知识点。',
+          },
+          other,
+        );
+        assert.equal((await routing()).routing.route, 'TUTOR');
+        await send(
+          {
+            type: 'CHECK_SUPPORT',
+            id: rg.id,
+            request: report.id,
+            revision: '3',
+            outcome: 'STUCK',
+            confidence: 'LOW',
+            message: '再次尝试后仍需要帮助。',
+          },
+          other,
+        );
+        assert.equal((await routing()).routing.route, 'TEACHER');
+        await send({
+          type: 'SET_SUPPORT_ROUTE',
+          policyRevision: '1',
+          id: rg.id,
+          request: report.id,
+          revision: '4',
+          route: 'NONE',
+          message: '先核对具体困难，保留人工审阅记录。',
+        });
+        assert.equal((await routing()).routing.route, 'NONE');
+        await send(
+          {
+            type: 'CHOOSE_SUPPORT',
+            policyRevision: '1',
+            expectedRoute: 'NONE',
+            id: rg.id,
+            request: report.id,
+            revision: '5',
+            choice: 'TEACHER',
+            message: '希望老师直接帮助。',
+          },
+          other,
+        );
+        assert.equal((await routing()).routing.route, 'TEACHER');
+        assert.equal((await routing()).routing.decisionStale, true);
+        await tp.goto(url('teacher', '#group-' + rg.id));
+        await tp.getByText('审阅分级建议或接手', { exact: true }).click();
+        await tp.getByLabel('支持安排', { exact: true }).selectOption('TEACHER');
+        await tp
+          .getByLabel('安排依据与下一步', { exact: true })
+          .fill('已了解困难，由我接手，先一起核对任务要求。');
+        await tp.getByRole('button', { name: '保存支持安排', exact: true }).click();
+        await expect(tp.getByText('教师已确认接手', { exact: true })).toBeVisible();
+        assert.equal((await routing()).routing.teacher, teacher.member);
+        await send(
+          {
+            type: 'CHECK_SUPPORT',
+            id: rg.id,
+            request: report.id,
+            revision: '7',
+            outcome: 'RESUMED',
+            confidence: 'READY',
+            message: '教师说明后已能继续。',
+          },
+          other,
+        );
+        assert.equal((await routing()).routing.route, 'NONE');
+        assert.equal((await routing()).routing.decisionStale, true);
+        await rp.goto(url('student', '#group-' + rg.id));
+        await rp.getByText('查看学习变化', { exact: true }).click();
+        await expect(rp.getByText('学员自报把握：有把握', { exact: true })).toBeVisible();
+        await expect(rp.getByText('学员自报把握：需要帮助', { exact: true }).first()).toBeVisible();
+        await rp.screenshot({ path: '/tmp/zhiban-resilience-student.png', fullPage: true });
+        assert.equal(
+          await rp.evaluate(() => document.documentElement.scrollWidth > innerWidth),
+          false,
+        );
+        await tp.goto(url('teacher', '#group-' + rg.id));
+        await tp.getByText('查看学习变化', { exact: true }).click();
+        await tp.screenshot({ path: '/tmp/zhiban-resilience-teacher.png', fullPage: true });
+        const decline = await send(
+          {
+            type: 'CHOOSE_SUPPORT',
+            policyRevision: '1',
+            expectedRoute: 'NONE',
+            id: rg.id,
+            request: report.id,
+            revision: '8',
+            choice: 'DECLINE',
+            message: '暂不采用，先自己尝试。',
+          },
+          other,
+        );
+        assert.ok(decline.id);
+        assert.equal((await routing()).routing.declined, true);
+        await send({
+          type: 'SET_SUPPORT_POLICY',
+          id: rg.id,
+          revision: '1',
+          enabled: false,
+          stuckThreshold: 2,
+        });
+        assert.equal((await read(rq, other)).policy.enabled, false);
+        assert.equal(
+          (
+            await request(
+              {
+                type: 'CHOOSE_SUPPORT',
+                policyRevision: '1',
+                expectedRoute: 'NONE',
+                id: rg.id,
+                request: report.id,
+                revision: '9',
+                choice: 'TEACHER',
+                message: '旧规则页面的操作',
+              },
+              other,
+            )
+          ).status,
+          409,
+        );
+        assert.ok((await read(rq)).classTrend.rows.length > 0);
+        assert.equal((await read(rq, other)).classTrend, null);
+
+        assert.deepEqual(errors, []);
+        await writeFile(
+          '/tmp/zhiban-resilience-result.json',
+          JSON.stringify(
+            {
+              status: 'PASS',
+              group: rg.id,
+              request: report.id,
+              teacher: teacher.member,
+              browserErrors: errors,
+            },
+            null,
+            2,
+          ),
+        );
+        record(
+          'Zhiban resilience: default off, policy CAS, private dated trajectory, Peer draft handoff, Tutor tier, repeated difficulty escalation, teacher review/takeover, stale decision invalidation, learner decline PASS',
+        );
+      }
+      if (process.env.ZHIBAN_VERIFY_STUDY === '1')
+        await verifyPblStudy({
+          admin,
+          teacher,
+          student,
+          peers,
+          other,
+          group,
+          project,
+          http,
+          send,
+          request,
+          read,
+          manageSend,
+          pageFor,
+          tp,
+          url,
+          settled,
+          record,
+          tenant: t,
+          offering: o,
+          origin,
+          errors,
+        });
+      const owner = (
+        await admin.query(
+          'SELECT revision::text FROM zhiban_academic.courses WHERE tenant_id=$1 AND id=$2',
+          [t, course],
+        )
+      ).rows[0];
+      await manageSend({
+        type: 'ASSIGN_COURSE_TEACHER',
+        id: course,
+        revision: owner.revision,
+        ownerMembershipId: null,
+      });
+      const assignment = (
+        await admin.query(
+          "SELECT id,revision::text FROM zhiban_academic.assignments WHERE tenant_id=$1 AND offering_id=$2 AND membership_id=$3 AND status='ACTIVE'",
+          [t, o, teacher.member],
+        )
+      ).rows[0];
+      await manageSend({ type: 'END_TEACHER', id: assignment.id, revision: assignment.revision });
+      assert.equal((await request(peerReply, teacher, replayKey)).status, 403);
+      assert.equal((await http(base + supportQuery, teacher)).status, 403);
+      record(
+        'PBL support: real PG16/Identity, mobile self-report, private owner read, teacher reply CAS, student progress, later joint submission, optional skip, replay deduplication and foreign-owner denial PASS',
+      );
+      await writeFile(
+        '/tmp/zhiban-pbl-support-result.json',
+        JSON.stringify(
+          {
+            status: 'PASS',
+            project: project.id,
+            group: group.id,
+            request: support.id,
+            submission: submitted.id,
+            browserErrors: errors,
+          },
+          null,
+          2,
+        ),
+      );
+      return;
+    }
     const otherGroup = await send({
       type: 'CREATE_GROUP',
       projectId: project.id,
