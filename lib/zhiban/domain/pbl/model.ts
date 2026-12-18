@@ -1,3 +1,4 @@
+import { pathway, step, type Step } from './cooperation';
 import { isStudyType, studyCommand, type StudyCommand } from './study';
 import { isSupportType, supportCommand, type SupportCommand } from './support';
 /** Course collaboration adapts the native PBL design; it never accepts native AI/runtime facts from clients. */
@@ -92,7 +93,8 @@ export function nativeDesign(value: unknown): PBLProject {
     createdAt: '1970-01-01T00:00:00.000Z',
     updatedAt: '1970-01-01T00:00:00.000Z',
   };
-  const result = stripToDesignTemplate(normalized);
+  const path = pathway((value as PBLProject & { pathway?: unknown }).pathway);
+  const result = { ...stripToDesignTemplate(normalized), ...(path ? { pathway: path } : {}) };
   requireAcademic(Buffer.byteLength(canonical(result)) <= 48000);
   return result;
 }
@@ -119,6 +121,8 @@ export function completeWork(work: GroupWork, design: PBLProject) {
   requireAcademic(!!work.reflection.trim(), 'INVALID_STATE');
 }
 export type PblCommand =
+  | Step
+  | { type: 'COPY_PROJECT'; source: string; project: string; version: string }
   | StudyCommand
   | SupportCommand
   | {
@@ -160,6 +164,16 @@ export function pblCommand(v: unknown): PblCommand {
   const x = v as Record<string, unknown>,
     type = x.type;
   requireAcademic(typeof type === 'string');
+  if (type === 'PROJECT_STEP') return step(x);
+  if (type === 'COPY_PROJECT') {
+    exact(x, ['type', 'source', 'project', 'version']);
+    return {
+      type,
+      source: academicId(x.source),
+      project: academicId(x.project),
+      version: academicRevision(x.version),
+    };
+  }
   if (isStudyType(type)) return studyCommand(x);
   if (isSupportType(type)) return supportCommand(x);
   if (type === 'CREATE_PROJECT' || type === 'SAVE_PROJECT') {

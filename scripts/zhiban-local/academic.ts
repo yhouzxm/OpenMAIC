@@ -2,6 +2,7 @@ import { loadClamAv } from '../../lib/zhiban/infrastructure/learning-files/scann
 import { loadSubmissionFiles } from './submission-files';
 import { loadClassroom } from './classroom';
 import { loadCurriculum } from './curriculum';
+import { nativeStudyPlanner } from '@/lib/zhiban/infrastructure/workspace/study-planner';
 import { WorkspaceService } from '@/lib/zhiban/application/workspace/service';
 import { createWorkspaceHttp } from '@/lib/zhiban/infrastructure/workspace/http';
 import { ManagementService } from '@/lib/zhiban/application/management/service';
@@ -226,7 +227,11 @@ export async function loadAcademic(
     return Object.assign(handler, {
       classroomEnabled: classroomReady,
       submissionAttachments: attachmentsReady,
-      workspace: createWorkspaceHttp(new WorkspaceService(store), security, origin),
+      workspace: createWorkspaceHttp(
+        new WorkspaceService(store, nativeStudyPlanner),
+        security,
+        origin,
+      ),
       management: createManagementHttp(
         new AcademicService(store),
         new ManagementService(store),

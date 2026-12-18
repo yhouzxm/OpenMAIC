@@ -219,7 +219,7 @@
 }
 #pbl .pbl-support-stats {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 16px;
   margin: 16px 0;
 }
@@ -244,7 +244,7 @@
 }
 @media (max-width: 600px) {
   #pbl .pbl-support-stats {
-    grid-template-columns: 1fr;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 4px;
   }
 }
@@ -295,4 +295,78 @@
   min-inline-size: 0;
   max-inline-size: 100%;
   overflow-wrap: anywhere;
+}
+
+#pbl .pbl-exchange {
+  margin-block: 16px;
+  padding-block: 8px;
+  border-block: 1px solid #d7e1ef;
+  overflow-wrap: anywhere;
+}
+#pbl .pbl-exchange summary {
+  cursor: pointer;
+  font-weight: 600;
+  padding-block: 12px;
+}
+#pbl .pbl-exchange select {
+  display: block;
+  width: min(100%, 36rem);
+  padding: 8px;
+  background: white;
+  color: inherit;
+  border: 1px solid #9aacc3;
+  border-radius: 6px;
+  font: inherit;
+}
+#pbl .pbl-exchange :is(select, button) {
+  min-height: 44px;
+}
+#pbl .pbl-exchange :is(aside, article) {
+  margin-block: 16px;
+  line-height: 1.65;
+  white-space: pre-line;
+}
+#pbl .pbl-exchange blockquote {
+  margin: 6px 0 16px;
+  padding: 10px 14px;
+  background: #f3f6fa;
+  border-inline-start: 3px solid #468386;
+}
+#pbl .pbl-recovery {
+  padding: 12px 16px;
+  background: #f4f8fa;
+  border-inline-start: 3px solid #32777c;
+  overflow-wrap: anywhere;
+}
+#pbl .pbl-recovery :is(h4, p) {
+  margin: 6px 0;
+}
+#pbl .pbl-recovery summary {
+  cursor: pointer;
+  padding-block: 12px;
+}
+#pbl .pbl-recovery .pbl-row form {
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+#pbl .pbl-recovery :is(select, button) {
+  min-height: 44px;
+  max-width: 100%;
+}
+#pbl .pbl-study fieldset {
+  min-width: 0;
+  border: 1px solid #d7e1ef;
+  padding: 14px;
+}
+
+.pbl-support-record .pbl-evidence-round {
+  border-inline-start: 3px solid var(--border, #c7d8de);
+  padding-inline-start: 1rem;
+  margin-block: 1rem;
+  overflow-wrap: anywhere;
+}
+.pbl-support-record .pbl-evidence-round h5 {
+  font-size: 1rem;
+  margin-block: 0.5rem;
 }

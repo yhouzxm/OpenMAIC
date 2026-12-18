@@ -263,9 +263,57 @@ export async function verifyFlow(input: Input) {
     await sp.goto(pageUrl('student') + '#classroom-' + classroom.id);
     await expect(sp.locator('#flow[aria-busy="false"]')).toBeVisible();
     await sp.getByRole('button', { name: '进入／继续本环节', exact: true }).click();
-    await sp.waitForURL(/\/resources\/.*\/player\?publication=/);
-    await expect(sp.locator('iframe')).toBeVisible();
+    await sp.waitForURL(/\/resources\/.*\/player\?publication=/, {
+      waitUntil: 'commit',
+      timeout: 60000,
+    });
+    await expect(sp.locator('iframe')).toBeVisible({ timeout: 60000 });
+    console.log('PASS first fixed player');
     const first = v.dispatches[0].dispatch_id;
+    if (process.env.ZHIBAN_R4_WEAK_NETWORK === '1') {
+      const playerUrl = sp.url();
+      const address = pageUrl('student') + '#classroom-' + classroom.id;
+      await sc.setOffline(true);
+      try {
+        const failed = await sp.evaluate(
+          async (url) =>
+            fetch(url, { cache: 'no-store' }).then(
+              () => false,
+              () => true,
+            ),
+          address,
+        );
+        assert(failed);
+      } finally {
+        await sc.setOffline(false);
+      }
+      const network = await sc.newCDPSession(sp);
+      try {
+        await network.send('Network.enable');
+        await network.send('Network.emulateNetworkConditions', {
+          offline: false,
+          latency: 180,
+          downloadThroughput: 256 * 1024,
+          uploadThroughput: 64 * 1024,
+        });
+        await sp.goto(address);
+        await expect(sp.locator('#flow[aria-busy="false"]')).toBeVisible({ timeout: 20000 });
+        await sp.getByRole('button', { name: '进入／继续本环节', exact: true }).click();
+        await sp.waitForURL(/\/resources\/.*\/player\?publication=/, {
+          waitUntil: 'commit',
+          timeout: 60000,
+        });
+        await expect(sp.locator('iframe')).toBeVisible({ timeout: 120000 });
+        // The player sets its scene fragment after the publication and authorization check.
+        await expect(sp).toHaveURL(playerUrl, { timeout: 15000 });
+        assert.equal((await state()).dispatches[0].dispatch_id, first);
+        console.log(
+          'PASS browser offline denial and throttled re-entry, same publication and dispatch',
+        );
+      } finally {
+        await network.detach();
+      }
+    }
     const pause = await send(flow, teacher, {
       type: 'PAUSE_FLOW',
       classroomId: classroom.id,
@@ -468,6 +516,7 @@ export async function verifyFlow(input: Input) {
       `${origin}/zhiban/teacher/courses/${trial.courseId}/grades?space=${t}&offering=${o}`,
     );
     await tp.getByRole('button', { name: '待评分列表', exact: true }).click();
+    await tp.getByText('筛选作品与评分状态', { exact: true }).click();
     await tp.getByLabel('评分状态', { exact: true }).selectOption('ALL');
     await tp.getByRole('button', { name: '查询评分', exact: true }).click();
     await expect(

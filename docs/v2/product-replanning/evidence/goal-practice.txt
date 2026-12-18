@@ -1,0 +1,29 @@
+PASS PG16 teacher authorization, private enrollment, replay, delayed gate, pause/resume, restart, mode, unlink, history RLS
+PASS PG18 isolated pre-migration dump/restore, reapplication and DDL rollback
+PASS PG18 teacher authorization, private enrollment, replay, delayed gate, pause/resume, restart, mode, unlink, history RLS
+PASS Native publications and scanned attachment
+PASS native workbench snapshot adopted with image
+Catalog true 7 1
+PASS native slide 2, fixed asset title only
+Retrieval ms 1162 sources [
+  [ '现场操作指南', 1, '第 1 页 · 第 1 段' ],
+  [ '操作示范', 1, '第 1 页 · 第 1 段' ],
+  [ '交接记录表', 1, '解析文本 · 第 1 段' ]
+]
+PASS synonyms, exact page, three sources, exclusions, conflict, model-off, planner and prep authorization
+Practice model AI glm-5.3 3127 1
+PASS grounded scaffold AI 讲解 · glm-5.3
+PASS browser opt-in, corrected cause, practice, transfer, schedule, early denial, CAS, cancellation and reschedule
+Model AI glm-5.3 1 3606 198 synthetic-match true
+PASS approved priority, concurrent publish, private draft separation
+PASS mobile student goal recall, authorized source, optional hint and transfer exercise
+PASS student planner suggestion to chapter references
+PASS browser author review, mobile student retrieval, original publication
+PASS preparation rejects stale source and stores verified version with generation run
+PASS draft isolation, replacement, stale citation, review, retraction, revoked users
+PASS course knowledge, citations, review and revocation
+PASS PBL browser presentation fixture only: pagination, pending task, literal content, version change, denial
+ Test Files  3 passed (3)
+      Tests  13 passed (13)
+Checking formatting...
+All matched files use Prettier code style!

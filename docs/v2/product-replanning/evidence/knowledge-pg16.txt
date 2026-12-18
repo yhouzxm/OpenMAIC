@@ -1,0 +1,1 @@
+PASS PG16 scoped schema, material pins, draft replay, publish CAS, class pin rejection, tenant RLS, tutor denied, archived pin denied, history protected

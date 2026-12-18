@@ -305,6 +305,28 @@ export class LearningPgTransaction implements LearningTransaction {
     const access = author
       ? await this.authorAccess(actor, offeringId)
       : await this.access(actor, offeringId, 'STUDENT');
+    const template = command.type === 'CREATE_ACTIVITY' ? command.template : undefined;
+    // A template is a reference to the immutable publication, never the other class's draft.
+    // Recheck both relationships even on a command retry.
+    if (command.type === 'CREATE_ACTIVITY' && template) {
+      requireAcademic(!extension && template.offering !== offeringId, 'FORBIDDEN');
+      const source = await this.authorAccess(actor, template.offering);
+      requireAcademic(
+        source.offering.status === 'OPEN' && access.offering.status === 'OPEN',
+        'FORBIDDEN',
+      );
+      const [published] = await this.rows(
+        `SELECT v.title,v.prompt FROM zhiban_learning.activities a
+       JOIN zhiban_learning.activity_versions v ON v.tenant_id=a.tenant_id AND v.activity_id=a.id AND v.version=a.published_version
+       WHERE a.tenant_id=$1 AND a.offering_id=$2 AND a.id=$3 AND a.published_version=$4 AND a.status='PUBLISHED'
+        AND a.activity_type='TEXT_RESPONSE' FOR SHARE OF a`,
+        [actor.tenantId, template.offering, template.activity, template.version],
+      );
+      requireAcademic(
+        published && command.title === published.title && command.prompt === published.prompt,
+        'CONFLICT',
+      );
+    }
     const digest = createHash('sha256')
       .update(JSON.stringify({ offeringId, command: extension?.command ?? command }))
       .digest('hex');
@@ -577,7 +599,12 @@ export class LearningPgTransaction implements LearningTransaction {
         key,
         `LEARNING_${extension?.eventType ?? command.type}`,
         actor.now,
-        JSON.stringify({ offeringId, result, ...(progressDecision ? { progressDecision } : {}) }),
+        JSON.stringify({
+          offeringId,
+          result,
+          ...(template ? { template } : {}),
+          ...(progressDecision ? { progressDecision } : {}),
+        }),
       ],
     );
     return result;

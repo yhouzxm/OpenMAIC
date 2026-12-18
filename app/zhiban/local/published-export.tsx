@@ -1,4 +1,5 @@
 /** Data-only adapter over native PPTX and standalone-player exporters. */
+import { readLecturePage } from '@/lib/zhiban/domain/content/lecture';
 import React, { useState, useEffect, useRef } from 'react';
 import type { Slide } from '@openmaic/dsl';
 import { buildPptxBlob } from '@/lib/export/pptx-builder';
@@ -150,7 +151,18 @@ export async function publishedSnapshot(
     slides = [];
     for (const page of p.slides) {
       const elements: Slide['elements'] = [];
-      for (const e of page.elements) {
+      const body = readLecturePage(page.elements.map((e) => e.text));
+      if (body) {
+        const plain = body.doc.textBetween(0, body.doc.content.size, '\n', (node) =>
+          node.type.name === 'image' ? '[插图见图页]' : '\n',
+        );
+        if (plain.trim())
+          for (const part of textSlides(plain)) {
+            slides.push({ ...part, id: page.id + '-' + part.id });
+          }
+      }
+      for (const [index, e] of page.elements.entries()) {
+        if (body && index >= body.start && index < body.end && !e.assetId) continue;
         const common = {
           id: e.id,
           left: e.x,
@@ -180,7 +192,8 @@ export async function publishedSnapshot(
             defaultColor: '#111111',
           });
       }
-      slides.push(slide(page.id, elements));
+      if (elements.length || !body) slides.push(slide(page.id, elements));
+      if (slides.length > 200) throw Error('讲义导出超过 200 页限制，请分单元下载。');
     }
     recheck = async () => {
       const v = await json<Lecture>(base + '/preview?source=published', signal);
@@ -319,7 +332,10 @@ export function PublishedExport({
   }
   return (
     <section aria-label="导出已发布单元">
-      <p>导出当前单元的已发布文本／PNG；教学资源按解析正文分页，不包含原文件排版。</p>
+      <p>
+        仅导出已发布文本与 PNG。富文本按正文重新分页，插图另页保留。原始排版、AI
+        和提交功能需要联网。
+      </p>
       <button disabled={busy} onClick={() => void run('pptx')}>
         导出 PPTX
       </button>{' '}

@@ -23,7 +23,10 @@
   const followup = /^#followup-grading-([0-9a-f-]{36})-([0-9a-f-]{36})(?:-([0-9a-f-]{36}))?$/.exec(
     location.hash,
   );
-  let followupSubmission = followup?.[3];
+  const hubSubmission = location.hash.startsWith('#hub-review-')
+    ? location.hash.slice('#hub-review-'.length)
+    : null;
+  let followupSubmission = followup?.[3] ?? hubSubmission ?? undefined;
   const invalidFollowup =
     location.hash.startsWith('#followup-grading') &&
     (!followup ||
@@ -35,6 +38,7 @@
     location.hash.startsWith('#classroom-grading') &&
     (!classroom || !fromCourse || !classroom.slice(1).every((id) => uuid.test(id)));
   if (
+    (hubSubmission !== null && (!fromCourse || !uuid.test(hubSubmission))) ||
     invalidClassroom ||
     invalidFollowup ||
     !uuid.test(tenant || '') ||
@@ -105,6 +109,11 @@
         button.setAttribute('aria-current', 'page');
     }
   }
+  if (location.hash === '#hub-queue' || hubSubmission) {
+    const hubBack = el('a', '返回跨班待办', 'button secondary');
+    hubBack.href = '/zhiban?space=' + tenant + '#hub-work';
+    root.before(hubBack);
+  }
   root.before(modeBar);
   async function showBook() {
     if (loading || closed) return;
@@ -158,7 +167,7 @@
       const search = new URLSearchParams(
         Object.entries(filters).filter(([, v]) => v !== null && v !== undefined),
       );
-      const r = await fetch(
+      const r = await (window.zhibanMemberPresentation?.read || fetch)(
         `/api/zhiban/${domain}/${tenant}/offerings/${offering}/${kind}?${search}`,
         {
           headers: { 'x-zhiban-request': 'identity-v1' },
@@ -388,6 +397,19 @@
       back.href = fromCourse
         ? `/zhiban/teacher/courses/${course}/grades?space=${tenant}&offering=${offering}`
         : '/zhiban?space=' + tenant;
+      if (hubSubmission) {
+        const row = data.rows.find((r) => r.id === hubSubmission);
+        if (!row) {
+          closeEditor();
+          root.append(el('p', '这份提交已被替代或不可访问，返回跨班待办查看最新作品。', 'notice'));
+        } else if (row.grading_state === 'PUBLISHED') {
+          root.append(el('p', '这份作品已发布成绩。', 'muted'));
+        } else {
+          root.append(button('打开评分', () => review(row, false)));
+          if (!selected) void review(row, false);
+        }
+        return;
+      }
       if (followup) {
         const followupBack = el('a', '返回待跟进名单', 'button secondary');
         followupBack.dataset.gradingOrigin = 'followup';

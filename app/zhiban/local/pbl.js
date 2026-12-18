@@ -87,7 +87,7 @@
     note.textContent = '有未保存内容；刷新或离开前请先保存。';
   };
   const discard = () => !dirty || confirm('有未保存内容，确定放弃并切换页面吗？');
-  const api = async (path = '', command, key) => {
+  const api = async (path = '', command, key, endpoint = base) => {
     const ac = new AbortController();
     requests.add(ac);
     try {
@@ -100,7 +100,7 @@
         csrf = (await r.json()).csrfToken;
         if (!r.ok) throw { status: r.status };
       }
-      const r = await fetch(base + path, {
+      const r = await fetch(endpoint + path, {
         method: command ? 'POST' : 'GET',
         credentials: 'same-origin',
         signal: ac.signal,
@@ -121,12 +121,19 @@
     }
   };
   const send = async (command) => {
+    if (
+      command.type !== 'PROJECT_STEP' &&
+      root.querySelector('.pbl-exchange[data-editing]') &&
+      !confirm('交接区有未提交的说明，继续会放弃这些输入。')
+    )
+      throw { code: 'EXCHANGE_RETAINED' };
     const studyEdit = root.querySelector('form[data-study-dirty]');
     const research = [
       'CREATE_STUDY',
       'SET_STUDY_PHASE',
       'SET_STUDY_ARM',
       'STUDY_CONSENT',
+      'STUDY_DECLINE',
       'STUDY_SURVEY',
       'STUDY_WITHDRAW',
       'REVIEW_STUDY',
@@ -168,21 +175,23 @@
         error.textContent =
           e.status === 401
             ? '会话已过期，请返回工作台重新登录。'
-            : e.code === 'STUDY_INPUT_RETAINED'
-              ? '研究表单输入已保留。'
-              : e.code === 'PENDING'
-                ? '上一操作结果尚未确认，请先重试同一操作。'
-                : e.status === 409
-                  ? '版本或状态已变化，未覆盖服务器内容。请保留当前输入，刷新后核对；共同提交需全员确认当前版本。'
-                  : e.status === 403
-                    ? '当前成员、任教或小组权限已变化，请联系教师核对名单。'
-                    : e.status === 404
-                      ? '该项目或小组不可访问。'
-                      : e.status === 400
-                        ? '内容格式不符合要求，请核对项目、任务和评价字段。'
-                        : e.message?.startsWith('JSON')
-                          ? '原生项目JSON格式有误。'
-                          : '结果尚未确认，可重试同一操作；不要重复创建新提交。';
+            : e.code === 'EXCHANGE_RETAINED'
+              ? '交接输入已保留。'
+              : e.code === 'STUDY_INPUT_RETAINED'
+                ? '研究表单输入已保留。'
+                : e.code === 'PENDING'
+                  ? '上一操作结果尚未确认，请先重试同一操作。'
+                  : e.status === 409
+                    ? '版本或状态已变化，未覆盖服务器内容。请保留当前输入，刷新后核对；共同提交需全员确认当前版本。'
+                    : e.status === 403
+                      ? '当前成员、任教或小组权限已变化，请联系教师核对名单。'
+                      : e.status === 404
+                        ? '该项目或小组不可访问。'
+                        : e.status === 400
+                          ? '内容格式不符合要求，请核对项目、任务和评价字段。'
+                          : e.message?.startsWith('JSON')
+                            ? '原生项目JSON格式有误。'
+                            : '结果尚未确认，可重试同一操作；不要重复创建新提交。';
     } finally {
       busy = false;
       retryAction.hidden = !pending;
@@ -238,6 +247,14 @@
   };
   const tasks = (parent, design, answers) => {
     parent.append(el('p', design.description, 'pbl-note'));
+    if (design.pathway) {
+      const p = design.pathway;
+      parent.append(
+        el('p', p.topic + ' · 约 ' + p.minutes + ' 分钟'),
+        el('p', p.cases),
+        el('p', '核对依据 · ' + p.rubric),
+      );
+    }
     if (design.learningObjective)
       parent.append(el('p', '学习目标：' + design.learningObjective, 'pbl-note'));
     for (const m of design.milestones) {
@@ -263,6 +280,779 @@
       parent.append(stage);
     }
   };
+  const pick = (parent, title, options) => {
+    const s = el('select');
+    for (const [v, t] of options) s.append(new Option(t, v));
+    return labelled(parent, title, s);
+  };
+  const tutorBase = '/api/zhiban/tutor/' + tenant + '/offerings/' + offering;
+  const tutorCommand = (c) => api('', c, crypto.randomUUID(), tutorBase);
+  function teachingFields(form, p, inputs) {
+    const d = el('details'),
+      old = p?.design.pathway;
+    d.append(el('summary', '情境、评价与指导设置'));
+    d.open = !!old;
+    form.append(d);
+    const active = check(d, '使用阶段指导与迁移任务', !!old);
+    const add = (name, value, kind = 'textarea') => labelled(d, name, field(name, value, kind));
+    const goal = add('学习目标', p?.design.learningObjective ?? '');
+    const topic = add('检索知识点', old?.topic ?? '', 'text');
+    const time = add('建议投入（分钟）', old?.minutes ?? 20, 'number');
+    const cases = add('等价情境与挑战选项', old?.cases ?? '');
+    const rubric = add('评价依据', old?.rubric ?? '');
+    const transfer = add('个人迁移任务', old?.transfer ?? '');
+    const source = pick(d, '固定课程依据', [['', '仅人工指导']]);
+    if (old?.pin) source.add(new Option('原绑定 · 请刷新核对', old.pin, true, true));
+    button(
+      '读取本班发布资料',
+      async () => {
+        const catalog = await tutorCommand({
+          type: 'KNOWLEDGE',
+          mode: 'TEACHER',
+          action: 'CATALOG',
+          query: '',
+          style: '基础讲解',
+        });
+        const pin = source.value;
+        source.length = 1;
+        for (const doc of catalog.documents)
+          source.add(new Option(doc.title + ' · v' + doc.version, doc.pin, false, pin === doc.pin));
+        if (pin && !source.value) error.textContent = '原资料已变化，请重新选择或关闭 AI 指导。';
+      },
+      d,
+    );
+    const budget = pick(d, '单次指导上限', [
+      ['0', '人工指导'],
+      ['1', '单角色'],
+      ['2', '最多两个角色接续'],
+    ]);
+    budget.value = String(old?.limit ?? 0);
+    d.append(
+      el(
+        'p',
+        '课程 AI 策略同时生效。仅发送本阶段任务要求与已核对资料，关闭指导仍可正常完成项目。',
+        'pbl-note',
+      ),
+    );
+    if (!p)
+      button(
+        '载入传感器模拟案例',
+        async () => {
+          const { title, description, outline, json } = inputs;
+          if (
+            [title.value, description.value, json.value, goal.value].some(Boolean) &&
+            !confirm('替换当前项目设计输入？')
+          )
+            return;
+          json.value = '';
+          title.value = '智能生产线传感器故障诊断';
+          description.value =
+            '换班时发现相邻记录不一致。如何用模拟数据区分来源混淆与读数突变，给下一班留下可复核的依据？只用浏览器核对，不接触生产设备或企业资料。';
+          outline.value = '核对记录来源与时间\n比较故障假设与反例\n交接并修订诊断报告';
+          goal.value = '区分观察事实和待验证原因，能够解释传感器读数变化。';
+          topic.value = '传感器读数';
+          cases.value =
+            '基础：同一编号 A 在 08:00、08:05、08:10 读数 18、22、18。挑战：中间读数来自编号 B。任选一种，比较两种假设并说明还需什么证据。';
+          rubric.value =
+            '说明现象和依据、给出可证伪假设、核对时间与编号、记录协作与修订、反思局限。个人迁移另行反馈。';
+          transfer.value =
+            '仓库同一位置两台温度计交替报数 16、27、16。独立说明还需核对什么，如何验证另一种可能。';
+          active.checked = true;
+          source.value = '';
+          budget.value = '0';
+          changed();
+        },
+        d,
+      );
+    return (design, simple) => {
+      if (!active.checked) {
+        if (old) delete design.pathway;
+        return;
+      }
+      if (
+        !goal.value.trim() ||
+        !topic.value.trim() ||
+        !cases.value.trim() ||
+        !rubric.value.trim() ||
+        !transfer.value.trim() ||
+        (Number(budget.value) && !source.value)
+      )
+        throw { status: 400 };
+      design.learningObjective = goal.value.trim();
+      design.pathway = {
+        topic: topic.value,
+        pin: source.value || null,
+        minutes: Number(time.value),
+        limit: Number(budget.value),
+        cases: cases.value,
+        rubric: rubric.value,
+        transfer: transfer.value,
+      };
+      if (simple)
+        design.milestones = design.milestones[0].microtasks.map((t, i) => ({
+          id: 'stage-' + (i + 1),
+          title: '阶段 ' + (i + 1),
+          status: i ? 'locked' : 'active',
+          order: i,
+          microtasks: [
+            {
+              ...t,
+              order: 0,
+              completionCriteria: rubric.value,
+              hints: [
+                '先说清观察和依据，再提出一个可验证的判断。',
+                '用另一个情境核对判断的适用范围。',
+              ],
+            },
+          ],
+        }));
+    };
+  }
+  function reuse(box, p, version) {
+    const d = el('details'),
+      result = el('div');
+    d.append(
+      el('summary', '跨班复用发布版 v' + version.version),
+      el('p', '仅复用该版教学设计。目标草稿需重选资料、指导上限、期限与重交规则。'),
+    );
+    const search = labelled(d, '目标课程或教学班', field('目标课程或教学班'));
+    const list = async (cursor) => {
+      const r = await api(
+        '?' +
+          new URLSearchParams({
+            q: search.value.trim(),
+            limit: '20',
+            state: 'OPEN',
+            ...(cursor ? { cursor } : {}),
+          }),
+        null,
+        null,
+        '/api/zhiban/workspace/' + tenant + '/courses',
+      );
+      result.replaceChildren();
+      for (const row of r.rows.filter((r) => r.can_manage_content && r.id !== offering)) {
+        const label = row.course_name + ' · ' + row.name;
+        button(
+          '复制到 ' + label,
+          async () => {
+            if (!confirm('从发布版 v' + version.version + ' 创建独立草稿到 ' + label + '？'))
+              return;
+            const draft = await api(
+              '',
+              { type: 'COPY_PROJECT', source: offering, project: p.id, version: version.version },
+              crypto.randomUUID(),
+              '/api/zhiban/pbl/' + tenant + '/offerings/' + row.id,
+            );
+            const link = el('a', '打开目标草稿 · ' + label);
+            link.href =
+              '/zhiban/teacher/courses/' +
+              row.course_id +
+              '/pbl?space=' +
+              tenant +
+              '&offering=' +
+              row.id +
+              '#project-' +
+              draft.id;
+            result.replaceChildren(link);
+          },
+          result,
+        );
+      }
+      if (!result.childElementCount) result.append(el('p', '本页没有可管理的其他教学班。'));
+      pager(r.nextCursor, list, result);
+    };
+    button('查询可用教学班', () => list(null), d);
+    d.append(result);
+    box.append(d);
+  }
+  const selectedTasks = new Map();
+  function handover(parent, data) {
+    const g = data.group,
+      v = data.version,
+      cfg = v.design.pathway;
+    const box = el('details', undefined, 'pbl-exchange');
+    box.append(el('summary', '阶段任务 · 交接与个人迁移'));
+    parent.append(box);
+    const tasks = v.design.milestones.flatMap((m) =>
+      m.microtasks.map((t) => [t.id, m.title + ' · ' + t.title]),
+    );
+    const task = pick(box, '当前阶段任务', tasks);
+    if (selectedTasks.has(g.id)) task.value = selectedTasks.get(g.id);
+    const labels = {
+      WINDOW: '可接班时段与缺席安排',
+      AMEND: '更正本人贡献',
+      SHARE: '分享脱敏案例',
+      COMPARE: '比较与互评',
+      FEATURE: '教师精选',
+      WITHDRAW: '撤回分享',
+      REVISIT: '延迟迁移反思',
+      CLAIM: '认领任务',
+      RELEASE: '释放任务',
+      RELIEF: '因缺席开放重新认领',
+      HANDOFF: '提交交接',
+      ACCEPT: '接受交接',
+      OBJECT: '提出异议',
+      ADD: '补充说明',
+      TRANSFER: '独立迁移',
+      COORDINATE: '教师协调',
+    };
+    const area = el('section'),
+      history = el('section'),
+      aid = el('aside');
+    const level = pick(
+      box,
+      '支架强度',
+      ['独立尝试', '轻提示', '分步指导', '相似示例'].map((s) => [s, s]),
+    );
+    if (teacher) level.parentElement.hidden = true;
+    let reply = null;
+    const input = (name, max = 800) => {
+      const f = labelled(area, name, field(name, '', 'textarea'));
+      f.maxLength = max;
+      return f;
+    };
+    const noteField = input(teacher ? '协调或改进建议（全组可见）' : '交接、留言或个人解释');
+    const basis = input('依据与验证方法', 500),
+      issues = input('尚未解决的问题', 500),
+      next = input('建议下一步', 500),
+      contribution = input('本人贡献与修订说明', 500);
+    let otherEdits = false;
+    root.querySelector('.pbl-panel')?.addEventListener('input', (e) => {
+      if (
+        !box.contains(e.target) &&
+        e.target.closest('form') &&
+        !(e.target instanceof HTMLInputElement && e.target.type === 'checkbox')
+      )
+        otherEdits = true;
+    });
+    area.oninput = () => {
+      if ([noteField, basis, issues, next, contribution, conditions].some((f) => f.value.trim()))
+        box.dataset.editing = 'true';
+      else delete box.dataset.editing;
+      changed();
+    };
+    const conditions = input('案例适用条件（仅分享或互评时填写）', 300);
+    const consent = field('同意在本组展示脱敏案例', '', 'checkbox');
+    labelled(area, '已去除单位、姓名及敏感信息，同意在本组展示脱敏案例', consent);
+    if (teacher || !data.canEdit) consent.parentElement.hidden = true;
+    if (teacher) conditions.parentElement.hidden = true;
+    const sendStep = async (action, parentId = null) => {
+      if (sharedWorkDirty || root.querySelector('form[data-study-dirty]') || otherEdits) {
+        error.textContent = '请先保存其他表单或共同成果，再操作交接。';
+        return;
+      }
+      if (
+        action !== 'HANDOFF' &&
+        [
+          issues,
+          next,
+          contribution,
+          ...(['TRANSFER', 'REVISIT'].includes(action) ? [] : [basis]),
+        ].some((f) => f.value.trim())
+      ) {
+        error.textContent = '当前还填写了其他交接内容，请先完成交接或清空不提交的字段。';
+        return;
+      }
+      const record = {
+        type: 'PROJECT_STEP',
+        id: g.id,
+        revision: g.revision,
+        task: task.value,
+        action,
+        note:
+          noteField.value.trim() ||
+          (['CLAIM', 'RELEASE', 'ACCEPT'].includes(action) ? labels[action] : ''),
+      };
+      if (parentId) record.parent = parentId;
+      if (action === 'SHARE' || action === 'COMPARE') {
+        record.conditions = conditions.value.trim();
+        if (!record.conditions || (action === 'SHARE' && !consent.checked)) {
+          error.textContent = '请填写适用条件。分享前请确认已脱敏并同意展示。';
+          return;
+        }
+      } else if (conditions.value.trim() || consent.checked) {
+        error.textContent = '请先完成案例分享或清空案例条件并取消勾选。';
+        return;
+      }
+      if (action === 'SHARE') record.consent = true;
+      if (action === 'WITHDRAW') {
+        if (noteField.value.trim()) {
+          error.textContent = '请先保存或清空说明。';
+          return;
+        }
+        if (!confirm('撤回后本组将无法继续查看这条内容及关联回复。确认撤回？')) return;
+        record.note = '撤回';
+      }
+      if (['HANDOFF', 'TRANSFER', 'REVISIT'].includes(action))
+        Object.assign(record, {
+          basis: basis.value.trim(),
+          level: area.querySelector('[data-support-level]').value,
+        });
+      if (action === 'HANDOFF')
+        Object.assign(record, {
+          issues: issues.value.trim(),
+          next: next.value.trim(),
+          contribution: contribution.value.trim(),
+        });
+      if (Object.values(record).includes('')) {
+        error.textContent =
+          '请填写说明、依据并选择实际使用的帮助。交接还需问题、下一步和个人贡献。';
+        return;
+      }
+      if (
+        ['SHARE', 'AMEND', 'COMPARE', 'FEATURE', 'WINDOW', 'RELIEF'].includes(action) &&
+        !confirm(
+          labels[action] +
+            '将展示给本组成员和任课教师。请核对内容并去除个人或单位信息。\n' +
+            [record.conditions, record.note].filter(Boolean).join('\n'),
+        )
+      )
+        return;
+      await send(record);
+      await load();
+      const updated = root.querySelector('.pbl-exchange');
+      if (updated) {
+        updated.open = true;
+        await updated.loadHistory();
+      }
+      note.textContent = labels[action] + '已记录，不改变共同确认。';
+    };
+    const addAction = (a, to = area, id = null) => button(labels[a], () => sendStep(a, id), to);
+    const actions = el('div', undefined, 'pbl-row');
+    box.append(actions);
+    if (teacher) {
+      for (const f of [basis, issues, next, contribution]) f.parentElement.hidden = true;
+      addAction('COORDINATE');
+    } else {
+      if (data.canEdit) {
+        if (cfg) {
+          const scenario = pick(box, '我选择的情境与挑战（可选）', [
+            ['', '按项目说明自行选择'],
+            ['基础', '基础情境'],
+            ['挑战', '挑战情境'],
+            ['另选', '自拟等价模拟情境'],
+          ]);
+          scenario.onchange = () => {
+            if (scenario.value) {
+              noteField.value =
+                '情境：' +
+                scenario.selectedOptions[0].text +
+                '。' +
+                noteField.value.replace(/^情境：[^。]*。/, '');
+              area.oninput();
+            }
+          };
+          actions.before(scenario.parentElement);
+          scenario.parentElement.before(el('p', cfg.cases, 'pbl-note'));
+        }
+        area.append(
+          el(
+            'p',
+            '在说明中填写可接班时段、缺席时的替代办法或脱敏案例。互评请比较适用条件和验证方法。',
+            'pbl-note',
+          ),
+        );
+        addAction('WINDOW');
+        addAction('SHARE');
+        addAction('CLAIM', actions);
+        addAction('RELEASE', actions);
+        addAction('HANDOFF');
+        if (cfg?.limit) {
+          const route = pick(box, '需要哪方面的帮助', [
+            ['DIRECTION', '明确方向'],
+            ['CONCEPT', '知识理解'],
+            ['VERIFY', '模拟验证'],
+            ['QUALITY', '成果自检'],
+            ['TIME', '分配时间'],
+            ['TEAM', '同伴协作'],
+            ['HELP', '遇到困难'],
+          ]);
+          const people = {
+            PROJECT: '项目导师',
+            SUBJECT: '专业导师',
+            COACH: '实践教练',
+            REVIEW: '评价专家',
+            PLANNER: '学习管家',
+            PEER: '学习伙伴',
+            SUPPORT: '学习支持助手',
+          };
+          const preview = el('p', '', 'pbl-note');
+          const previewRoles = () => {
+            const sequence = data.guideRoutes?.[route.value]?.slice(0, cfg.limit);
+            preview.textContent = sequence
+              ? '指导顺序 · ' +
+                sequence.map((k) => people[k]).join(' → ') +
+                '。仅请求单角色时使用第一位。协同只传递任务条件、授权资料与前一步建议，不传作品和交接记录。'
+              : '';
+          };
+          route.addEventListener('change', previewRoles);
+          previewRoles();
+          box.append(preview);
+          let linked;
+          const context = el('p', '', 'pbl-note');
+          box.append(context);
+          box.resumeWith = async (record, selected) => {
+            if (task.disabled) return;
+            linked = { support: record.id, offer: record.recovery.proposal.version };
+            task.value = selected;
+            selectedTasks.set(g.id, selected);
+            level.value = record.recovery.proposal.intensity;
+            route.value = record.recovery.proposal.route;
+            previewRoles();
+            context.textContent =
+              '按教师建议 · ' +
+              record.recovery.proposal.name +
+              '。调用结果和用时会关联本次求助，不保存讲解正文。更换设置可取消关联。';
+            aid.replaceChildren();
+            box.open = true;
+            reply = null;
+            await box.loadHistory();
+            controls.scrollIntoView({ block: 'center' });
+          };
+          const guide = async (count, retry = false) => {
+            if (level.value === '独立尝试') {
+              aid.replaceChildren(el('p', '当前不请求提示。需要时可调整支架强度。'));
+              return;
+            }
+            const status = el('p', '正在核对课程资料…');
+            const cancel = el('button', '取消指导');
+            cancel.type = 'button';
+            aid.replaceChildren(status, cancel);
+            const key = crypto.randomUUID(),
+              start = Date.now();
+            let cancelled = false;
+            const progress = setInterval(() => {
+              status.textContent =
+                (count === 2 ? '正在进行两步指导' : '正在生成提示') +
+                ' · ' +
+                Math.floor((Date.now() - start) / 1000) +
+                ' 秒，可继续处理作品。';
+            }, 1000);
+            cancel.onclick = async () => {
+              clearInterval(progress);
+              cancelled = true;
+              aid.replaceChildren(el('p', '已停止等待。可独立完成或联系教师。'));
+              try {
+                await api('', { type: 'PBL_CANCEL' }, key, tutorBase);
+              } catch {
+                aid.append(el('p', '取消请求未确认，调用可能仍计入额度。'));
+              }
+            };
+            try {
+              const result = await api(
+                '',
+                {
+                  ...linked,
+                  type: 'PBL_GUIDE',
+                  id: g.id,
+                  revision: g.revision,
+                  task: task.value,
+                  route: route.value,
+                  level: level.value,
+                  count,
+                },
+                key,
+                tutorBase,
+              );
+              if (cancelled || result.cancelled) return;
+              aid.replaceChildren();
+              for (const s of result.steps) {
+                aid.append(
+                  el(
+                    'h4',
+                    s.status === 'REVIEWED'
+                      ? '教师审定答疑'
+                      : people[s.role] + (s.continued ? ' · 接续上一步' : ''),
+                  ),
+                  el('p', s.explanation || '本次未生成讲解。可查看依据、独立完成或向教师求助。'),
+                );
+                for (const ref of s.sources)
+                  aid.append(
+                    el('small', ref.title + ' · v' + ref.version + ' · ' + ref.location),
+                    el('blockquote', ref.text),
+                  );
+              }
+              if (!retry && result.steps.at(-1)?.status === 'UNAVAILABLE') {
+                const again = el('button', '重试一次（计入额度）');
+                again.type = 'button';
+                again.onclick = async () => {
+                  for (const n of [task, level, route, ...controls.children]) n.disabled = true;
+                  try {
+                    await guide(count, true);
+                  } catch {
+                    /* Error is shown in the guide area. */
+                  } finally {
+                    for (const n of [task, level, route, ...controls.children]) n.disabled = false;
+                  }
+                };
+                aid.append(again);
+              }
+              button(
+                '撤去提示',
+                async () => {
+                  linked = null;
+                  context.textContent = '';
+                  level.value = '独立尝试';
+                  aid.replaceChildren();
+                },
+                aid,
+              );
+            } catch (e) {
+              if (cancelled) return;
+              aid.replaceChildren(el('p', '指导暂不可用，请核对版本或在下方直接求助教师。'));
+              throw e;
+            } finally {
+              clearInterval(progress);
+            }
+          };
+          box.append(
+            el(
+              'p',
+              '只使用教师选定资料和任务说明，不发送个人作答或交接记录。建议可忽略。',
+              'pbl-note',
+            ),
+          );
+          const controls = el('div', undefined, 'pbl-row');
+          const addGuide = (name, count) => {
+            const b = el('button', name);
+            b.type = 'button';
+            b.onclick = async () => {
+              for (const f of [task, level, route, ...controls.children]) f.disabled = true;
+              try {
+                await guide(count);
+              } catch {
+                /* Fallback is displayed alongside the task. */
+              } finally {
+                for (const f of [task, level, route, ...controls.children]) f.disabled = false;
+              }
+            };
+            controls.append(b);
+          };
+          box.append(controls);
+          aid.setAttribute('aria-live', 'polite');
+          addGuide('单角色提示', 1);
+          if (cfg.limit === 2) addGuide('两步协同指导', 2);
+          const reset = () => {
+            linked = null;
+            context.textContent = '';
+            aid.replaceChildren();
+          };
+          route.onchange = level.onchange = reset;
+          task.addEventListener('change', reset);
+          box.append(aid);
+        }
+      }
+      button(
+        '直接向教师求助',
+        async () => {
+          const form = parent.querySelector('.pbl-support details');
+          if (!form) return;
+          form.open = true;
+          const stage = v.design.milestones.find((m) =>
+            m.microtasks.some((t) => t.id === task.value),
+          );
+          if (stage && !form.querySelector('textarea').value)
+            form.querySelector('select').value = stage.id;
+          form.querySelector('textarea').focus();
+        },
+        box,
+      );
+      if (data.rows.some((r) => r.id === g.latest_submission_id && r.score != null)) {
+        area.append(
+          el(
+            'p',
+            '新情境：' +
+              (cfg?.transfer || '换一个情境，独立说明如何验证原假设。') +
+              '。只提交个人解释、依据和支架自述，仅本人及任教教师可见。',
+          ),
+        );
+        addAction('TRANSFER');
+      } else if (!data.canEdit) {
+        area.append(el('p', '可在说明中更正自己的贡献或互评案例。'));
+      }
+      if (!data.canEdit)
+        for (const f of [issues, next, contribution]) f.parentElement.hidden = true;
+    }
+    if (!teacher && !area.hidden) {
+      const actual = pick(area, '本次实际使用的帮助（交接或迁移时自述）', [
+        ['', '请选择实际情况'],
+        ...['独立尝试', '轻提示', '分步指导', '相似示例'].map((s) => [s, s]),
+      ]);
+      actual.dataset.supportLevel = 'true';
+      area.prepend(actual.parentElement);
+    }
+    box.append(
+      el(
+        'p',
+        '当前共同成果 v' +
+          g.work_revision +
+          '。保存对应任务后再交接。个人迁移及延迟反思仅本人和任课教师可见，其余全组可见，请勿填写敏感信息。认领仅协调分工，不锁定编辑。',
+        'pbl-note',
+      ),
+      area,
+      history,
+    );
+    const filter = pick(box, '查看贡献记录', [
+      ['', '所有组内记录'],
+      ...(teacher
+        ? data.members.map((m, i) => [m.membership_id, i + 1 + ' · ' + m.display_name])
+        : [['mine', '仅本人记录']]),
+    ]);
+    history.before(filter.parentElement);
+    const filterHistory = () => {
+      for (const row of history.querySelectorAll('article'))
+        row.hidden = !!filter.value && row.dataset.contributor !== filter.value;
+    };
+    filter.onchange = filterHistory;
+    const finished = new Set();
+    let loaded = false;
+    const read = async (after = null) => {
+      const r = await api(
+        '?' + new URLSearchParams({ kind: 'HANDOFF', group: g.id, ...(after ? { after } : {}) }),
+      );
+      if (r.revision !== g.revision) {
+        history.replaceChildren(el('p', '小组已有变化。请保留输入，刷新后核对新版。'));
+        return;
+      }
+      if (!after) {
+        history.replaceChildren(el('h3', '交接记录'));
+        finished.clear();
+      }
+      for (const row of r.rows) {
+        const x = row.facts;
+        const card = el('article');
+        card.dataset.contributor = teacher ? row.contributor : row.mine ? 'mine' : '';
+        card.append(
+          el(
+            'h4',
+            row.author +
+              ' · ' +
+              labels[x.action] +
+              ' · 作品 v' +
+              x.workRevision +
+              ' · ' +
+              tasks.find((t) => t[0] === x.task)?.[1],
+          ),
+          el(
+            'small',
+            new Date(Number(row.created_at)).toLocaleString('zh-CN') +
+              ' · 名单 v' +
+              x.membershipRevision,
+          ),
+          el('p', x.note),
+        );
+        for (const [k, name] of Object.entries({
+          conditions: '适用条件',
+          basis: '依据',
+          issues: '待核对',
+          next: '下一步',
+          contribution: '本人贡献',
+          level: '支架自述',
+        }))
+          if (x[k]) card.append(el('p', name + ' · ' + x[k]));
+        if (x.referencedWork) card.append(el('small', '对应原作 v' + x.referencedWork + ' · '));
+        if (x.parent) card.append(el('small', '关联记录 ' + x.parent.slice(-6)));
+        if (['FEATURE', 'REVISIT'].includes(x.action)) finished.add(x.parent);
+        if (x.task === task.value && x.membershipRevision === g.membership_revision) {
+          if (
+            teacher &&
+            data.project.state === 'OPEN' &&
+            !finished.has('active') &&
+            ['CLAIM', 'ACCEPT', 'RELEASE', 'HANDOFF', 'RELIEF'].includes(x.action)
+          ) {
+            finished.add('active');
+            if (!['RELIEF', 'RELEASE'].includes(x.action)) {
+              card.append(
+                el('small', '请先在协调建议中填写原因。仅释放分工，不更改作品、成员或确认。'),
+              );
+              addAction('RELIEF', card, row.id);
+            }
+          }
+          if (x.action === 'HANDOFF' && row.mine && data.project.state === 'OPEN')
+            addAction('AMEND', card, row.id);
+          if (x.action === 'SHARE' && data.project.state === 'OPEN') {
+            if (teacher && !finished.has(row.id)) addAction('FEATURE', card, row.id);
+            if (!teacher && !row.mine) addAction('COMPARE', card, row.id);
+            if (finished.has(row.id)) card.append(el('strong', '教师精选'));
+          }
+          if (['SHARE', 'COMPARE'].includes(x.action) && row.mine)
+            addAction('WITHDRAW', card, row.id);
+          if (
+            x.action === 'TRANSFER' &&
+            row.mine &&
+            x.submission === g.latest_submission_id &&
+            !finished.has(row.id)
+          ) {
+            const due = Number(row.created_at) + r.revisitDelay;
+            card.append(
+              el(
+                'p',
+                '复练时间 ' +
+                  new Date(due).toLocaleString('zh-CN') +
+                  '。改变一组数据并交换观察顺序，在个人解释和依据中对照上次判断。',
+              ),
+            );
+            if (Date.now() >= due) addAction('REVISIT', card, row.id);
+          }
+        }
+        if (x.action === 'HANDOFF') {
+          card.append(el('small', '交接 ' + row.id.slice(-6)));
+          if (
+            !teacher &&
+            data.canEdit &&
+            x.workRevision === g.work_revision &&
+            task.value === x.task &&
+            !reply
+          ) {
+            reply = row.id;
+            if (!row.mine) {
+              addAction('ACCEPT', card, row.id);
+              addAction('OBJECT', card, row.id);
+            }
+            addAction('ADD', card, row.id);
+          }
+        } else if (
+          ['ACCEPT', 'RELEASE', 'RELIEF', 'CLAIM'].includes(x.action) &&
+          x.task === task.value
+        )
+          reply = true;
+        if (['SHARE', 'TRANSFER'].includes(x.action))
+          card.append(el('small', '记录 ' + row.id.slice(-6)));
+        history.append(card);
+      }
+      filterHistory();
+      if (!r.rows.length) history.append(el('p', '尚无交接记录。'));
+      if (r.next) {
+        const more = button(
+          '更早交接',
+          async () => {
+            await read(r.next);
+            more.remove();
+          },
+          history,
+        );
+      }
+      loaded = true;
+    };
+    box.loadHistory = read;
+    box.ontoggle = () => {
+      if (box.open && !loaded && !busy) void run(() => read());
+    };
+    task.onchange = () => {
+      selectedTasks.set(g.id, task.value);
+      aid.replaceChildren();
+      reply = null;
+      void run(() => read());
+    };
+    button(
+      '读取交接',
+      async () => {
+        reply = null;
+        await read();
+      },
+      box,
+    );
+  }
   const projectForm = (p = null, parent = body) => {
     const box = panel(p ? '编辑项目草稿' : '创建小组项目', parent),
       form = el('form');
@@ -304,6 +1094,7 @@
         title.required = !json.value.trim();
         description.required = !json.value.trim();
       });
+    const configure = teachingFields(form, p, { title, description, outline, json });
     const deadline = labelled(
       form,
       '截止时间（留空不限）',
@@ -368,6 +1159,7 @@
             updatedAt: new Date().toISOString(),
           };
         }
+        configure(design, !json.value.trim());
         const result = await send({
           type: p ? 'SAVE_PROJECT' : 'CREATE_PROJECT',
           ...(p ? { id: p.id, revision: p.revision } : {}),
@@ -530,6 +1322,7 @@
       ),
     );
     if (teacher && data.canManageContent === true) {
+      if (data.version) reuse(box, p, data.version);
       const controls = el('div', undefined, 'pbl-row');
       box.append(controls);
       button(
@@ -602,6 +1395,28 @@
       }
       return labelled(parent, name, select);
     };
+    const categories = {
+      '': '暂不分类',
+      KNOWLEDGE: '知识理解',
+      TIME: '时间安排',
+      METHOD: '学习方法',
+      TOOLS: '数字工具使用',
+      REQUIREMENTS: '任务要求理解',
+      TEAM: '协作',
+      RESOURCES: '学习资源不足',
+      OTHER: '其他困难',
+    };
+    const moves = {
+      OFFER: '教师提出建议',
+      STOP: '教师停止支架',
+      SEEN: '本人已阅读',
+      ADOPT: '本人选择采用',
+      SKIP: '本人暂不采用',
+      CORRECT: '本人更正困难',
+      PLAN: '本人恢复安排',
+      PAUSE: '本人说明中断',
+      TRY: '本人说明已尝试',
+    };
     const submit = (form, title, command) => {
       form.oninput = () => changed(true);
       const b = el('button', title);
@@ -640,6 +1455,7 @@
       moment.value = supportMoment;
       details.open = supportMoment === 'FEEDBACK';
       supportMoment = 'START';
+      const kind = choose(form, '困难类别（可选）', Object.entries(categories));
       const difficulty = labelled(form, '哪一步卡住了', field('哪一步卡住了', '', 'textarea'));
       difficulty.maxLength = 1000;
       difficulty.required = true;
@@ -659,6 +1475,7 @@
         milestone: milestone.value,
         moment: moment.value,
         difficulty: difficulty.value,
+        category: kind.value || null,
         confidence: confidence.value,
         preference: preference.value,
       }));
@@ -696,14 +1513,16 @@
           const totals = trend.rows.reduce(
             (sum, day) => ({
               requests: sum.requests + day.requests,
+              late: sum.late + day.late,
               resumed: sum.resumed + day.resumed,
               reviewed: sum.reviewed + day.reviewed,
             }),
-            { requests: 0, resumed: 0, reviewed: 0 },
+            { requests: 0, late: 0, resumed: 0, reviewed: 0 },
           );
           const stats = el('section', undefined, 'pbl-support-stats');
           for (const [label, key] of [
-            ['提出困难', 'requests'],
+            ['主动求助', 'requests'],
+            ['小组晚交', 'late'],
             ['学员表示能继续', 'resumed'],
             ['教师确认作品改进', 'reviewed'],
           ]) {
@@ -713,7 +1532,11 @@
           }
           list.append(
             el('h3', '本教学班近 30 天的支持变化'),
-            el('p', '按记录次数统计；同一学员可以有多条记录。', 'pbl-note'),
+            el(
+              'p',
+              '按事件次数统计。晚交仅计超过项目对应版本截止时间的实际小组提交，不含未交，不代表个人求助或困难。',
+              'pbl-note',
+            ),
             stats,
           );
           const detail = more(list, '查看每日支持记录');
@@ -721,7 +1544,7 @@
           table.className = 'pbl-trend-table';
           const head = el('thead'),
             heading = el('tr');
-          for (const label of ['日期', '提出困难', '表示能继续', '作品复核通过']) {
+          for (const label of ['日期', '主动求助', '小组晚交', '表示能继续', '作品复核通过']) {
             const th = el('th', label);
             th.scope = 'col';
             heading.append(th);
@@ -731,7 +1554,7 @@
           const tbody = el('tbody');
           for (const day of trend.rows) {
             const tr = el('tr');
-            for (const value of [day.day, day.requests, day.resumed, day.reviewed])
+            for (const value of [day.day, day.requests, day.late, day.resumed, day.reviewed])
               tr.append(el('td', String(value)));
             tbody.append(tr);
           }
@@ -781,7 +1604,7 @@
           ),
           el(
             'p',
-            `${closed ? '学员表示已能继续' : '待跟进'} · ${new Date(Number(record.created_at)).toLocaleString()}`,
+            `${record.routing.resolved ? '教师已核对作品' : closed ? '本人表示可继续，待复核' : '待跟进'} · ${new Date(Number(record.created_at)).toLocaleString()}`,
             'pbl-note',
           ),
           el(
@@ -794,6 +1617,19 @@
             'pbl-note',
           ),
           el('p', facts.difficulty),
+          ...(facts.taskRef
+            ? [
+                el(
+                  'small',
+                  '本人最近参与 · ' +
+                    (milestone?.microtasks.find((t) => t.id === facts.taskRef.task)?.title ??
+                      facts.taskRef.task) +
+                    ' · 作品 v' +
+                    facts.taskRef.workRevision +
+                    (facts.taskRef.level ? ' · 自述：' + facts.taskRef.level : ''),
+                ),
+              ]
+            : []),
           el(
             'p',
             '希望获得：' +
@@ -815,6 +1651,274 @@
         if (record.routing.declined)
           routing.append(el('p', '学员选择暂不采用此建议，可继续学习或联系教师。', 'pbl-note'));
         item.append(routing);
+        const state = record.recovery;
+        const rounds = record.rounds || [];
+        const current = rounds.at(-1);
+        const replaced = (r) =>
+          r?.review && r.submission && r.review.submission !== r.submission.id;
+        const summary = el('section', undefined, 'pbl-recovery');
+        item.append(summary);
+        const offer = state.proposal;
+        summary.append(
+          el('h4', '从哪里继续'),
+          el(
+            'p',
+            (categories[state.kind] || '尚未确认类别') +
+              ' · 求助时作品 v' +
+              facts.workRevision +
+              ' · ' +
+              (state.paused
+                ? '本人说明暂时中断'
+                : replaced(current)
+                  ? '新提交待复核'
+                  : state.reviewed
+                    ? '教师已复核'
+                    : state.plan
+                      ? '已有个人安排'
+                      : '等待下一步证据'),
+          ),
+        );
+        if (offer)
+          summary.append(
+            el(
+              'p',
+              offer.name +
+                ' · ' +
+                offer.intensity +
+                ' · ' +
+                (moves[state.decision] || '待本人选择'),
+            ),
+            el('p', state.advice),
+            el('small', offer.goal),
+          );
+        for (const requested of new Set((record.guides || []).map((g) => g.requested))) {
+          const steps = record.guides
+            .filter((g) => g.requested === requested)
+            .flatMap((g) => g.summary || [])
+            .filter((s) => s.status === 'AI' || s.status === 'UNAVAILABLE');
+          if (steps.length) {
+            const failed = steps.filter((s) => s.status === 'UNAVAILABLE').length;
+            const timed = steps.filter((s) => Number.isFinite(s.elapsed));
+            summary.append(
+              el(
+                'p',
+                (requested === 2 ? '双角色' : requested === 1 ? '单角色' : '本次求助') +
+                  ' · 已记录模型步骤 ' +
+                  steps.length +
+                  '，未返回可用建议 ' +
+                  failed +
+                  '（' +
+                  Math.round((100 * failed) / steps.length) +
+                  '%）' +
+                  (timed.length
+                    ? '，平均每步 ' +
+                      (timed.reduce((n, s) => n + s.elapsed, 0) / timed.length / 1000).toFixed(1) +
+                      ' 秒'
+                    : ''),
+              ),
+            );
+          }
+        }
+        if (state.plan) summary.append(el('p', '恢复安排 · ' + state.plan));
+        summary.append(
+          el(
+            'p',
+            record.comparison
+              ? '后续共同稿 v' +
+                  record.comparison.work +
+                  ' · ' +
+                  (record.comparison.changed ? '内容有变化' : '内容未变') +
+                  ' · ' +
+                  (record.comparison.bySelf ? '本人保存' : '组员保存') +
+                  (record.comparison.taskChanged === true ? ' · 关联任务已修改' : '')
+              : '暂无可对照的后续修订',
+            'pbl-note',
+          ),
+        );
+
+        if (current) {
+          const reportText = (r) =>
+            ({ RESUMED: '本人表示可以继续', STUCK: '本人表示仍有困难' })[r.report] ||
+            '暂无本人反馈';
+          const workText = (r) =>
+            r.submission ? '共同提交第 ' + r.submission.version + ' 版' : '暂无后续提交';
+          const reviewText = (r) =>
+            replaced(r)
+              ? '复核对应旧版，新提交待复核'
+              : r.review
+                ? r.review.outcome === 'CONFIRMED'
+                  ? '教师已确认'
+                  : '教师建议继续跟进'
+                : '尚未复核';
+          const compare = more(summary, '支持前后对照');
+          compare.append(
+            el('p', '仅本人和本班任课教师可见。共同提交不能单独证明个人进步。', 'pbl-note'),
+          );
+          for (const r of [...rounds].reverse()) {
+            const group = el('section', undefined, 'pbl-evidence-round');
+            group.append(
+              el(
+                'h5',
+                (r.offer
+                  ? r.offer.name + ' · ' + r.offer.edition + ' · ' + r.offer.intensity
+                  : moves[r.trigger] || (r.trigger === 'TEACHER' ? '转交教师' : '主动求助')) +
+                  ' · ' +
+                  new Date(Number(r.at)).toLocaleString('zh-CN'),
+              ),
+              el(
+                'p',
+                (categories[r.kind] || '未分类') +
+                  ' · 起点 v' +
+                  r.work +
+                  (r.choice ? ' · ' + moves[r.choice] : '') +
+                  (r.attempted ? ' · 本人已尝试' : ''),
+              ),
+              el('p', reportText(r) + ' · ' + workText(r) + ' · ' + reviewText(r)),
+            );
+            if (r.submission)
+              group.append(
+                el(
+                  'p',
+                  '小组提交时间 · ' + new Date(Number(r.submission.at)).toLocaleString('zh-CN'),
+                ),
+              );
+            if (r.review)
+              group.append(
+                el('p', '教师复核时间 · ' + new Date(Number(r.review.at)).toLocaleString('zh-CN')),
+              );
+            if (r.plan) group.append(el('p', '本人安排 · ' + r.plan));
+            if (r.review) group.append(el('p', '复核意见 · ' + r.review.message));
+            if (r.submission)
+              button(
+                '查看本轮提交 v' + r.submission.version,
+                () => go('submission', g.id + ':' + r.submission.id),
+                group,
+              );
+            compare.append(group);
+          }
+          summary.append(
+            el(
+              'p',
+              reportText(current) + ' · ' + workText(current) + ' · ' + reviewText(current),
+              'pbl-note',
+            ),
+          );
+        }
+        const write = (move, message, extra = {}) => ({
+          type: 'RECOVERY_STEP',
+          request: record.id,
+          id: g.id,
+          revision: record.revision,
+          move,
+          message,
+          ...extra,
+        });
+        if (teacher) {
+          const d = more(summary, offer ? '调整或停止支持' : '选择支持策略');
+          const form = el('form');
+          d.append(form);
+          const suggestion = records.strategies.find((s) => s.code === state.suggested);
+          form.append(el('p', state.reason + (suggestion ? ' · 可考虑' + suggestion.name : '')));
+          const select = choose(
+            form,
+            '支持策略',
+            records.strategies.map((s) => [s.code, s.name]),
+          );
+          select.value = offer?.code || state.suggested || 'HUMAN';
+          const intensity = choose(
+            form,
+            '指导强度',
+            ['轻提示', '分步指导', '相似示例'].map((v) => [v, v]),
+          );
+          const message = labelled(form, '具体下一步', field('具体下一步', '', 'textarea'));
+          message.required = true;
+          message.maxLength = 600;
+          const hint = el('p', '', 'pbl-note');
+          form.append(hint);
+          select.onchange = () => {
+            hint.textContent = records.strategies.find((s) => s.code === select.value).goal;
+          };
+          select.onchange();
+          submit(form, '发送本次建议', () =>
+            write('OFFER', message.value, { strategy: select.value, intensity: intensity.value }),
+          );
+          if (offer) {
+            const stop = el('form');
+            d.append(stop);
+            submit(stop, '停止本次支架', () => write('STOP', '停止当前建议，仍可主动求助。'));
+          }
+        } else {
+          if (offer) {
+            const row = el('div', undefined, 'pbl-row');
+            summary.append(row);
+            for (const [move, title] of [
+              ['SEEN', '标记已阅读'],
+              ['ADOPT', '采用建议'],
+              ['SKIP', '暂不采用'],
+            ]) {
+              if (state.decision === move || (move === 'SEEN' && state.decision)) continue;
+              const f = el('form');
+              row.append(f);
+              submit(f, title, () => write(move, moves[move]));
+            }
+            const exchange = parent.querySelector('.pbl-exchange');
+            if (state.decision === 'ADOPT' && offer.route && exchange?.resumeWith && milestone)
+              button(
+                '按建议打开指导',
+                () =>
+                  exchange.resumeWith(record, facts.taskRef?.task || milestone.microtasks[0].id),
+                row,
+              );
+          }
+          const d = more(summary, '安排下一步或更正困难');
+          const form = el('form');
+          d.append(form);
+          const what = choose(
+            form,
+            '更新学习情况',
+            ['PLAN', 'PAUSE', 'TRY', 'CORRECT'].map((k) => [k, moves[k]]),
+          );
+          const kind = choose(form, '更正类别', Object.entries(categories));
+          kind.value = state.kind || '';
+          what.onchange = () => {
+            kind.parentElement.hidden = what.value !== 'CORRECT';
+          };
+          what.onchange();
+          const text = labelled(
+            form,
+            '何时继续、如何做或需要更正的情况',
+            field('恢复说明', '', 'textarea'),
+          );
+          text.required = true;
+          text.maxLength = 600;
+          form.append(
+            el('small', '本人和任课教师可见。可写下次可用时段和第一步，不改变正式期限。'),
+          );
+          submit(form, '保存学习情况', () =>
+            write(
+              what.value,
+              text.value,
+              what.value === 'CORRECT' ? { category: kind.value || null } : {},
+            ),
+          );
+          if (data.canEdit && milestone)
+            button(
+              '继续原任务',
+              async () => {
+                const task =
+                  milestone.microtasks.find((t) => t.id === facts.taskRef?.task) ||
+                  milestone.microtasks[0];
+                const target = [...parent.querySelectorAll('textarea')].find(
+                  (node) => node.dataset.pblTask === task.id,
+                );
+                if (target) {
+                  target.focus();
+                  target.scrollIntoView({ block: 'center' });
+                }
+              },
+              summary,
+            );
+        }
         const timeline = more(item, '查看学习变化');
         const points = [
           {
@@ -824,7 +1928,57 @@
             message: facts.difficulty,
             confidence: facts.confidence,
           },
-          ...record.history.map((h) => ({ ...h, title: actions[h.action] ?? '支持记录' })),
+          ...record.history.map((h) => ({
+            ...h,
+            title:
+              (moves[h.move] || actions[h.action] || '支持记录') +
+              (h.offer
+                ? ' · ' + h.offer.name + ' ' + h.offer.intensity + ' ' + h.offer.edition
+                : '') +
+              (h.move === 'CORRECT' ? ' · ' + (categories[h.category] || '暂不分类') : '') +
+              (h.minutes ? ' · 复核 ' + h.minutes + ' 分钟' : ''),
+          })),
+          ...(record.guides || []).map((h) => ({
+            ...h,
+            title: '系统记录 · 指导请求',
+            message: h.summary
+              .map(
+                (s) =>
+                  ({
+                    SUBJECT: '专业导师',
+                    COACH: '实践教练',
+                    PROJECT: '项目导师',
+                    REVIEW: '评价专家',
+                    PLANNER: '学习管家',
+                    PEER: '学习伙伴',
+                    SUPPORT: '支持助手',
+                  })[s.role] +
+                  ' · ' +
+                  (s.status === 'AI' ? '已生成' : '未生成') +
+                  (s.elapsed ? ' ' + Math.round(s.elapsed / 1000) + ' 秒' : '') +
+                  (s.calls != null ? ' · 调用 ' + s.calls + ' 次' : ''),
+              )
+              .join('，'),
+          })),
+          ...(record.comparison
+            ? [
+                {
+                  ...record.comparison,
+                  id: record.id,
+                  title: '系统记录 · 后续共同稿 v' + record.comparison.work,
+                  message: record.comparison.changed ? '与求助时内容不同' : '仅保存，未见内容变化',
+                },
+              ]
+            : []),
+          ...(record.transfer
+            ? [
+                {
+                  ...record.transfer,
+                  title: '系统记录 · 已交迁移说明',
+                  message: '支架自述 · ' + record.transfer.level,
+                },
+              ]
+            : []),
         ];
         if (record.subsequent)
           points.push({
@@ -960,6 +2114,7 @@
           (teacher ||
             record.history.some(
               (h) =>
+                h.move === 'ADOPT' ||
                 h.action === 'REPLY_SUPPORT' ||
                 (h.action === 'CHOOSE_SUPPORT' && h.choice === 'ACCEPT'),
             ))
@@ -991,7 +2146,11 @@
             ...(!teacher ? { outcome: outcome.value, confidence: confidence.value } : {}),
           }));
         }
-        if (teacher && record.subsequent) {
+        if (
+          teacher &&
+          record.subsequent &&
+          (!current || current.submission?.id === record.subsequent.id)
+        ) {
           const review = el('form');
           item.append(review);
           const outcome = choose(review, '对照作品复核', [
@@ -1001,8 +2160,17 @@
           const message = labelled(review, '作品复核说明', field('作品复核说明', '', 'textarea'));
           message.maxLength = 2000;
           message.required = true;
+          const minutes = labelled(
+            review,
+            '本次复核用时（分钟，可选）',
+            field('复核分钟', '', 'number'),
+          );
+          minutes.min = '1';
+          minutes.max = '1440';
           submit(review, '保存作品复核', () => ({
             type: 'REVIEW_SUPPORT',
+            submission: record.subsequent.id,
+            ...(minutes.value ? { minutes: Number(minutes.value) } : {}),
             id: g.id,
             request: record.id,
             revision: record.revision,
@@ -1071,6 +2239,7 @@
       offering,
       hasOtherEdits: () => nonSupportDirty || sharedWorkDirty || !!pending,
     });
+    if (g.work) handover(box, data);
     await supportPanel(data, box);
     if (g.work) {
       const status = el(
@@ -1092,6 +2261,7 @@
               t.title + ' · 共同成果',
               field(t.title + ' · 共同成果', g.work.answers[t.id] ?? '', 'textarea'),
             );
+            area.dataset.pblTask = t.id;
             area.maxLength = 2000;
             answers[t.id] = area;
           }
@@ -1169,10 +2339,10 @@
           form,
         );
       } else if (g.work) work.append(el('h3', '共同反思'), el('pre', g.work.reflection));
-      const revisions = el('details');
+      const revisions = el('details', undefined, 'pbl-revisions');
       revisions.append(el('summary', '协作修订历史'));
       box.append(revisions);
-      button('加载修订记录', () => loadRevisions(g.id, revisions), revisions);
+      button('加载修订记录', () => loadRevisions(g.id, revisions, v.design), revisions);
     }
     if (teacher) await groupForm(data.project, g, data.members);
     const history = panel('正式共同提交与评价');
@@ -1196,21 +2366,92 @@
     if (!data.rows.length) history.append(el('p', '尚无可见的正式共同提交。'));
     pager(data.next, (n) => go('group', g.id, n));
   };
-  const loadRevisions = async (id, parent, after = null) => {
-    const data = await api(
-      '?' + new URLSearchParams({ group: id, kind: 'REVISIONS', ...(after ? { after } : {}) }),
-    );
-    const list = el('section');
-    for (const r of data.rows) {
-      const d = el('details');
-      d.append(
-        el('summary', `成果版本 ${r.work_revision} · ${r.author_name}`),
-        el('pre', JSON.stringify(r.work, null, 2)),
+  // Derive the handover only from the group's authorized, fixed-version snapshots.
+  const loadRevisions = async (id, parent, design, after = null, seen = []) => {
+    let data;
+    try {
+      data = await api(
+        '?' + new URLSearchParams({ group: id, kind: 'REVISIONS', ...(after ? { after } : {}) }),
       );
-      list.append(d);
+    } catch (err) {
+      if ([401, 403, 404].includes(err.status)) parent.querySelector('.pbl-handoff')?.remove();
+      throw err;
     }
+    const rows = seen.concat(data.rows);
+    const list = el('section', undefined, 'pbl-handoff');
+    const fields = design.milestones.flatMap((m) =>
+      m.microtasks.map((t) => ({
+        name: m.title + ' · ' + t.title,
+        read: (w) => w.answers[t.id] ?? '',
+      })),
+    );
+    const current = rows[0];
+    if (current) {
+      const todo = fields.filter((f) => !f.read(current.work).trim());
+      list.append(
+        el('h3', '接班核对 · 版本 ' + current.work_revision),
+        el(
+          'p',
+          todo.length
+            ? '尚未填写：' + todo.map((f) => f.name).join('、')
+            : '任务已有记录，请按交付要求核对内容。',
+        ),
+        el('p', '保存人只说明谁保存了这版，不代表独立贡献或完成质量。', 'pbl-note'),
+      );
+    } else list.append(el('p', '尚无可见修订。'));
+    fields.push({ name: '小组共同反思', read: (w) => w.reflection ?? '' });
+    rows.forEach((r, i) => {
+      const prev = rows[i + 1];
+      const compare =
+        prev &&
+        BigInt(prev.work_revision) + 1n === BigInt(r.work_revision) &&
+        prev.membership_revision === r.membership_revision;
+      const d = el('details');
+      d.open = i === 0;
+      d.append(
+        el(
+          'summary',
+          '成果版本 ' +
+            r.work_revision +
+            ' · ' +
+            r.author_name +
+            ' · ' +
+            new Date(Number(r.created_at)).toLocaleString('zh-CN'),
+        ),
+      );
+      if (!compare)
+        d.append(
+          el(
+            'p',
+            prev
+              ? '名单或版本有变化，单独展示本版。'
+              : data.next
+                ? '读取更早记录后可核对差异。'
+                : '最早可见版本。',
+            'pbl-note',
+          ),
+        );
+      const changed = fields.filter((f) => !compare || f.read(prev.work) !== f.read(r.work));
+      if (!changed.length) d.append(el('p', '任务内容与反思均未变更。'));
+      for (const f of changed) {
+        d.append(el('h4', f.name));
+        if (compare)
+          d.append(
+            el('small', '上版'),
+            el('pre', f.read(prev.work) || '未填写'),
+            el('small', '本版'),
+          );
+        d.append(el('pre', f.read(r.work) || '未填写'));
+      }
+      const original = el('details');
+      original.append(el('summary', '核对原始版本'), el('pre', JSON.stringify(r.work, null, 2)));
+      d.append(original);
+      list.append(d);
+    });
+    if (data.next)
+      button('读取更早修订', () => loadRevisions(id, parent, design, data.next, rows), list);
+    parent.querySelector('.pbl-handoff')?.remove();
     parent.append(list);
-    pager(data.next, (n) => loadRevisions(id, parent, n), list);
   };
   const loadSubmission = async () => {
     const [group, id] = current.id.split(':');
@@ -1379,7 +2620,7 @@
       !dirty &&
       !pending &&
       !root.contains(document.activeElement) &&
-      !root.querySelector('details[open] > form') &&
+      !root.querySelector('details[open] > form,.pbl-exchange[open]') &&
       !document.hidden &&
       current.kind === 'group'
     )

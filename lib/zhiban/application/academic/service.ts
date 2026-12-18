@@ -45,6 +45,7 @@ export interface AcademicTransaction {
   readonly quiz?: QuizTransaction;
   readonly classroom?: import('@/lib/zhiban/infrastructure/classroom/postgres/transaction').ClassroomPgTransaction;
   readonly curriculum?: import('@/lib/zhiban/infrastructure/curriculum/postgres/transaction').CurriculumPgTransaction;
+  readonly advising?: import('../../infrastructure/workspace/postgres/advising').AdvisingPg;
   readonly workspace?: import('../workspace/service').WorkspaceTransaction;
   readonly management?: import('../management/service').ManagementTransaction;
   readonly directory?: import('../directory/service').DirectoryTransaction;

@@ -48,6 +48,14 @@ describe('Zhiban research evidence and voluntary questionnaire boundary', () => 
     expect(stats.pre).toBe(2);
     expect(stats.post).toBe(1);
     expect(stats.paired).toBe(1);
+    expect(
+      summarizeStudy([
+        row,
+        { ...row, post: null },
+        { ...row, pre: null },
+        { ...row, pre: null, post: null },
+      ])[0],
+    ).toMatchObject({ paired: 1, preOnly: 1, postOnly: 1, neither: 1, meanChange: 3 });
     expect(stats.meanPre).toBe(4);
     expect(stats.meanChange).toBe(3);
     expect(stats.awaitingGrade).toBe(1);
@@ -58,6 +66,29 @@ describe('Zhiban research evidence and voluntary questionnaire boundary', () => 
       .split('\r\n');
     expect(csv[0].split(',').length).toBe(csv[1].split(',').length);
     expect(summarizeStudy([{ ...row, courseWithdrawn: true }])[0].courseWithdrawn).toBe(1);
+  });
+  it('keeps single-arm pilot data descriptive and never pairs different people or arms', () => {
+    const groups = Array.from({ length: 4 }, (_, index) => ({
+      ...row,
+      code: 'P' + index,
+      group: 'G' + index,
+      pre: index === 1 ? null : row.pre,
+      post: index === 0 ? null : row.post,
+    }));
+    const [support, usual] = summarizeStudy(groups);
+    expect(support).toMatchObject({
+      clusters: 4,
+      participants: 4,
+      paired: 2,
+      preOnly: 1,
+      postOnly: 1,
+      meanChange: 3,
+    });
+    expect(usual).toMatchObject({ participants: 0, paired: 0, meanChange: null });
+    const remaining = summarizeStudy([groups[0], { ...groups[1], arm: 'USUAL' }]);
+    for (const arm of remaining)
+      expect(arm).toMatchObject({ paired: 0, meanPre: null, meanPost: null, meanChange: null });
+    expect(studyCsv([]).trim().split('\r\n')).toHaveLength(1);
   });
   it('rejects forged participant identity and mutable questionnaire definitions on submission', () => {
     expect(() =>

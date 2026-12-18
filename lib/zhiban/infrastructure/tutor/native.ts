@@ -100,7 +100,13 @@ export const nativeTutorEngine: TutorEngine = {
     const result = await runNativeChild({
       streamFn: createCallLlmStreamFn({
         languageModel: m.model,
-        thinkingConfig: m.thinkingConfig,
+        // Short project scaffolds share a 2048-token window with provider reasoning.
+        // Keep explicit routes intact and never disable mandatory thinking.
+        thinkingConfig:
+          m.thinkingConfig ??
+          (run.briefProjectHint && m.providerId === 'glm' && m.modelId === 'glm-5.3'
+            ? { mode: 'enabled', effort: 'low' }
+            : undefined),
         maxOutputTokens: Math.min(m.modelInfo?.outputWindow ?? 2048, 2048),
         source: 'zhiban-course-tutor',
         supportsToolImages: m.modelInfo?.capabilities?.vision === true,

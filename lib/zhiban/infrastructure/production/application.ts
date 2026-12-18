@@ -1,3 +1,4 @@
+import { AuthoringSnapshots } from '../authoring/snapshot';
 import { adminPasswordHttp } from '../identity/admin-password/http';
 import { platformHttp } from './platform-http';
 import { AccountOpening } from '../account-opening/service';
@@ -67,6 +68,7 @@ import { createMaterialHttp } from '@/lib/zhiban/infrastructure/material/http';
 import { ProfileService } from '@/lib/zhiban/application/profile/service';
 import { createProfileHttp } from '@/lib/zhiban/infrastructure/profile/http';
 import { loadClamAv } from '@/lib/zhiban/infrastructure/learning-files/scanner/clamav';
+import { nativeStudyPlanner } from '@/lib/zhiban/infrastructure/workspace/study-planner';
 import { WorkspaceService } from '@/lib/zhiban/application/workspace/service';
 import { createWorkspaceHttp } from '@/lib/zhiban/infrastructure/workspace/http';
 import { ManagementService } from '@/lib/zhiban/application/management/service';
@@ -213,7 +215,11 @@ export async function assembleApplication(input: ApplicationInput) {
       origin,
     );
     const httpWorkspace = createWorkspaceHttp(
-      new WorkspaceService(store),
+      new WorkspaceService(store, nativeStudyPlanner, undefined, () =>
+        contentHost.service.templateContent(
+          new AuthoringSnapshots(lessonHost.authoringPool, contentHost.service),
+        ),
+      ),
       composition.security,
       origin,
     );
@@ -425,10 +431,16 @@ export async function assembleApplication(input: ApplicationInput) {
       bundlePath: input.contentBundle,
       csp: input.contentCsp,
     };
-    const lessonHost = new LessonService(contentHost.service, learning);
+    tutorHost = new TutorService(
+      store,
+      tutorContent(contentHost.service),
+      nativeTutorEngine,
+      true,
+      pblEnabled,
+    );
+    const lessonHost = new LessonService(contentHost.service, learning, tutorHost);
     lessonCleanups.push(() => lessonHost.close());
     await lessonHost.initialize(input.authoringUrl, true, input.materialRoot);
-    tutorHost = new TutorService(store, tutorContent(contentHost.service), nativeTutorEngine, true);
     httpTutor = createTutorHttp(tutorHost, composition.security, origin);
     lessonCleanups.push(() => tutorHost!.close());
     contentHost.http = contentHttp(contentHost.service, composition.security, origin, lessonHost);

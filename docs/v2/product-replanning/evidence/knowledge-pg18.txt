@@ -1,0 +1,17 @@
+PASS Native publications and scanned attachment
+PASS native workbench snapshot adopted with image
+Catalog true 7 1
+PASS native slide 2, fixed asset title only
+Retrieval ms 1287 sources [
+  [ '现场操作指南', 1, '第 1 页 · 第 1 段' ],
+  [ '操作示范', 1, '第 1 页 · 第 1 段' ],
+  [ '交接记录表', 1, '解析文本 · 第 1 段' ]
+]
+PASS synonyms, exact page, three sources, exclusions, conflict, model-off, planner and prep authorization
+Model AI glm-5.3 1 3243 198 synthetic-match true
+PASS approved priority, concurrent publish, private draft separation
+PASS student planner suggestion to chapter references
+PASS browser author review, mobile student retrieval, original publication
+PASS preparation rejects stale source and stores verified version with generation run
+PASS draft isolation, replacement, stale citation, review, retraction, revoked users
+PASS course knowledge, citations, review and revocation

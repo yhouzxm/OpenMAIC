@@ -11,7 +11,11 @@ export async function progressBarrier(client: PoolClient, actor: AcademicActor, 
   ]);
 }
 type Unit = { kind: string; target: string; progress?: CompletionRule };
-export async function progressSnapshot(client: PoolClient, actor: AcademicActor, offering: string) {
+export async function progressSnapshot(
+  client: PoolClient,
+  actor: Pick<AcademicActor, 'tenantId' | 'membershipId' | 'now'>,
+  offering: string,
+) {
   const row = (
     await client.query(
       'SELECT publication_no,published FROM zhiban_curriculum.outlines WHERE tenant_id=$1 AND offering_id=$2',

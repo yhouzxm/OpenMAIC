@@ -227,3 +227,57 @@
     max-width: none;
   }
 }
+.lesson-panel .lesson-sources {
+  grid-column: 1/-1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  margin: 8px 0 14px;
+}
+.lesson-panel .lesson-sources summary {
+  color: #096260;
+  cursor: pointer;
+  padding-block: 10px;
+  font-weight: 600;
+}
+.lesson-panel .lesson-sources :is(input, button) {
+  max-width: 100%;
+  min-height: 44px;
+  margin: 4px 8px 8px 0;
+}
+.lesson-panel .lesson-sources strong {
+  display: block;
+  margin-top: 16px;
+}
+
+.lesson-panel .lesson-design {
+  min-width: 0;
+  padding-block: 12px;
+  border-block: 1px solid #dbe5ea;
+  overflow-wrap: anywhere;
+}
+.lesson-panel .lesson-design summary {
+  cursor: pointer;
+  font-weight: 600;
+  padding: 6px 0;
+}
+.lesson-panel .lesson-design :is(label, section, details, select, button) {
+  margin-block: 6px;
+}
+.lesson-panel .lesson-design :is(input, textarea, select) {
+  display: block;
+  min-width: 0;
+  width: 100%;
+  box-sizing: border-box;
+  font: inherit;
+}
+.lesson-panel .lesson-design textarea {
+  min-height: 5.5em;
+  resize: vertical;
+}
+.lesson-panel .lesson-design :is(section, button)[hidden] {
+  display: none;
+}
+.lesson-panel .lesson-design section:first-of-type:not(:empty) {
+  border-left: 3px solid #207978;
+  padding: 0 12px;
+}

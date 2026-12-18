@@ -1,0 +1,3 @@
+PG16 PASS actual migrations, tutor refusal, single attachment import, replay, one shared payload
+PG16 PASS archive prevents new imports, fixed payload survives, cross-tenant filtering, bridge denied library and release write
+PG16 PASS full content capacity, conflicting class lock and independent offering

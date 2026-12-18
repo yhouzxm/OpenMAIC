@@ -217,8 +217,14 @@
     const card = node('section', undefined, 'card login-card');
     const icon = window.zhibanMemberPresentation?.icon;
     const emblem = node('div', undefined, 'login-emblem');
-    if (icon) emblem.append(icon('cap', 'login-cap'));
-    card.append(emblem, node('h1', '智伴·创学'), node('p', '登录账号与权限管理平台', 'muted'));
+    const illustration = node('div', undefined, 'zb-login-art');
+    illustration.setAttribute('aria-hidden', 'true');
+    if (window.zhibanDesign) {
+      illustration.append(window.zhibanDesign.landscape());
+      emblem.append(window.zhibanDesign.mark(), node('span', '智伴·创学'));
+    }
+    illustration.prepend(emblem);
+    card.append(node('h1', '登录智伴·创学'));
     if (notice) message(card, notice);
     const form = node('form');
     const idLabel = node('label', '账号');
@@ -300,8 +306,14 @@
     submit.className = 'button primary';
     form.append(idLabel, accountField, passwordLabel, passwordField, submit);
     card.append(form);
+    const hint = node('p', id.placeholder, 'muted zb-signin-help');
+    hint.id = 'login-methods';
+    id.setAttribute('aria-describedby', hint.id);
+    id.placeholder = '请输入账号';
+    password.placeholder = '请输入密码';
+    card.querySelector('h1').after(hint);
     void window.zhibanSmsRecovery?.mount(card, false, () => {
-      id.placeholder = '学号、工号、管理员账号或已验证手机号';
+      hint.textContent = '学号、工号、管理员账号或已验证手机号';
     });
     form.onsubmit = async (event) => {
       event.preventDefault();
@@ -325,6 +337,7 @@
         if (initialPassword && document.body.dataset.screen !== 'login') remindInitialPassword();
       } catch (error) {
         password.value = '';
+        password.focus();
         message(
           card,
           error instanceof ApiError && error.status === 401
@@ -340,7 +353,7 @@
         submit.textContent = '登录';
       }
     };
-    layout.append(card);
+    layout.append(illustration, card);
     root.append(layout);
   }
   async function logout() {
@@ -508,6 +521,7 @@
       },
       'button secondary',
     );
+    switcher.classList.add('zb-identity');
     parent.append(switcher);
   }
   function workspace(identity, spaces) {
@@ -527,6 +541,7 @@
     const top = document.querySelector('.topbar');
     top.querySelector('.topbar-actions')?.remove();
     const topActions = node('div', undefined, 'topbar-actions');
+    window.zhibanMemberPresentation?.bindSpaces?.(topActions, spaces);
     topActions.append(button('退出', logout, 'button secondary'));
     top.append(topActions);
     root.append(header);
@@ -693,14 +708,9 @@
         );
         return;
       }
-      if (role === 'STUDENT') {
-        if (!studyIdentitiesLoaded) {
-          studyIdentitiesLoaded = true;
-          void mountStudyIdentities(topActions, current.tenantId);
-        }
-        const a = node('a', '校内证书与学分', 'role-nav-item');
-        a.href = '/zhiban/attainment?tenant=' + current.tenantId + '&mode=STUDENT';
-        nav.append(a);
+      if (role === 'STUDENT' && !studyIdentitiesLoaded) {
+        studyIdentitiesLoaded = true;
+        void mountStudyIdentities(topActions, current.tenantId);
       }
       const entries =
         role === 'ADMIN'
@@ -748,8 +758,27 @@
           item.setAttribute('aria-disabled', 'true');
           item.append(node('small', hint));
         }
+        if (index === 0 || index === 3)
+          nav.append(
+            node(
+              'p',
+              role === 'TEACHER'
+                ? index === 0
+                  ? '教学管理'
+                  : '备课与支持'
+                : index === 0
+                  ? '课程与成绩'
+                  : '学习支持服务',
+              'zb-nav-group',
+            ),
+          );
         nav.append(item);
       });
+      if (role === 'STUDENT') {
+        const a = node('a', '校内证书与学分', 'role-nav-item');
+        a.href = '/zhiban/attainment?tenant=' + current.tenantId + '&mode=STUDENT';
+        nav.insertBefore(a, nav.querySelectorAll('.zb-nav-group')[1]);
+      }
     });
     void window.zhibanAcademic.render(current.tenantId, academic);
   }
@@ -859,7 +888,7 @@
             '暂时无法连接工作台，请稍后重试；如仍无法访问，请联系管理员。',
             'card empty',
           ),
-          button('重试', refresh, 'button primary'),
+          button('重试', () => location.reload(), 'button primary'),
         );
       }
     }

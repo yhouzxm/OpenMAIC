@@ -116,6 +116,7 @@ function Product({
   onChanged?: () => void;
 }) {
   const base = `/api/zhiban/learning/${tenant}/offerings/${offering}`;
+  const [section, setSection] = useState('基础诊断');
   const [data, setData] = useState<Data | null>(null),
     [draft, setDraft] = useState<QuizContent>(empty),
     [answer, setAnswer] = useState<QuizAnswers>({}),
@@ -390,6 +391,59 @@ function Product({
         {author ? (
           <>
             <h3>{currentId ? '编辑课程测验' : '新建课程测验'}</h3>
+            {!currentId && (
+              <details>
+                <summary>通用英语 · 自主练习模板</summary>
+                <p>
+                  合成材料，仅用于日常学习或学位英语备考，不是官方试题。生成四道可编辑的练习题，核对后再保存发布。写作、翻译请在文字作业中选用。
+                </p>
+                <label>
+                  专项类型
+                  <select
+                    aria-label="专项类型"
+                    disabled={busy || closed}
+                    value={section}
+                    onChange={(e) => setSection(e.target.value)}
+                  >
+                    {['基础诊断', '词汇', '语法', '阅读理解', '长难句', '综合模拟'].map((name) => (
+                      <option key={name}>{name}</option>
+                    ))}
+                  </select>
+                </label>
+                <button
+                  type="button"
+                  disabled={busy || closed || !!pending.current || locked}
+                  onClick={async () => {
+                    if (
+                      (draft.questions.length || deadline || title) &&
+                      !confirm('替换当前未保存的标题、题目和练习安排？')
+                    )
+                      return;
+                    setBusy(true);
+                    try {
+                      const sample = await request(
+                        '/api/zhiban/tutor/' + tenant + '/offerings/' + offering,
+                        { type: 'ENGLISH_DRAFT', topic: section },
+                        crypto.randomUUID(),
+                      );
+                      setTitle('通用英语 · ' + section + '（合成练习）');
+                      setDraft(sample.content);
+                      setMode('PRACTICE');
+                      setDeadline('');
+                      setMaximum('');
+                      setResubmit(true);
+                      setNotice('请核对内容。发布并加入章节后，可在目标练习中关联讲义。');
+                    } catch {
+                      setNotice('无法读取模板，请核对课程责任和开班状态。');
+                    } finally {
+                      setBusy(false);
+                    }
+                  }}
+                >
+                  载入自主练习草稿
+                </button>
+              </details>
+            )}
             <label>
               测验标题
               <input
@@ -611,6 +665,20 @@ function Product({
                         ))}
                       <p>{item.result.feedback}</p>
                       {item.status === 'PENDING' && (
+                        <button
+                          type="button"
+                          disabled={busy || !!pending.current}
+                          onClick={() => {
+                            setFeedback(
+                              [feedback.trim(), item.result.feedback].filter(Boolean).join('\n'),
+                            );
+                            document.getElementById('quiz-feedback')?.focus();
+                          }}
+                        >
+                          只追加评语，编辑下一步建议
+                        </button>
+                      )}
+                      {item.status === 'PENDING' && (
                         <>
                           <button
                             disabled={busy || dirty || !!pending.current}
@@ -664,7 +732,11 @@ function Product({
             ))}
             <label>
               评语
-              <textarea value={feedback} onChange={(e) => setFeedback(e.target.value)} />
+              <textarea
+                id="quiz-feedback"
+                value={feedback}
+                onChange={(e) => setFeedback(e.target.value)}
+              />
             </label>
             {published && (
               <label>

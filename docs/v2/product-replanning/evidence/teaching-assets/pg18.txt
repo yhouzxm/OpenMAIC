@@ -1,0 +1,14 @@
+PASS Native publications and scanned attachment
+PASS native workbench snapshot adopted with image
+PASS chapter template saved from fixed versions, duplicate save deduplicated
+PASS late release refusal: no visible drafts, orphan publication denied, no import receipt
+PASS duplicate request, conflicting intent and stale target revision
+PASS destination native publication and media, no access to source workspace or cross-class replay
+PASS target-only editing, file payload reference, publishing and student quiz + assignment; source publications and grades preserved
+PASS fixed course source search, role and edition guards, no private sessions
+PASS browser lookup and return to target publication
+PASS Playwright teacher library, receipt and mobile student reading
+PASS dual course owner removal including retries, changed publication refused, target independent
+PASS whole published outline across terms, shared dependency mapped once, nonempty target blocked, two keys one winner, enrollment not copied
+PASS browser save, search, preview, single attachment to selected chapter, confirmed draft and return
+PASS versioned teaching assets and independent class drafts

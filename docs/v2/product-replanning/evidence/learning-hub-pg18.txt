@@ -1,0 +1,13 @@
+PASS scoped read, published feedback only, other role and institution refusal
+PASS updated submission does not inherit prior feedback
+PASS quiz projection, personal plan CAS, cancellation tombstone, scope and official deadline conflict
+PASS real model choice revalidated, student confirmation required
+PASS personal schedule browser 375
+PASS personal schedule browser 1366
+PASS quiz deep link and authorized chapter reading
+PASS mobile task plan, local intent filters, teacher review and return, published feedback
+PASS linked student numbers are distinct task scopes, read-only lease and revocation
+PASS cross-class latest submission replacement and stale grading target refusal
+PASS version change, withdrawal, rejoining without carrying over drafts
+PASS second page, isolation, stale draft, deadline, mobile and desktop, feedback, queue, new version, withdrawal
+PASS cross-course scoped dashboards

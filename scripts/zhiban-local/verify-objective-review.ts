@@ -284,7 +284,13 @@ export async function verifyObjectiveReview({
       await studentPage.getByRole('button', { name: '登录', exact: true }).click();
       assert.equal((await logged).status(), 200);
       await studentPage.goto(workspace.replace('/teacher/', '/student/'));
-      await studentPage.locator('summary.outline-chapter-title').first().click();
+      if (
+        !(await studentPage
+          .locator('summary.outline-chapter-title')
+          .first()
+          .evaluate((n) => n.parentElement?.hasAttribute('open')))
+      )
+        await studentPage.locator('summary.outline-chapter-title').first().click();
       await expect(studentPage.getByText(guidance, { exact: true })).toBeVisible();
       await expect(studentPage.getByText('对照补讲前后作品')).toHaveCount(0);
     } finally {
@@ -307,8 +313,15 @@ export async function verifyObjectiveReview({
     assert.equal(beforeAfter.counts.ratedPairs, 1);
 
     await page.goto(workspace);
-    await page.locator('summary.outline-chapter-title').first().click();
+    if (
+      !(await page
+        .locator('summary.outline-chapter-title')
+        .first()
+        .evaluate((n) => n.parentElement?.hasAttribute('open')))
+    )
+      await page.locator('summary.outline-chapter-title').first().click();
     await page.getByRole('link', { name: '对照补讲前后作品' }).click();
+    await expect(page.getByText(/缺少前后配对 1 人，已配对但缺双侧评分 0 人/)).toBeVisible();
     await page.getByText('查看补讲前作品正文', { exact: true }).click();
     await expect(page.getByText('再提交样例正文', { exact: true })).toBeVisible();
     await page.getByText('查看补讲后作品正文', { exact: true }).click();
@@ -375,7 +388,8 @@ export async function verifyObjectiveReview({
     assert.equal(quizComparison.counts.paired, 1);
     await page.goto(workspace);
     const quizChapterRow = page.locator(`details[data-chapter="${quizChapter}"]`);
-    await quizChapterRow.locator('summary.outline-chapter-title').click();
+    if (!(await quizChapterRow.evaluate((n) => n.hasAttribute('open'))))
+      await quizChapterRow.locator('summary.outline-chapter-title').click();
     await quizChapterRow.getByRole('link', { name: '对照补讲前后作品' }).click();
     await page.getByText('查看补讲前作品答卷', { exact: true }).click();
     await page.getByText('查看补讲后作品答卷', { exact: true }).click();

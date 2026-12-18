@@ -1,0 +1,4464 @@
+/* Zhiban Design System 1.0. Optional .zb-ui root for React portals, never :root. */
+:is(body[data-zb-page], .zb-ui, body.portal[data-studio], body.portal[data-screen='login']) {
+  --zb-brand: #096960;
+  --zb-hover: #06544e;
+  --zb-accent: #a56718;
+  --zb-canvas: #f5f7f7;
+  --zb-paper: #fff;
+  --zb-soft: #edf3f2;
+  --zb-selected: #def1ec;
+  --zb-ink: #162f34;
+  --zb-muted: #52676c;
+  --zb-line: #dce5e4;
+  --zb-control: #7e9491;
+  --zb-ring: #076b98;
+  --zb-error: #ad3236;
+  --zb-warning: #8b5314;
+  --zb-success: #11634c;
+  --zb-font: 'PingFang SC', 'Microsoft YaHei', 'Noto Sans CJK SC', system-ui, sans-serif;
+  --zb-caption: 13px;
+  --zb-label: 14px;
+  --zb-text: 16px;
+  --zb-title: clamp(22px, 1.8vw, 28px);
+  --zb-1: 4px;
+  --zb-2: 8px;
+  --zb-3: 12px;
+  --zb-4: 16px;
+  --zb-5: 20px;
+  --zb-6: 24px;
+  --zb-8: 32px;
+  --zb-10: 40px;
+  --zb-pad: clamp(24px, 3.2vw, 60px);
+  --zb-rail: 238px;
+  --zb-bar: 64px;
+  --zb-icon: 19px;
+  --zb-radius: 8px;
+  --zb-section: 14px;
+  --zb-shadow: 0 14px 50px #183a3814;
+  --zb-speed: 140ms;
+  --ui-primary: var(--zb-brand);
+  --ui-ink: var(--zb-ink);
+  color: var(--zb-ink);
+  background: var(--zb-canvas);
+  font: 400 var(--zb-text)/1.6 var(--zb-font);
+  font-synthesis: none;
+}
+.zb-ui {
+  --background: var(--zb-paper);
+  --foreground: var(--zb-ink);
+  --card: var(--zb-paper);
+  --card-foreground: var(--zb-ink);
+  --primary: var(--zb-brand);
+  --primary-foreground: var(--zb-paper);
+  --secondary: var(--zb-soft);
+  --secondary-foreground: var(--zb-ink);
+  --muted: var(--zb-soft);
+  --muted-foreground: var(--zb-muted);
+  --border: var(--zb-line);
+  --input: var(--zb-control);
+  --ring: var(--zb-ring);
+  --destructive: var(--zb-error);
+  --radius: var(--zb-radius);
+}
+body.portal:is([data-studio], [data-screen='login']),
+.zb-ui {
+  & :is(button, a, summary, input, select, textarea, [tabindex]):focus-visible {
+    outline: 3px solid var(--zb-ring);
+    outline-offset: 2px;
+    scroll-margin-block: 88px;
+  }
+  & :is(button, a, summary):not(:disabled) {
+    transition:
+      background-color var(--zb-speed),
+      color var(--zb-speed);
+    cursor: pointer;
+  }
+  & :is(button, a, summary):not(:disabled):active {
+    filter: brightness(0.9);
+  }
+  & button:disabled {
+    cursor: not-allowed;
+    opacity: 0.58;
+  }
+  & .notice:not(:empty),
+  & [role='alert']:not(:empty) {
+    color: var(--zb-error);
+    overflow-wrap: anywhere;
+  }
+  & .loading {
+    color: var(--zb-muted);
+    font-size: var(--zb-text);
+  }
+  & .zb-line {
+    width: var(--zb-icon);
+    height: var(--zb-icon);
+    flex: none;
+  }
+  & .zb-mark {
+    width: 34px;
+    height: 34px;
+    flex: none;
+  }
+  & .zb-landscape {
+    display: block;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  :is(.zb-ui, body.portal[data-studio], body.portal[data-screen='login']) {
+    --zb-speed: 0s;
+    scroll-behavior: auto;
+  }
+}
+/* Account access */
+body.portal[data-screen='login'] {
+  background: #f2f6f4;
+  & > .ambient,
+  & > .topbar,
+  & > footer {
+    display: none;
+  }
+  & main#app {
+    display: grid;
+    min-height: 100dvh;
+    max-width: none;
+    padding: 32px;
+    place-items: center;
+  }
+  & .login-layout {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    align-items: stretch;
+    gap: 0;
+    max-width: 980px;
+    width: 100%;
+    margin: 0;
+    background: white;
+    border-radius: 20px;
+    overflow: hidden;
+    box-shadow: var(--zb-shadow);
+    border: 1px solid var(--zb-line);
+  }
+  & .zb-login-art {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    background: #ebf3ee;
+    position: relative;
+    min-height: 540px;
+  }
+  & .zb-landscape {
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    height: auto;
+  }
+  & .login-emblem {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    background: none;
+    box-shadow: none;
+    width: auto;
+    height: auto;
+    color: var(--zb-ink);
+    margin: 42px;
+    font-size: 24px;
+    font-weight: 700;
+    z-index: 1;
+  }
+  & .login-card {
+    display: block;
+    align-self: center;
+    width: 100%;
+    max-width: none;
+    padding: 52px clamp(36px, 4vw, 62px);
+    margin: 0;
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+    text-align: left;
+  }
+  & .login-card h1 {
+    margin: 0;
+    text-align: left;
+    color: var(--zb-ink);
+    font-size: 28px;
+    letter-spacing: 0;
+  }
+  & .login-card .zb-signin-help {
+    font-size: 14px;
+    margin: 10px 0 30px;
+    text-align: left;
+    color: var(--zb-muted);
+  }
+  & .login-card form {
+    margin: 0;
+    display: grid;
+    gap: 8px;
+  }
+  & .login-card label {
+    font-size: 15px;
+    color: var(--zb-ink);
+    margin: 0;
+  }
+  & .login-card label:not(:first-child) {
+    margin-top: 10px;
+  }
+  & .login-card form input {
+    min-height: 48px;
+    background: white;
+    border: 1px solid var(--zb-control);
+    border-radius: var(--zb-radius);
+    font-size: 16px;
+    padding-left: 42px;
+    box-shadow: none;
+  }
+  & .login-card form input::placeholder {
+    color: #68797c;
+  }
+  & .login-card .password-toggle {
+    width: 44px;
+    height: 44px;
+    right: 3px;
+    color: var(--zb-muted);
+  }
+  & .login-card .button.primary {
+    height: 48px;
+    margin-top: 20px;
+    border-radius: var(--zb-radius);
+    background: var(--zb-brand);
+    color: white;
+    font-size: 16px;
+  }
+  & .login-card .button.primary:hover {
+    background: var(--zb-hover);
+  }
+  @media (max-width: 760px) {
+    & main#app {
+      padding: 16px;
+    }
+    & .login-layout {
+      display: block;
+      max-width: 440px;
+    }
+    & .zb-login-art {
+      overflow: hidden;
+    }
+    & .zb-landscape {
+      height: auto;
+      bottom: -10%;
+      top: auto;
+    }
+    & .login-emblem {
+      margin: 0;
+      position: absolute;
+      left: 12px;
+      top: 10px;
+      font-size: 17px;
+    }
+    & .login-emblem .zb-mark {
+      width: 26px;
+      height: 26px;
+    }
+    & .zb-login-art {
+      min-height: 0;
+      aspect-ratio: 1.62;
+    }
+    & .login-card {
+      padding: 28px 22px 36px;
+    }
+    & .login-card h1 {
+      font-size: 23px;
+    }
+    & .login-card .zb-signin-help {
+      margin: 6px 0 20px;
+    }
+  }
+}
+/* Shell */
+body.portal[data-studio]:is(
+    [data-screen],
+    [data-admin-page],
+    .member-shell-page,
+    .platform-portal
+  ) {
+  & .topbar {
+    height: var(--zb-bar);
+    min-height: var(--zb-bar);
+    gap: 18px;
+    padding: 0 26px 0 0;
+    background: white;
+    color: var(--zb-ink);
+    box-shadow: none;
+    border-bottom: 1px solid var(--zb-line);
+    justify-content: flex-start;
+  }
+  & .topbar .brand {
+    display: flex;
+    flex-shrink: 0;
+    width: var(--zb-rail);
+    height: 100%;
+    padding-left: 24px;
+    gap: 10px;
+    font-size: 20px;
+    font-weight: 700;
+    letter-spacing: 0.3px;
+    color: var(--zb-ink);
+    border-right: 1px solid var(--zb-line);
+  }
+  & .topbar .brand :is(.mark, .portal-brand-icon, .brand-en),
+  & .topbar .brand::before {
+    display: none;
+  }
+  & .zb-tools {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-right: auto;
+    color: var(--zb-muted);
+    font-size: 14px;
+  }
+  & .zb-fold {
+    background: transparent;
+    border: none;
+    color: var(--zb-muted);
+    border-radius: var(--zb-radius);
+    width: 40px;
+    height: 40px;
+    display: grid;
+    place-items: center;
+  }
+  & .zb-fold:hover {
+    background: var(--zb-soft);
+    color: var(--zb-brand);
+  }
+  & .topbar .header-account-menu {
+    margin: 0;
+    order: 2;
+  }
+  & .topbar .header-account-options {
+    border-color: var(--zb-line);
+    color: var(--zb-ink);
+  }
+  & .topbar .header-account-options a {
+    color: var(--zb-brand);
+  }
+  & .topbar .header-account-options a:hover {
+    background: var(--zb-soft);
+  }
+  &.admin-portal .topbar .brand {
+    font-size: 17px;
+    padding-left: 18px;
+  }
+  & .topbar .header-account {
+    display: flex;
+    color: var(--zb-ink);
+    gap: 8px;
+    align-items: center;
+    font-size: 15px;
+    background: transparent;
+    line-height: 1.4;
+    min-height: 44px;
+    max-width: min(24vw, 320px);
+    overflow-wrap: anywhere;
+  }
+  & .topbar .header-account::before {
+    display: none;
+  }
+  & .topbar .header-account::after {
+    color: var(--zb-muted);
+  }
+  & .topbar :is(.header-exit, .topbar-actions) {
+    order: 3;
+    margin: 0;
+  }
+  & .topbar :is(.header-exit, .topbar-actions > button) {
+    display: inline-flex;
+    gap: 7px;
+    align-items: center;
+    min-height: 40px;
+    color: var(--zb-muted);
+    background: transparent;
+    border: 0;
+    font-size: 14px;
+    padding: 6px 9px;
+  }
+  & .topbar :is(.header-exit, .topbar-actions > button):hover {
+    background: var(--zb-soft);
+  }
+  & .topbar .nav-toggle {
+    color: var(--zb-brand);
+    background: transparent;
+    border: none;
+    order: 4;
+  }
+  & :is(.role-shell, .course-workspace .course-body) {
+    display: grid;
+    grid-template-columns: var(--zb-rail) minmax(0, 1fr);
+    gap: 0;
+    align-items: stretch;
+    max-width: none;
+    background: var(--zb-canvas);
+    margin: 0;
+    min-height: calc(100dvh - var(--zb-bar));
+  }
+  & :is(.role-shell .role-sidebar, .course-workspace .course-inner-nav) {
+    padding: 20px 14px;
+    border: 0;
+    border-right: 1px solid var(--zb-line);
+    box-shadow: none;
+    width: auto;
+    min-width: 0;
+    background: white;
+    top: var(--zb-bar);
+    max-height: calc(100dvh - var(--zb-bar));
+    overflow-y: auto;
+    scrollbar-gutter: auto;
+  }
+  & .role-shell .role-sidebar {
+    position: sticky;
+  }
+  & .role-sidebar .sidebar-profile {
+    display: flex;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 12px;
+    text-align: left;
+    padding: 0 10px;
+    margin: 0;
+    border: 0;
+  }
+  & .role-sidebar .sidebar-avatar {
+    width: 42px;
+    height: 42px;
+    flex: 0 0 42px;
+    background: var(--zb-soft);
+    border: 0;
+    color: var(--zb-brand);
+    margin: 0;
+  }
+  & .role-sidebar .sidebar-avatar svg {
+    width: 25px;
+    height: 25px;
+    color: var(--zb-brand);
+  }
+  & .sidebar-profile .sidebar-profile-name {
+    font-size: 16px;
+    margin: 0;
+    font-weight: 600;
+    color: var(--zb-ink);
+    overflow-wrap: anywhere;
+  }
+  & .role-sidebar :is(.role-title, .sidebar-unit) {
+    margin: 6px 10px 0;
+    font-size: var(--zb-caption);
+    text-align: left;
+    color: var(--zb-muted);
+    line-height: 1.5;
+    padding: 0;
+    overflow-wrap: anywhere;
+  }
+  & .role-sidebar .role-title {
+    margin-left: 64px;
+    margin-top: -9px;
+  }
+  & .role-sidebar .sidebar-profile:has(+ .role-title:not([hidden])) .sidebar-profile-name {
+    padding-bottom: 14px;
+    text-align: left;
+  }
+  & .role-sidebar .sidebar-profile:has(+ .role-title:not([hidden])) + .role-title {
+    margin-top: -14px;
+  }
+  & .role-sidebar .sidebar-unit {
+    margin-top: 12px;
+  }
+  & .role-sidebar .role-nav {
+    padding: 0;
+    margin: 20px 0 0;
+    border: 0;
+  }
+  & .role-nav :is(.zb-nav-group, .admin-nav-group) {
+    margin: 20px 12px 6px;
+    color: var(--zb-muted);
+    font-weight: 500;
+    font-size: var(--zb-caption);
+    padding: 0;
+  }
+  & :is(.role-nav .role-nav-item, .course-inner-nav > a, .course-more-tools a) {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin: 2px 0;
+    border: 0;
+    padding: 10px 13px;
+    min-height: 44px;
+    line-height: 1.5;
+    background: none;
+    border-radius: var(--zb-radius);
+    font-size: 15px;
+    color: #354e53;
+    box-shadow: none;
+  }
+  & :is(.role-nav .role-nav-item, .course-inner-nav > a, .course-more-tools a) svg {
+    width: var(--zb-icon);
+    height: var(--zb-icon);
+    color: inherit;
+  }
+  & :is(.role-nav .role-nav-item, .course-inner-nav > a, .course-more-tools a):hover {
+    background: var(--zb-soft);
+  }
+  &
+    :is(
+      .role-nav .role-nav-item,
+      .course-inner-nav > a,
+      .course-more-tools a
+    )[aria-current='page'] {
+    background: var(--zb-selected);
+    color: var(--zb-hover);
+    font-weight: 650;
+    box-shadow: none;
+    border: 0;
+    border-radius: var(--zb-radius);
+  }
+  & .course-inner-nav .course-more-tools {
+    color: var(--zb-muted);
+    padding: 12px 8px;
+  }
+  & .course-inner-nav .course-more-tools summary {
+    font-size: 14px;
+    min-height: 44px;
+    padding: 10px 6px;
+  }
+  @media (min-width: 801px) {
+    & .topbar > .nav-toggle,
+    &.admin-portal .topbar > .nav-toggle[data-admin-navigation] {
+      display: none;
+    }
+    &.zb-folded :is(.role-shell, .course-workspace .course-body) {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    &.zb-folded :is(.role-sidebar, .course-inner-nav) {
+      display: none;
+    }
+  }
+  @media (max-width: 800px) {
+    --zb-pad: 18px;
+    --zb-bar: 58px;
+    & .topbar {
+      padding: 0 12px 0 16px;
+      gap: 6px;
+      justify-content: flex-end;
+    }
+    & .topbar .brand {
+      padding: 0;
+      margin-right: auto;
+      width: auto;
+      gap: 6px;
+      font-size: 17px;
+      border: 0;
+    }
+    & .brand .zb-mark {
+      width: 28px;
+      height: 28px;
+    }
+    & .zb-tools {
+      display: none;
+    }
+    & .topbar .nav-toggle {
+      display: flex;
+      min-height: 44px;
+      min-width: 44px;
+      color: var(--zb-brand);
+    }
+    & .topbar .header-account-menu {
+      display: block;
+    }
+    & .topbar .header-account-menu .header-account,
+    & .topbar > a.header-account {
+      display: flex;
+      width: 44px;
+      min-height: 44px;
+      font-size: 0;
+      padding: 0;
+      justify-content: center;
+      gap: 0;
+    }
+
+    & .topbar .header-account-menu .header-account::after {
+      display: none;
+    }
+    & .topbar .header-account-options {
+      position: fixed;
+      top: var(--zb-bar);
+      right: 12px;
+      max-width: calc(100vw - 24px);
+    }
+    & .topbar .header-account-menu .header-account::before {
+      display: none;
+    }
+    & .topbar .header-account .zb-line {
+      width: 23px;
+      height: 23px;
+    }
+    & .topbar .nav-toggle:before {
+      display: block;
+      content: '';
+      background: currentColor;
+      box-shadow:
+        0 -7px currentColor,
+        0 7px currentColor;
+      width: 21px;
+      height: 2px;
+    }
+    & .topbar .nav-toggle {
+      align-items: center;
+      justify-content: center;
+    }
+    &.admin-portal .topbar .brand {
+      font-size: 15px;
+      letter-spacing: 0;
+    }
+
+    & .topbar:has(.zb-identity) .brand {
+      font-size: 0;
+      gap: 0;
+    }
+    & .topbar:has(.zb-identity) .topbar-actions {
+      gap: 4px;
+    }
+    & .topbar .header-account-options a {
+      display: flex;
+      align-items: center;
+      min-height: 44px;
+    }
+
+    & .topbar :is(.header-exit, .topbar-actions > button) {
+      min-height: 44px;
+      padding: 4px;
+    }
+    & .role-shell:has(.role-sidebar) {
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+    }
+    & .course-workspace > .course-body {
+      display: flex;
+      flex-direction: column;
+      order: 2;
+      min-height: 0;
+    }
+    & .course-workspace > .course-hero {
+      order: 1;
+    }
+    & .course-workspace .course-inner-nav {
+      order: 0;
+    }
+    & .course-workspace .course-panel {
+      order: 2;
+    }
+    & .role-shell .role-sidebar .sidebar-profile {
+      display: none;
+    }
+    & .role-shell .role-sidebar .role-nav {
+      margin-top: 0;
+    }
+    & .role-shell .role-sidebar .role-title {
+      display: none;
+    }
+    & .role-shell .role-sidebar .sidebar-unit {
+      display: none;
+    }
+    & :is(.role-shell .role-sidebar, .course-workspace .course-inner-nav) {
+      position: static;
+      max-height: none;
+      padding: 12px;
+      border: 0;
+      border-bottom: 1px solid var(--zb-line);
+    }
+  }
+}
+/* Shared query strip. An active query keeps its labels and page size visible. */
+body.portal[data-studio]:is(
+    [data-screen],
+    [data-admin-page],
+    .member-shell-page,
+    .platform-portal
+  ) {
+  & :is(.role-main, .admin-main) {
+    background: transparent;
+    min-width: 0;
+    padding: 0;
+  }
+  & :is(.student-catalog, .teacher-catalog, .management-root:not(.course-panel)) {
+    width: 100%;
+    max-width: 1472px;
+    margin: 0 auto;
+    background: none;
+    border: 0;
+    padding: var(--zb-8) var(--zb-pad);
+  }
+  & :is(.catalog-header, .admin-catalog-title) {
+    margin: 0 0 24px;
+    padding: 0;
+    min-height: 42px;
+    border: none;
+    background: none;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+  }
+  & :is(.catalog-header, .admin-catalog-title) :is(h1, h2) {
+    font-size: var(--zb-title);
+    line-height: 1.35;
+    font-weight: 700;
+    color: var(--zb-ink);
+    margin: 0;
+  }
+  & .catalog-header {
+    justify-content: flex-start;
+  }
+  & .zb-count {
+    font-size: 14px;
+    color: var(--zb-muted);
+  }
+  & :is(#catalog-filters, .management-filters.catalog-query, .grades-query) {
+    display: grid;
+    grid-template-columns: minmax(150px, 1fr) minmax(120px, 16%) minmax(110px, 14%) auto;
+    gap: 16px;
+    align-items: end;
+    min-width: 0;
+    background: none;
+    border: none;
+    padding: 0;
+    box-shadow: none;
+    margin: 0 0 24px;
+    width: 100%;
+    border-radius: 0;
+    & label {
+      display: flex;
+      flex-direction: column;
+      align-items: stretch;
+      gap: 7px;
+      font-size: 14px;
+      line-height: 1.45;
+      color: var(--zb-muted);
+      min-width: 0;
+      margin: 0;
+      width: auto;
+      font-weight: 500;
+      position: static;
+      grid-column: auto;
+    }
+    & :is(input, select) {
+      border: 1px solid var(--zb-control);
+      background-color: white;
+      box-shadow: none;
+      width: 100%;
+      min-width: 0;
+      max-width: 100%;
+      height: 44px;
+      min-height: 44px;
+      border-radius: var(--zb-radius);
+      color: var(--zb-ink);
+      font-size: 15px;
+      line-height: 1.5;
+      padding: 8px 12px;
+    }
+    & input::placeholder {
+      color: #65797c;
+    }
+    & input:focus,
+    & select:focus {
+      border-color: var(--zb-brand);
+    }
+    & .teacher-catalog-field input {
+      padding-left: 40px;
+    }
+    & .teacher-catalog-actions {
+      display: flex;
+      gap: 8px;
+      grid-column: auto;
+      justify-content: flex-end;
+    }
+    & button,
+    & .button {
+      display: inline-flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 44px;
+      min-width: 86px;
+      font-size: 15px;
+      line-height: 1.5;
+      padding: 8px 16px;
+      border: 1px solid var(--zb-control);
+      border-radius: var(--zb-radius);
+      color: var(--zb-ink);
+      background: white;
+      margin: 0;
+      grid-column: auto;
+    }
+    & button:is([type='submit'], .primary) {
+      background: var(--zb-brand);
+      color: white;
+      border-color: var(--zb-brand);
+    }
+    & button:is([type='submit'], .primary):hover {
+      background: var(--zb-hover);
+    }
+    @media (max-width: 980px) {
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      & label:first-child,
+      & > :last-child {
+        grid-column: 1/-1;
+      }
+      & :is(input, select) {
+        font-size: 16px;
+      }
+      & button {
+        flex: 1;
+      }
+    }
+  }
+  & .workspace-courses {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 16px;
+    padding: 0;
+    margin: 0;
+    min-width: 0;
+  }
+  & .workspace-courses .course-list-card {
+    display: grid;
+    grid-template-columns: clamp(150px, 15vw, 216px) minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 24px;
+    margin: 0;
+    padding: 20px;
+    border: 1px solid var(--zb-line);
+    border-radius: var(--zb-section);
+    box-shadow: 0 2px 4px #183a3805;
+    background: white;
+  }
+  & .course-list-card .course-cover {
+    display: block;
+    padding: 0;
+    width: 100%;
+    aspect-ratio: 1.65;
+    min-height: 0;
+    height: auto;
+    overflow: hidden;
+    border-radius: 9px;
+    background: var(--zb-soft);
+    margin: 0;
+  }
+  & .course-cover svg.zb-landscape {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+  & .course-list-card:nth-child(3n + 2) .zb-landscape {
+    filter: hue-rotate(36deg);
+  }
+  & .course-list-card:nth-child(3n) .zb-landscape {
+    filter: hue-rotate(-42deg);
+  }
+  & .course-list-card .course-list-summary {
+    display: flex;
+    flex-direction: column;
+    align-items: start;
+    gap: 10px;
+    min-width: 0;
+  }
+  & .course-list-card .course-list-title h3 {
+    font-size: 20px;
+    font-weight: 650;
+    line-height: 1.45;
+    margin: 0;
+    overflow-wrap: anywhere;
+  }
+  & .course-list-title a {
+    color: var(--zb-ink);
+  }
+  & .course-list-title a:hover {
+    color: var(--zb-brand);
+    text-decoration: underline;
+    text-underline-offset: 5px;
+  }
+  & .course-list-card .course-list-badges {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin: 0;
+    order: -1;
+  }
+  & .course-list-badges span {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 13px;
+    border: 0;
+    color: var(--zb-muted);
+    background: none;
+    padding: 0;
+    font-weight: 500;
+  }
+  & .course-list-badges .course-state-badge.is-open {
+    color: var(--zb-success);
+    background: none;
+  }
+  & .course-state-badge:before {
+    content: '';
+    border-radius: 100%;
+    display: block;
+    width: 7px;
+    height: 7px;
+    background: currentColor;
+  }
+  & .course-list-card .course-list-meta {
+    font-size: 14px;
+    line-height: 1.6;
+    display: flex;
+    flex-wrap: wrap;
+    color: var(--zb-muted);
+    margin: 0;
+    gap: 4px 16px;
+  }
+  & .course-list-card .course-card-actions {
+    display: flex;
+    align-items: center;
+    justify-content: end;
+    flex-wrap: wrap;
+    gap: 8px;
+    padding: 0;
+    margin: 0;
+    border: none;
+  }
+  & .course-card-actions a.button {
+    min-height: 44px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    font-size: 15px;
+    color: var(--zb-brand);
+    border: 0;
+    padding: 10px;
+    background: none;
+    border-radius: var(--zb-radius);
+    text-decoration: none;
+    justify-self: stretch;
+    width: auto;
+    line-height: 1.4;
+  }
+  & .course-card-actions a.button:hover {
+    background: var(--zb-soft);
+  }
+  & .course-card-actions a.button:is(.course-enter-link, .zb-resume) {
+    background: var(--zb-brand);
+    color: white;
+    padding: 10px 16px;
+  }
+  & .course-card-actions a.button:is(.course-enter-link, .zb-resume):hover {
+    background: var(--zb-hover);
+  }
+  & .course-card-actions:has(.zb-resume) a.course-enter-link {
+    background: white;
+    color: var(--zb-brand);
+    border: 1px solid var(--zb-control);
+  }
+  & .course-card-actions .course-enter-icon {
+    width: 18px;
+    height: 18px;
+  }
+  & :is(.catalog-empty, .zb-empty) {
+    color: var(--zb-muted);
+    padding: 48px 16px;
+    background: white;
+    border: 1px solid var(--zb-line);
+    border-radius: var(--zb-section);
+    text-align: center;
+    box-shadow: none;
+  }
+  & .reference-pagination button:is(.pagination-go, [aria-current='page']) {
+    background: var(--zb-brand);
+    color: white;
+    border-color: var(--zb-brand);
+  }
+  @media (max-width: 1190px) {
+    & .workspace-courses .course-list-card {
+      grid-template-columns: 145px minmax(0, 1fr);
+      gap: 16px;
+    }
+    & .course-list-card .course-card-actions {
+      grid-column: 1/-1;
+    }
+  }
+  @media (max-width: 800px) {
+    & .course-list-title h3 a {
+      display: inline-flex;
+      min-height: 44px;
+      align-items: center;
+    }
+  }
+  @media (max-width: 650px) {
+    & :is(.student-catalog, .teacher-catalog, .management-root:not(.course-panel)) {
+      padding: 20px 16px;
+    }
+    & :is(.catalog-header, .admin-catalog-title) {
+      margin-bottom: 16px;
+    }
+    & .workspace-courses .course-list-card {
+      grid-template-columns: 78px minmax(0, 1fr);
+      gap: 16px 12px;
+      padding: 16px;
+      align-items: start;
+    }
+    & .course-list-card .course-cover {
+      aspect-ratio: 1;
+      grid-area: 1/1;
+    }
+    & .course-list-card .course-list-summary {
+      grid-area: 1/2;
+      gap: 5px;
+    }
+    & .course-list-card .course-list-title h3 {
+      font-size: 18px;
+    }
+    & .course-list-card .course-list-meta {
+      font-size: 13px;
+      gap: 2px 10px;
+    }
+    & .course-list-card .course-card-actions {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 4px;
+    }
+    & .course-card-actions a.button {
+      padding: 6px 4px;
+    }
+    & .course-card-actions a.button:is(.course-enter-link, .zb-resume) {
+      width: 100%;
+    }
+    & #catalog-filters .teacher-catalog-actions .button {
+      flex: 1;
+    }
+    & .course-card-actions a.button:is(.course-enter-link, .zb-resume) {
+      grid-column: 1/-1;
+      grid-row: 1;
+    }
+    & .course-card-actions:has(.zb-resume) a.course-enter-link {
+      grid-row: auto;
+    }
+    & .reference-pagination button {
+      min-width: 44px;
+      min-height: 44px;
+    }
+  }
+}
+/* Course context and reading. Native slide and embed descendants keep their own layout. */
+body.portal[data-studio] .course-workspace {
+  & .course-hero {
+    padding: 16px var(--zb-pad);
+    min-height: 84px;
+    gap: 16px;
+    background: white;
+    border-bottom: 1px solid var(--zb-line);
+  }
+  & .course-title-line h1 {
+    font-size: 22px;
+    line-height: 1.45;
+    color: var(--zb-ink);
+    overflow-wrap: anywhere;
+  }
+  & .course-title-badges .course-role {
+    background: var(--zb-soft);
+    color: var(--zb-brand);
+  }
+  & .course-hero :is(a.button, summary) {
+    background: white;
+    color: var(--zb-brand);
+    font-size: 15px;
+    min-height: 44px;
+    display: inline-flex;
+    align-items: center;
+    border: 1px solid var(--zb-line);
+    border-radius: var(--zb-radius);
+    padding: 8px 14px;
+    box-sizing: border-box;
+    text-decoration: none;
+  }
+  & .course-view-options > summary::after {
+    content: '⌄';
+    margin-left: 8px;
+  }
+  & .course-body {
+    min-height: calc(100dvh - 148px);
+  }
+  & .course-panel {
+    background: var(--zb-canvas);
+    padding: 28px var(--zb-pad);
+  }
+  & .course-outline {
+    padding: 0;
+    margin: auto;
+    width: 100%;
+    max-width: 1230px;
+    border: 0;
+    background: transparent;
+  }
+  & .outline-heading {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding-bottom: 20px;
+  }
+  & .outline-heading h2 {
+    font-size: var(--zb-title);
+    font-weight: 650;
+    color: var(--zb-ink);
+  }
+  & .outline-browse-actions .outline-browse-control {
+    min-height: 44px;
+    background: white;
+    border: 1px solid var(--zb-control);
+    border-radius: var(--zb-radius);
+    color: var(--zb-brand);
+    font-size: 15px;
+    padding: 8px 12px;
+  }
+  & .course-outline:not(.is-editing) .outline-module {
+    gap: 0;
+    background: white;
+    border-radius: var(--zb-section);
+    border: 1px solid var(--zb-line);
+  }
+  & .course-outline:not(.is-editing) .outline-chapter {
+    margin: 0;
+    border-radius: 0;
+    border-bottom: 1px solid var(--zb-line);
+    background: none;
+  }
+  & .outline-chapter:last-child {
+    border-bottom: 0;
+  }
+  & .course-outline:not(.is-editing) .outline-chapter .outline-chapter-title {
+    padding: 16px 24px;
+    gap: 14px;
+    background: transparent;
+    grid-template-columns: 16px minmax(0, 1fr) auto;
+    border-radius: var(--zb-radius);
+  }
+  & .course-outline:not(.is-editing) .outline-chapter .outline-chapter-title:hover {
+    background: var(--zb-soft);
+  }
+  & .outline-chapter-title .outline-chapter-name {
+    font-size: 18px;
+    color: var(--zb-ink);
+  }
+  & .outline-chapter .outline-chapter-title .outline-count {
+    display: inline;
+    grid-column: 3;
+    grid-row: 1;
+    font-size: 14px;
+    color: var(--zb-muted);
+  }
+  & .course-outline:not(.is-editing) .outline-chapter > ol {
+    margin: 0 22px 16px 30px;
+    padding: 0 0 0 16px;
+    border-left: 1px solid var(--zb-line);
+  }
+  & .course-outline:not(.is-editing) .outline-unit::before {
+    left: -16px;
+    width: 16px;
+    top: 26px;
+    border-color: var(--zb-line);
+  }
+  & .course-outline:not(.is-editing) .outline-unit-line {
+    min-height: 52px;
+    padding: 4px 10px;
+    border: none;
+    border-radius: var(--zb-radius);
+  }
+  & .outline-unit-line:hover {
+    background: var(--zb-soft);
+  }
+  & .outline-unit-line .outline-unit-title {
+    font-size: 16px;
+    color: var(--zb-brand);
+    min-height: 44px;
+    overflow-wrap: anywhere;
+  }
+  & .outline-unit-line .outline-content-icon {
+    color: var(--zb-brand);
+    width: 20px;
+    height: 20px;
+  }
+  & .outline-resume {
+    color: var(--zb-brand);
+    background: var(--zb-selected);
+  }
+  & .course-reading-header {
+    color: var(--zb-ink);
+    background: white;
+    border-bottom: 1px solid var(--zb-line);
+  }
+  & .course-reading-header .button:first-child {
+    color: var(--zb-brand);
+    min-height: 44px;
+  }
+  & .course-reading-header > span {
+    border-color: var(--zb-line);
+    font-size: 18px;
+    font-weight: 600;
+    color: var(--zb-ink);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  & .course-reading-directory {
+    background: var(--zb-canvas);
+    border-color: var(--zb-line);
+  }
+  & .course-reading-directory .course-reading-unit[aria-current] {
+    color: var(--zb-hover);
+    background: var(--zb-selected);
+    font-weight: 600;
+  }
+  & .course-reading-content:has(.lecture-reading) {
+    padding: clamp(20px, 3vw, 54px) max(24px, (100% - 800px)/2);
+  }
+  & .course-reading-content > h2 {
+    font-size: var(--zb-title);
+    color: var(--zb-ink);
+    line-height: 1.45;
+  }
+  & .course-reading-metadata {
+    display: flex;
+    align-items: center;
+    gap: 6px 16px;
+    flex-wrap: wrap;
+  }
+  & .course-reading-metadata span {
+    overflow-wrap: anywhere;
+  }
+  & .course-reading-metadata {
+    color: var(--zb-muted);
+    font-size: 14px;
+    line-height: 1.85;
+    overflow-wrap: anywhere;
+  }
+  & .course-reading-content .lecture-reading {
+    color: #233a3e;
+    font-size: 18px;
+    line-height: 1.95;
+  }
+  & .course-reading-content .lecture-reading p {
+    font: inherit;
+    line-height: inherit;
+    color: inherit;
+    text-align: start;
+    text-indent: 0;
+  }
+  & .course-reading-content .lecture-reading :is(h2, h3) {
+    color: var(--zb-ink);
+    font-size: 21px;
+    margin: 24px 0 8px;
+    font-weight: 650;
+  }
+  & .course-reading-pagination {
+    align-items: center;
+    background: white;
+    border-color: var(--zb-line);
+    padding: 12px 24px max(12px, env(safe-area-inset-bottom));
+  }
+  & .course-reading-pagination .button {
+    background: white;
+    border-color: var(--zb-control);
+    color: var(--zb-brand);
+    font-size: 16px;
+  }
+  & .course-reading-pagination .reading-next:not(:disabled) {
+    background: var(--zb-brand);
+    border-color: var(--zb-brand);
+    color: white;
+  }
+  & .zb-position {
+    margin-right: auto;
+    font-size: 14px;
+    color: var(--zb-muted);
+    font-variant-numeric: tabular-nums;
+  }
+  @media (max-width: 800px) {
+    & .course-hero {
+      padding: 12px 16px;
+      gap: 8px;
+    }
+    & .course-title-line h1 {
+      font-size: 18px;
+    }
+    & .course-hero-copy > p {
+      font-size: 13px;
+    }
+    & .course-panel {
+      padding: 20px 16px;
+    }
+    & .course-hero :is(a.button, summary) {
+      padding: 6px 12px;
+      font-size: 14px;
+    }
+    & .course-hero-copy > a.button {
+      border: none;
+      padding: 0;
+    }
+    & .outline-heading {
+      flex-wrap: wrap;
+      gap: 8px;
+      padding-bottom: 14px;
+    }
+    & .outline-browse-actions {
+      width: 100%;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    & .course-outline:not(.is-editing) .outline-chapter .outline-chapter-title {
+      padding: 14px;
+      gap: 9px;
+    }
+    & .course-outline:not(.is-editing) .outline-chapter > ol {
+      margin: 0 10px 12px 20px;
+    }
+    & .course-reading-header > span {
+      font-size: 15px;
+      min-width: 0;
+    }
+    & .course-reading-header .course-reading-menu {
+      width: 44px;
+      height: 44px;
+      background: none;
+      display: grid;
+      place-items: center;
+    }
+    & .course-reading-header .course-reading-menu:before {
+      content: '';
+      width: 20px;
+      height: 2px;
+      background: var(--zb-brand);
+      box-shadow:
+        0 -7px var(--zb-brand),
+        0 7px var(--zb-brand);
+    }
+    & .course-reading-content:has(.lecture-reading) {
+      padding: 22px 20px;
+    }
+    & .course-reading-content .lecture-reading {
+      font-size: 17px;
+      line-height: 1.85;
+    }
+    & .course-reading-pagination {
+      gap: 8px;
+      padding-inline: 16px;
+    }
+    & .course-reading-pagination .button {
+      min-width: 86px;
+      font-size: 15px;
+    }
+  }
+}
+/* Teacher review and published grades */
+body.portal[data-studio='grading'] #management.course-panel {
+  width: 100%;
+  margin: 0 auto;
+  max-width: 1472px;
+  background: var(--zb-canvas);
+  padding: 24px var(--zb-pad);
+  & .course-subpage-header {
+    margin: 0 0 10px;
+    padding: 0;
+    border: none;
+  }
+  & .course-subpage-header h2 {
+    font-size: var(--zb-title);
+    color: var(--zb-ink);
+    margin: 0;
+  }
+  & .course-subpage-header > p {
+    display: none;
+  }
+  & .grades-tabs {
+    gap: 22px;
+    margin-bottom: 20px;
+    border-bottom: 1px solid var(--zb-line);
+  }
+  & .grades-tabs button {
+    font-size: 16px;
+    padding: 8px 0;
+    min-height: 44px;
+    color: var(--zb-muted);
+    background: none;
+    border: 0;
+    border-radius: 0;
+  }
+  & .grades-tabs button[aria-current] {
+    color: var(--zb-brand);
+    box-shadow: inset 0 -3px var(--zb-brand);
+    font-weight: 650;
+  }
+  & #grading-list {
+    padding: 24px;
+    background: white;
+    box-shadow: none;
+    border: 1px solid var(--zb-line);
+    border-radius: var(--zb-section);
+  }
+  & #grading-list .grades-heading {
+    margin: 0 0 20px;
+    gap: 12px;
+  }
+  & .grades-heading h3 {
+    color: var(--zb-ink);
+    font-size: 19px;
+    line-height: 1.5;
+  }
+  & .grades-heading .teacher-review-count {
+    color: var(--zb-muted);
+    font-size: 14px;
+  }
+  & .grades-heading a.button {
+    color: var(--zb-brand);
+    font-size: 15px;
+    border: 0;
+    box-shadow: none;
+    text-decoration: none;
+    margin-left: auto;
+  }
+  & .teacher-review-filters {
+    border: none;
+    background: var(--zb-canvas);
+    border-radius: var(--zb-radius);
+    margin-bottom: 16px;
+  }
+  & .teacher-review-filters > summary {
+    font-size: 15px;
+    color: var(--zb-brand);
+    min-height: 44px;
+  }
+  & #grading-list .grading-rows {
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+  }
+  & .grading-rows :is(.grades-queue-head, article.management-card) {
+    padding: 14px 16px;
+    border: 0;
+    border-bottom: 1px solid var(--zb-line);
+  }
+  & .grading-rows .grades-queue-head {
+    background: var(--zb-soft);
+    color: var(--zb-muted);
+    font-weight: 500;
+  }
+  & .grading-rows :is(h3, .grades-student p) {
+    color: var(--zb-ink);
+    font-size: 16px;
+  }
+  & .grades-student small,
+  & .grades-timestamp {
+    font-size: 13px;
+    color: var(--zb-muted);
+  }
+  & .grading-rows .grades-state {
+    background: #fff3df;
+    color: var(--zb-warning);
+    padding: 4px 10px;
+    border-radius: 6px;
+    font-size: 14px;
+  }
+  & [data-grading-state='PUBLISHED'] .grades-state {
+    background: var(--zb-selected);
+    color: var(--zb-success);
+  }
+  & :is(.grades-actions, .grades-query) :is(button, summary) {
+    font-size: 14px;
+    min-height: 44px;
+    color: var(--zb-brand);
+    border: 1px solid var(--zb-control);
+    background: white;
+    border-radius: var(--zb-radius);
+    padding: 10px 14px;
+  }
+  & :is(.grades-actions, .grades-query) button.primary {
+    background: var(--zb-brand);
+    color: white;
+    border-color: var(--zb-brand);
+  }
+  & .zb-book-tools > summary {
+    font-size: 15px;
+    color: var(--zb-brand);
+    padding: 10px 0;
+    min-height: 44px;
+  }
+  & .zb-book-tools {
+    margin-bottom: 12px;
+  }
+  & .grades-query {
+    grid-template-columns: minmax(120px, 1fr) minmax(140px, 19%) minmax(140px, 19%) auto;
+  }
+  & .grades-queue-query {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    margin-top: 12px;
+  }
+  & .grades-queue-query .grades-query-actions {
+    grid-column: 1/-1;
+    justify-content: end;
+  }
+  & .grades-meta {
+    margin: 12px 0;
+  }
+  & #grading-list .grades-book-query {
+    margin: 8px 0 16px;
+  }
+  & .grades-export-status:empty {
+    margin: 0;
+    padding: 0;
+  }
+  & .grades-notes summary {
+    color: var(--zb-muted);
+    font-size: 14px;
+  }
+  & .gradebook-scroll {
+    border: 1px solid var(--zb-line);
+    border-radius: var(--zb-radius);
+    max-width: 100%;
+    overflow: auto;
+  }
+  & .management-table :is(td, th) {
+    border-color: var(--zb-line);
+    color: var(--zb-ink);
+    min-width: 150px;
+    font-size: 15px;
+    background: white;
+  }
+  & .management-table thead th {
+    background: var(--zb-soft);
+  }
+  & .management-table :is(small, summary) {
+    color: var(--zb-muted);
+    overflow-wrap: anywhere;
+    font-size: 13px;
+  }
+  & .management-table td button {
+    font-size: 14px;
+    color: var(--zb-brand);
+    border: 0;
+    background: none;
+    min-height: 44px;
+    padding: 4px 0;
+    text-align: left;
+  }
+  & .management-table .gradebook-result[data-state='PUBLISHED'] {
+    color: var(--zb-success);
+    font-size: 16px;
+  }
+  @media (max-width: 1100px) {
+    & .grades-query {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+  @media (max-width: 800px) {
+    padding: 18px 14px;
+    & #grading-list {
+      padding: 16px;
+    }
+    & .grades-tabs {
+      display: flex;
+      gap: 18px;
+      justify-content: start;
+    }
+    & .grades-tabs button {
+      font-size: 15px;
+      flex: auto;
+    }
+    & #grading-list .grades-heading {
+      gap: 6px;
+      margin-bottom: 12px;
+    }
+    & .grades-heading h3 {
+      font-size: 17px;
+    }
+    & #grading-list .grades-heading:has(.grades-export) {
+      grid-template-columns: 1fr;
+    }
+    & .grades-heading .grades-actions {
+      justify-content: flex-start;
+    }
+    & .grades-notes {
+      flex-wrap: wrap;
+    }
+    & .grades-book-query > label:first-child,
+    & .grades-book-query > button,
+    & .grades-queue-query > label {
+      grid-column: 1/-1;
+    }
+    & .grades-query label {
+      font-size: 13px;
+    }
+    & .grading-rows article.management-card {
+      padding: 12px 0;
+      border-radius: 0;
+      margin: 0;
+    }
+    & .grades-actions {
+      gap: 8px;
+    }
+    & .grades-notes summary {
+      min-height: 44px;
+      padding: 10px 0;
+    }
+    & .management-table :is(td, th) {
+      min-width: 132px;
+    }
+  }
+  @media (max-width: 600px) {
+    & .gradebook-scroll table.management-table {
+      display: block;
+      width: 100%;
+      min-width: 0;
+    }
+    & .gradebook-scroll thead {
+      position: absolute;
+      clip-path: inset(50%);
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+    }
+    & .gradebook-scroll :is(tbody, tr) {
+      display: block;
+    }
+    & .gradebook-scroll .management-table tbody :is(td, th) {
+      position: static;
+      display: block;
+      width: 100%;
+      min-width: 100%;
+      max-width: none;
+      text-align: left;
+      padding: 12px 14px;
+      border: 0;
+      border-bottom: 1px solid var(--zb-line);
+    }
+    & .gradebook-scroll .management-table tbody th {
+      background: var(--zb-soft);
+      font-size: 16px;
+    }
+    & .management-table td::before {
+      display: block;
+      content: attr(data-activity);
+      color: var(--zb-ink);
+      font-weight: 600;
+      margin-bottom: 6px;
+    }
+    & .management-table td small {
+      display: block;
+    }
+  }
+}
+/* Teaching class directory */
+body.portal:is([data-studio='admin'], [data-studio='office'], [data-studio='platform']) {
+  --admin-accent: var(--zb-brand);
+  --admin-ink: var(--zb-ink);
+  --admin-muted: var(--zb-muted);
+  --admin-line: var(--zb-line);
+  --admin-canvas: var(--zb-canvas);
+  & .topbar .nav-toggle:before {
+    color: var(--zb-brand);
+  }
+  & .role-main .management-root > h2,
+  & #management.admin-surface:has(.admin-catalog-title) > h1 {
+    display: none;
+  }
+  & .admin-main #management.admin-surface {
+    width: 100%;
+    max-width: 1472px;
+    padding: 32px var(--zb-pad);
+    margin: auto;
+  }
+  & .admin-catalog .admin-catalog-title {
+    justify-content: space-between;
+  }
+  & .admin-catalog .admin-catalog-title button.admin-control {
+    color: var(--zb-brand);
+    border: 1px solid var(--zb-control);
+    min-height: 44px;
+    background: white;
+    box-shadow: none;
+    font-size: 15px;
+    padding: 8px 16px;
+    border-radius: var(--zb-radius);
+  }
+  & .admin-catalog .academic-filter-toolbar {
+    padding: 0;
+    background: none;
+    border: none;
+    box-shadow: none;
+    margin: 0;
+  }
+  & .admin-catalog-results .zb-empty {
+    display: grid;
+    gap: 6px;
+    place-items: center;
+    font-size: 15px;
+    padding: 56px 18px;
+  }
+  & .admin-catalog-results .zb-empty svg {
+    width: 32px;
+    height: 32px;
+    color: var(--zb-brand);
+    margin-bottom: 10px;
+  }
+  & .zb-empty strong {
+    font-size: 18px;
+    color: var(--zb-ink);
+  }
+  & .admin-catalog-results .offering-table-scroll {
+    border: 1px solid var(--zb-line);
+    border-radius: var(--zb-section);
+    background: white;
+    overflow: auto;
+    min-width: 0;
+  }
+  & table.offering-management-table:where(:not(.class-management-table)) {
+    table-layout: auto;
+    width: 100%;
+    min-width: 0;
+    border-collapse: collapse;
+  }
+  & .offering-management-table:where(:not(.class-management-table)) :is(td, th) {
+    width: auto;
+    max-width: none;
+    min-width: 0;
+    padding: 16px 10px;
+    background: white;
+    text-align: left;
+    font-size: 14px;
+    border: none;
+    border-bottom: 1px solid var(--zb-line);
+    color: var(--zb-ink);
+    overflow-wrap: anywhere;
+  }
+  & .offering-management-table:where(:not(.class-management-table)) th {
+    background: var(--zb-soft);
+    font-weight: 600;
+    white-space: nowrap;
+    color: var(--zb-muted);
+  }
+  & .offering-management-table:where(:not(.class-management-table)) :is(td, th):first-child {
+    padding-left: 20px;
+    color: var(--zb-muted);
+  }
+  & .offering-management-table:where(:not(.class-management-table)) td:nth-child(3) {
+    font-weight: 600;
+  }
+  & .offering-management-table:where(:not(.class-management-table)) :is(td, th):last-child {
+    text-align: right;
+    padding-right: 18px;
+  }
+  & .offering-management-table:where(:not(.class-management-table)) .offering-row-actions {
+    display: flex;
+    align-items: center;
+    justify-content: end;
+    gap: 4px;
+  }
+  & .offering-row-actions button.admin-control {
+    color: var(--zb-brand);
+    border: 0;
+    box-shadow: none;
+    background: none;
+    padding: 6px 9px;
+    font-weight: 500;
+    font-size: 14px;
+    white-space: nowrap;
+  }
+  & .offering-row-actions button.admin-control-danger {
+    color: var(--zb-error);
+    border-left: 1px solid var(--zb-line);
+    border-radius: 0;
+    margin-left: 6px;
+    padding-left: 16px;
+  }
+  & .offering-row-actions button:hover {
+    background: var(--zb-soft);
+  }
+  & dialog {
+    border: 1px solid var(--zb-line);
+    border-radius: var(--zb-section);
+    box-shadow: var(--zb-shadow);
+  }
+  & dialog::backdrop {
+    background: #092a3166;
+  }
+  @media (max-width: 1100px) {
+    & .offering-management-table:where(:not(.class-management-table)) thead {
+      position: absolute;
+      clip-path: inset(50%);
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+    }
+    & .offering-management-table:where(:not(.class-management-table)),
+    & .offering-management-table:where(:not(.class-management-table)) tbody {
+      display: block;
+    }
+    & .offering-management-table:where(:not(.class-management-table)) tr {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px 14px;
+      padding: 16px;
+      border-bottom: 1px solid var(--zb-line);
+    }
+    & .offering-management-table:where(:not(.class-management-table)) tr td:nth-child(n) {
+      display: block;
+      position: static;
+      text-align: left;
+      box-shadow: none;
+      border: 0;
+      padding: 0;
+      width: auto;
+      white-space: normal;
+      line-height: 1.5;
+    }
+    &
+      .offering-management-table:where(:not(.class-management-table))
+      tr
+      td:not(:last-child)::before {
+      display: block;
+      content: attr(data-label);
+      font-size: 13px;
+      color: var(--zb-muted);
+      font-weight: 400;
+    }
+    & .offering-management-table:where(:not(.class-management-table)) tr td:nth-child(3) {
+      grid-column: 1/-1;
+      grid-row: 1;
+      font-size: 17px;
+    }
+    & .offering-management-table:where(:not(.class-management-table)) tr td:last-child {
+      grid-column: 1/-1;
+    }
+    & .offering-management-table:where(:not(.class-management-table)) .offering-row-actions {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+      white-space: normal;
+    }
+    & .offering-row-actions button.admin-control {
+      padding: 6px;
+      border: 1px solid var(--zb-line);
+      border-radius: var(--zb-radius);
+      min-height: 44px;
+      margin: 0;
+    }
+  }
+  @media (max-width: 800px) {
+    & .admin-main #management.admin-surface {
+      padding: 20px 16px;
+    }
+    & .admin-catalog .academic-filter-actions button {
+      width: 100%;
+    }
+    & dialog button {
+      min-height: 44px;
+    }
+  }
+}
+
+@media (max-width: 800px) {
+  body.portal:is([data-studio='grading'], [data-studio='teaching'], [data-studio='study'])
+    .course-workspace
+    .course-hero {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    align-items: start;
+    gap: 4px 10px;
+  }
+  body.portal:is([data-studio='grading'], [data-studio='teaching'], [data-studio='study'])
+    .course-hero
+    .course-hero-copy {
+    display: contents;
+  }
+  body.portal:is([data-studio='grading'], [data-studio='teaching'], [data-studio='study'])
+    .course-workspace
+    .course-hero
+    :is(.course-title-line, .course-hero-copy > p) {
+    grid-column: 1/-1;
+    order: 2;
+  }
+  body.portal:is([data-studio='grading'], [data-studio='teaching'], [data-studio='study'])
+    .course-hero
+    .course-settings-link {
+    grid-row: 1;
+    grid-column: 2;
+  }
+  body.portal:is([data-studio='grading'], [data-studio='teaching'], [data-studio='study'])
+    .course-hero
+    .course-hero-copy
+    > a {
+    grid-row: 1;
+    grid-column: 1;
+    justify-self: start;
+  }
+  body.portal:is([data-studio='grading'], [data-studio='teaching'], [data-studio='study'])
+    .course-hero
+    .course-hero-copy
+    > p {
+    margin: 0;
+  }
+}
+
+/* Role workspaces. Keep the legacy token names local to the owning surfaces. */
+body.portal[data-studio],
+body[data-zb-page] {
+  --ui-canvas: var(--zb-canvas);
+  --ui-primary-hover: var(--zb-hover);
+  --ui-copy: var(--zb-ink);
+  --ui-line: var(--zb-line);
+  --ui-border: var(--zb-control);
+  --ui-muted: var(--zb-muted);
+  --portal-blue: var(--zb-brand);
+  --portal-accent: var(--zb-brand);
+  --portal-ink: var(--zb-ink);
+  --portal-line: var(--zb-line);
+  --portal-muted: var(--zb-muted);
+  --portal-canvas: var(--zb-canvas);
+  --member-blue: var(--zb-brand);
+  --member-ink: var(--zb-ink);
+  --member-line: var(--zb-line);
+  --member-muted: var(--zb-muted);
+  --member-canvas: var(--zb-canvas);
+  &
+    :is(
+      .course-workspace,
+      .course-panel,
+      .course-hero,
+      .course-body,
+      .personal-settings,
+      .profile-overview,
+      .course-surface,
+      .admin-surface,
+      .account-directory,
+      .admin-operation-dialog,
+      .member-edit-dialog,
+      .account-opening,
+      .course-outline
+    ) {
+    --course-blue: var(--zb-brand);
+    --course-surface: white;
+    --course-canvas: var(--zb-canvas);
+    --course-ink: var(--zb-ink);
+    --course-muted: var(--zb-muted);
+    --course-line: var(--zb-line);
+    --course-soft: var(--zb-soft);
+    --course-tint: var(--zb-selected);
+    --settings-blue: var(--zb-brand);
+    --settings-tint: var(--zb-soft);
+    --settings-line: var(--zb-line);
+    --settings-ink: var(--zb-ink);
+    --settings-muted: var(--zb-muted);
+    --opening-accent: var(--zb-brand);
+    --opening-border: var(--zb-line);
+    --member-dialog-accent: var(--zb-brand);
+    --member-dialog-ink: var(--zb-ink);
+    --member-dialog-line: var(--zb-line);
+  }
+  & .course-workspace .course-body {
+    min-height: calc(100dvh - var(--zb-bar) - 84px);
+  }
+  & .course-workspace .course-inner-nav {
+    @media (min-width: 801px) {
+      min-height: calc(100dvh - var(--zb-bar) - 84px);
+    }
+    position: sticky;
+    align-self: start;
+  }
+  & :is(.role-sidebar, .course-inner-nav, .topbar, .course-hero, .course-panel) {
+    min-width: 0;
+  }
+  & .course-title-line .course-title-badges .course-status.is-open {
+    color: var(--zb-success);
+    background: var(--zb-selected);
+  }
+  & .role-nav .zb-nav-group {
+    color: var(--zb-muted);
+  }
+  & .course-workspace .course-inner-nav .course-more-tools summary {
+    color: var(--zb-muted);
+    min-height: 44px;
+    align-content: center;
+  }
+  & .course-workspace .course-inner-nav .course-more-tools[open] summary {
+    color: var(--zb-brand);
+  }
+  & .course-inner-nav .course-more-tools[open] a {
+    margin-left: 6px;
+    padding-left: 16px;
+  }
+  & .role-nav a[aria-current='page'],
+  & .course-inner-nav a[aria-current='page'] {
+    font-weight: 650;
+  }
+  & .reference-pagination .pagination-jump {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    gap: 6px;
+  }
+  & .reference-pagination :is(button, input, select) {
+    border-radius: 6px;
+    font-variant-numeric: tabular-nums;
+  }
+  & .reference-pagination button:not([aria-current='page'], .pagination-go) {
+    color: var(--zb-brand);
+  }
+  & .reference-pagination button:is([aria-current='page'], .pagination-go) {
+    background: var(--zb-brand);
+    color: white;
+    border-color: var(--zb-brand);
+  }
+  @media (max-width: 800px) {
+    & .course-workspace .course-body {
+      min-height: 0;
+    }
+    & .course-workspace .course-inner-nav {
+      position: static;
+      align-self: stretch;
+    }
+    & .topbar .nav-toggle,
+    & .topbar .header-exit {
+      min-width: 44px;
+    }
+    & .reference-pagination :is(a, button, input, select) {
+      min-height: 44px;
+      min-width: 44px;
+    }
+    & .reference-pagination {
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+  }
+}
+
+/* Content rails shared by standalone React results, member and course workspaces. */
+body.portal:is(
+    [data-studio='teaching'],
+    [data-studio='study'],
+    [data-studio='member'],
+    [data-studio='office'],
+    [data-studio='platform']
+  ),
+body[data-zb-page] {
+  &
+    :is(.admin-main, .role-main, .course-body)
+    > :is(main.admin-surface, main.management-root, main.personal-settings, .course-panel) {
+    min-width: 0;
+    width: 100%;
+    max-width: 1472px;
+    margin-inline: auto;
+    padding: var(--zb-8) var(--zb-pad);
+    background: transparent;
+    border: 0;
+    box-shadow: none;
+  }
+  & .admin-main > main.admin-surface {
+    margin-block: 0;
+  }
+  &
+    :is(.admin-main, .member-shell, .course-panel, :where(#course-results-root))
+    :is(h1, h2, h3, h4) {
+    color: var(--zb-ink);
+    overflow-wrap: anywhere;
+    letter-spacing: normal;
+  }
+  & :is(.admin-surface, .personal-settings, .management-root) > h1,
+  & #platform-root section > h1,
+  & .course-panel > :is(header, .personal-heading) h2,
+  & .course-panel .lesson-heading h2,
+  & .course-panel .resource-heading h2 {
+    font-size: var(--zb-title);
+    line-height: 1.4;
+    font-weight: 700;
+    margin: 0;
+  }
+  &
+    :is(
+      .course-settings-heading,
+      .personal-heading,
+      .resource-heading,
+      .course-classroom-heading,
+      .lesson-heading,
+      .tutor-heading
+    ) {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    flex-wrap: wrap;
+    padding: 0;
+    margin: 0 0 20px;
+    background: transparent;
+    border: 0;
+    box-shadow: none;
+  }
+  & :is(.course-subpage-tabs, .classroom-workspace-tabs, .analytics-tabs, .admin-section-tabs) {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: flex-start;
+    border: 0;
+    border-bottom: 1px solid var(--zb-line);
+    border-radius: 0;
+    gap: 4px 20px;
+    background: none;
+    padding: 0;
+    margin: 0 0 24px;
+    box-shadow: none;
+  }
+  &
+    :is(.course-subpage-tabs, .classroom-workspace-tabs, .analytics-tabs, .admin-section-tabs)
+    button {
+    margin: 0;
+    padding: 8px 5px;
+    border: none;
+    border-radius: 0;
+    border-bottom: 3px solid transparent;
+    min-height: 46px;
+    background: transparent;
+    box-shadow: none;
+    font-weight: 500;
+    color: var(--zb-muted);
+    font-size: 15px;
+    &:is(
+      [aria-current='page'],
+      [aria-current='true'],
+      [aria-selected='true'],
+      [aria-pressed='true'],
+      .is-active
+    ) {
+      border-bottom-color: var(--zb-brand);
+      color: var(--zb-brand);
+      font-weight: 650;
+      background: none;
+    }
+    &:hover {
+      color: var(--zb-brand);
+      background: var(--zb-soft);
+    }
+  }
+  &
+    :is(
+      .role-main,
+      .admin-main,
+      .course-panel,
+      dialog,
+      :where(#course-results-root),
+      :where(#account-setup)
+    )
+    :is(
+      button.button,
+      a.button,
+      button.admin-control,
+      .tutor-primary,
+      .analytics-primary,
+      .resource-actions button,
+      .lesson-library > summary,
+      :where(#course-results-root) button
+    ):not(
+      .pagination-page,
+      .pagination-go,
+      .admin-control-compact,
+      [hidden],
+      .resource-icon-button
+    ) {
+    font: 500 15px/1.45 var(--zb-font);
+    color: var(--zb-brand);
+    background: white;
+    border: 1px solid var(--zb-control);
+    box-shadow: none;
+    padding: 8px 15px;
+    min-height: 44px;
+    border-radius: var(--zb-radius);
+    overflow-wrap: anywhere;
+    &:is(.primary, .admin-control-primary, .analytics-primary, .tutor-primary, [type='submit']):not(
+        .admin-control-danger
+      ) {
+      color: white;
+      background: var(--zb-brand);
+      border-color: var(--zb-brand);
+      &:hover:enabled {
+        background: var(--zb-hover);
+      }
+    }
+    &:hover:not(
+        :disabled,
+        .primary,
+        .admin-control-primary,
+        .analytics-primary,
+        .tutor-primary,
+        [type='submit']
+      ) {
+      background: var(--zb-soft);
+      border-color: var(--zb-brand);
+    }
+    &:is(.danger, .admin-control-danger) {
+      color: var(--zb-error);
+      background: #fff7f6;
+      border-color: #deb3b1;
+    }
+  }
+  &
+    :is(
+      .course-filters,
+      .academic-filters,
+      .lesson-generation-controls,
+      .course-settings-panel,
+      .tutor-panel,
+      .profile-editor,
+      .profile-security,
+      .learning-answer-editor,
+      .analytics-controls,
+      .outline-add,
+      .admin-panel,
+      .platform-card,
+      .admin-operation-dialog,
+      .member-edit-dialog,
+      :where(#account-setup)
+    )
+    :is(
+      input:not(
+        [type='radio'],
+        [type='checkbox'],
+        [type='file'],
+        [type='hidden'],
+        [type='color'],
+        [type='range']
+      ),
+      textarea,
+      select
+    ):not(.reference-pagination *) {
+    max-width: 100%;
+    min-width: 0;
+    min-height: 44px;
+    box-shadow: none;
+    border: 1px solid var(--zb-control);
+    border-radius: var(--zb-radius);
+    background-color: white;
+    color: var(--zb-ink);
+    font-size: 15px;
+    line-height: 1.5;
+    padding: 8px 12px;
+    &:is(:disabled, [readonly]) {
+      background: var(--zb-soft);
+      color: var(--zb-muted);
+    }
+    &:focus {
+      border-color: var(--zb-brand);
+    }
+    &[aria-invalid='true'] {
+      border-color: var(--zb-error);
+    }
+  }
+  &
+    :is(.role-main, .course-panel, .admin-main, dialog)
+    :is(input[type='checkbox'], input[type='radio']) {
+    accent-color: var(--zb-brand);
+  }
+  &
+    :is(
+      .admin-panel,
+      .course-settings-panel,
+      .resource-content,
+      .tutor-panel,
+      .lesson-composer,
+      .lesson-queue,
+      .analytics-report,
+      .profile-identity,
+      .profile-security,
+      .classroom-create,
+      .personal-activity,
+      .directory-course-card,
+      .learning-activity,
+      .platform-card,
+      :where(#course-results-root) main > section
+    ) {
+    background: white;
+    border: 1px solid var(--zb-line);
+    border-radius: var(--zb-section);
+    box-shadow: none;
+    color: var(--zb-ink);
+    min-width: 0;
+  }
+  &
+    :is(.course-panel, .role-main, .admin-main)
+    :is(
+      .muted,
+      .tutor-meta,
+      .personal-note,
+      .lesson-empty,
+      .platform-lead,
+      .learning-activity-meta
+    ) {
+    color: var(--zb-muted);
+    line-height: 1.7;
+  }
+  & :is(.course-panel, .role-main) :is(.notice, .learning-status)[role='status']:not(:empty) {
+    color: var(--zb-muted);
+    background: var(--zb-soft);
+    border-color: var(--zb-line);
+    padding: 10px 14px;
+    border-radius: 8px;
+  }
+  & :is(.course-panel, .admin-main, .role-main) :is([role='alert'], .notice.error):not(:empty) {
+    color: var(--zb-error);
+  }
+  & :is(.course-filters, .academic-filter-toolbar, .teacher-course-picker) {
+    border: 0;
+    background: none;
+    padding: 0;
+    box-shadow: none;
+    border-radius: 0;
+  }
+  &
+    :is(
+      .course-filters,
+      .academic-filters,
+      .teacher-course-picker,
+      .platform-organization-tools,
+      .platform-user-filters,
+      .lesson-generation-controls
+    )
+    label {
+    color: var(--zb-muted);
+    font-size: 14px;
+    line-height: 1.5;
+    font-weight: 500;
+    min-width: 0;
+  }
+  & :is(.admin-data-table, .history-table, .platform-user-results table, .management-table) {
+    font-variant-numeric: tabular-nums;
+    color: var(--zb-ink);
+    & thead th {
+      background: var(--zb-soft);
+      color: var(--zb-muted);
+      font-weight: 600;
+    }
+    & :is(th, td) {
+      border-color: var(--zb-line);
+      overflow-wrap: anywhere;
+    }
+    & tbody tr:hover > :is(th, td) {
+      background-color: #f5faf8;
+    }
+  }
+  @media (max-width: 800px) {
+    &
+      :is(.admin-main, .role-main, .course-body)
+      > :is(main.admin-surface, main.management-root, main.personal-settings, .course-panel) {
+      padding: 20px 16px;
+    }
+    &
+      :is(.role-main, .admin-main, .course-panel, dialog)
+      :is(
+        button,
+        a.button,
+        summary,
+        select,
+        input:not([type='checkbox'], [type='radio'], [type='file'])
+      ):not([hidden], .editor-toolbar *, [contenteditable] *) {
+      min-height: 44px;
+    }
+    & :is(.role-main, .admin-main, .course-panel, dialog) :is(input, textarea, select) {
+      font-size: 16px;
+    }
+    & :is(.course-subpage-tabs, .classroom-workspace-tabs, .analytics-tabs, .admin-section-tabs) {
+      gap: 4px 10px;
+      margin-bottom: 18px;
+    }
+    &
+      :is(.course-subpage-tabs, .classroom-workspace-tabs, .analytics-tabs, .admin-section-tabs)
+      button {
+      font-size: 14px;
+      padding-inline: 4px;
+    }
+    & .admin-main #management.admin-surface {
+      padding: 20px 16px;
+    }
+  }
+}
+/* Platform administration, including tenant-scoped account operations */
+body.portal[data-studio='platform'] {
+  & .platform-identity {
+    display: flex;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 12px;
+    border: 0;
+    text-align: left;
+    padding: 8px 10px 18px;
+    color: var(--zb-ink);
+    font-size: 16px;
+  }
+  & .platform-identity .platform-emblem,
+  & .platform-empty .platform-emblem {
+    background: var(--zb-soft);
+    color: var(--zb-brand);
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    margin: 0;
+  }
+  & .platform-identity .platform-identity-icon {
+    width: 24px;
+    height: 24px;
+    color: var(--zb-brand);
+  }
+  & .platform-topbar-role {
+    color: var(--zb-ink);
+    font-size: 14px;
+  }
+  & .topbar .platform-topbar-actions .platform-nav-toggle {
+    display: none;
+  }
+  & #platform-root .platform-card {
+    margin: 22px 0 0;
+    padding: 0;
+    background: transparent;
+    border: none;
+    box-shadow: none;
+  }
+  &
+    #platform-root
+    .platform-card:is(:has(.platform-password-form), :has(.platform-opening-content)) {
+    padding: clamp(16px, 2vw, 28px);
+    border: 1px solid var(--zb-line);
+    background: white;
+  }
+  & #platform-root .platform-card .platform-emblem {
+    margin-inline: auto;
+  }
+  & #platform-root .platform-lead {
+    margin: 6px 0 0;
+    font-size: 15px;
+    color: var(--zb-muted);
+  }
+  & #platform-root .platform-card > :is(.platform-user-filters, .platform-organization-tools) {
+    display: grid;
+    grid-template-columns: minmax(140px, 1fr) auto auto;
+    gap: 14px;
+    align-items: end;
+    padding: 0 0 20px;
+    border: none;
+    background: transparent;
+  }
+  & #platform-root .platform-card > .platform-user-filters {
+    grid-template-columns: minmax(170px, 1fr) minmax(160px, 2fr) auto;
+  }
+  &
+    #platform-root
+    .platform-card
+    :is(.platform-tenant-picker, .platform-user-filters label, .platform-organization-tools label) {
+    display: grid;
+    gap: 6px;
+    min-width: 0;
+    font-size: 14px;
+    color: var(--zb-muted);
+    margin: 0;
+  }
+  & #platform-root .platform-organization-tools .button.primary[type='button'] {
+    color: var(--zb-brand);
+    border-color: var(--zb-brand);
+    background: white;
+  }
+  & #platform-root .platform-user-results:not(:empty) {
+    background: white;
+    border: 1px solid var(--zb-line);
+    border-radius: var(--zb-section);
+    overflow: auto;
+  }
+  & #platform-root .platform-user-results table {
+    margin: 0;
+    width: 100%;
+    border-collapse: collapse;
+    min-width: 0;
+  }
+  & #platform-root .platform-user-results table :is(td, th) {
+    padding: 14px 16px;
+    font-size: 14px;
+    border-bottom: 1px solid var(--zb-line);
+    text-align: left;
+  }
+  & #platform-root .platform-user-results table :is(td, th):last-child {
+    text-align: right;
+  }
+  & #platform-root .platform-user-results table td:first-child {
+    color: var(--zb-ink);
+    font-weight: 600;
+  }
+  & #platform-root .platform-user-results button.admin-control {
+    color: var(--zb-brand);
+    margin: 0;
+    padding: 6px 10px;
+    background: transparent;
+    border: 0;
+    box-shadow: none;
+    white-space: nowrap;
+  }
+  & #platform-root .platform-user-results button.admin-control-danger {
+    color: var(--zb-error);
+  }
+  & #platform-root .platform-user-results button.admin-control:hover {
+    background: var(--zb-soft);
+  }
+  & #platform-root .platform-card > p[role='status']:not(:empty) {
+    color: var(--zb-muted);
+    padding: 20px;
+    background: white;
+    border: 1px solid var(--zb-line);
+    border-radius: var(--zb-radius);
+  }
+  @media (max-width: 1000px) {
+    & #platform-root .platform-user-results table,
+    & #platform-root .platform-user-results tbody {
+      display: block;
+      width: 100%;
+    }
+    & #platform-root .platform-user-results table thead {
+      position: absolute;
+      clip-path: inset(50%);
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+    }
+    & #platform-root .platform-user-results tbody tr {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+      gap: 10px;
+      padding: 16px;
+      border-bottom: 1px solid var(--zb-line);
+    }
+    & #platform-root .platform-user-results table tbody tr td {
+      display: block;
+      padding: 0;
+      min-width: 0;
+      border: 0;
+      text-align: left;
+      white-space: normal;
+    }
+    & #platform-root .platform-user-results td:not(:last-child):before {
+      content: attr(data-label);
+      display: block;
+      color: var(--zb-muted);
+      font-size: 13px;
+      font-weight: 400;
+    }
+    & #platform-root .platform-user-results table td:first-child {
+      grid-column: 1/-1;
+      font-size: 16px;
+    }
+    & #platform-root .platform-user-results table td:last-child {
+      grid-column: 1/-1;
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    & #platform-root .platform-user-results td button.admin-control {
+      min-height: 44px;
+      border: 1px solid var(--zb-line);
+      flex: auto;
+      padding: 6px;
+    }
+  }
+  @media (max-width: 800px) {
+    & .topbar .platform-topbar-actions .platform-nav-toggle {
+      display: grid;
+      place-items: center;
+      width: 44px;
+      height: 44px;
+      padding: 0;
+    }
+    & .platform-nav-toggle span {
+      background: currentColor;
+      box-shadow:
+        0 7px currentColor,
+        0 -7px currentColor;
+      width: 21px;
+      height: 2px;
+    }
+    & .platform-nav-toggle span::before,
+    & .platform-nav-toggle span::after {
+      display: none;
+    }
+    & .platform-topbar-role {
+      display: none;
+    }
+    & .platform-identity {
+      padding: 0 8px;
+    }
+  }
+  @media (max-width: 620px) {
+    & #platform-root .platform-card > :is(.platform-user-filters, .platform-organization-tools) {
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+    & #platform-root .platform-organization-tools label,
+    & #platform-root .platform-user-filters > * {
+      grid-column: 1/-1;
+    }
+  }
+}
+body.portal:is([data-studio='platform'], [data-studio='office'], [data-studio='member']) {
+  & .admin-status.is-active {
+    background: var(--zb-selected);
+    color: var(--zb-success);
+  }
+  & .admin-main .admin-control-compact:not(.admin-control-danger) {
+    color: var(--zb-brand);
+    border-color: var(--zb-line);
+    box-shadow: none;
+    background: white;
+  }
+  & .admin-main .admin-control-compact.admin-control-danger {
+    color: var(--zb-error);
+  }
+  & .admin-main .offering-row-actions .admin-control-compact {
+    background: none;
+  }
+  & .admin-main .admin-control-compact:hover {
+    background: var(--zb-soft);
+  }
+  & .admin-panel.account-directory,
+  & .service-main {
+    padding: 0;
+    box-shadow: none;
+    border: 0;
+    background: transparent;
+  }
+  & .admin-panel.account-directory .account-table {
+    background: white;
+    border: 1px solid var(--zb-line);
+  }
+  & .admin-panel.account-directory .account-table td {
+    font-size: 14px;
+  }
+  & .service-main .admin-section-tabs {
+    margin-top: 16px;
+  }
+  & .admin-main .admin-catalog-title .admin-control.admin-control-primary {
+    background: white;
+    color: var(--zb-brand);
+    border-color: var(--zb-control);
+  }
+  & .admin-main .admin-surface > h1 {
+    margin-bottom: 20px;
+  }
+  & .admin-main .platform-card small {
+    display: block;
+    color: var(--zb-muted);
+  }
+  & .profile-avatar-panel .profile-avatar {
+    background: var(--zb-soft);
+    color: var(--zb-brand);
+    border-color: var(--zb-line);
+  }
+  & #profile-root.personal-settings {
+    background: var(--zb-canvas);
+    color: var(--zb-ink);
+  }
+  & #profile-root.personal-settings > h1 {
+    color: var(--zb-ink);
+  }
+  & #onboarding .ordinary-opening-grid :is(input, select) {
+    min-height: 44px;
+    border-color: var(--zb-control);
+    border-radius: var(--zb-radius);
+    font-size: 16px;
+  }
+  & .personal-settings :is(.profile-overview, .profile-editor, .profile-security) {
+    margin-top: 20px;
+  }
+  & .personal-settings .profile-identity-body {
+    border-color: var(--zb-line);
+  }
+  & .personal-settings .profile-save-actions {
+    background: white;
+  }
+  & .profile-basic-row :is(dt, dd) {
+    font-size: 15px;
+    line-height: 1.7;
+  }
+  & .profile-basic-row dt {
+    color: var(--zb-muted);
+  }
+  & .personal-settings .profile-basic-row dd {
+    color: var(--zb-ink);
+  }
+  & .academic-filter-toolbar .academic-filters {
+    background: none;
+    border: none;
+    box-shadow: none;
+  }
+  & .teacher-course-picker {
+    margin-block: 18px;
+  }
+  & .directory-course-card {
+    padding: 20px;
+  }
+  & .member-shell .role-main :is(.management-root, .personal-settings) > h1 {
+    margin-bottom: 18px;
+  }
+}
+
+body.portal[data-studio]
+  .admin-main
+  > main.admin-surface:is(
+    #platform-root,
+    #profile-root,
+    #admin-services-shell,
+    #onboarding,
+    #imports
+  ) {
+  margin: 0 auto;
+  max-width: 1472px;
+  padding: 32px var(--zb-pad);
+  background: none;
+  box-sizing: border-box;
+  @media (max-width: 800px) {
+    padding: 20px 16px;
+  }
+}
+body.portal[data-studio='platform'] #platform-root section > h1[tabindex]:focus {
+  outline: 2px solid transparent;
+  outline-offset: 3px;
+  box-shadow: inset 4px 0 var(--zb-brand);
+  padding-inline-start: 12px;
+}
+body.portal[data-studio='platform'] .platform-topbar-actions .platform-topbar-role {
+  color: var(--zb-muted);
+}
+body.portal[data-studio='platform'] .platform-frame .role-sidebar .role-nav {
+  margin-top: 0;
+}
+body.portal[data-studio]
+  .course-workspace
+  .course-body
+  > :is(#analytics, #root, #personal, #course-administration).course-panel {
+  width: auto;
+  min-width: 0;
+  max-width: 1472px;
+  justify-self: stretch;
+  margin: 0;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+  padding: 28px var(--zb-pad);
+  @media (max-width: 800px) {
+    padding: 20px 16px;
+  }
+}
+body.portal[data-studio='member'] .topbar .local {
+  display: none;
+}
+body.portal[data-studio] .course-directory-home .course-hero-actions .outline-edit-toggle {
+  background: var(--zb-brand);
+  border-color: var(--zb-brand);
+  color: white;
+  min-height: 44px;
+  border-radius: var(--zb-radius);
+}
+body.portal[data-studio] .course-directory-home .course-hero-actions .course-home-return {
+  color: var(--zb-brand);
+  border-color: var(--zb-control);
+  background: white;
+}
+/* Learning tasks and feedback are anchored to one attempt. */
+body.portal[data-studio='study'] {
+  & .student-coursework #course-assessments {
+    padding: 0;
+    border: none;
+    background: none;
+  }
+  & .student-coursework #course-assessments .zb-activity-query {
+    display: grid;
+    align-items: end;
+    grid-template-columns: minmax(160px, 1fr) minmax(130px, 18%) minmax(130px, 16%) auto auto;
+    margin: 0 0 20px;
+    padding: 0;
+    background: transparent;
+    gap: 12px;
+    border: 0;
+    & label {
+      display: grid;
+      gap: 6px;
+      min-width: 0;
+      width: 100%;
+      margin: 0;
+    }
+    & :is(input, select, button.button) {
+      width: 100%;
+      margin: 0;
+      min-height: 44px;
+      grid-column: auto;
+    }
+    @media (max-width: 1100px) {
+      grid-template-columns: 1fr 1fr;
+      & label:first-child {
+        grid-column: 1/-1;
+      }
+    }
+  }
+  & .learning-activities-list {
+    display: grid;
+    gap: 16px;
+  }
+  & .student-coursework .learning-activities-list .learning-activity {
+    display: block;
+    min-width: 0;
+    padding: clamp(16px, 2vw, 26px);
+    margin: 0;
+    background: white;
+    border: 1px solid var(--zb-line);
+    border-radius: var(--zb-section);
+  }
+  & .student-coursework .learning-activity .learning-activity-title {
+    font-size: 19px;
+    line-height: 1.5;
+    color: var(--zb-ink);
+    margin: 0 0 12px;
+    overflow-wrap: anywhere;
+  }
+  &
+    .student-coursework
+    :is(.learning-text, .learning-submission p, .learning-answer-editor textarea),
+  & #personal .personal-activity p:not(.muted) {
+    font-size: 16px;
+    line-height: 1.8;
+    color: var(--zb-ink);
+    overflow-wrap: anywhere;
+  }
+  & .student-coursework .learning-feedback-shortcut,
+  & #personal .personal-activity .published-feedback {
+    border: 0;
+    border-left: 3px solid var(--zb-brand);
+    background: var(--zb-soft);
+    color: var(--zb-ink);
+    padding: 12px 16px;
+    border-radius: 0 8px 8px 0;
+  }
+  & .student-coursework .learning-feedback-shortcut summary {
+    color: var(--zb-brand);
+    line-height: 1.7;
+  }
+  & .student-coursework .learning-feedback-shortcut small {
+    font-size: 14px;
+    color: var(--zb-muted);
+    font-weight: 400;
+  }
+  &
+    .student-coursework
+    :is(.learning-attempts, .learning-start-confirm, .learning-answer-editor)
+    > summary {
+    color: var(--zb-brand);
+    font-size: 15px;
+    align-content: center;
+    min-height: 44px;
+  }
+  & #personal .personal-activities {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 0;
+    border: 1px solid var(--zb-line);
+    border-radius: var(--zb-section);
+    background: white;
+    overflow: clip;
+  }
+  & #personal .personal-activities .personal-activity {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 8px 18px;
+    margin: 0;
+    box-shadow: none;
+    border: none;
+    border-bottom: 1px solid var(--zb-line);
+    border-radius: 0;
+    padding: 20px;
+    & h3 {
+      font-size: 18px;
+      margin: 0;
+    }
+    & p {
+      margin: 0;
+    }
+    & .personal-status {
+      justify-self: end;
+      font-size: 14px;
+    }
+    & .personal-status.graded {
+      color: var(--zb-success);
+      background: var(--zb-selected);
+    }
+    & .personal-status.waiting {
+      color: var(--zb-warning);
+      background: #fff3df;
+    }
+    & .published-feedback {
+      grid-column: 1/-1;
+      margin-top: 6px;
+    }
+    & a.button {
+      justify-self: end;
+    }
+    & .published-feedback a.button {
+      margin-top: 10px;
+    }
+    &:last-child {
+      border-bottom: none;
+    }
+  }
+  & #personal .personal-overview > label {
+    font-size: 15px;
+    color: var(--zb-muted);
+  }
+  & #personal .personal-overview > label select {
+    min-height: 44px;
+    border-radius: var(--zb-radius);
+    border-color: var(--zb-control);
+  }
+  & .tutor-layout .tutor-panel {
+    border-color: var(--zb-line);
+    box-shadow: none;
+    background: white;
+    padding: 20px;
+  }
+  & .tutor-layout .tutor-panel p {
+    font-size: 16px;
+    line-height: 1.7;
+  }
+  & .tutor-panel .tutor-compose {
+    background: var(--zb-soft);
+    padding: 14px;
+    border-radius: var(--zb-radius);
+  }
+  @media (max-width: 680px) {
+    & #personal .personal-activities .personal-activity {
+      grid-template-columns: minmax(0, 1fr);
+      padding: 16px;
+      & .personal-status,
+      & a.button {
+        justify-self: start;
+      }
+    }
+    & .student-coursework .learning-feedback-shortcut small {
+      display: block;
+      margin: 2px 0 0;
+    }
+  }
+}
+/* Project participation and chapter actions */
+body.portal[data-studio] {
+  & .course-workspace .course-body > #pbl.course-panel {
+    margin: 0;
+    padding: 28px var(--zb-pad);
+    background: none;
+    color: var(--zb-ink);
+    max-width: 1472px;
+    width: auto;
+    border: 0;
+    box-shadow: none;
+  }
+  & #pbl .pbl-row button {
+    min-height: 44px;
+    color: var(--zb-brand);
+    background: var(--zb-paper);
+    border: 1px solid var(--zb-control);
+    border-radius: var(--zb-radius);
+  }
+  & #pbl .pbl-panel {
+    background: var(--zb-paper);
+    border: 1px solid var(--zb-line);
+    padding: 20px;
+    border-radius: var(--zb-section);
+    box-shadow: none;
+  }
+  & #pbl .pbl-note {
+    color: var(--zb-muted);
+    font-size: 15px;
+  }
+  & #pbl form label:has(input[type='checkbox']) {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 44px;
+  }
+  & #pbl form button[type='submit'] {
+    background: var(--zb-brand);
+    color: white;
+    min-height: 44px;
+  }
+  @media (max-width: 800px) {
+    & .course-workspace .course-body > #pbl.course-panel {
+      padding: 20px 16px;
+    }
+    & #personal .button.secondary,
+    & .course-outline:not(.is-editing) a.button.outline-preparation-link {
+      display: inline-flex;
+      align-items: center;
+      min-height: 44px;
+      height: auto;
+    }
+  }
+}
+/* Teacher work surfaces */
+body.portal[data-studio='teaching'] {
+  & .course-panel.lesson-workspace-dedicated .lesson-panel {
+    border: none;
+    padding: 0;
+    margin: 0;
+    background: transparent;
+    box-shadow: none;
+  }
+  & .lesson-panel .lesson-heading {
+    align-items: center;
+  }
+  & .lesson-panel .lesson-heading p {
+    margin: 5px 0 0;
+    color: var(--zb-muted);
+  }
+  & .lesson-panel .preparation-workflow {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    border: 0;
+    margin: 0 0 20px;
+    padding: 0;
+    background: none;
+    flex-wrap: wrap;
+    counter-reset: workflow;
+  }
+  & .lesson-panel .preparation-workflow li {
+    counter-increment: workflow;
+    list-style: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    color: var(--zb-muted);
+    font-size: 14px;
+    &:before {
+      content: counter(workflow);
+      display: grid;
+      place-items: center;
+      background: var(--zb-selected);
+      color: var(--zb-brand);
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      font-variant-numeric: tabular-nums;
+    }
+  }
+  & .lesson-panel .lesson-columns {
+    display: grid;
+    grid-template-columns: minmax(0, 1.3fr) minmax(310px, 1fr);
+    gap: 20px;
+    align-items: start;
+  }
+  & .lesson-panel .lesson-columns :is(.lesson-composer, .lesson-queue) {
+    padding: clamp(16px, 1.75vw, 26px);
+    border-color: var(--zb-line);
+    border-radius: var(--zb-section);
+    background: white;
+  }
+  & .lesson-panel .lesson-columns h3 {
+    font-size: 18px;
+    color: var(--zb-ink);
+    margin: 0;
+  }
+  & .lesson-panel .lesson-composer .teacher-authoring-context {
+    color: var(--zb-muted);
+    padding: 0;
+    margin: 0 0 16px;
+    line-height: 1.7;
+    font-size: 14px;
+    background: none;
+    border: 0;
+  }
+  & .lesson-panel .lesson-generation-controls {
+    margin: 14px 0 0;
+    border: 0;
+    background: none;
+    padding: 0;
+    display: grid;
+    gap: 14px;
+  }
+  & .lesson-panel .lesson-generation-controls label {
+    display: grid;
+    gap: 6px;
+    margin: 0;
+  }
+  & .lesson-panel .lesson-generation-controls textarea {
+    width: 100%;
+    min-height: 145px;
+    resize: vertical;
+    line-height: 1.75;
+    font-size: 16px;
+  }
+  & .zb-brief-count {
+    font-size: 13px;
+    justify-self: end;
+    color: var(--zb-muted);
+    font-variant-numeric: tabular-nums;
+  }
+  & .lesson-panel .lesson-model-note {
+    color: var(--zb-muted);
+    font-size: 14px;
+    line-height: 1.6;
+    margin: 0;
+    background: none;
+    border: 0;
+    padding: 0;
+  }
+  & .lesson-panel .lesson-model-note[data-model-ready='false'] {
+    color: var(--zb-warning);
+  }
+  & .lesson-panel .lesson-generation-actions {
+    margin: 0;
+    display: flex;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+  & .lesson-panel .lesson-generation-actions button {
+    margin: 0;
+    flex: auto;
+    min-height: 44px;
+  }
+  & .lesson-panel .lesson-empty {
+    padding: 24px 0 6px;
+    border-top: 1px solid var(--zb-line);
+    background: none;
+    margin: 16px 0 0;
+  }
+  & .lesson-library {
+    margin-top: 18px;
+  }
+  & .lesson-library > summary {
+    width: fit-content;
+    align-content: center;
+  }
+  & .lesson-library[open] > summary {
+    margin-bottom: 16px;
+  }
+  & .course-workspace .classroom-tools .button {
+    height: 44px;
+    min-height: 44px;
+    margin: 0;
+  }
+  & .course-workspace .course-classroom-hub .basic-classrooms {
+    padding: 20px;
+    border: 1px solid var(--zb-line);
+    border-radius: var(--zb-section);
+    background: white;
+  }
+  & .course-settings-overview .course-settings-panel {
+    border-color: var(--zb-line);
+    box-shadow: none;
+  }
+  & #analytics {
+    --analytics-blue: var(--zb-brand);
+    --analytics-ink: var(--zb-ink);
+    --analytics-line: var(--zb-line);
+    --analytics-tint: var(--zb-soft);
+    --analytics-muted: var(--zb-muted);
+    & .analytics-overview-cards {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      background: white;
+      gap: 0;
+      border: 1px solid var(--zb-line);
+      border-radius: var(--zb-section);
+      padding: 12px;
+    }
+    & .analytics-overview-cards .analytics-metric {
+      background: none;
+      border: 0;
+      gap: 12px;
+      padding: 14px;
+      justify-content: flex-start;
+    }
+    & .analytics-overview-cards .analytics-metric div {
+      text-align: left;
+    }
+    & .analytics-overview-cards .analytics-metric div > span {
+      font-size: 14px;
+      color: var(--zb-muted);
+    }
+    & .analytics-overview-cards .analytics-metric strong {
+      font-size: 24px;
+      font-weight: 600;
+      color: var(--zb-ink);
+    }
+    & .analytics-metric .analytics-metric-icon {
+      color: var(--zb-brand);
+      background: var(--zb-soft);
+      border-radius: 10px;
+    }
+    & .analytics-metric .analytics-metric-icon.red {
+      color: var(--zb-warning);
+      background: #fff4e2;
+    }
+    & .analytics-report {
+      padding: 20px;
+    }
+    & :is(button, select) {
+      min-height: 44px;
+    }
+    & .analytics-controls {
+      background: var(--zb-soft);
+      border-color: var(--zb-line);
+    }
+  }
+  @media (max-width: 1110px) {
+    & .lesson-panel .lesson-columns {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    & #analytics .analytics-overview-cards {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+  @media (max-width: 650px) {
+    & .lesson-panel .preparation-workflow {
+      gap: 6px;
+    }
+    & .lesson-panel .preparation-workflow li {
+      font-size: 13px;
+      gap: 4px;
+    }
+    & .lesson-panel .preparation-workflow li:before {
+      height: 18px;
+      width: 18px;
+    }
+    & #analytics .analytics-overview-cards .analytics-metric {
+      padding: 8px 6px;
+      gap: 8px;
+    }
+    & #analytics .analytics-metric .analytics-metric-icon {
+      width: 32px;
+      height: 32px;
+    }
+    & .course-workspace .course-classroom-hub .basic-classrooms {
+      padding: 14px;
+    }
+  }
+}
+body.portal:is([data-studio='teaching'], [data-studio='study']) #root .resource-workspace {
+  border: 0;
+  box-shadow: none;
+  padding: 0;
+  background: transparent;
+  & .resource-list-toolbar {
+    background: none;
+    gap: 12px;
+    border-color: var(--zb-line);
+    padding: 16px 20px;
+  }
+  & .resource-content {
+    padding: 0;
+    background: white;
+  }
+  & .resource-row {
+    box-shadow: none;
+    border: 0;
+    border-top: 1px solid var(--zb-line);
+    border-radius: 0;
+    padding: 16px 20px;
+    margin: 0;
+    background: none;
+  }
+  & .resource-list {
+    display: grid;
+    gap: 0;
+    margin: 0;
+    padding: 0;
+  }
+  & .resource-row-icon {
+    color: var(--zb-brand);
+    background: var(--zb-soft);
+  }
+  & .resource-row h4 {
+    font-size: 16px;
+    color: var(--zb-ink);
+  }
+  & .resource-actions {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+  & .resource-actions button {
+    margin: 0;
+    min-height: 44px;
+    border-color: var(--zb-control);
+    border-radius: 8px;
+    color: var(--zb-brand);
+    background: white;
+  }
+  & .resource-actions .primary {
+    color: white;
+    background: var(--zb-brand);
+    border-color: var(--zb-brand);
+  }
+  & .resource-row .resource-state {
+    color: var(--zb-muted);
+    background: none;
+  }
+  & .resource-tabs button[aria-current='page'] {
+    color: var(--zb-brand);
+    border-bottom-color: var(--zb-brand);
+    background: none;
+  }
+}
+body[data-zb-page] {
+  background: var(--zb-canvas, #f5f7f7);
+  & > .topbar,
+  & #course-results-root > header {
+    background: white;
+    border-bottom: 1px solid var(--zb-line);
+    box-shadow: none;
+    color: var(--zb-ink);
+  }
+  & :is(.topbar a, .topbar .local, #course-results-root > header a) {
+    color: var(--zb-brand);
+  }
+  & #course-results-root {
+    --results-blue: var(--zb-brand);
+    --results-line: var(--zb-line);
+    background: var(--zb-canvas);
+    color: var(--zb-ink);
+  }
+  & #course-results-root > header {
+    min-height: 64px;
+    padding: 12px 24px;
+  }
+  & #course-results-root > header strong {
+    margin-right: auto;
+    font-size: 19px;
+  }
+  & #course-results-root .grid {
+    background: var(--zb-soft);
+  }
+  & #course-results-root button.primary {
+    color: white;
+    background: var(--zb-brand);
+  }
+  @media (max-width: 800px) {
+    & #course-results-root > header {
+      padding-inline: 16px;
+      gap: 10px;
+      align-items: center;
+    }
+    & #course-results-root > header a {
+      min-height: 44px;
+      align-content: center;
+    }
+  }
+}
+
+/* Course authoring uses the same reading rail while keeping draft actions together. */
+body.portal[data-studio] {
+  & .course-outline.is-editing {
+    background: transparent;
+    & > .outline-heading {
+      background: none;
+      margin-bottom: 20px;
+      padding: 0;
+    }
+    & > .outline-toolbar {
+      top: var(--zb-bar);
+      background: var(--zb-paper);
+      border: 1px solid var(--zb-line);
+      border-radius: var(--zb-radius);
+      box-shadow: none;
+      padding: 14px 18px;
+      gap: 8px;
+      align-items: center;
+    }
+    & .outline-workflow {
+      flex: 1 1 290px;
+      margin: 0;
+      color: var(--zb-muted);
+      font-size: 14px;
+    }
+    & > .outline-draft-info {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px 16px;
+      background: transparent;
+      border: 0;
+      padding: 6px 0 18px;
+      margin: 0;
+    }
+    & .outline-save-state {
+      font-size: 14px;
+      color: var(--zb-ink);
+    }
+    & .outline-module {
+      border: 0;
+      background: none;
+      padding: 0;
+    }
+    & .outline-chapter {
+      border: 1px solid var(--zb-line);
+      background: white;
+      border-radius: var(--zb-section);
+      overflow: visible;
+      margin-bottom: 24px;
+      box-shadow: none;
+    }
+    & .outline-chapter-title {
+      display: flex;
+      flex-wrap: wrap;
+      padding: 16px 20px;
+      background: var(--zb-soft);
+      border-bottom: 1px solid var(--zb-line);
+      gap: 12px;
+      border-radius: 14px 14px 0 0;
+    }
+    & .outline-chapter-name {
+      font-size: 18px;
+      color: var(--zb-ink);
+      margin: 0;
+    }
+    & .outline-chapter-index {
+      background: none;
+      color: var(--zb-brand);
+      font-size: 14px;
+      font-weight: 650;
+    }
+    & .outline-row-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+    }
+    & .outline-icon-button {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 36px;
+      min-height: 36px;
+      color: var(--zb-muted);
+      background: none;
+      border: 1px solid transparent;
+      border-radius: 6px;
+      font: 500 18px/1 var(--zb-font);
+      text-decoration: none;
+    }
+    & .outline-icon-button:hover {
+      color: var(--zb-brand);
+      background: var(--zb-selected);
+    }
+    & .outline-icon-button[aria-label^='移除'] {
+      color: var(--zb-error);
+    }
+    & .outline-icon-button:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+    }
+    & .outline-chapter > ol {
+      margin: 0;
+      padding: 0 20px;
+      list-style: none;
+    }
+    & .outline-unit {
+      padding: 16px 0;
+      border: 0;
+      border-bottom: 1px solid var(--zb-line);
+      border-radius: 0;
+      background: none;
+    }
+    & .outline-unit:last-child {
+      border-bottom: 0;
+    }
+    & .outline-unit-line {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px 12px;
+      align-items: center;
+    }
+    & .outline-unit-title {
+      flex: 1 1 190px;
+      font-size: 16px;
+      color: var(--zb-ink);
+    }
+    & .outline-unit-line > .outline-row-actions {
+      margin-left: auto;
+    }
+    & .outline-type {
+      background: var(--zb-soft);
+      color: var(--zb-brand);
+      font-size: 13px;
+      border-radius: 4px;
+      padding: 2px 8px;
+    }
+    & .outline-activity-form {
+      display: flex;
+      align-items: end;
+      flex-wrap: wrap;
+      gap: 12px;
+      padding: 16px 20px;
+      background: var(--zb-canvas);
+      border-block: 1px solid var(--zb-line);
+    }
+    & .outline-compose-context {
+      flex: 1 0 100%;
+      font-size: 13px;
+      color: var(--zb-muted);
+      margin: 0;
+    }
+    & .outline-activity-form label {
+      display: grid;
+      gap: 6px;
+      color: var(--zb-muted);
+      font-size: 14px;
+    }
+    & .outline-activity-form label:first-of-type {
+      flex: 1 1 240px;
+    }
+    & .outline-activity-form label:last-of-type {
+      flex: 0 1 200px;
+    }
+    & .outline-activity-form > select {
+      flex: 1 1 240px;
+    }
+    & :is(.outline-activity-form, .outline-new-chapter) :is(input, select) {
+      width: 100%;
+      min-height: 44px;
+      margin: 0;
+      background: white;
+      border: 1px solid var(--zb-control);
+      border-radius: var(--zb-radius);
+      font: 400 15px/1.5 var(--zb-font);
+      padding: 9px 12px;
+    }
+    & .outline-release-panel {
+      padding: 12px 20px;
+      border: 0;
+      background: none;
+      display: flex;
+      gap: 12px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+    & .outline-new-chapter {
+      display: flex;
+      align-items: end;
+      gap: 12px;
+      background: white;
+      border: 1px dashed var(--zb-control);
+      border-radius: var(--zb-radius);
+      padding: 20px;
+    }
+    & .outline-new-chapter label {
+      flex: 1;
+      display: grid;
+      gap: 6px;
+      font-size: 14px;
+      color: var(--zb-muted);
+    }
+    & .chapter-study-plan {
+      margin: 0;
+      padding: 12px 20px;
+      border: 0;
+      border-bottom: 1px solid var(--zb-line);
+      border-radius: 0;
+      background: none;
+    }
+    & .chapter-study-plan > summary {
+      min-height: 44px;
+      align-content: center;
+      font-size: 15px;
+      color: var(--zb-muted);
+    }
+    & .chapter-study-fields {
+      gap: 16px;
+      padding: 12px 0;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+    & .chapter-study-fields label {
+      display: grid;
+      gap: 8px;
+      font-size: 14px;
+      color: var(--zb-muted);
+    }
+    & .outline-rename[open] input {
+      min-height: 44px;
+      font-size: 16px;
+    }
+  }
+  & dialog.outline-unit-name-dialog {
+    width: min(640px, calc(100vw - 32px));
+    padding: 28px;
+    border: 1px solid var(--zb-line);
+    border-radius: 14px;
+    background: white;
+    color: var(--zb-ink);
+    & h2 {
+      font-size: 22px;
+      margin: 0 0 24px;
+    }
+    & label {
+      display: grid;
+      gap: 8px;
+      font-size: 14px;
+      color: var(--zb-muted);
+    }
+    & input {
+      width: 100%;
+      padding: 12px;
+      font-size: 16px;
+      min-height: 44px;
+      border: 1px solid var(--zb-control);
+      border-radius: 8px;
+    }
+    & .outline-unit-name-actions {
+      display: flex;
+      justify-content: end;
+      gap: 8px;
+      padding-top: 20px;
+    }
+    & .outline-action-size {
+      min-width: 92px;
+      min-height: 44px;
+      padding: 10px 18px;
+      font-size: 15px;
+    }
+  }
+  & .activity-author {
+    padding: 0;
+    border: 1px solid var(--zb-line);
+    border-radius: var(--zb-radius);
+    background: white;
+    margin: 16px 0;
+  }
+  & .activity-author > summary {
+    padding: 14px 20px;
+    min-height: 48px;
+    color: var(--zb-brand);
+    font-weight: 600;
+  }
+  & .activity-author-form {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 20px;
+    padding: 4px 20px 20px;
+  }
+  & .activity-author-form > label {
+    display: grid;
+    gap: 8px;
+    color: var(--zb-muted);
+    font-size: 14px;
+  }
+  & .activity-author-form > label:nth-child(-n + 2),
+  & .activity-author-form > p,
+  & .activity-author-actions {
+    grid-column: 1 / -1;
+  }
+  & .activity-author-form :is(input, select, textarea) {
+    font-size: 16px;
+    padding: 10px 12px;
+    min-height: 44px;
+    border: 1px solid var(--zb-control);
+    border-radius: 8px;
+    background: white;
+    width: 100%;
+  }
+  & .activity-author-actions {
+    display: flex;
+    gap: 16px;
+    align-items: center;
+    justify-content: space-between;
+    border-top: 1px solid var(--zb-line);
+    padding-top: 16px;
+  }
+  & .lecture-compose {
+    max-height: calc(100dvh - 32px);
+    border: 1px solid var(--zb-line);
+    border-radius: 14px;
+    padding: 0;
+    color: var(--zb-ink);
+    background: white;
+  }
+  & .lecture-compose > .content-editor {
+    padding: 28px;
+  }
+  & .lecture-compose .content-controls {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    align-items: center;
+    padding: 16px 0 0;
+    background: white;
+  }
+  & .lecture-compose :is(input, textarea, select) {
+    font-size: 16px;
+  }
+  & .lecture-compose h2 {
+    font-size: 22px;
+    color: var(--zb-ink);
+  }
+  & .lecture-compose .content-controls button {
+    min-height: 44px;
+    border-radius: 8px;
+    padding: 10px 16px;
+    font-size: 15px;
+    border: 1px solid var(--zb-control);
+    color: var(--zb-brand);
+    background: white;
+  }
+  & .outline-history {
+    background: white;
+    border: 1px solid var(--zb-line);
+    border-radius: 14px;
+    padding: 24px;
+    margin-top: 24px;
+  }
+  & .outline-history h3 {
+    color: var(--zb-ink);
+    font-size: 20px;
+  }
+  & .outline-history-list {
+    display: grid;
+    gap: 0;
+    list-style: none;
+    padding: 0;
+  }
+  & .outline-history-list > * {
+    padding: 16px 0;
+    border-bottom: 1px solid var(--zb-line);
+  }
+  @media (max-width: 800px) {
+    & .course-outline.is-editing > .outline-toolbar {
+      top: 58px;
+      padding: 12px;
+      gap: 8px;
+    }
+    & .course-outline.is-editing .outline-workflow {
+      flex-basis: 100%;
+      font-size: 13px;
+    }
+    & .course-outline.is-editing .outline-toolbar button {
+      flex: 1 1 130px;
+      min-height: 44px;
+      font-size: 14px;
+    }
+    & .course-outline.is-editing .outline-chapter-title {
+      padding: 14px;
+      flex-wrap: wrap;
+    }
+    & .course-outline.is-editing .outline-row-actions {
+      width: 100%;
+      margin-left: 0;
+    }
+    & .course-outline.is-editing .outline-icon-button {
+      min-width: 44px;
+      min-height: 44px;
+    }
+    & .course-outline.is-editing .outline-chapter > ol {
+      padding: 0 14px;
+    }
+    & .course-outline.is-editing .outline-activity-form {
+      padding: 16px 14px;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+    }
+    & .course-outline.is-editing .outline-activity-form > * {
+      grid-column: 1;
+    }
+    & .course-outline.is-editing .outline-new-chapter {
+      flex-wrap: wrap;
+      padding: 16px;
+    }
+    & .course-outline.is-editing .outline-new-chapter label {
+      flex-basis: 100%;
+    }
+    & .course-outline.is-editing .chapter-study-fields,
+    & .activity-author-form {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    & .activity-author-actions {
+      align-items: stretch;
+      flex-direction: column;
+      gap: 8px;
+    }
+    & .lecture-compose > .content-editor {
+      padding: 20px 16px;
+    }
+    & .outline-history {
+      padding: 20px 16px;
+    }
+  }
+}
+
+body.portal[data-studio] .course-outline.is-editing {
+  & .outline-rename {
+    flex: 0 0 auto;
+  }
+  & .outline-release-panel:has(h5) {
+    display: block;
+    padding: 20px;
+    background: var(--zb-soft);
+    border-top: 1px solid var(--zb-line);
+  }
+  & .outline-release-panel h5 {
+    font-size: 16px;
+    color: var(--zb-ink);
+    margin: 16px 0 8px;
+  }
+  & .outline-release-panel li {
+    font-size: 15px;
+    padding-block: 4px;
+  }
+  & .outline-unit {
+    min-height: 0;
+  }
+  & .outline-unit-line {
+    min-height: 0;
+  }
+  @media (max-width: 800px) {
+    & .outline-chapter-title > .outline-row-actions {
+      grid-column: 1 / -1;
+      flex: 1 0 100%;
+      gap: 4px;
+    }
+    & .outline-chapter-title .outline-count {
+      margin-left: auto;
+    }
+  }
+}
+body.portal[data-studio] .lecture-compose .content-controls > button:first-child {
+  background: var(--zb-brand);
+  color: white;
+  border-color: var(--zb-brand);
+}
+body.portal[data-studio] .course-policy-editor {
+  margin-block: 24px;
+  & .course-policy-form {
+    display: grid;
+    gap: 16px;
+  }
+  & label {
+    display: grid;
+    gap: 8px;
+    font-size: 15px;
+  }
+  & label:has(input[type='checkbox']) {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 44px;
+  }
+  & textarea {
+    width: 100%;
+    min-height: 120px;
+    border: 1px solid var(--zb-control);
+    border-radius: 8px;
+    padding: 12px;
+    font: 400 16px/1.7 var(--zb-font);
+  }
+  & .course-policy-actions {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    padding-top: 8px;
+  }
+  & input[type='checkbox'] {
+    width: 20px;
+    height: 20px;
+    accent-color: var(--zb-brand);
+  }
+}
+
+/* Cross-course read model. Course contents and native players are outside this scope. */
+.zb-task-hub {
+  min-width: 0;
+  grid-column: 1/-1;
+  padding: 12px 18px;
+  margin: 0 0 14px;
+  background: var(--zb-paper);
+  color: var(--zb-ink);
+  border: 1px solid var(--zb-line);
+  border-radius: 10px;
+  overflow-wrap: anywhere;
+  & .hub-bar {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 18px;
+  }
+  & .hub-lead {
+    display: flex;
+    gap: 6px 12px;
+    align-items: baseline;
+    flex-wrap: wrap;
+    min-width: 0;
+  }
+  & .hub-lead a {
+    color: var(--zb-brand);
+    font-weight: 600;
+    text-underline-offset: 4px;
+  }
+  & .hub-note,
+  & .hub-message,
+  & small,
+  & .hub-row span {
+    color: var(--zb-muted);
+    font-size: 14px;
+    line-height: 1.6;
+  }
+  & .hub-note {
+    margin-top: 12px;
+  }
+  & .hub-message {
+    padding: 8px 0;
+  }
+  & .hub-panel {
+    border-top: 1px solid var(--zb-line);
+    margin-top: 12px;
+    padding-top: 16px;
+  }
+  & .hub-tools,
+  & .hub-row,
+  & .hub-actions {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+    min-width: 0;
+  }
+  & .hub-tools :is(input, select) {
+    width: auto;
+    min-width: 0;
+    max-width: 100%;
+    margin: 0;
+  }
+  & .hub-tools input {
+    flex: 1 1 240px;
+  }
+  & .hub-row {
+    padding: 14px 0;
+    border-bottom: 1px solid var(--zb-line);
+    gap: 12px;
+  }
+  & .hub-row > div:first-child {
+    flex: 1 1 260px;
+    display: grid;
+    gap: 4px;
+    min-width: 0;
+  }
+  & .hub-actions details {
+    background: none;
+    margin: 0;
+    border: 0;
+    padding: 0;
+  }
+  & .hub-actions summary {
+    cursor: pointer;
+    color: var(--zb-brand);
+    padding: 10px 4px;
+  }
+  & .hub-actions details[open] {
+    flex: 1 0 100%;
+  }
+  & .hub-actions details a {
+    margin: 2px;
+  }
+  & :is(button.button, a.button, select, input) {
+    min-height: 40px;
+    margin: 0;
+  }
+  & :focus-visible {
+    outline: 3px solid var(--zb-ring);
+    outline-offset: 3px;
+  }
+  @media (max-width: 760px) {
+    padding: 10px 12px;
+    & .hub-bar {
+      grid-template-columns: 1fr auto;
+      gap: 6px;
+    }
+    & .hub-lead {
+      grid-row: 2;
+      grid-column: 1/-1;
+      display: grid;
+      gap: 2px;
+    }
+    & .hub-lead a {
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+      line-height: 1.45;
+    }
+    & .hub-tools select {
+      flex: 1 1 110px;
+    }
+    & :is(button.button, a.button, select, input, summary) {
+      min-height: 44px;
+      font-size: 16px;
+    }
+  }
+}
+.personal-activity[tabindex='-1'] {
+  scroll-margin-top: 90px;
+  outline: 2px solid var(--zb-brand);
+}
+
+.zb-task-hub {
+  & .hub-slot {
+    color: var(--zb-brand);
+    font-weight: 600;
+  }
+  & .study-suggestion:not(:empty),
+  & .hub-flash:not(:empty) {
+    background: var(--zb-bg, #f2f6f7);
+    padding: 12px 16px;
+    border-inline-start: 3px solid var(--zb-brand);
+    margin-block: 12px;
+    line-height: 1.65;
+  }
+  & .study-suggestion :is(p, small) {
+    display: block;
+    margin: 4px 0 10px;
+  }
+  & .study-suggestion a.hub-reading {
+    display: block;
+    overflow-wrap: anywhere;
+    color: var(--zb-brand);
+    font-weight: 600;
+    text-underline-offset: 3px;
+    padding-block: 10px;
+    line-height: 1.6;
+    min-height: 44px;
+    box-sizing: border-box;
+    scroll-margin-block-start: 76px;
+  }
+  & .study-suggestion button {
+    margin: 2px;
+  }
+  & .personal-arrangement {
+    background: var(--zb-paper);
+    color: var(--zb-ink);
+    border: 1px solid var(--zb-line);
+    border-radius: 12px;
+    padding: clamp(16px, 3vw, 28px);
+    width: min(430px, 92vw);
+    max-height: 90dvh;
+    overflow: auto;
+    margin: auto;
+  }
+  & .personal-arrangement::backdrop {
+    background: rgb(18 35 40 / 36%);
+  }
+  & .personal-arrangement form {
+    display: grid;
+    gap: 14px;
+    grid-template-columns: minmax(0, 1fr);
+  }
+  & .personal-arrangement strong {
+    font-size: 20px;
+  }
+  & .personal-arrangement p {
+    margin: 0;
+  }
+  & .personal-arrangement label {
+    display: grid;
+    gap: 6px;
+    min-width: 0;
+  }
+  & .personal-arrangement input {
+    min-width: 0;
+    width: 100%;
+    font: inherit;
+    box-sizing: border-box;
+    margin: 0;
+    padding: 9px;
+    border: 1px solid var(--zb-line);
+    border-radius: 6px;
+  }
+  & .personal-arrangement .hub-actions {
+    justify-content: flex-end;
+  }
+  & .personal-arrangement button {
+    min-width: 90px;
+    min-height: 44px;
+  }
+}
+.zb-task-hub :is(.hub-sources, .hub-continuity, .hub-guide) {
+  margin-block-start: 12px;
+  & summary {
+    cursor: pointer;
+    color: var(--zb-brand);
+    padding: 10px 0;
+    font-weight: 600;
+  }
+  & .hub-tools {
+    margin: 4px 0 12px;
+  }
+  & select {
+    flex: 1 1 180px;
+  }
+}
+
+.zb-task-hub .hub-support {
+  margin-top: 8px;
+  & summary {
+    display: list-item;
+    cursor: pointer;
+    color: var(--zb-brand);
+    font-weight: 600;
+    line-height: 2;
+  }
+  & select {
+    max-width: 100%;
+    min-height: 44px;
+    margin: 4px 12px 8px 0;
+    padding-inline: 10px 30px;
+    color: var(--zb-ink);
+    border: 1px solid var(--zb-line);
+    border-radius: 6px;
+    background-color: var(--zb-paper);
+  }
+}
+dialog.zb-support {
+  width: min(616px, calc(100vw - 24px));
+  max-height: 90dvh;
+  overflow: auto;
+  overscroll-behavior: contain;
+  margin: auto;
+  border: 1px solid var(--zb-line);
+  border-radius: 12px;
+  box-shadow: 0 20px 65px #10263235;
+  background: var(--zb-paper);
+  color: var(--zb-ink);
+  padding: 0 24px 20px;
+  font-size: 16px;
+  line-height: 1.65;
+  overflow-wrap: anywhere;
+  &::backdrop {
+    background: #10263266;
+  }
+  & header {
+    display: flex;
+    position: sticky;
+    top: 0;
+    background: var(--zb-paper);
+    z-index: 1;
+    align-items: center;
+    justify-content: space-between;
+    padding: 10px 0;
+    border-bottom: 1px solid var(--zb-line);
+  }
+  & h2 {
+    font-size: 21px;
+    line-height: 1.45;
+    margin: 18px 0 4px;
+  }
+  & small {
+    display: block;
+    color: var(--zb-muted);
+    font-size: 14px;
+    margin-bottom: 12px;
+  }
+  & label {
+    display: grid;
+    gap: 6px;
+    margin: 14px 0 8px;
+    font-weight: 600;
+    min-width: 0;
+  }
+  & :is(textarea, select) {
+    width: 100%;
+    min-width: 0;
+    max-width: 100%;
+    padding: 9px 12px;
+    border: 1px solid #879ca6;
+    border-radius: 6px;
+    background: white;
+    color: var(--zb-ink);
+    font: inherit;
+    font-weight: 400;
+    resize: vertical;
+  }
+  & summary {
+    cursor: pointer;
+    display: list-item;
+    padding: 10px 0;
+    color: var(--zb-brand);
+    font-weight: 600;
+  }
+  & details {
+    border-block: 1px solid var(--zb-line);
+    margin-top: 16px;
+  }
+  & :is(button.button, a.button) {
+    margin: 4px 6px 4px 0;
+    min-height: 42px;
+    white-space: normal;
+  }
+  & :focus-visible {
+    outline: 3px solid var(--zb-brand);
+    outline-offset: 2px;
+  }
+  & p {
+    margin: 5px 0 10px;
+    white-space: pre-wrap;
+  }
+  & ol {
+    list-style: none;
+    padding: 0;
+    margin: 10px 0;
+  }
+  & li {
+    border-inline-start: 3px solid var(--zb-line);
+    padding-left: 14px;
+    margin: 16px 0;
+  }
+  & li small {
+    margin: 0;
+  }
+  & :is(.support-preview, .support-facts, .support-answer:not(:empty)) {
+    background: #edf6f5;
+    padding: 14px 16px;
+    margin: 12px 0;
+    border-radius: 6px;
+  }
+  & .support-next {
+    color: var(--zb-brand);
+    font-weight: 600;
+  }
+  & .support-status:not(:empty) {
+    position: sticky;
+    bottom: 0;
+    background: var(--zb-paper);
+    padding: 8px 0;
+    color: var(--zb-brand);
+  }
+  @media (max-width: 760px) {
+    padding-inline: 15px;
+    & :is(button.button, a.button, summary, select) {
+      min-height: 44px;
+    }
+  }
+}
+.activity-author .activity-templates {
+  padding: 12px 16px;
+  margin-block: 10px;
+  border-left: 3px solid var(--zb-brand);
+  background: #f1f7f6;
+  & summary {
+    cursor: pointer;
+    line-height: 1.6;
+    padding: 8px 0;
+    font-weight: 600;
+  }
+  & input {
+    width: min(100%, 280px);
+    margin-right: 8px;
+    min-height: 42px;
+  }
+  & small {
+    display: block;
+    color: var(--zb-muted);
+    margin-bottom: 8px;
+  }
+  & details {
+    border-block-start: 1px solid var(--zb-line);
+    margin-top: 10px;
+    padding-block: 6px;
+  }
+  & button {
+    min-height: 44px;
+  }
+}
+
+/* Teacher library, scoped to the course authoring dialog. */
+dialog.zb-assets {
+  padding: 0;
+  width: min(700px, calc(100vw - 24px));
+  max-height: 88dvh;
+  margin: auto;
+  background: white;
+  color: #182f3b;
+  border: none;
+  border-radius: 12px;
+  box-shadow: 0 20px 64px #102e4533;
+  font-size: 16px;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+dialog.zb-assets[open] {
+  display: flex;
+  flex-direction: column;
+}
+dialog.zb-assets::backdrop {
+  background: #0b263a66;
+}
+.zb-assets :is(h2, h3, h4, p) {
+  margin: 0;
+}
+.zb-assets h2 {
+  font-size: 21px;
+}
+.zb-assets h3 {
+  font-size: 18px;
+  margin-block: 12px 6px;
+}
+.zb-assets > header,
+.zb-assets > nav,
+.zb-assets > footer,
+.zb-assets form,
+.zb-assets .asset-line {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  justify-content: space-between;
+}
+.zb-assets :is(.button, button) {
+  flex: none;
+  min-height: 42px;
+  white-space: nowrap;
+}
+.zb-assets > header,
+.zb-assets > nav,
+.zb-assets > footer,
+.zb-assets > .asset-status:not(:empty) {
+  padding: 12px 22px;
+}
+.zb-assets > nav {
+  justify-content: flex-start;
+  padding-block: 0;
+  gap: 20px;
+  border-bottom: 1px solid #dce4e9;
+}
+.zb-assets > nav .button {
+  color: #435666;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  padding: 0;
+  background: white;
+}
+.zb-assets > nav .button[aria-pressed='true'] {
+  color: #006c6c;
+  box-shadow: inset 0 -3px currentColor;
+  font-weight: 650;
+}
+.zb-assets > section {
+  padding: 12px 22px 22px;
+  overflow: auto;
+  min-height: 120px;
+}
+.zb-assets > footer {
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  border-top: 1px solid #dae4e9;
+}
+.zb-assets > footer:empty,
+.zb-assets > .asset-status:empty {
+  display: none;
+}
+.zb-assets .asset-line {
+  padding: 12px 0;
+  border-bottom: 1px solid #e6ecef;
+}
+.zb-assets .asset-line:last-child {
+  border: 0;
+}
+.zb-assets .asset-meta {
+  font-size: 14px;
+  line-height: 1.65;
+  color: #506273;
+}
+.zb-assets .asset-line > span:last-child {
+  min-width: 6em;
+  text-align: right;
+  max-width: 50%;
+}
+.zb-assets .asset-group {
+  margin-block: 14px;
+}
+.zb-assets .asset-group h4 {
+  padding-block: 5px;
+  border-bottom: 1px solid #c6d5db;
+}
+.zb-assets .asset-note {
+  color: #844600;
+  font-size: 14px;
+  margin-top: 6px;
+}
+.zb-assets :is(select, input) {
+  width: 100%;
+  min-width: 0;
+  min-height: 44px;
+  border-radius: 6px;
+  border: 1px solid #a3b6bd;
+  padding: 6px 10px;
+  color: inherit;
+  background: #fff;
+  font-size: 16px;
+}
+.zb-assets label {
+  display: grid;
+  gap: 6px;
+  margin-top: 18px;
+}
+.zb-assets > footer select {
+  max-width: 230px;
+}
+@media (max-width: 600px) {
+  .zb-assets > header,
+  .zb-assets > section,
+  .zb-assets > nav,
+  .zb-assets > footer {
+    padding-inline: 14px;
+  }
+  .zb-assets > nav {
+    gap: 12px;
+  }
+  .zb-assets :is(.button, button) {
+    font-size: 14px;
+    min-height: 44px;
+  }
+  .zb-assets > footer select {
+    max-width: none;
+  }
+}
+
+dialog.zb-assets[open] :is(header, nav, footer, form) > button.button {
+  margin: 0;
+  min-height: 44px;
+  align-self: center;
+}
+dialog.zb-assets[open] > nav button.button {
+  padding: 0 4px;
+  border-radius: 0;
+  border: 0;
+}
+dialog.zb-assets .asset-group > .asset-meta {
+  padding: 2px 10px;
+  border-inline-start: 2px solid #c8e1db;
+}
+dialog.zb-assets .asset-group > .asset-line > .asset-meta {
+  max-width: 60%;
+}
+dialog.zb-assets .asset-line > :first-child {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}

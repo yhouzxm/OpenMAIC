@@ -1,0 +1,101 @@
+R4 P6 · 2026-12-17 · synthetic course & participants only. No automatic model retries.
+PG18_V1 ZHIBAN_R4_CLOSEOUT=1 verify-install --side-by-side --pbl-cooperation
+PG16 bash docs/v2/product-replanning/evidence/r4-cooperation-pg16.sh
+Browser node docs/v2/product-replanning/evidence/r4-exchange.cjs
+LOG_FORMAT=pretty vitest run --maxWorkers=2 tests/zhiban/pbl tests/zhiban/tutor
+eslint lib/zhiban/application/tutor/service.ts lib/zhiban/domain/pbl/cooperation.ts scripts/zhiban-local/verify-pbl-cooperation.ts tests/zhiban/pbl/cooperation.test.ts
+scripts/zhiban-deploy/verify-production-install.ts
+tsc --noEmit {"extends":"./tsconfig.json","compilerOptions":{"incremental":false,"typeRoots":["./node_modules/@types"],"types":["node"]},"include":["./lib/zhiban/infrastructure/production/application.ts","./scripts/zhiban-deploy/verify-production-install.ts","./scripts/zhiban-local/verify-r4-native-turns.ts","./types/**/*.d.ts","./next-env.d.ts","./tests/zhiban/pbl/cooperation.test.ts"]}
+Initial Vitest: exit 1 (42 passed, 1 failed). Test expected a question mark on a declarative request. Final assertion compares both roles to the actual role prompt.
+ROUTE tuples = role, status, model, elapsedMs, transports, continued, failure, filterReason.
+
+pg18 exit=1 sha256=1492ef78550bf5b1ed616fd1e7056ce5dd77e0bd24cdf436b4550925ccaed001
+PASS disabled role fallback on all routes
+PASS teacher browser design + publication, fixed source, model off and human fallback
+PASS absence relief, denied peer, stale reference refused, voluntary replacement without confirmation
+PASS concurrent claim, replay, objection, supplement, mobile handover, no proxy confirmation
+PASS mobile schedule, evidence amendment, comparison, teacher selection and withdrawn thread
+PASS independent study, refusal, concurrent correction, teacher suggestion, decline and mobile adoption
+Single AI null 2699
+Guidance attempt [ 'SUBJECT:UNAVAILABLE:FILTERED:3060' ]
+ROUTE CONCEPT [["SUBJECT","UNAVAILABLE",null,3060,1,false,"FILTERED","INSUFFICIENT_EVIDENCE"]]
+ROUTE DIRECTION [["PROJECT","AI","glm-5.3",2498,1,false,null,null],["SUBJECT","UNAVAILABLE",null,1213,1,true,"FILTERED","INSUFFICIENT_EVIDENCE"]]
+SYNTHETIC DIRECTION PROJECT "可先检验的假设是：三条读数属于同一仪表，判断条件是核对每条记录的时间与仪表编号是否齐全且一致；依据是讲义要求先核对时间和编号、编号不同不能直接比较。请你先分栏抄下三条读数的时间与编号，把缺项标出来，再看中间那条的编号是否可证。"
+ROUTE VERIFY [["COACH","AI","glm-5.3",2379,1,false,null,null],["REVIEW","AI","glm-5.3",1870,1,true,null,null]]
+SYNTHETIC VERIFY COACH "青藤核对法里「同一编号的两次读数」是可核对条件：若假设改成只有编号不同、其他一致，就先记录两条原始读数为观察，再写“可能来自不同仪表”为待验推测。可选练习：用模拟数据 18、22、18 自行分栏，判断哪一栏属于事实、哪一栏需要请教师核实。"
+SYNTHETIC VERIFY REVIEW "讲义依据是核对时间和仪表编号后再比较同一编号的两次读数。承接上一条建议的分栏练习，你可自问：模拟数据 18、22、18 中哪两条属于同一编号可比较，哪一条时间或编号缺失需标注为待核缺项。"
+ROUTE QUALITY [["REVIEW","UNAVAILABLE",null,1120,1,false,"FILTERED","INSUFFICIENT_EVIDENCE"]]
+ROUTE TIME [["PLANNER","UNAVAILABLE",null,2082,1,false,"FILTERED","INSUFFICIENT_EVIDENCE"]]
+ROUTE TEAM [["PEER","AI","glm-5.3",2688,1,false,null,null],["SUPPORT","AI","glm-5.3",2792,1,true,null,null]]
+SYNTHETIC TEAM PEER "青藤核对法讲义提到模拟数据 18、22、18 中若中间一条来自不同仪表，不能直接判为传感器故障；换个角度看，也可能同编号读数确有变化，不妨假设两次 18 之间条件不同并设计复核。可异步讨论：如果同一编号下 22 依然出现，你会用哪条原记录来支持或否定这个假设？"
+SYNTHETIC TEAM SUPPORT "先核对原文可证实的一点：读数交接时应先核对时间和仪表编号，再比较同一编号的两次读数。可先自问：这份记录的时间与编号是否齐全？承接上一条假设性追问，可把两次 18 与 22 的编号逐条登记，若编号确为相同则比较读数差异，若编号缺失则标注缺项。若标注后仍无法确认 22 来自哪个仪表，就带着这个缺项和反例去向教师核实来源。"
+ROUTE HELP [["SUPPORT","UNAVAILABLE",null,3048,1,false,"FILTERED","INSUFFICIENT_EVIDENCE"]]
+CANCEL true 0
+PASS delayed transfer owner and early access denial
+PASS teacher support, two confirmations, evaluation and resubmission, revision contrast, private transfer
+PASS prior and subsequent work, review, independent observation, consent isolation, CSV, withdrawal and rejected replay
+AssertionError [ERR_ASSERTION]: Real guided role sequence incomplete
+
+pg16 exit=0 sha256=b9ae7f151ed6cfeb2cd65f05bf679d8acc0c7e0ff57afceaee57ee37f9c57671
+PASS PG16 teacher relief limited to active assignment, peer refusal, no identity projection to peers
+PASS PG16 contribution ownership, voluntary share, comparison, curation, withdrawal cascade and stale reply denial
+PASS PG16 simulated 24h boundary, private revisit, no duplicate
+PASS PG16 scoped handover to support, non-disclosure, self-report, no premature review, subsequent work and teacher review
+PASS PG16 scoped course author, group ownership, replay, CAS, handoff and accept, no proxy confirmation, withdrawal and tenant RLS
+
+ui exit=0 sha256=f67912d71ca50d7ea88b22f5699b80b1cf82d0619191f76814dad519304c15f9
+PASS voluntary case selection, common criteria, independent attempt without calls 375
+PASS route preview, unchecked and dismissed share, explicit consent only 375
+PASS UI only: seven single-role cancellations followed by manual SAVE_WORK 375
+PASS voluntary case selection, common criteria, independent attempt without calls 1440
+PASS route preview, unchecked and dismissed share, explicit consent only 1440
+PASS UI only: seven single-role cancellations followed by manual SAVE_WORK 1440
+
+vit2 exit=0 sha256=cf799968c8809e6dff768aa711994952dbeafa8565e6aa4d88e773694c84c8b9
+ Test Files  9 passed (9)
+      Tests  44 passed (44)
+
+lint2 exit=0 sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+
+ts2 exit=0 sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+
+target exit=1 sha256=1b88471372d2f6b89d172d9533c56be9c0b79f2ab5ce84dd064c34fde7e7f56d
+PASS disabled role fallback on all routes
+PASS teacher browser design + publication, fixed source, model off and human fallback
+ROUTE HELP [["SUPPORT","UNAVAILABLE",null,2001,1,false,"FILTERED","INSUFFICIENT_EVIDENCE"]]
+ROUTE CONCEPT [["SUBJECT","AI","glm-5.3",1818,1,false,null,null],["COACH","AI","glm-5.3",3360,1,true,null,null]]
+SYNTHETIC CONCEPT SUBJECT "青藤核对法是先核对时间与仪表编号，再比较同一编号的两次读数；模拟数据18、22、18中若中间一条来自不同仪表，不能直接判为传感器故障，应复核同一编号记录并把观察事实与推测分栏。你的下一步练习：从讲义数据中各选一条记录，标注时间或编号缺项，并写出一个可证伪假设留待核对。"
+SYNTHETIC CONCEPT COACH "承接上一建议中「分步核对时间与编号」这一点：先用青藤核对法做分步指导，再布置一次只靠讲义数据的反例核查练习。\n\n青藤核对法分三步：先核对记录时间与仪表编号是否齐全，再确认两次读数是否来自同一编号，最后才比较读数差异；如 18、22、18 中中间一条来自不同仪表，只能记为观察事实，不能判为传感器故障，推测须另栏留待验证。实践练习：请从讲义数据中各选一条记录，标注时间或编号缺项，写出一个可证伪假设（例如「三条读数属同一编号」），并分栏列出观察事实与待验证推测。"
+AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
++   'HELP'
+
+vit3 exit=0 sha256=74997750b82c07d97192fe8946cd67827f1898ddc75eff61a5123b8800d24d5c
+ Test Files  9 passed (9)
+      Tests  44 passed (44)
+
+lint3 exit=0 sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+
+ts3 exit=0 sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+target: PG18_V1 verify-install --side-by-side --r4-route ZHIBAN_R4_ROUTE=HELP_AND_CONCEPT; no automatic retry
+vit3, lint3, ts3 supersede vit2, lint2, ts2. Final source SHA256:
+13d004c4f1c4c363a832ef5b805153a96e5887b4790c4ead6cdcf7286af28969 lib/zhiban/application/tutor/service.ts
+cec5bb1ab53f05cb5775a3878afc536a35ab75c3d1e8bc8c56f1a52d8bea6872 lib/zhiban/domain/pbl/cooperation.ts
+c342d98f0b4615b10dd835f9282b818a01bf58474853134dec02054aaf743b02 scripts/zhiban-local/verify-pbl-cooperation.ts
+2f0fff82022bfac0b86ec0e50cbe2915cd53a57d3f6c61bb4fe7c4666ca1714e tests/zhiban/pbl/cooperation.test.ts
+d5cf97938a0ca7adb68f045044d5fa9cfe84b4e770afb0ad135fd280d0eb8fad scripts/zhiban-deploy/verify-production-install.ts
+
+first exit=0 sha256=97577b33ee41242c973106140b5885c0de054743585b75594c87e96b750a43ab
+PASS disabled role fallback on all routes
+PASS teacher browser design + publication, fixed source, model off and human fallback
+HELP_FIRST SUPPORT AI glm-5.3 1 undefined
+SYNTHETIC HELP_FIRST "自查提示：可先按青藤核对法自查第一条，即记录中时间和仪表编号是否都已核到同一仪表。假设追问：若其中一次读数的时间或编号缺失，能否请老师确认该来源依据？"
+PASS selected R4 guidance sample only
+
+vit4 exit=0 sha256=d0d4f26d9ec979ae54ef4bb2f9595249c0f7fa921b4a8c99074513912ba5eb1e
+ Test Files  9 passed (9)
+      Tests  44 passed (44)
+
+lint4 exit=0 sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+
+ts4 exit=0 sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+first: PG18_V1 verify-install --side-by-side --r4-route ZHIBAN_R4_ROUTE=HELP_FIRST; one role only. vit4, lint4, ts4 final.

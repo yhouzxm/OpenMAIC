@@ -1586,7 +1586,7 @@ async function main() {
       store,
       tutorContent(contentHost.service),
       nativeTutorEngine,
-      await loadTutor(businessPool),
+      await loadTutor(businessPool),pblEnabled,
     );
     httpTutor = createTutorHttp(tutorHost, composition.security, origin);
     lessonCleanups.push(() => tutorHost!.close());

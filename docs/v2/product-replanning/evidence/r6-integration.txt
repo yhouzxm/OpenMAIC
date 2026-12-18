@@ -1,0 +1,104 @@
+R6 / 2026-12-18 / synthetic technical verification only. No live deployment or paid model run.
+First fixture setup stopped with 25P01 and 42501. Synthetic insert now in separate transaction under fixture owner. Runtime role restored before application reads and writes. No production grant. Previous host run produced 14 PASS lines but terminated with exit 143, excluded. Final host rerun below.
+
+bash docs/v2/product-replanning/evidence/collection-pg16.sh 16
+exit=0   PASS checkpoints=14
+PASS per-attempt wrong choice, opt-in review, peer and correct-answer denial, replay, withdrawal and correction
+PASS private practice timeline, transfer and two delayed rounds after restart, answers excluded
+PASS 103 submissions, tied timestamps, cursor, old proof save, cross-class denial, version-specific feedback, rollback
+PASS selected export, foreign owner, staff and stale revision denial
+PASS private bookmark denied to teacher and second enrollment, non-owner deletion refused
+PASS caption permission not copied, invalid length and student flag refused
+PASS independent remap, duplicate import, stale and unauthorized import denial
+PASS explicit simulated template binding, endorsement, revocation and version recheck
+PASS prior simulation: returned, stale decision refused, private amendment, resubmit, separate approval
+PASS separate prior reviewer, actor/approver separation, eight general English templates, enrollment loss
+PASS independent practice mapping, second course, foreign submission denial, rollback without orphan
+PASS closed archive, no original answer, active enrollment recheck and revoked trial lookup
+PASS repeated review, early gate, restart history, proof ownership, sharing, withdrawal, private note removal and version invalidation
+PASS PG16 teacher authorization, private enrollment, replay, delayed gate, pause/resume, restart, mode, unlink, history RLS
+
+R6_BROWSER=1 bash docs/v2/product-replanning/evidence/collection-pg16.sh 18
+exit=0   PASS checkpoints=30
+PASS per-attempt wrong choice, opt-in review, peer and correct-answer denial, replay, withdrawal and correction
+PASS private practice timeline, transfer and two delayed rounds after restart, answers excluded
+PASS 103 submissions, tied timestamps, cursor, old proof save, cross-class denial, version-specific feedback, rollback
+PASS selected export, foreign owner, staff and stale revision denial
+PASS private bookmark denied to teacher and second enrollment, non-owner deletion refused
+PASS caption permission not copied, invalid length and student flag refused
+PASS independent remap, duplicate import, stale and unauthorized import denial
+PASS explicit simulated template binding, endorsement, revocation and version recheck
+PASS prior simulation: returned, stale decision refused, private amendment, resubmit, separate approval
+PASS separate prior reviewer, actor/approver separation, eight general English templates, enrollment loss
+PASS independent practice mapping, second course, foreign submission denial, rollback without orphan
+PASS same-task revision comparison and public feedback to learner-selected reflection
+PASS independent transfer and delayed rounds rendered separately from task revisions
+PASS separate private note download with source pin
+PASS two-course archive renderer, selection order, SQL export without private note, opinion or original
+PASS current identity portable recheck and local tamper refusal
+PASS eight authorized English sections and integrated rehearsal handoff
+PASS English synthetic practice via bound course, correction, variant, transfer, opt-in delayed review and lookup
+PASS mobile single-error opt-in, teacher advice and withdrawal
+PASS opt-in search matches only the tagged attempt after teacher sharing is withdrawn
+PASS exam checklist add, deduplicate, prioritize and remove
+PASS opt-in cross-course error search and query change clears old results
+PASS edited captions invalidate confirmation, video frames, next segment and media-disabled fallback
+PASS teacher short unit draft to review, original task, offline version, prompt and stale-download refusal
+PASS injected token failures: no unsafe retry, preserves input on 503, revocation clears private shelf
+PASS 375/1440 browser + SQL fixture: private note, proof, export, share, teacher response, withdrawal
+PASS closed archive, no original answer, active enrollment recheck and revoked trial lookup
+PASS repeated review, early gate, restart history, proof ownership, sharing, withdrawal, private note removal and version invalidation
+PASS PG18 isolated pre-migration dump/restore, reapplication and DDL rollback
+PASS PG18 teacher authorization, private enrollment, replay, delayed gate, pause/resume, restart, mode, unlink, history RLS
+
+PG18_V1 node scripts/zhiban-deploy/run-production-tool.cjs verify-install --side-by-side --collection
+exit=0   PASS checkpoints=14
+PASS teacher-only English drafts, six published practice sets, opt-in error correction, transfer and scheduled review
+PASS explicit published offline text grant, default denial and instructor denial
+PASS released micro-unit, English writing, workplace criteria and learner plan
+PASS desktop teacher editable translation and mock practice drafts
+PASS authorized caption video decoded on mobile host
+PASS decoded lecture body in PPTX slide XML
+PASS rich lecture PPTX decoded text, HTML player offline with no HTTP requests
+PASS mobile published short lesson to original writing activity
+PASS archive revision feedback isolation and scoped proof lookup
+PASS submission, unpublished feedback denial, feedback release, revision, reflection, peer denial, teacher review and withdrawal
+PASS simulated micro-credential review and retraction issue no actual award
+PASS original attainment: scoped total, internal test certificate, duplicate denial, credit authorization and race, owner history after revocation
+PASS closed offering scoped history, portfolio export, revoked trial history and denied live access
+PASS learner archive, asynchronous practice and reviewed work
+
+vitest run --maxWorkers=2 tests/zhiban/{tutor,attainment,learner} tests/zhiban/workspace/planning.test.ts
+exit=0
+RUN  v4.1.8 /home/zxm/openmaic/zhiban
+
+
+ Test Files  6 passed (6)
+      Tests  25 passed (25)
+   Start at  18:30:14
+   Duration  3.43s (transform 1.65s, setup 1.38s, import 2.15s, tests 282ms, environment 3ms)
+
+prettier --check (changed code + browser + tutor.css), node --check tutor.js/workspace.js, git diff --check (targeted)
+exit=0
+Checking formatting...
+All matched files use Prettier code style!
+
+eslint lib/zhiban/domain/tutor/practice.ts lib/zhiban/infrastructure/tutor/postgres/knowledge.ts lib/zhiban/infrastructure/learner/postgres/collection.ts app/zhiban/local/tutor.js app/zhiban/local/workspace.js scripts/zhiban-local/verify-collection.ts tests/zhiban/tutor/practice.test.ts lib/zhiban/application/workspace/service.ts tests/zhiban/workspace/planning.test.ts
+exit=0
+
+
+tsc --noEmit -p [temporary config] {"extends": "./tsconfig.json", "compilerOptions": {"incremental": false, "typeRoots": ["./node_modules/@types"], "types": ["node"]}, "include": ["./lib/zhiban/infrastructure/production/application.ts", "./scripts/zhiban-deploy/verify-production-install.ts", "./types/**/*.d.ts", "./next-env.d.ts", "./lib/zhiban/domain/tutor/practice.ts", "./lib/zhiban/infrastructure/tutor/postgres/knowledge.ts", "./lib/zhiban/infrastructure/learner/postgres/collection.ts", "./scripts/zhiban-local/verify-collection.ts", "./tests/zhiban/tutor/practice.test.ts", "./tests/zhiban/workspace/planning.test.ts"]}
+exit=0
+
+7bf9353516a33ce287d320f85090d8a02bf9b306fc03c56a38fed789013597b3  lib/zhiban/domain/tutor/practice.ts
+3f759336b575aeca3df9b2bc94f8da557374c0774295448ce15bf43598595e55  lib/zhiban/infrastructure/tutor/postgres/knowledge.ts
+89b108c19b4c0a57cf9ee8d7f408df4d90d3e0e6beae297cdca69a02adc1211d  lib/zhiban/infrastructure/learner/postgres/collection.ts
+cf84324f0feea92857b2da0abcca15c8706a58b3f10fc4c0c865dd11f0c8db31  app/zhiban/local/tutor.js
+0ca424f60accd581e7c5b07a2e166eadb419b36cad525304a40d98e9bd08e8be  app/zhiban/local/workspace.js
+e786fcd3510eabe5bb731846506a70f52f6997d68eaa9367acde5a2643c1e1a2  scripts/zhiban-local/verify-collection.ts
+b270dd05d7424245cd1b9b3716260a82be3b6d54a226191113eb94c2f58ea943  tests/zhiban/tutor/practice.test.ts
+650dfffc70159a8de2873d1b8ee2e005f0c667db863abc066afb3b0d30e0dca8  lib/zhiban/application/workspace/service.ts
+3b2240895854a2df1beecf8b5c9bd9beef775a1f443bc88ffc25866a06c80ad2  tests/zhiban/workspace/planning.test.ts
+23ef9c01de4351173c1ec54994367cda3ef40befd11670fd44dd49d9dcb44647  app/zhiban/local/tutor.css
+b2653c6c4ed935548abe31af63ff0860633ba319f61dc65fdc2f819504f07840  docs/v2/product-replanning/evidence/collection-browser.cjs
+f8c0b834611f4b29c6245e5c47ad547e818eb1d1cb793d2645040364ae6348e0  docs/v2/product-replanning/evidence/collection-pg16.sh

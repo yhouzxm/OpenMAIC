@@ -116,6 +116,8 @@ async function main() {
   for (const [path, name, type] of [
     ['/zhiban/ui-environment.css', 'ui-environment.css', 'text/css; charset=utf-8'],
     ['/zhiban/workspace.css', 'workspace.css', 'text/css; charset=utf-8'],
+    ['/zhiban/design-system.css', 'design-system.css', 'text/css; charset=utf-8'],
+    ['/zhiban/design-system.js', 'design-system.js', 'text/javascript; charset=utf-8'],
     ['/zhiban/admin-shell.js', 'admin-shell.js', 'text/javascript; charset=utf-8'],
     ['/zhiban/course-page.js', 'course-page.js', 'text/javascript; charset=utf-8'],
     ['/zhiban/workspace.js', 'workspace.js', 'text/javascript; charset=utf-8'],

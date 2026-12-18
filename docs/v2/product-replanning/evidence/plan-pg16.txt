@@ -1,0 +1,18 @@
+2026-12-12 · 本机临时 PG16 · 仅用于工作台 SQL 投影和新迁移检查
+在仅监听临时 Unix socket 的测试库，构造与读取字段相匹配的最小课程、选课、学习记录和评分结构，加载实际 0002_personal_schedule.sql，调用 WorkspacePgTransaction。并发覆盖另由 PG18 真实 HTTP 测试。此样本是数据库客户端耗时，不含网络、浏览器、Identity 及真实生产并发，不能视为全校容量。
+样本为一名学员在同一课程的 121 个开课班中分别有权查阅。原班 1 项，另 120 班每班 100 条选课和 10 项活动。每页取 50 项直至游标为空，按 ID 检查重复和漏项。教师同一课程 121 个开课班。以回滚销毁样本。以下均为单次耗时，不是多轮平均或提升承诺。
+--- perf (原查询、先分页、最终摘要，按顺序) ---
+PG16 schedule migration, write, conflict and cancellation PASS
+tasks pages 25 distinct 1201 ms 3896 bytes 840889
+work pages 3 distinct 121 ms 9 bytes 17795
+PG16 reduced schema projection scoped access, grant expiry, prerequisites, changed enrollment PASS
+--- perf2 (原查询、先分页、最终摘要，按顺序) ---
+PG16 schedule migration, write, conflict and cancellation PASS
+tasks pages 25 distinct 1201 ms 2270 bytes 840889
+work pages 3 distinct 121 ms 12 bytes 17795
+PG16 reduced schema projection scoped access, grant expiry, prerequisites, changed enrollment PASS
+--- perf3 (原查询、先分页、最终摘要，按顺序) ---
+PG16 schedule migration, write, conflict and cancellation PASS
+tasks pages 25 distinct 1201 ms 1887 bytes 884125
+work pages 3 distinct 121 ms 11 bytes 17795
+PG16 reduced schema projection scoped access, grant expiry, prerequisites, changed enrollment PASS

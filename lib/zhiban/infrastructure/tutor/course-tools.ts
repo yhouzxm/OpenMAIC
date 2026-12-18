@@ -1,7 +1,7 @@
 /** Read-only tools over exactly the selected, currently authorized fixed course source. */
 import { Type } from 'typebox';
 import type { AgentTool } from '@earendil-works/pi-agent-core';
-import type { TutorSource } from '../../domain/tutor/model';
+import { courseMatches, type TutorSource } from '../../domain/tutor/model';
 import { requireAcademic } from '../../domain/academic/model';
 export function courseSourceTools(input: {
   source: TutorSource;
@@ -61,14 +61,7 @@ export function courseSourceTools(input: {
         const now = await current(),
           q = (args as { query: string }).query.trim();
         requireAcademic(!!q && q.length <= 80);
-        const matches = [];
-        let start = 0;
-        while (matches.length < 6) {
-          const at = now.text.toLowerCase().indexOf(q.toLowerCase(), start);
-          if (at < 0) break;
-          matches.push({ offset: at, text: now.text.slice(Math.max(0, at - 120), at + 400) });
-          start = at + q.length;
-        }
+        const matches = courseMatches(now.text, q);
         return textResult({ title: now.title, matches });
       },
     },

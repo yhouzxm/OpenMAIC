@@ -6,6 +6,8 @@ import type { prepareProductionTeaching } from '../zhiban-deploy/verify-producti
 export async function verifyCourseSettings({
   browser,
   actors,
+  admin,
+  http,
   origin,
   tenant,
   trial,
@@ -24,7 +26,27 @@ export async function verifyCourseSettings({
     await expect(root.getByRole('heading', { name: '课程设置', exact: true })).toBeVisible();
     await expect(root.getByRole('heading', { name: '教学班配置', exact: true })).toBeVisible();
     await expect(root.getByText('开放', { exact: true })).toBeVisible();
-    await expect(root.locator('input, textarea, select')).toHaveCount(0);
+    const prompt = root.getByLabel('教师学习提示（师生可见）');
+    const endpoint = '/api/zhiban/tutor/' + tenant + '/offerings/' + trial.offeringId;
+    const current = async () =>
+      ((await http(endpoint + '?mode=TEACHER', teacher)).json as { policy: { revision: string } })
+        .policy.revision;
+    await expect(prompt).toBeEnabled();
+    const old = await current();
+    const text = '先观察，再说明依据。';
+    await prompt.fill(text);
+    await root.getByRole('button', { name: '保存教学设置' }).click();
+    await expect(root.getByText('教学设置已保存。')).toBeVisible();
+    const policy = (revision: string) => ({
+      type: 'SET_POLICY',
+      mode: 'TEACHER',
+      enabled: true,
+      guidance: '另一个修改',
+      revision,
+    });
+    assert.equal((await http(endpoint, teacher, policy(old))).status, 409);
+    const saved = await current();
+    assert.equal((await http(endpoint, actors[1], policy(saved))).status, 403);
     const base = `/zhiban/teacher/courses/${trial.courseId}`;
     const query = `?space=${tenant}&offering=${trial.offeringId}`;
     for (const [label, section] of [
@@ -40,6 +62,7 @@ export async function verifyCourseSettings({
     }
     await root.getByRole('button', { name: '刷新课程配置', exact: true }).click();
     await expect(root.getByRole('heading', { name: '课程信息', exact: true })).toBeVisible();
+    await expect(prompt).toHaveValue(text);
     const screenshots = process.env.ZHIBAN_SETTINGS_SCREENSHOTS;
     if (screenshots) await page.screenshot({ path: join(screenshots, 'course-settings.png') });
     await page.setViewportSize({ width: 390, height: 844 });
@@ -51,6 +74,28 @@ export async function verifyCourseSettings({
       });
     await root.getByRole('link', { name: '进入目录编排', exact: true }).click();
     await expect(page.getByRole('button', { name: '保存目录草稿', exact: true })).toBeVisible();
+    const revision = (
+      await admin.query(
+        'SELECT revision::text FROM zhiban_academic.courses WHERE tenant_id=$1 AND id=$2',
+        [tenant, trial.courseId],
+      )
+    ).rows[0].revision;
+    assert.equal(
+      (
+        await http('/api/zhiban/management/' + tenant + '/commands', actors[4], {
+          type: 'ASSIGN_COURSE_TEACHER',
+          id: trial.courseId,
+          revision,
+          ownerMembershipId: null,
+        })
+      ).status,
+      200,
+    );
+    assert.equal((await http(endpoint, teacher, policy(saved))).status, 403);
+    assert.equal(await current(), saved);
+    console.log(
+      'PASS teacher guidance saved and reloaded; stale, student and assigned tutor writes denied',
+    );
   } finally {
     await context.close();
   }

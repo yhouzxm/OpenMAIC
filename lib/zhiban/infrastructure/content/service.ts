@@ -1,3 +1,7 @@
+import { remainingContentSlots, visibleDrafts } from './visibility';
+import type { TemplateContent } from '../../application/workspace/assets';
+import type { AcademicContext } from '../../application/academic/service';
+import type { Draft } from './model';
 import { isLecture, readLecturePage } from '@/lib/zhiban/domain/content/lecture';
 import {
   interactivePolicy,
@@ -71,7 +75,8 @@ export class ContentService {
     const locator = resource
       ? (
           await c.query(
-            'SELECT created_by FROM zhiban_content.resources WHERE tenant_id=$1 AND id=$2 AND offering_id=$3',
+            'SELECT created_by FROM zhiban_content.resources r WHERE tenant_id=$1 AND id=$2 AND offering_id=$3' +
+              (await visibleDrafts(c)),
             [x.tenant, resource, x.offering],
           )
         ).rows[0]
@@ -298,7 +303,9 @@ export class ContentService {
         );
       rows = (
         await c.query(
-          'SELECT id FROM zhiban_content.resources WHERE tenant_id=$1 AND offering_id=$2 ORDER BY created_at,id LIMIT 101',
+          'SELECT id FROM zhiban_content.resources r WHERE tenant_id=$1 AND offering_id=$2' +
+            (await visibleDrafts(c)) +
+            ' ORDER BY created_at,id LIMIT 101',
           [x.tenant, x.offering],
         )
       ).rows;
@@ -1246,28 +1253,171 @@ export class ContentService {
         requireContent(old.length === 1 && old[0].intent_digest === intent, 'CONFLICT', 409);
         return { id: old[0].resource_id };
       }
-      const t = Date.now(),
-        d = content,
-        resource = v7();
-      await c.query(
-        "INSERT INTO zhiban_content.resources(tenant_id,id,offering_id,kind,policy_version,title,draft,state,revision,active_publication_id,last_publication_no,created_by,updated_by,created_at,updated_at) VALUES($1,$2,$3,'SLIDE_CONTENT',$8,$4,$5,'DRAFT',1,NULL,0,$6,$6,$7,$7)",
-        [
-          x.tenant,
-          resource,
-          x.offering,
-          d.title,
-          d,
-          x.member,
-          t,
-          'html' in content ? interactivePolicy : this.pngEnabled ? pngPolicy : 'content-text-v1',
-        ],
+      requireContent(
+        (await remainingContentSlots(c, x.tenant, x.offering)) > 0,
+        'INVALID_STATE',
+        409,
       );
-      const r = await this.row(c, x, resource, true),
-        co = await this.op(c, x, r, 'CREATE_CONTENT', key, intent, t, '1');
-      await this.audit(c, x, resource, co, 'CONTENT_CREATED', null, '1', t);
-      return { id: resource };
+      return this.insertDraft(c, x, content, key, intent, v7());
     });
   }
+  private async insertDraft(
+    c: PoolClient,
+    x: ContentContext,
+    content: Draft | InteractiveDraft,
+    key: string,
+    intent: string,
+    resource: string,
+  ) {
+    const t = Date.now(),
+      d = content;
+    await c.query(
+      "INSERT INTO zhiban_content.resources(tenant_id,id,offering_id,kind,policy_version,title,draft,state,revision,active_publication_id,last_publication_no,created_by,updated_by,created_at,updated_at) VALUES($1,$2,$3,'SLIDE_CONTENT',$8,$4,$5,'DRAFT',1,NULL,0,$6,$6,$7,$7)",
+      [
+        x.tenant,
+        resource,
+        x.offering,
+        d.title,
+        d,
+        x.member,
+        t,
+        'html' in content ? interactivePolicy : this.pngEnabled ? pngPolicy : 'content-text-v1',
+      ],
+    );
+    const r = await this.row(c, x, resource, true),
+      co = await this.op(c, x, r, 'CREATE_CONTENT', key, intent, t, '1');
+    await this.audit(c, x, resource, co, 'CONTENT_CREATED', null, '1', t);
+    return { id: resource };
+  }
+  // Scope this adapter to a single authenticated command. Never rehydrate a publication
+  // from a later teacher draft or retain Native data in a process-wide cache.
+  templateContent(native?: import('../authoring/snapshot').AuthoringSnapshots): TemplateContent {
+    const decks = new Map<string, Awaited<ReturnType<NonNullable<typeof native>['forReuse']>>>();
+    const snapshots = new Map<string, Draft | InteractiveDraft>();
+    const scope = (context: AcademicContext, offering: string) => ({
+      tenant: context.tenantId,
+      member: context.actorMembershipId,
+      handle: context.handle,
+      offering,
+    });
+    return {
+      verify: async (context, source, resource) => {
+        const p = await this.preview(scope(context, source), resource, 'published');
+        requireContent(
+          'publicationId' in p && typeof p.publicationId === 'string',
+          'INVALID_STATE',
+          409,
+        );
+        if (p.slides[0]?.elements[0]?.text?.startsWith('原生完整课件 · 来源 SHA256 ')) {
+          requireContent(native, 'UNAVAILABLE', 503);
+          const deck = await native.forReuse(scope(context, source), resource, p.publicationId);
+          decks.set(p.publicationId, deck);
+          return {
+            resource,
+            publication: p.publicationId,
+            version: Number(p.publicationNo),
+            title: p.title,
+            pages: deck.pages,
+            interactive: false,
+            native: true,
+          };
+        }
+        const slides = { title: p.title, slides: p.slides };
+        const data =
+          'html' in p && typeof p.html === 'string'
+            ? newInteractiveDraft(p.title, p.html)
+            : draft(slides);
+        snapshots.set(p.publicationId, data);
+        return {
+          resource,
+          publication: p.publicationId,
+          version: Number(p.publicationNo),
+          title: p.title,
+          pages: data.slides.length,
+          interactive: 'html' in data,
+        };
+      },
+      stage: async (context, source, target, items, key) => {
+        if (!items.length) return;
+        const x = scope(context, target);
+        await this.tx(x, null, 'CREATE_CONTENT', async (c) => {
+          for (const item of items) {
+            const auth = await this.authorize(c, scope(context, source), item.resource, 'READ');
+            requireContent(auth.canManageContent, 'FORBIDDEN', 403);
+            const deck = decks.get(item.publication);
+            const content = deck ? await deck.pin(x) : snapshots.get(item.publication);
+            requireContent(content, 'INVALID_STATE', 409);
+            // New upload ids are necessary because the original Content ACL binds
+            // uploads to one resource. Canvas-local rich-text refs stay local.
+            const images: {
+              id: string;
+              bytes: Buffer;
+              digest: string;
+              width: number;
+              height: number;
+            }[] = [];
+            for (const slide of content.slides) {
+              if (!deck) slide.id = v7();
+              for (const element of slide.elements) {
+                if (!element.assetId) continue;
+                const upload = (
+                  await c.query(
+                    `SELECT u.bytes,u.byte_digest FROM zhiban_content.png_publication_refs f
+                 JOIN zhiban_content.publications p ON (p.tenant_id,p.bridge_generation_id,p.resource_id)=(f.tenant_id,f.generation_id,f.resource_id)
+                 JOIN zhiban_content.png_uploads u ON (u.tenant_id,u.resource_id,u.id)=(f.tenant_id,f.resource_id,f.upload_id)
+                 WHERE f.tenant_id=$1 AND p.id=$2 AND p.resource_id=$3 AND f.asset_binding_id=$4 AND f.element_id=$5`,
+                    [x.tenant, item.publication, item.resource, element.assetId, element.id],
+                  )
+                ).rows[0];
+                requireContent(upload && this.pngEnabled, 'INVALID_STATE', 409);
+                const checked = validatePng(upload.bytes);
+                requireContent(checked.digest === upload.byte_digest, 'UNAVAILABLE', 503);
+                element.assetId = v7();
+                images.push({
+                  id: element.assetId,
+                  bytes: upload.bytes,
+                  digest: checked.digest,
+                  width: checked.width,
+                  height: checked.height,
+                });
+              }
+            }
+            await this.insertDraft(
+              c,
+              x,
+              content,
+              'template:' + key + ':' + item.publication,
+              hash(canonical(content)),
+              item.id,
+            );
+            for (const image of images)
+              await c.query(
+                'INSERT INTO zhiban_content.png_uploads VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)',
+                [
+                  x.tenant,
+                  image.id,
+                  item.id,
+                  x.member,
+                  hash(key + image.id),
+                  image.digest,
+                  image.bytes,
+                  image.width,
+                  image.height,
+                  Date.now(),
+                ],
+              );
+            await c.query('INSERT INTO zhiban_curriculum.template_stages VALUES($1,$2)', [
+              x.tenant,
+              item.id,
+            ]);
+          }
+        });
+      },
+    };
+  }
+
+  // Before the additive migration there are no staged resources. Once installed,
+  // both direct reads/writes and collection queries must see the Academic receipt.
   async execute(x: ContentContext, value: any, key: string) {
     const raw = command(value);
     const interactiveCommand = ['CREATE_INTERACTIVE', 'SAVE_INTERACTIVE'].includes(raw.type);

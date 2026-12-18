@@ -1,0 +1,35 @@
+PASS week-old draft recoverable before deadline and labeled expired after deadline
+PASS study marker stale conflict, privacy, feedback re-open and closure, no formal extension
+PG16 PASS assigned tutor can read but cannot author templates; removed tutor loses list and reply access
+PG16 PASS evidence frozen at teacher closure despite a later submission
+PASS withdrawal, new enrollment period, teacher queue and event immutability
+PG16 PASS learner 0002 + 0003, scoped opening/reply/adoption/closure, duplicate, grant, premature close, append-only and tenant RLS
+PASS UI fixture only: new publication, out-of-range page, valid resume, stale write
+PASS UI fixture only: second catalog page, remediation priority, notebook links, removal and source failure
+PASS HTTP directory phone password login, ambiguous/shared/revoked identities, and restricted ACL
+PASS verified mobile login, +86 normalization, and password verification
+SMS_RECOVERY_PG16_PASS
+PASS scoped read, published feedback only, other role and institution refusal
+PASS original chapter return and throttled text view
+PASS text-only deep link and switch back to published body
+PASS disconnected draft not reported as success, reconnect and retry
+PASS published last page mobile to desktop
+PASS mobile bookmark to desktop, voluntary issue, peer isolation, staff reply race, closure
+PASS updated submission does not inherit prior feedback
+PASS quiz projection, personal plan CAS, cancellation tombstone, scope and official deadline conflict
+PASS transient identity 503 retry preserves original URL
+PASS authorized all-domain schedule read, PBL deadline, classroom window and links
+PASS mobile guide skip/re-entry, feedback receipt and authorized reading step
+PASS short preparation, private support preview and discard
+PASS personal schedule browser 375
+PASS personal schedule browser 1366
+PASS quiz deep link and authorized chapter reading
+PASS mobile task plan, local intent filters, teacher review and return, published feedback
+PASS linked student numbers are distinct task scopes, read-only lease and revocation
+PASS cross-class latest submission replacement and stale grading target refusal
+PASS version change, withdrawal, rejoining without carrying over drafts
+PASS nonempty published remediation and laboratory records, mobile schedule and original detail links
+PASS second page, isolation, stale draft, deadline, mobile and desktop, feedback, queue, new version, withdrawal
+PASS cross-course scoped dashboards
+ Test Files  25 passed (25)
+      Tests  358 passed (358)

@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { digest, tutorCommand } from '../../../lib/zhiban/domain/tutor/model';
+import { courseMatches, digest, tutorCommand } from '../../../lib/zhiban/domain/tutor/model';
 const id = '01a16369-cdf8-74e7-81b3-7309da52f77e';
 describe('course tutor closed input boundary', () => {
   it('refuses client authority, history, tools and provider overrides', () => {
@@ -64,4 +64,11 @@ describe('explicit AI companion capability', () => {
     expect(() => tutorCommand({ ...legacy, peerEnabled: 'true' })).toThrow();
     expect(() => tutorCommand({ ...legacy, mode: 'STUDENT', peerEnabled: true })).toThrow();
   });
+});
+
+it('finds only literal course terms, returns bounded snippets and stable offsets', () => {
+  expect(courseMatches('仪表.A*读数', '.a*')).toEqual([{ offset: 2, text: '仪表.A*读数' }]);
+  expect(courseMatches('x'.repeat(920), 'x')).toHaveLength(6);
+  expect(courseMatches('a'.repeat(1200) + '读数', '读数')[0].text.length).toBe(122);
+  expect(() => courseMatches('hidden', ' ')).toThrow();
 });

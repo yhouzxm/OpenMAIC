@@ -1,4 +1,4 @@
-/* Teacher read-only projection; no management commands or Identity directory access. */
+/* Teacher settings reuse the existing course-scoped policy command. */
 (async () => {
   const shell = window.zhibanCoursePage;
   if (!shell || !(await shell.ready)) return;
@@ -44,7 +44,11 @@
       return panel;
     }
     const open = info.status === 'OPEN';
-    const status = el('span', open ? '开放' : '关闭', 'course-status' + (open ? ' is-open' : ''));
+    const courseStatus = el(
+      'span',
+      open ? '开放' : '关闭',
+      'course-status' + (open ? ' is-open' : ''),
+    );
     const overview = el('div', undefined, 'course-settings-overview');
     overview.append(
       facts('课程信息', [
@@ -61,9 +65,178 @@
           ['教学班容量', info.capacity],
           ['教学班配置版本', info.revision],
         ],
-        status,
+        courseStatus,
       ),
     );
+    const policyPanel = el('section', undefined, 'course-settings-panel course-policy-editor');
+    policyPanel.append(el('h3', 'AI 学习支持'));
+    const form = el('form', undefined, 'course-policy-form');
+    const enabled = el('input'),
+      peer = el('input'),
+      guidance = el('textarea');
+    enabled.type = peer.type = 'checkbox';
+    guidance.maxLength = 2000;
+    guidance.rows = 4;
+    const field = (name, input) => {
+      const label = el('label', name);
+      input.setAttribute('aria-label', name);
+      label.append(input);
+      form.append(label);
+    };
+    field('启用本教学班 AI 辅导', enabled);
+    field('启用 AI 学习伙伴', peer);
+    field('教师学习提示（师生可见）', guidance);
+    const status = el('p', '正在读取教学设置…', 'course-settings-note');
+    status.setAttribute('role', 'status');
+    const save = el('button', '保存教学设置', 'button primary');
+    save.type = 'submit';
+    const reload = el('button', '重新读取', 'button secondary');
+    reload.type = 'button';
+    const actions = el('div', undefined, 'course-policy-actions');
+    actions.append(save, reload);
+    form.append(
+      el('p', '关闭后无法继续提问，已有私人对话仍由本人查看。保存设置不会生成内容。', 'muted'),
+      actions,
+    );
+    policyPanel.append(form, status);
+    let policy,
+      changed = false,
+      stopped = false,
+      busy = false,
+      pending;
+    const controller = new AbortController();
+    const setDirty = (dirty) => {
+      changed = dirty;
+      shell.setDirty('course-policy', dirty, root);
+    };
+    const disable = () => {
+      for (const input of [enabled, peer, guidance, save])
+        input.disabled = busy || !policy || stopped;
+      peer.disabled ||= policy?.peer_enabled === undefined;
+      reload.disabled = busy || stopped;
+      if (pending) {
+        enabled.disabled = peer.disabled = guidance.disabled = reload.disabled = true;
+        save.disabled = stopped;
+      }
+      save.textContent = pending ? '重试同一保存' : '保存教学设置';
+    };
+    const endpoint = '/api/zhiban/tutor/' + tenant + '/offerings/' + offering;
+    async function request(body, key) {
+      const headers = { 'x-zhiban-request': 'identity-v1' };
+      const signal = AbortSignal.any([controller.signal, AbortSignal.timeout(12000)]);
+      if (body) {
+        const proof = await fetch('/api/zhiban/identity/csrf', {
+          headers,
+          signal,
+          cache: 'no-store',
+        });
+        if (!proof.ok) throw Object.assign(Error('会话已变化，请重新登录。'), { definitive: true });
+        headers['x-zhiban-csrf'] = (await proof.json()).csrfToken;
+        headers['x-zhiban-command'] = key;
+        headers['content-type'] = 'application/json';
+      }
+      const response = await fetch(endpoint + (body ? '' : '?mode=TEACHER'), {
+        headers,
+        signal,
+        cache: 'no-store',
+        method: body ? 'POST' : 'GET',
+        ...(body ? { body: JSON.stringify(body) } : {}),
+      });
+      const data = await response.json();
+      if (!response.ok)
+        throw Object.assign(
+          Error(
+            response.status === 409
+              ? '设置已被更新，请重新读取后修改。'
+              : [401, 403].includes(response.status)
+                ? '当前会话或责任教师权限已变化，请返回我的课程。'
+                : '教学设置暂不可用，请稍后重试。',
+          ),
+          { definitive: response.status >= 400 && response.status < 500 },
+        );
+      return data;
+    }
+    async function loadPolicy() {
+      const data = await request();
+      if (stopped) return;
+      if (data.canManageContent !== true) {
+        policy = undefined;
+        status.textContent = '只有本课程责任教师可以修改教学设置。';
+        return;
+      }
+      policy = data.policy;
+      enabled.checked = policy.enabled;
+      peer.checked = policy.peer_enabled === true;
+      guidance.value = policy.guidance;
+      setDirty(false);
+      status.textContent =
+        '已读取当前设置。' +
+        (data.capability?.ready ? '' : '尚无可用模型，启用后仍需完成模型配置才能提问。');
+    }
+    reload.onclick = async () => {
+      if (changed && !confirm('重新读取会放弃尚未保存的设置，是否继续？')) return;
+      busy = true;
+      disable();
+      try {
+        await loadPolicy();
+      } catch (error) {
+        if (!stopped) status.textContent = error.message;
+      } finally {
+        busy = false;
+        disable();
+      }
+    };
+    form.oninput = () => {
+      setDirty(true);
+      status.textContent = '有未保存的教学设置。';
+    };
+    form.onsubmit = async (event) => {
+      event.preventDefault();
+      if (busy || !policy || stopped) return;
+      pending ||= {
+        key: crypto.randomUUID(),
+        body: {
+          type: 'SET_POLICY',
+          mode: 'TEACHER',
+          revision: policy.revision,
+          enabled: enabled.checked,
+          guidance: guidance.value,
+          ...(policy.peer_enabled !== undefined ? { peerEnabled: peer.checked } : {}),
+        },
+      };
+      busy = true;
+      disable();
+      status.textContent = '正在保存教学设置…';
+      try {
+        await request(pending.body, pending.key);
+        pending = undefined;
+        setDirty(false);
+        await loadPolicy();
+        if (!stopped) status.textContent = '教学设置已保存。';
+      } catch (error) {
+        if (error.definitive) pending = undefined;
+        if (!stopped)
+          status.textContent = error.message + (pending ? ' 保存结果待确认，请重试同一保存。' : '');
+      } finally {
+        busy = false;
+        disable();
+      }
+    };
+    window.addEventListener(
+      'pagehide',
+      () => {
+        stopped = true;
+        controller.abort();
+      },
+      { once: true },
+    );
+    root.append(policyPanel, overview);
+    disable();
+    void loadPolicy()
+      .catch((error) => {
+        if (!stopped) status.textContent = error.message;
+      })
+      .finally(disable);
     const tools = el('section', undefined, 'course-settings-panel');
     const toolHeading = el('h3', '教学设置');
     toolHeading.id = 'course-settings-tools';
@@ -88,8 +261,11 @@
     }
     tools.append(toolHeading, nav);
     root.append(
-      overview,
-      el('p', '教务基础信息与任教安排由机构管理员维护。', 'course-settings-note'),
+      el(
+        'p',
+        '课程名称、编号、学期和任教安排由机构管理员维护；本页教学设置由责任教师保存。',
+        'course-settings-note',
+      ),
       tools,
     );
     return;

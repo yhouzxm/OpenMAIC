@@ -1,0 +1,58 @@
+R5 / 2026-12-18 / isolated technical verification only, synthetic accounts, no model calls
+Observed browser error 503 identity in first PG18 run (exit 0). Not reproduced in either rerun. Cause unknown.
+PG18_V1 node scripts/zhiban-deploy/run-production-tool.cjs verify-install --side-by-side --r5-recovery
+Teacher 1440x850, learner 375x850. PASS lines are milestones, not individual tests.
+PASS teacher browser design + publication, fixed source, model off and human fallback
+PASS absence relief, denied peer, stale reference refused, voluntary replacement without confirmation
+PASS concurrent claim, replay, objection, supplement, mobile handover, no proxy confirmation
+PASS mobile schedule, evidence amendment, comparison, teacher selection and withdrawn thread
+PASS independent study, refusal, concurrent correction, teacher suggestion, decline and mobile adoption
+PASS delayed transfer owner and early access denial
+PASS teacher support, two confirmations, evaluation and resubmission, revision contrast, private transfer
+PASS prior and subsequent work, review, independent observation, consent isolation, CSV, withdrawal and rejected replay
+PASS R5 mobile + desktop: prior review, pause invalidation, revised plan, persistent difficulty, teacher approved change, missing report and submission, peer denied
+PASS independent design draft, pinned group, source change, teacher revocation, enrollment withdrawal, class and tenant isolation
+PASS R5 private recovery, intervention comparison and withdrawal (model disabled)
+exit=0 failures=0 skipped=0 in selected non-model journey
+bash docs/v2/product-replanning/evidence/recovery-pg16.sh
+PASS PG16 scoped handover to support, non-disclosure, self-report, no premature review, subsequent work and teacher review
+PASS PG16 restricted research, unknown evidence, strategy version, stop/restart, correction, refusal, scoped observations, reviewed export and withdrawal
+PASS PG16 scoped course author, group ownership, replay, CAS, handoff and accept, no proxy confirmation, withdrawal and tenant RLS
+exit=0
+bash docs/v2/product-replanning/evidence/r5-trend-pg16.sh
+PASS PG16 trend SQL only: one late group work, distinct request, deadline equality, pinned version, null deadline, window, offering and tenant
+exit=0
+vitest run --maxWorkers=2 tests/zhiban/{pbl,concept,learner,remediation,ema,risk}
+
+ RUN  v4.1.8 /home/zxm/openmaic/zhiban
+
+
+ Test Files  12 passed (12)
+      Tests  46 passed (46)
+   Start at  13:15:04
+   Duration  10.35s (transform 3.58s, setup 2.47s, import 6.78s, tests 1.99s, environment 7ms)
+
+exit=0 failed=0 skipped=0
+tsc --noEmit -p [temporary config] {"extends": "./tsconfig.json", "compilerOptions": {"incremental": false, "typeRoots": ["./node_modules/@types"], "types": ["node"]}, "include": ["./lib/zhiban/infrastructure/production/application.ts", "./scripts/zhiban-deploy/verify-production-install.ts", "./types/**/*.d.ts", "./next-env.d.ts", "./tests/zhiban/pbl/cooperation.test.ts", "./tests/zhiban/pbl/cooperation.test.ts", "./tests/zhiban/pbl/study.test.ts", "./tests/zhiban/pbl/support-routing.test.ts", "./tests/zhiban/pbl/support.test.ts", "./tests/zhiban/pbl/model.test.ts", "./tests/zhiban/pbl/recovery.test.ts"]}
+exit=0
+eslint lib/zhiban/domain/pbl/recovery.ts lib/zhiban/infrastructure/pbl/postgres/support.ts lib/zhiban/domain/pbl/study.ts app/zhiban/local/pbl.js app/zhiban/local/pbl-study.js scripts/zhiban-deploy/verify-production-install.ts scripts/zhiban-local/verify-pbl-cooperation.ts lib/zhiban/domain/pbl/support-routing.ts tests/zhiban/pbl/{recovery,study}.test.ts
+exit=0
+node --check pbl.js and pbl-study.js exit=0
+risk PASS prior module hashes matched 6 of 6 changed/absent []
+learner PASS prior module hashes matched 5 of 6 changed/absent ['transaction.ts']
+concept PASS prior module hashes matched 6 of 6 changed/absent []
+remediation PASS prior module hashes matched 5 of 5 changed/absent []
+ema PASS prior module hashes matched 6 of 6 changed/absent []
+5d1a5d9ed9a5a17586757223a3b94c901f07b391781f11c6b84ccd1458a5a036  lib/zhiban/domain/pbl/recovery.ts
+8f5dcd03202f90d747f220488f97c2b65c6071485b7710b88cb9d2a1fa3005fc  lib/zhiban/infrastructure/pbl/postgres/support.ts
+6fe8501759555016f2371c76b1dec65961bdc783d930c4386c63056ef49a55ff  lib/zhiban/domain/pbl/study.ts
+49cd0753b54d90d65d12051cae66eb1f41b8a7e736e28788abe5a3c36c2c9f92  app/zhiban/local/pbl.js
+ac5e9a1d0956af7531b60d3cef421aa7a2fb031fc09f59174e40d1648caf9e4e  app/zhiban/local/pbl-study.js
+322bf25043ff651215d1fee99dd571b80415aaf112576e39b6bf15d646fa98ec  scripts/zhiban-deploy/verify-production-install.ts
+966ac5cb42b4a27275b77eb4ded6e1e3ac0133a975eaa32e9cf8c16b79720953  scripts/zhiban-local/verify-pbl-cooperation.ts
+41208a78458ffe708f0afd725ddbcbcfb2a26a4a08b35acccd70a28fa930c770  lib/zhiban/domain/pbl/support-routing.ts
+4a94a73fafdc35179001ea0a839651bccf00991726674a0353be6e35673e16ec  tests/zhiban/pbl/recovery.test.ts
+9d2db9cff1c6071dffdee790b4b5e7c7a898a37d69fa02485933604625d602c8  tests/zhiban/pbl/study.test.ts
+a2df00a456669d5b5981d251d437f24a2aa2adda2dbd5e3f42f72709407324ed  app/zhiban/local/pbl.css
+a0287cba0e460b394f4348d38f10d23ae77f78737c9f7c776a789e723e61280a  docs/v2/product-replanning/evidence/recovery-pg16.sh
+34ae46c2bbd5207a85ee25624700fcb24882e01307f986ac4505dcc1b78ee4ff  docs/v2/product-replanning/evidence/r5-trend-pg16.sh

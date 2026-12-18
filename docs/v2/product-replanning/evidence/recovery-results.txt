@@ -1,0 +1,36 @@
+PASS PG16 scoped handover to support, non-disclosure, self-report, no premature review, subsequent work and teacher review
+PASS PG16 restricted research, unknown evidence, strategy version, stop/restart, correction, refusal, scoped observations, reviewed export and withdrawal
+PASS PG16 scoped course author, group ownership, replay, CAS, handoff and accept, no proxy confirmation, withdrawal and tenant RLS
+PG18 run 1 / incomplete
+PASS teacher browser design + publication, fixed source, model off and human fallback
+PASS concurrent claim, replay, objection, supplement, mobile handover, no proxy confirmation
+PASS independent study, refusal, concurrent correction, teacher suggestion, decline and mobile adoption
+Single AI 17805
+Guidance attempt [ 'AI', 'UNAVAILABLE' ]
+Guidance attempt [ 'UNAVAILABLE' ]
+Guidance attempt [ 'AI', 'UNAVAILABLE' ]
+PASS teacher support, two confirmations, evaluation and resubmission, revision contrast, private transfer
+PASS prior and subsequent work, review, independent observation, consent isolation, CSV, withdrawal and rejected replay
+PG18 run 2 / incomplete
+PASS teacher browser design + publication, fixed source, model off and human fallback
+PASS concurrent claim, replay, objection, supplement, mobile handover, no proxy confirmation
+PASS independent study, refusal, concurrent correction, teacher suggestion, decline and mobile adoption
+Single UNAVAILABLE PROVIDER 20604
+Guidance attempt [ 'SUBJECT:UNAVAILABLE:PROVIDER:23461' ]
+Guidance attempt [ 'SUBJECT:AI::9351', 'COACH:UNAVAILABLE:PROVIDER:20424' ]
+Guidance attempt [ 'SUBJECT:AI::24140', 'COACH:UNAVAILABLE:PROVIDER:20420' ]
+PASS teacher support, two confirmations, evaluation and resubmission, revision contrast, private transfer
+PASS prior and subsequent work, review, independent observation, consent isolation, CSV, withdrawal and rejected replay
+PG18 run 3 / verified
+PASS teacher browser design + publication, fixed source, model off and human fallback
+PASS concurrent claim, replay, objection, supplement, mobile handover, no proxy confirmation
+PASS independent study, refusal, concurrent correction, teacher suggestion, decline and mobile adoption
+Single AI null 3028
+Guidance attempt [ 'SUBJECT:AI::2759', 'COACH:AI::2358' ]
+Guidance SUBJECT AI glm-5.3 3028 1 false
+Guidance SUBJECT AI glm-5.3 2759 1 false
+Guidance COACH AI glm-5.3 2358 1 true
+PASS teacher support, two confirmations, evaluation and resubmission, revision contrast, private transfer
+PASS prior and subsequent work, review, independent observation, consent isolation, CSV, withdrawal and rejected replay
+PASS independent design draft, pinned group, source change, teacher revocation, enrollment withdrawal, class and tenant isolation
+PASS PBL handover, guided practice and transfer

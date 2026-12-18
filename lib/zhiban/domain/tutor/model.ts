@@ -95,3 +95,16 @@ export function tutorCommand(input: unknown): TutorCommand {
   if (c.type === 'ASK') c.message = tutorText(c.message, 2000);
   return c as unknown as TutorCommand;
 }
+
+// Shared literal search. UTF-16 offsets refer to the exact authorized text.
+export function courseMatches(text: string, raw: string) {
+  const query = tutorText(raw, 80);
+  const matches: { offset: number; text: string }[] = [];
+  const pattern = new RegExp(query.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'giu');
+  for (const hit of text.matchAll(pattern)) {
+    const offset = hit.index;
+    matches.push({ offset, text: text.slice(Math.max(0, offset - 120), offset + 400) });
+    if (matches.length === 6) break;
+  }
+  return matches;
+}

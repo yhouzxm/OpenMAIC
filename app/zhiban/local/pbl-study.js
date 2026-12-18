@@ -128,6 +128,26 @@
       notice = el('p', '', 'pbl-error');
       notice.setAttribute('role', 'alert');
       host.append(notice);
+      if (data.restricted) {
+        host.append(el('p', '当前没有可管理的研究轮次，课程学习与教学支持照常。'));
+        return;
+      }
+      const axes = {
+        GOAL: '恢复安排',
+        CONTINUITY: '中断自述',
+        RESUME: '恢复自述',
+        ATTEMPT: '尝试说明',
+        HELP: '主动求助',
+        STRATEGY: '采用的策略版本、指导与复核',
+        TEAM: '异步交接',
+        TRANSFER: '迁移说明',
+      };
+      const conditions = {
+        USUAL: '常规教学',
+        SINGLE: '单角色',
+        SEQUENCE: '多角色接续',
+        PERSONAL: '个性化支持',
+      };
       const teacher = data.mode === 'TEACHER',
         s = data.study;
       if (data.studies.length > 1) {
@@ -181,6 +201,43 @@
         form.append(
           el('p', '前后测使用同一版题目，按1–5分作答；条目总分用于本轮观察性比较。', 'pbl-note'),
         );
+        const plan = el('fieldset');
+        form.append(plan);
+        plan.append(
+          el('legend', '本轮观察方案'),
+          el(
+            'p',
+            '创建者为本轮负责人。选择观察口径，不自动改变分组或教学待遇。变更请另开一轮并重新征得同意。',
+          ),
+        );
+        const version = labelled(plan, '方案版本', field('方案版本', 'v1'));
+        const scope = labelled(
+          plan,
+          '纳入条件和样本范围',
+          field('纳入条件和样本范围', '', 'textarea'),
+        );
+        const retention = labelled(
+          plan,
+          '数据保留及撤回处理',
+          field('数据保留及撤回处理', '', 'textarea'),
+        );
+        const limits = labelled(
+          plan,
+          '分析方法、局限和成果边界',
+          field('分析方法、局限和成果边界', '', 'textarea'),
+        );
+        for (const f of [version, scope, retention, limits]) f.required = true;
+        const condition = select(plan, '观察条件', Object.entries(conditions));
+        plan.append(el('p', '选取获准的观察维度（至少一项）'));
+        const dimensions = Object.entries(axes).map(([k, v]) => [k, check(plan, v)]);
+        const valid = () =>
+          dimensions[0][1].setCustomValidity(
+            dimensions.some(([, n]) => n.checked) ? '' : '请选择至少一项观察维度',
+          );
+        plan.addEventListener('change', valid);
+        valid();
+        const approved = check(plan, '已按获批方案核对研究范围、工具和授权条件');
+        approved.required = true;
         const questions = el('div'),
           items = [];
         form.append(questions);
@@ -231,6 +288,15 @@
         form.append(plus);
         save(form, '创建研究轮次', () => ({
           type: 'CREATE_STUDY',
+          plan: {
+            version: version.value,
+            dimensions: dimensions.filter(([, n]) => n.checked).map(([k]) => k),
+            condition: condition.value,
+            scope: scope.value,
+            retention: retention.value,
+            limits: limits.value,
+            approved: approved.checked,
+          },
           id: group,
           revision: data.projectRevision,
           title: title.value,
@@ -255,6 +321,26 @@
         el('p', s.invitation, 'pbl-note'),
         el('p', s.instrument, 'pbl-note'),
       );
+      if (s.plan) {
+        const p = s.plan;
+        host.append(
+          el('h4', '方案 ' + p.version + ' · ' + conditions[p.condition]),
+          el('p', p.scope),
+          el('p', '观察内容 · ' + p.dimensions.map((k) => axes[k]).join('、')),
+          el('p', p.retention),
+          el('p', p.limits),
+          el('p', '不包含私人对话、求助正文和作品原文。未观察到的项目留空，不能据此推断个人能力。'),
+        );
+        if (teacher)
+          host.append(
+            el(
+              'p',
+              '导出字段 · ' +
+                p.dimensions.map((k) => k + ' ' + axes[k]).join('，') +
+                '。计数按本人事件，策略按采用顺序记录。指导按成功生成步数区分，复核按人工记录。',
+            ),
+          );
+      }
       if (teacher) {
         if (s.phase === 'PRE') {
           const form = el('form');
@@ -322,7 +408,7 @@
           el('h4', '当前研究数据'),
           el(
             'p',
-            `自愿参与 ${data.consented} 人，已退出 ${data.withdrawn} 人。下表人数已排除退出者。`,
+            `自愿参与 ${data.consented} 人，明确拒绝 ${data.declined} 人，已退出 ${data.withdrawn} 人。下表人数已排除退出者。`,
             'pbl-note',
           ),
         );
@@ -333,6 +419,7 @@
             '人数／小组数',
             '前测／后测',
             '配对人数',
+            '仅前测／仅后测／两次均缺',
             '配对均值前／后',
             '平均变化',
             '有共同作品人数',
@@ -346,6 +433,7 @@
             `${row.participants}／${row.clusters}`,
             `${row.pre}／${row.post}`,
             row.paired,
+            `${row.preOnly}／${row.postOnly}／${row.neither}`,
             `${row.meanPre ?? '—'}／${row.meanPost ?? '—'}`,
             row.meanChange,
             row.submitted,
@@ -430,7 +518,7 @@
           datasetDigest: data.datasetDigest,
           message: message.value,
         }));
-        if (s.phase !== 'CANCELLED')
+        if (s.phase !== 'CANCELLED' && data.review && !data.review.stale)
           act(
             '导出去标识研究数据',
             async () => {
@@ -459,12 +547,31 @@
           host.append(el('p', '你已退出本轮研究，后续分析与导出将排除你的记录。'));
           return;
         }
+        if (p.declined) {
+          host.append(el('p', '本轮已选择不参加。课程学习和求助照常。'));
+          return;
+        }
         if (!p.consented) {
           if (data.arm)
             host.append(el('p', '本小组研究安排 ' + armNames[data.arm.arm], 'pbl-note'));
           if (p.canJoin) {
             const form = el('form');
             host.append(form);
+            act(
+              '本轮不参加',
+              async () => {
+                if (!confirm('确认本轮不参加？不影响教学支持。')) return;
+                await send({
+                  type: 'STUDY_DECLINE',
+                  id: group,
+                  study: s.id,
+                  revision: s.phaseRevision,
+                  armRevision: data.arm.revision,
+                });
+                await reload();
+              },
+              host,
+            );
             const consent = check(form, '我已阅读参与说明，自愿参加本轮研究');
             consent.required = true;
             save(form, '自愿参加', () => ({

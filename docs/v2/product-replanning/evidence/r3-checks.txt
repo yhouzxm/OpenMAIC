@@ -1,0 +1,61 @@
+2026-12-15 PG18_V1 verify-install --side-by-side --knowledge (exit 0)
+PASS Native publications and scanned attachment
+PASS native workbench snapshot adopted with image
+Catalog true 7 1
+PASS native slide 2, fixed asset title only
+Retrieval ms 689 sources [
+  [ '现场操作指南', 1, '第 1 页 · 第 1 段' ],
+  [ '操作示范', 1, '第 1 页 · 第 1 段' ],
+  [ '交接记录表', 1, '解析文本 · 第 1 段' ]
+]
+PASS synonyms, exact page, three sources, exclusions, conflict, model-off, planner and prep authorization
+Teacher draft AI glm-5.3 1 11368
+PASS private note, class/tenant denial, CAS, four draft types, manual review and simulated decision
+PASS mobile released unit, personal note and offline text
+PASS same-page move to original practice
+Practice model AI glm-5.3 7503 1
+PASS grounded scaffold AI 讲解 · glm-5.3
+PASS R3 private strategy and reflection, staged guidance withdrawn, separate transfer, late hint rejected
+PASS browser opt-in, corrected cause, practice, transfer, schedule, early denial, CAS, cancellation and reschedule
+Model AI glm-5.3 1 4033 198 synthetic-match true
+PASS approved priority, concurrent publish, private draft separation
+HTTP 503 csrf
+PASS mobile student goal recall, authorized source, optional hint and transfer exercise
+PASS student planner suggestion to chapter references
+PASS current identity archive and attainment query
+PASS browser author review, mobile student retrieval, original publication
+PASS unit stale after republishing and private notes flagged
+PASS preparation rejects stale source and stores verified version with generation run
+PASS draft isolation, replacement, stale citation, review, retraction, revoked users
+PASS tutor assignment without editorial access, class assignment ended, enrollment withdrawn and both collections denied
+PASS course knowledge, citations, review and revocation
+PG16, Chromium fixtures and lint
+PASS voluntary personal strategy, reflection, teacher/peer/summary exclusion, stale update and restart
+PASS PG16 teacher authorization, private enrollment, replay, delayed gate, pause/resume, restart, mode, unlink, history RLS
+PASS tutor hints, source conflict, local scratchpad, independent return 390
+PASS tutor hints, source conflict, local scratchpad, independent return 1440
+PASS four activity hint modes, close and no automatic handoff 390
+PASS four activity hint modes, close and no automatic handoff 1440
+PASS affected ESLint
+PASS targeted TypeScript --noEmit
+
+ RUN  v4.1.8 /home/zxm/openmaic/zhiban
+
+
+ Test Files  14 passed (14)
+      Tests  117 passed (117)
+   Start at  20:24:37
+   Duration  53.25s (transform 18.36s, setup 2.26s, import 30.36s, tests 55.88s, environment 8.61s)
+
+SHA256
+7bc94157369303511804b352801b18365952a6252d659a1c72144c1d3cb91506  app/zhiban/local/tutor.js
+8f6991627ea9e309580fdecd65ffaca7448133641404c4ceb1628bac8074ccfe  app/zhiban/local/workspace.js
+fcb27d754d21577ea155dae93ac6c016d842bae285959ab6f892859c00c57072  lib/zhiban/domain/tutor/practice.ts
+97f220e5515b14b7e0b6df7e851ecbb6b8fd3a8542c01903516cc93e9d8373b2  lib/zhiban/application/tutor/service.ts
+758a3bb00832af1e7288df149232eeeda06f58e6df09a323b292f77621b4b070  scripts/zhiban-local/verify-knowledge.ts
+3391439456ce81e021769522b74b9eaa8540ba4837bb738e9f308e6a4371e936  tests/components/roundtable-reference-send.test.ts
+f2774427f7ed4729ded81592988cb208d3c9a5d650718a672d0b9bcadbe4f10a  tests/zhiban/multimodal/lifecycle.test.ts
+65e9907a942c043c79576d4675d32c45d07e86439b9faf5338bab40425d35757  tests/zhiban/tutor/practice.test.ts
+1cfe4ef8e2b97e6b89fd5391d14a64b239c4bfbd5aa7ae57a2db96da7b865f5d  docs/v2/product-replanning/evidence/r3-activity-browser.sh
+af55c31a05e374239de458a5aeb5794675abb7eb83208852cf9d11438f4cc17a  docs/v2/product-replanning/evidence/r3-hints-browser.sh
+893e27b440d9052f8f2eb7a2c18686c31d8112f2737c6fa1edd73251200e3245  docs/v2/product-replanning/evidence/r3-practice-pg16.sh

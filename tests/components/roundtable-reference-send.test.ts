@@ -4,10 +4,16 @@ import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const audio = vi.hoisted(() => ({
+  onError: undefined as ((message: string) => void) | undefined,
   onTranscription: undefined as ((text: string) => void) | undefined,
 }));
+vi.mock('@/lib/hooks/use-asr-available', () => ({ useASRAvailable: () => true }));
 vi.mock('@/lib/hooks/use-audio-recorder', () => ({
-  useAudioRecorder: (options: { onTranscription: (text: string) => void }) => {
+  useAudioRecorder: (options: {
+    onError: (message: string) => void;
+    onTranscription: (text: string) => void;
+  }) => {
+    audio.onError = options.onError;
     audio.onTranscription = options.onTranscription;
     return {
       isRecording: false,
@@ -40,6 +46,25 @@ describe('reference rejection preserves the question composer', () => {
     act(() => root.unmount());
     container.remove();
     vi.unstubAllGlobals();
+  });
+
+  it('allows a text question after microphone permission is denied', async () => {
+    const onMessageSend = vi.fn();
+    await act(async () => root.render(createElement(Roundtable, { onMessageSend })));
+    act(() => container.querySelector('svg.lucide-mic')!.closest('button')!.click());
+    act(() => audio.onError?.('麦克风权限被拒绝'));
+    expect(onMessageSend).not.toHaveBeenCalled();
+    act(() => container.querySelector('svg.lucide-message-square')!.closest('button')!.click());
+    const input = container.querySelector('textarea')!;
+    act(() => {
+      Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, 'value')!.set!.call(
+        input,
+        '如何核对条件？',
+      );
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+    });
+    act(() => input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true })));
+    expect(onMessageSend).toHaveBeenCalledExactlyOnceWith('如何核对条件？');
   });
 
   it('keeps typed text and allows sending it after the reference is fixed', async () => {

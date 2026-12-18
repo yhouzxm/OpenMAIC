@@ -1,8 +1,10 @@
+import { category, recoveryCommand } from './recovery';
 import { academicId, academicRevision, requireAcademic } from '../academic/model';
 import { exact } from '../quiz/model';
 import { discussionText } from '../discussion/model';
 
 export const supportTypes = [
+  'RECOVERY_STEP',
   'REQUEST_SUPPORT',
   'REPLY_SUPPORT',
   'CHECK_SUPPORT',
@@ -15,6 +17,7 @@ export function isSupportType(type: unknown): boolean {
   return supportTypes.includes(type as (typeof supportTypes)[number]);
 }
 export type SupportCommand =
+  | ReturnType<typeof recoveryCommand>
   | {
       type: 'SET_SUPPORT_POLICY';
       id: string;
@@ -43,6 +46,8 @@ export type SupportCommand =
     }
   | {
       type: 'REVIEW_SUPPORT';
+      submission?: string;
+      minutes?: number;
       id: string;
       request: string;
       revision: string;
@@ -55,6 +60,7 @@ export type SupportCommand =
       milestone: string;
       moment: 'START' | 'FEEDBACK' | 'RETRY' | 'OTHER';
       difficulty: string;
+      category?: string | null;
       confidence: 'LOW' | 'UNSURE' | 'READY';
       preference: 'EXAMPLE' | 'TUTOR' | 'TEACHER';
     }
@@ -70,6 +76,7 @@ export type SupportCommand =
     };
 export function supportCommand(x: Record<string, unknown>): SupportCommand {
   const type = x.type;
+  if (type === 'RECOVERY_STEP') return recoveryCommand(x);
   if (type === 'SET_SUPPORT_POLICY') {
     exact(x, ['type', 'id', 'revision', 'enabled', 'stuckThreshold']);
     requireAcademic(
@@ -115,7 +122,16 @@ export function supportCommand(x: Record<string, unknown>): SupportCommand {
   }
 
   if (type === 'REQUEST_SUPPORT') {
-    exact(x, ['type', 'id', 'milestone', 'moment', 'difficulty', 'confidence', 'preference']);
+    exact(x, [
+      'type',
+      'id',
+      'milestone',
+      'moment',
+      'difficulty',
+      'confidence',
+      'preference',
+      ...(Object.hasOwn(x, 'category') ? ['category'] : []),
+    ]);
     requireAcademic(typeof x.milestone === 'string' && /^[A-Za-z0-9_-]{1,64}$/.test(x.milestone));
     requireAcademic(['START', 'FEEDBACK', 'RETRY', 'OTHER'].includes(x.moment as string));
     requireAcademic(['LOW', 'UNSURE', 'READY'].includes(x.confidence as string));
@@ -124,6 +140,7 @@ export function supportCommand(x: Record<string, unknown>): SupportCommand {
       ...x,
       id: academicId(x.id),
       difficulty: discussionText(x.difficulty, 1000),
+      ...(Object.hasOwn(x, 'category') ? { category: category(x.category) } : {}),
     } as SupportCommand;
   }
   requireAcademic(
@@ -140,9 +157,17 @@ export function supportCommand(x: Record<string, unknown>): SupportCommand {
           'revision',
           'outcome',
           'message',
+          ...(type === 'REVIEW_SUPPORT'
+            ? ['submission', 'minutes'].filter((k) => Object.hasOwn(x, k))
+            : []),
           ...(type === 'CHECK_SUPPORT' && Object.hasOwn(x, 'confidence') ? ['confidence'] : []),
         ],
   );
+  if (type === 'REVIEW_SUPPORT' && Object.hasOwn(x, 'submission')) academicId(x.submission);
+  if (type === 'REVIEW_SUPPORT' && Object.hasOwn(x, 'minutes'))
+    requireAcademic(
+      Number.isInteger(x.minutes) && Number(x.minutes) > 0 && Number(x.minutes) <= 1440,
+    );
   if (Object.hasOwn(x, 'confidence'))
     requireAcademic(['LOW', 'UNSURE', 'READY'].includes(x.confidence as string));
   if (type === 'CHECK_SUPPORT') requireAcademic(['RESUMED', 'STUCK'].includes(x.outcome as string));

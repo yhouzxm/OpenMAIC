@@ -205,6 +205,15 @@
                     : '提交 v' + a.latest.submissionVersion + ' · ' + date(a.latest.submittedAt)),
               ),
             );
+          if (location.hash === '#feedback-' + a.id) {
+            card.tabIndex = -1;
+            requestAnimationFrame(() => {
+              if (card.isConnected) {
+                card.focus({ preventScroll: true });
+                card.scrollIntoView({ block: 'start' });
+              }
+            });
+          }
           publication(card, a.latest ? { ...a.latest, activityId: a.id } : null);
           if (a.latest && a.latest.submissionVersion !== null && a.latest.gradeVersion === null) {
             const course = /^\/zhiban\/student\/courses\/([0-9a-f-]{36})/.exec(

@@ -11,14 +11,17 @@ import {
 } from '../../lib/zhiban/domain/content/lecture';
 import type { prepareProductionTeaching } from '../zhiban-deploy/verify-production-teaching';
 
-export async function verifyCourseReader({
-  browser,
-  actors,
-  origin,
-  tenant,
-  trial,
-  http,
-}: Awaited<ReturnType<typeof prepareProductionTeaching>>) {
+export async function verifyCourseReader(
+  {
+    browser,
+    actors,
+    origin,
+    tenant,
+    trial,
+    http,
+  }: Awaited<ReturnType<typeof prepareProductionTeaching>>,
+  longRead = false,
+) {
   const [teacher, student] = actors;
   const content = `/api/zhiban/content/${tenant}/offerings/${trial.offeringId}`;
   const outline = `/api/zhiban/learning/${tenant}/offerings/${trial.offeringId}/outline`;
@@ -90,6 +93,15 @@ export async function verifyCourseReader({
       width: 800,
       height: 100,
     }));
+    if (longRead && title === '学习说明') {
+      const page = {
+        id: v7(),
+        elements: splitLecture(
+          encodeLecture(lectureFromText('核对时间、设备和记录。'.repeat(48) + '原章末页复核完成')),
+        ).map((text) => ({ id: v7(), text, x: 30, y: 30, width: 800, height: 100 })),
+      };
+      draft.slides.push(page);
+    }
     await send(content, {
       type: 'SAVE_CONTENT',
       id: created.id,

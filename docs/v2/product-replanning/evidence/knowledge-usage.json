@@ -1,0 +1,22 @@
+[
+  {
+    "source": "zhiban-course-tutor",
+    "providerId": "glm",
+    "modelId": "glm-5.3",
+    "inputTokens": 393,
+    "outputTokens": 94,
+    "reasoningTokens": 0,
+    "cacheReadTokens": 0,
+    "cacheCreationTokens": 0
+  },
+  {
+    "source": "zhiban-study-plan",
+    "providerId": "glm",
+    "modelId": "glm-5.3",
+    "inputTokens": 340,
+    "outputTokens": 53,
+    "reasoningTokens": 0,
+    "cacheReadTokens": 0,
+    "cacheCreationTokens": 0
+  }
+]

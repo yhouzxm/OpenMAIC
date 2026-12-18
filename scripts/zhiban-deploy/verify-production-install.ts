@@ -33,9 +33,16 @@ import { verifyChapterStudy } from '../zhiban-local/verify-chapter-study';
 import { verifyChapterPreparation } from '../zhiban-local/verify-chapter-preparation';
 import { verifyCourseSettings } from '../zhiban-local/verify-course-settings';
 import { verifyStudentExperience } from '../zhiban-local/verify-student-experience';
+import { verifyCooperation } from '../zhiban-local/verify-pbl-cooperation';
+import { verifyKnowledge } from '../zhiban-local/verify-knowledge';
+import { verifyCollection } from '../zhiban-local/verify-collection';
+import { verifyAssetTemplates } from '../zhiban-local/verify-asset-templates';
+import { verifyActivitySupport } from '../zhiban-local/verify-activity-support';
+import { verifyLearningHub } from '../zhiban-local/verify-learning-hub';
 import { verifyCourseReader } from '../zhiban-local/verify-course-reader';
 import { verifyRealPptxReader } from '../zhiban-local/verify-real-pptx-reader';
 import { verifyObjectiveReview } from '../zhiban-local/verify-objective-review';
+import { verifyFlow } from '../zhiban-local/verify-flow';
 import { verifyPreparationClassroom } from '../zhiban-local/verify-preparation-classroom';
 import { verifyTeachingWorklist } from '../zhiban-local/verify-teaching-worklist';
 import { verifyTeacherWorkspace } from '../zhiban-local/verify-teacher-workspace';
@@ -61,70 +68,127 @@ async function main() {
   const sideBySide = process.argv.includes('--side-by-side');
   assert(!sideBySide || !httpMode, 'Side-by-side verification uses direct HTTPS');
   type TeachingFixture = Awaited<ReturnType<typeof prepareProductionTeaching>>;
-  const teachingChecks = [
-    {
-      flag: '--teacher-workspace',
-      verify: verifyTeacherWorkspace,
-      result:
-        'teacher chapter preparation, publication, grading and responsive teaching workspaces',
-    },
-    {
-      flag: '--student-experience',
-      verify: verifyStudentExperience,
-      result: 'student reading, receipt, cross-device saved draft and resubmission',
-    },
-    {
-      flag: '--teacher-interfaces',
-      verify: verifyTeacherInterfaces,
-      result: 'teacher portal, course navigation and responsive discussion draft',
-    },
-    {
-      flag: '--chapter-preparation',
-      verify: verifyChapterPreparation,
-      result:
-        'chapter-scoped preparation, adopted draft, published directory and student resource version',
-    },
-    {
-      flag: '--preparation-classroom',
-      verify: verifyPreparationClassroom,
-      result:
-        'preparation workspace, keyless generation feedback and classroom laboratory teaching loop',
-    },
-    {
-      flag: '--real-pptx-reader',
-      verify: verifyRealPptxReader,
-      result:
-        'real PPTX scan/import, immutable adoption/publication and seven-page teacher/student reading',
-    },
-    {
-      flag: '--course-reader',
-      verify: verifyCourseReader,
-      result: 'teacher preview and student chapter reader, next/previous, mobile tree and return',
-    },
-    {
-      flag: '--course-settings',
-      verify: verifyCourseSettings,
-      result: 'responsive teacher course settings, refresh and course-outline entry',
-    },
-    {
-      flag: '--chapter-study',
-      verify: (lesson: TeachingFixture) => verifyChapterStudy(lesson, lesson.trial),
-      result:
-        'chapter publication, cross-device draft and receipt, published feedback and resubmission',
-    },
-    {
-      flag: '--teaching-worklist',
-      verify: verifyTeachingWorklist,
-      result: 'teaching worklist, exact submission grading and guarded reminder receipt',
-    },
-    {
-      flag: '--objective-review',
-      verify: verifyObjectiveReview,
-      result: 'objective review, chapter reteaching publication, and scoped before/after previews',
-    },
-  ].filter(({ flag }) => process.argv.includes(flag));
+  const teachingChecks = (
+    [
+      {
+        flag: '--r4-route',
+        verify: verifyCooperation,
+        result: 'selected R4 guidance sample only',
+      },
+      {
+        flag: '--r5-recovery',
+        verify: verifyCooperation,
+        result: 'R5 private recovery, intervention comparison and withdrawal (model disabled)',
+      },
+      {
+        flag: '--pbl-cooperation',
+        verify: verifyCooperation,
+        result: 'PBL handover, guided practice and transfer',
+      },
+      {
+        flag: '--collection',
+        verify: verifyCollection,
+        result: 'learner archive, asynchronous practice and reviewed work',
+      },
+      {
+        flag: '--knowledge',
+        verify: verifyKnowledge,
+        result: 'course knowledge, citations, review and revocation',
+      },
+      {
+        flag: '--asset-templates',
+        verify: verifyAssetTemplates,
+        result: 'versioned teaching assets and independent class drafts',
+      },
+      {
+        flag: '--activity-support',
+        verify: verifyActivitySupport,
+        result: 'private activity support and review',
+      },
+      {
+        flag: '--learning-hub',
+        verify: verifyLearningHub,
+        result: 'cross-course scoped dashboards',
+      },
+      {
+        flag: '--teacher-workspace',
+        verify: verifyTeacherWorkspace,
+        result:
+          'teacher chapter preparation, publication, grading and responsive teaching workspaces',
+      },
+      {
+        flag: '--student-experience',
+        verify: verifyStudentExperience,
+        result: 'student reading, receipt, cross-device saved draft and resubmission',
+      },
+      {
+        flag: '--teacher-interfaces',
+        verify: verifyTeacherInterfaces,
+        result: 'teacher portal, course navigation and responsive discussion draft',
+      },
+      {
+        flag: '--chapter-preparation',
+        verify: verifyChapterPreparation,
+        result:
+          'chapter-scoped preparation, adopted draft, published directory and student resource version',
+      },
+      {
+        flag: '--r4-flow',
+        verify: async (input: Awaited<ReturnType<typeof prepareProductionTeaching>>) => {
+          const artifactDirectory =
+            process.env.ZHIBAN_PREPARATION_SCREENSHOTS ?? '/tmp/zhiban-r4-flow';
+          await mkdir(artifactDirectory, { recursive: true, mode: 0o700 });
+          await verifyFlow({ ...input, artifactDirectory, verifyLegacyCatalog: false });
+        },
+        result: 'fixed interactive classroom, laboratory report and teacher review',
+      },
+      {
+        flag: '--preparation-classroom',
+        verify: verifyPreparationClassroom,
+        result:
+          'preparation workspace, keyless generation feedback and classroom laboratory teaching loop',
+      },
+      {
+        flag: '--real-pptx-reader',
+        verify: verifyRealPptxReader,
+        result:
+          'real PPTX scan/import, immutable adoption/publication and seven-page teacher/student reading',
+      },
+      {
+        flag: '--course-reader',
+        verify: verifyCourseReader,
+        result: 'teacher preview and student chapter reader, next/previous, mobile tree and return',
+      },
+      {
+        flag: '--course-settings',
+        verify: verifyCourseSettings,
+        result: 'responsive teacher course settings, refresh and course-outline entry',
+      },
+      {
+        flag: '--chapter-study',
+        verify: (lesson: TeachingFixture) => verifyChapterStudy(lesson, lesson.trial),
+        result:
+          'chapter publication, cross-device draft and receipt, published feedback and resubmission',
+      },
+      {
+        flag: '--teaching-worklist',
+        verify: verifyTeachingWorklist,
+        result: 'teaching worklist, exact submission grading and guarded reminder receipt',
+      },
+      {
+        flag: '--objective-review',
+        verify: verifyObjectiveReview,
+        result:
+          'objective review, chapter reteaching publication, and scoped before/after previews',
+      },
+    ] as const
+  ).filter(({ flag }) => process.argv.includes(flag));
   const httpsPort = sideBySide ? 3492 : 3491;
-  const databasePort = sideBySide ? 56554 : 56553;
+  const databasePort = sideBySide
+    ? process.argv.includes('--asset-templates') || process.argv.includes('--knowledge')
+      ? 26554
+      : 56554
+    : 56553;
   const publicOrigin = httpMode
     ? `http://${lanAddress ?? '127.0.0.1'}:3489`
     : `https://127.0.0.1:${httpsPort}`;
@@ -317,7 +381,11 @@ async function main() {
           connections,
           identity: proposed.identity,
         };
-        if (process.argv.includes('--real-pptx-reader')) {
+        if (
+          process.argv.includes('--real-pptx-reader') ||
+          process.argv.includes('--asset-templates') ||
+          process.argv.includes('--knowledge')
+        ) {
           assert(
             process.env.ZHIBAN_PPTX_SCANNER_SELECTION,
             'Explicit local scanner selection required',
@@ -338,7 +406,16 @@ async function main() {
         const controlDirectory = p('control-approvals');
         await mkdir(controlDirectory, { mode: 0o700 });
         const modelFile =
-          process.argv.includes('--chapter-preparation') && process.env.ZHIBAN_CHAPTER_MODEL_CONFIG;
+          process.argv.includes('--r4-route') ||
+          process.argv.includes('--pbl-cooperation') ||
+          process.argv.includes('--learning-hub') ||
+          process.argv.includes('--activity-support') ||
+          (process.argv.includes('--asset-templates') &&
+            process.env.ZHIBAN_VERIFY_DESIGN === '1') ||
+          process.argv.includes('--knowledge')
+            ? process.env.ZHIBAN_STUDY_MODEL_CONFIG
+            : process.argv.includes('--chapter-preparation') &&
+              process.env.ZHIBAN_CHAPTER_MODEL_CONFIG;
         const key = modelFile
           ? resolve(modelFile)
           : await secret(
@@ -701,7 +778,12 @@ async function main() {
               },
             );
             q.on('error', no);
-            q.setTimeout(10000, () => q.destroy(Error('HTTPS timeout')));
+            q.setTimeout(
+              path.startsWith('/api/zhiban/materials/') || path.startsWith('/api/zhiban/tutor/')
+                ? 75000
+                : 10000,
+              () => q.destroy(Error('HTTPS timeout')),
+            );
             q.end(value ? JSON.stringify(value) : undefined);
           });
         const ready = async () => {
@@ -729,7 +811,7 @@ async function main() {
           browser = await chromium.launch({
             args: [`--ignore-certificate-errors-spki-list=${pin}`],
           });
-          for (const { verify, result } of teachingChecks) {
+          for (const { flag, verify, result } of teachingChecks) {
             const lesson = await prepareProductionTeaching({
               pool: x.pool,
               database: dbs.business,
@@ -737,9 +819,9 @@ async function main() {
               origin: runtime.origin,
               call,
             });
-            if (verify === verifyTeacherWorkspace)
+            if (flag === '--teacher-workspace')
               await verifyTeacherWorkspace(lesson, x.pool('postgres', dbs.authoring));
-            else if (verify === verifyChapterPreparation)
+            else if (flag === '--chapter-preparation')
               await verifyChapterPreparation(
                 lesson,
                 modelFile ? undefined : x.pool('postgres', dbs.authoring),

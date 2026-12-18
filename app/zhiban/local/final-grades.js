@@ -98,7 +98,8 @@
       if (selection.member) q.set('member', selection.member);
       const after = selection.cursors[selection.page];
       if (after) q.set('after', after);
-      const r = await fetch(base + (body ? '' : '?' + q), {
+      const request = body ? fetch : window.zhibanMemberPresentation?.read || fetch;
+      const r = await request(base + (body ? '' : '?' + q), {
           method: body ? 'POST' : 'GET',
           headers,
           body: body ? JSON.stringify(body) : undefined,

@@ -72,6 +72,27 @@
     return a;
   };
 
+  // The tenant selector supplies IDs and names only. Add a unique suffix
+  // only where names collide, without substituting a different tenant ID.
+  function appendInstitutions(select, rows) {
+    const names = new Map();
+    for (const row of rows) {
+      const key = row.name.trim();
+      if (!names.has(key)) names.set(key, new Set());
+      names.get(key).add(row.id);
+    }
+    for (const { name, id } of rows) {
+      const group = names.get(name.trim());
+      const suffix = id.slice(-8);
+      const unique =
+        group.size > 1 && [...group].filter((other) => other.endsWith(suffix)).length === 1;
+      const option = new Option(
+        group.size === 1 ? name : name + ' · ' + (unique ? suffix : id),
+        id,
+      );
+      select.append(option);
+    }
+  }
   function screen(title, description) {
     const section = el('section');
     const heading = el('h1', title);
@@ -207,7 +228,7 @@
       status.textContent = '正在加载机构…';
       try {
         const { rows } = await call('/api/zhiban/platform/account-tenants');
-        for (const tenant of rows) institution.append(new Option(tenant.name, tenant.id));
+        appendInstitutions(institution, rows);
         institution.disabled = !rows.length;
         status.textContent = rows.length ? '请选择机构。' : '暂无机构。';
       } catch (error) {
@@ -448,6 +469,7 @@
         }
         if (user.deletable) {
           const remove = button('删除用户');
+          remove.classList.add('admin-control-danger');
           remove.onclick = async () => {
             if (
               !window.confirm(
@@ -471,6 +493,7 @@
           action.append(remove);
         }
         if (!action.children.length) action.textContent = '—';
+        window.zhibanDesign?.labelRow(row);
       }
       results.replaceChildren(table);
     }
@@ -573,7 +596,7 @@
       try {
         const { rows } = await call('/api/zhiban/platform/account-tenants');
         selector.options.length = 1;
-        rows.forEach((tenant) => selector.append(new Option(tenant.name, tenant.id)));
+        appendInstitutions(selector, rows);
         selector.disabled = !rows.length;
         if (rows.length) {
           empty('请选择开户机构', '选择后可开通账户或批量导入用户。');
@@ -774,7 +797,10 @@
         const tr = body.insertRow();
         tr.insertCell().textContent = row.name;
         tr.insertCell().textContent = row.code;
-        tr.insertCell().textContent = states[row.status];
+        const state = tr.insertCell();
+        const badge = el('span', states[row.status]);
+        badge.className = row.status === 'ACTIVE' ? 'admin-status is-active' : 'admin-status';
+        state.append(badge);
         const cell = tr.insertCell();
         for (const action of row.status === 'ACTIVE'
           ? ['RENAME', 'TENANT_DISABLE', 'TENANT_ARCHIVE']
@@ -786,6 +812,7 @@
           item.onclick = () => edit(action, row);
           cell.append(item);
         }
+        window.zhibanDesign?.labelRow(tr);
       }
       results.replaceChildren(table);
     }
@@ -854,7 +881,12 @@
     const commands = link(commandTitle, '#organizations', 'grid');
     const profile = link('账户资料与密码', '#account', 'folder');
     for (const a of [openings, users, commands, profile]) a.className = 'role-nav-item';
-    nav.append(openings, users, commands, profile);
+    const group = (name) => {
+      const heading = el('p', name);
+      heading.className = 'zb-nav-group';
+      return heading;
+    };
+    nav.append(group('机构与成员'), commands, users, openings, group('个人设置'), profile);
     side.append(identity, nav);
 
     const content = el('div');
@@ -946,6 +978,7 @@
         else a.removeAttribute('aria-current');
       }
       if (active[1] !== account) accountForm.reset();
+      document.title = active[1].heading.textContent + ' · 智伴·创学';
       if (focus) active[1].heading.focus();
     }
     window.addEventListener('hashchange', () => show(true));

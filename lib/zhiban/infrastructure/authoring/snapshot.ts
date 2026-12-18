@@ -273,6 +273,113 @@ export class AuthoringSnapshots {
       sourceDigest: pin.digest,
     };
   }
+  // Called only for an authorized published resource. Re-pin immutable content
+  // to the destination, never expose the author's live stage or its owner token.
+  async forReuse(x: ContentContext, resource: string, publication: string) {
+    const p = await this.published(x, resource, publication);
+    // Never carry authoring history, import receipts, live collaborators,
+    // generated agent prompts, or a project that may contain learner state.
+    const { stage, scenes } = p.document;
+    requireContent(
+      !stage.taskEngineMode &&
+        !stage.generatedAgentConfigs?.length &&
+        scenes.every(
+          (scene) =>
+            ['slide', 'interactive', 'quiz'].includes(scene.type) && !scene.multiAgent?.enabled,
+        ),
+      'INVALID_STATE',
+      409,
+    );
+    const doc = closedDocument({
+      stage: {
+        id: stage.id,
+        name: stage.name,
+        createdAt: stage.createdAt,
+        updatedAt: stage.updatedAt,
+        whiteboard: stage.whiteboard,
+        videoManifest: stage.videoManifest,
+        interactiveMode: stage.interactiveMode,
+      },
+      dslVersion: p.document.dslVersion,
+      scenes: scenes.map(
+        ({
+          id,
+          stageId,
+          title,
+          order,
+          actions,
+          whiteboards,
+          createdAt,
+          updatedAt,
+          type,
+          content,
+        }) => ({
+          id,
+          stageId,
+          title,
+          order,
+          actions,
+          whiteboards,
+          createdAt,
+          updatedAt,
+          type,
+          content,
+        }),
+      ),
+    });
+    const frozen = canonical(doc);
+    requireContent(
+      !/"(?:apiKey|api_key|accessToken|secret|authorization|password|privateKey|sessionId|conversationId|submissionId|studentId)"\s*:/i.test(
+        frozen,
+      ),
+      'INVALID_STATE',
+      409,
+    );
+    const digest = hash(canonical({ document: doc, assets: p.assets }));
+    const refs = new Set(enumerateAssetManifest(doc).entries.map((e) => e.ref));
+    requireContent(refs.size === p.assets.length && refs.size <= 256, 'UNAVAILABLE', 503);
+    for (const ref of refs) await this.bytes(p, ref);
+    return {
+      pages: doc.scenes.length,
+      pin: async (target: ContentContext) => {
+        requireContent(
+          target.tenant === x.tenant &&
+            target.member === x.member &&
+            target.offering !== x.offering,
+          'FORBIDDEN',
+          403,
+        );
+        // Only the immutable root owns payload bytes. This reserved namespace
+        // cannot be opened by the native workspace (course-author:...).
+
+        const {
+          rows: [source],
+        } = await this.pool.query(
+          `SELECT CASE WHEN owner_id LIKE 'template-pin:%' THEN stage_id ELSE id::text END AS root
+           FROM zhiban_authoring_snapshots WHERE tenant_id=$1 AND offering_id=$2 AND id=$3 AND digest=$4`,
+          [x.tenant, x.offering, p.snapshot, p.sourceDigest],
+        );
+        requireContent(source, 'UNAVAILABLE', 503);
+        const owner = 'template-pin:' + hash(authoringOwner(target));
+        const args = [owner, source.root, digest, target.tenant, target.offering];
+        await this.pool.query(
+          `INSERT INTO zhiban_authoring_snapshots(id,tenant_id,offering_id,owner_id,stage_id,document,digest,assets)
+           SELECT $6,$4,$5,$1,$2,$7::jsonb,$3,assets FROM zhiban_authoring_snapshots
+           WHERE tenant_id=$4 AND id=($2::text)::uuid AND assets=$8::jsonb AND owner_id NOT LIKE 'template-pin:%'
+           ON CONFLICT(owner_id,stage_id,digest) DO NOTHING`,
+          [...args, v7(), frozen, JSON.stringify(p.assets)],
+        );
+        const {
+          rows: [row],
+        } = await this.pool.query(
+          'SELECT id FROM zhiban_authoring_snapshots WHERE owner_id=$1 AND stage_id=$2 AND digest=$3 AND tenant_id=$4 AND offering_id=$5',
+          args,
+        );
+        requireContent(row, 'UNAVAILABLE', 503);
+        return marker(row.id, digest, doc.stage.name);
+      },
+    };
+  }
   async asset(x: ContentContext, resource: string, publication: string, ref: string) {
     const p = await this.published(x, resource, publication);
     return this.bytes(p, ref);
@@ -288,7 +395,11 @@ export class AuthoringSnapshots {
     requireContent(expected, 'NOT_FOUND', 404);
     const row = (
       await this.pool.query(
-        'SELECT mime,digest,bytes FROM zhiban_authoring_snapshot_bytes WHERE snapshot_id=$1 AND asset_id=$2',
+        `SELECT b.mime,b.digest,b.bytes FROM zhiban_authoring_snapshots s
+        JOIN zhiban_authoring_snapshots root ON root.tenant_id=s.tenant_id AND root.assets=s.assets
+          AND root.id=CASE WHEN s.owner_id LIKE 'template-pin:%' THEN s.stage_id::uuid ELSE s.id END
+          AND root.owner_id NOT LIKE 'template-pin:%'
+        JOIN zhiban_authoring_snapshot_bytes b ON b.snapshot_id=root.id WHERE s.id=$1 AND b.asset_id=$2`,
         [p.snapshot, ref],
       )
     ).rows[0];

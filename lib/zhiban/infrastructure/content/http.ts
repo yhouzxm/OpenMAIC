@@ -1,3 +1,4 @@
+import { readLecturePage } from '@/lib/zhiban/domain/content/lecture';
 import { interactiveHtml, INTERACTIVE_FRAME_CSP } from './interactive';
 import { publishedPlayerDocument, attemptRuntimeDocument, PUBLISHED_PLAYER_CSP } from './player';
 import { Deadline, admittedOperation } from '../openmaic/transactions';
@@ -389,7 +390,7 @@ export function contentHttp(
           return response(
             trace,
             200,
-            await run((ctx) => {
+            await run(async (ctx) => {
               const version = request.headers.get('x-zhiban-publication-version');
               requireContent(version === null || /^[1-9][0-9]{0,14}$/.test(version));
               requireContent(version === null || url.searchParams.get('source') === 'published');
@@ -398,13 +399,29 @@ export function contentHttp(
                 id(publicationId);
                 requireContent(url.searchParams.get('source') === 'published');
               }
-              return service.preview(
+              const preview = await service.preview(
                 ctx,
                 id(match[3]),
                 url.searchParams.get('source')!,
                 version ?? undefined,
                 publicationId ?? undefined,
               );
+              if (request.headers.get('accept') !== 'application/vnd.zhiban.lecture-text+json')
+                return preview;
+              requireContent(
+                url.searchParams.get('source') === 'published' && 'publicationId' in preview,
+              );
+              return {
+                publicationId: preview.publicationId,
+                pages: preview.slides.map((slide: { elements: readonly { text?: string }[] }) => {
+                  const doc = readLecturePage(slide.elements.map((e) => e.text))?.doc;
+                  return (
+                    doc?.textBetween(0, doc.content.size, '\n', (n) =>
+                      n.type.name === 'image' ? '[插图]' : '\n',
+                    ) ?? null
+                  );
+                }),
+              };
             }),
           );
         }

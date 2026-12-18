@@ -1,0 +1,172 @@
+R4 Closeout / 2026-12-16 / isolated synthetic inputs only
+Final checks. Vitest counts below are tests, not nested describe blocks.
+vit exit=0 total=310 passed=310 failed=0 skipped=0 todo=0
+  passed 3 tests/security/iframe-sandbox.test.ts
+  passed 12 tests/server/video-export-capability.test.ts
+  passed 42 tests/pbl/legacy/read.test.ts
+  passed 10 tests/pbl/v2/document-persistence.test.ts
+  passed 10 tests/pbl/v2/evaluator.test.ts
+  passed 21 tests/pbl/v2/simulator.test.ts
+  passed 2 tests/pbl/v3/application-entry-variants.test.ts
+  passed 35 tests/pbl/v3/context-projection.test.ts
+  passed 7 tests/pbl/v3/edit-access.test.ts
+  passed 16 tests/pbl/v3/endpoint-gates.test.ts
+  passed 5 tests/pbl/v3/entry-authorization.test.ts
+  passed 11 tests/pbl/v3/event-stream-client.test.ts
+  passed 1 tests/pbl/v3/import-without-sandbox.test.ts
+  passed 16 tests/pbl/v3/plan-tool-context.test.ts
+  passed 5 tests/pbl/v3/project-persistence.test.ts
+  passed 8 tests/pbl/v3/whiteboard-wiring.test.ts
+  passed 15 tests/pbl/v3/whiteboard.test.ts
+  passed 5 tests/zhiban/classroom/model.test.ts
+  passed 2 tests/zhiban/classroom-ai/bindings.test.ts
+  passed 5 tests/zhiban/classroom-ai/pbl-state.test.ts
+  passed 7 tests/zhiban/classroom-ai/pbl-stream.test.ts
+  passed 2 tests/zhiban/classroom-ai/shared-state.test.ts
+  passed 2 tests/zhiban/classroom-ai/vision.test.ts
+  passed 2 tests/zhiban/content/interactive.test.ts
+  passed 1 tests/zhiban/content/player.test.ts
+  passed 7 tests/zhiban/course-results/model.test.ts
+  passed 4 tests/zhiban/course-results/tools.test.ts
+  passed 14 tests/zhiban/discussion/contract.test.ts
+  passed 4 tests/zhiban/flow/model.test.ts
+  passed 3 tests/zhiban/flow/simulation.test.ts
+  passed 6 tests/zhiban/native-archive/restore-boundary.test.ts
+  passed 3 tests/zhiban/native-classroom/presentation.test.ts
+  passed 8 tests/zhiban/pbl/cooperation.test.ts
+  passed 4 tests/zhiban/pbl/model.test.ts
+  passed 3 tests/zhiban/pbl/recovery.test.ts
+  passed 3 tests/zhiban/pbl/study.test.ts
+  passed 4 tests/zhiban/pbl/support-routing.test.ts
+  passed 2 tests/zhiban/pbl/support.test.ts
+entry exit=0 total=102 passed=102 failed=0 skipped=0 todo=0
+  passed 27 tests/pbl/v3/application.test.ts
+  passed 10 tests/pbl/v3/learning-stream-hook.test.ts
+  passed 57 tests/pbl/v3/local-drafts.test.ts
+  passed 4 tests/pbl/v3/project-entrance-api.test.ts
+  passed 4 tests/pbl/v3/project-entry-fullscreen.test.ts
+LOG_FORMAT=pretty node_modules/.bin/vitest run --maxWorkers=2 --reporter=json --outputFile=$d/vit.json tests/zhiban/{pbl,course-results,discussion,classroom,native-classroom,flow} tests/zhiban/content/{interactive,player}.test.ts tests/pbl/{legacy/read,v2/{document-persistence,evaluator,simulator},v3/{application-entry-variants,project-persistence,import-without-sandbox,entry-authorization,endpoint-gates,plan-tool-context,whiteboard,whiteboard-wiring,edit-access,context-projection,event-stream-client}}.test.ts tests/zhiban/native-archive/restore-boundary.test.ts tests/security/iframe-sandbox.test.ts tests/server/video-export-capability.test.ts
+LOG_FORMAT=pretty vitest run tests/pbl/v3/{project-entry-fullscreen,project-entrance-api,learning-stream-hook,local-drafts,application}.test.ts
+node_modules/.bin/eslint scripts/zhiban-local/verify-{r4-native-turns,pbl-cooperation,flow}.ts scripts/zhiban-deploy/verify-production-install.ts tests/zhiban/pbl/cooperation.test.ts
+tsc --noEmit -p [temporary config] {"extends":"./tsconfig.json","compilerOptions":{"incremental":false,"typeRoots":["./node_modules/@types"],"types":["node"]},"include":["./lib/zhiban/infrastructure/production/application.ts","./scripts/zhiban-deploy/verify-production-install.ts","./scripts/zhiban-local/verify-r4-native-turns.ts","./types/**/*.d.ts","./next-env.d.ts","./tests/zhiban/pbl/cooperation.test.ts"]}
+
+set -eu
+node_modules/.bin/esbuild scripts/zhiban-local/verify-r4-native-turns.ts --platform=node --bundle --packages=external --format=esm --banner:js="import {createRequire as __cr} from 'node:module';const require=__cr(import.meta.url);" --outfile=/tmp/r4close/native.mjs
+
+ts2 exit=0 log-sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+
+lint2 exit=0 log-sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+
+native3 exit=0 log-sha256=5b92beecebbc515789a93bbb477c859f7711269499e2d6cf5d46807e345b7ff8
+NATIVE_HTTP project 200
+PASS F56 project glm-5.3 1 4824 307 754d882234598e4ff2c560bccbea277c85633f6cca71dff7516bb27a3035c9be
+NATIVE_HTTP scenario 200
+NATIVE_HTTP scenario 200
+PASS F56 scenario glm-5.3 2 9204 121 806d1d40c71ad01437a9949a674b3b77a4a6acdf4dcd5bb97f2b32dce09294b3
+
+r4-cooperation-pg16 exit=0 log-sha256=b9ae7f151ed6cfeb2cd65f05bf679d8acc0c7e0ff57afceaee57ee37f9c57671
+PASS PG16 teacher relief limited to active assignment, peer refusal, no identity projection to peers
+PASS PG16 contribution ownership, voluntary share, comparison, curation, withdrawal cascade and stale reply denial
+PASS PG16 simulated 24h boundary, private revisit, no duplicate
+PASS PG16 scoped handover to support, non-disclosure, self-report, no premature review, subsequent work and teacher review
+PASS PG16 scoped course author, group ownership, replay, CAS, handoff and accept, no proxy confirmation, withdrawal and tenant RLS
+
+pbl-handoff exit=0 log-sha256=a784fbe0c0e38bd642bfdf2aaa1e5e2d2895181df0940715ce8af72d2b29feaf
+PASS PBL browser presentation fixture only: pagination, pending task, literal content, version change, denial
+
+ui2 exit=0 log-sha256=f67912d71ca50d7ea88b22f5699b80b1cf82d0619191f76814dad519304c15f9
+PASS voluntary case selection, common criteria, independent attempt without calls 375
+PASS route preview, unchecked and dismissed share, explicit consent only 375
+PASS UI only: seven single-role cancellations followed by manual SAVE_WORK 375
+PASS voluntary case selection, common criteria, independent attempt without calls 1440
+PASS route preview, unchecked and dismissed share, explicit consent only 1440
+PASS UI only: seven single-role cancellations followed by manual SAVE_WORK 1440
+
+pg18 exit=1 log-sha256=c392c6e1e9a6ad315299966f27f40a58d83950097c9fee86c80adb3d963ef691
+PASS disabled role fallback on all routes
+PASS teacher browser design + publication, fixed source, model off and human fallback
+PASS absence relief, denied peer, stale reference refused, voluntary replacement without confirmation
+PASS concurrent claim, replay, objection, supplement, mobile handover, no proxy confirmation
+PASS mobile schedule, evidence amendment, comparison, teacher selection and withdrawn thread
+PASS independent study, refusal, concurrent correction, teacher suggestion, decline and mobile adoption
+Single AI null 2693
+Guidance attempt [ 'SUBJECT:AI::4075', 'COACH:AI::2542' ]
+Guidance SUBJECT AI glm-5.3 2693 1 false
+Guidance SUBJECT AI glm-5.3 4075 1 false
+Guidance COACH AI glm-5.3 2542 1 true
+ROUTE CONCEPT [["SUBJECT","AI","glm-5.3",4075,1,false,null],["COACH","AI","glm-5.3",2542,1,true,null]]
+SYNTHETIC CONCEPT SUBJECT "承接阶段1目标：按青藤核对法先核对时间和仪表编号，再比较同一编号的两次读数，并把观察事实与推测分栏记录。练习：任选两份同编号记录，写出一个可证伪的原因假设并注明还需核对的时间点。"
+SYNTHETIC CONCEPT COACH "依据讲义中青藤核对法承接阶段1：先用两份同编号记录分栏写下观察事实与推测，并给出可证伪假设，如“若同一仪表编号在同一时段稳定，则差异来自记录来源”。下一步练习：核对中间读数（如22）的仪表编号，判断其是否与18的编号一致，再注明还需核对的时间点。"
+ROUTE DIRECTION [["PROJECT","AI","glm-5.3",3087,1,false,null],["SUBJECT","AI","glm-5.3",3170,1,true,null]]
+SYNTHETIC DIRECTION PROJECT "青藤核对法第一步：核对每次记录的时间和仪表编号，把18、22、18按编号分组，判断中间那条是否来自同一仪表。试拟可证伪假设：若同一仪表连续两次差值超出该表精度，则读数异常待复核。"
+SYNTHETIC DIRECTION SUBJECT "承接上一步的假设方向：据讲义，需先把 18、22、18 按仪表编号分组，并核对各条记录时间是否对应同一仪表，再把观察事实与推测分栏记录。练习：任选两条同编号读数，核对时间与编号是否一致，再检验差值是否超出该表精度。"
+ROUTE VERIFY [["COACH","UNAVAILABLE",null,1554,1,false,"FILTERED"]]
+ROUTE QUALITY [["REVIEW","AI","glm-5.3",1836,1,false,null],["COACH","AI","glm-5.3",2843,1,true,null]]
+SYNTHETIC QUALITY REVIEW "青藤核对法先核时间和仪表编号，再比较同一编号的两次读数；若中间一条来自不同仪表，不能直接判为传感器故障。下一步练习：取两条同编号记录，把观察事实和推测分栏写出，再提出一个可证伪的原因假设。"
+SYNTHETIC QUALITY COACH "承接上一步“区分观察事实与推测”的建议。练习：自选同一仪表编号的两条记录，左栏写时间、编号、读数等观察事实，右栏写可能原因并标注“待验证”，再提出一个可用数据推翻的假设。"
+ROUTE TIME [["PLANNER","AI","glm-5.3",2417,1,false,null],["PROJECT","AI","glm-5.3",3991,1,true,null]]
+SYNTHETIC TIME PLANNER "学习管家承接阶段1的核对来源与时间这一步：先按讲义把观察事实与推测分栏，核对同一编号的两次读数，中断时保存分栏记录即可。"
+SYNTHETIC TIME PROJECT "承接分栏建议：可用青藤核对法先记下读数时间和仪表编号，再把同编号两条读数与不同来源读数分开记录。下一步练习：为模拟数据 18、22、18 写出一条可证伪假设，如中间值是否因仪表不同，并注明中断保存位置。"
+ROUTE TEAM [["PEER","UNAVAILABLE",null,1271,1,false,"FILTERED"]]
+ROUTE HELP [["SUPPORT","UNAVAILABLE",null,2377,1,false,"FILTERED"]]
+CANCEL true 0
+PASS delayed transfer owner and early access denial
+PASS teacher support, two confirmations, evaluation and resubmission, revision contrast, private transfer
+PASS prior and subsequent work, review, independent observation, consent isolation, CSV, withdrawal and rejected replay
+AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
++   'VERIFY',
++   'TEAM',
++   'HELP'
+
+flow exit=0 log-sha256=c04d2b65514c922799abea4a1f1dbb91de5b1a31c6aee7a4a4a9d8c931ef2e1a
+PASS first fixed player
+PASS browser offline denial and throttled re-entry, same publication and dispatch
+PASS fixed interactive classroom, laboratory report and teacher review
+
+team exit=1 log-sha256=ccff0c6894ae19d6471a5db231825984bae8e2e5daa0977d4f48e393d1327322
+PASS disabled role fallback on all routes
+PASS teacher browser design + publication, fixed source, model off and human fallback
+ROUTE TEAM [["PEER","UNAVAILABLE",null,1780,1,false,"FILTERED"]]
+AssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:
++   'TEAM'
+
+long exit=1 log-sha256=8be223f814ed7b9f09d7c3fc8e3b3e86355b4ba92d0ab6c46cf62ec32fdbe9fc
+running 0.05
+running 0.26
+running 0.27
+running 0.28
+running 0.3
+running 0.31
+running 0.32
+running 0.33
+running 0.34
+running 0.35
+running 0.36
+running 0.38
+running 0.39
+running 0.4
+running 0.42
+running 0.43
+running 0.44
+running 0.45
+running 0.47
+running 0.48
+running 0.49
+AssertionError
+
+Previous attempts (not part of final pass counts):
+native.ts tsx entry rc=1 package resolution; bundled ESM first try rc=1 HTTP 400/1210. Final provider uses reasoning_effort=low.
+First isolated flow interrupted rc=143. Combined preparation route rc=1 HTTP 503 capability. Targeted flow rc=1 timeout on load. Concurrent source edit rc=1 deployment drift.
+Browser fixture initial syntax rc=1 corrected. First renderer client rc=1 not ready; second waited for /health.
+fragment exit=1 compared before #scene-1 was set
+grades exit=1 grade filters collapsed after weak network checks passed
+{'jobId': '4eef35c5-17f1-41c9-8d98-d1409f98df0e', 'status': 'failed', 'progress': 0.49, 'currentStage': 'failed', 'framesRendered': 12542, 'totalFrames': 28800, 'metrics': {'resourceProfile': 'low-memory', 'capturePolicy': 'screenshot-only', 'requestedCaptureMode': 'screenshot', 'actualCaptureMode': 'unknown', 'requestedWorkers': 1, 'actualWorkers': None, 'versions': {'service': '0.1.0', 'producer
+precheck exit=1 AssertionError [ERR_ASSERTION]: Preparation capability: {"error":{"code":"UNAVAILABLE","requestId":"413ca0a8-7099-442d-933c-
+timeout exit=1 page.waitForURL: Timeout 30000ms exceeded.
+drift exit=1 'Error: Deployment source drift: scripts/zhiban-deploy/verify-production-install.ts'
+
+20 min local render. 12 slides / 640x360 / 24 fps / draft / 600s deadline; synthetic HTML, not a signed application export.
+[INFO] [Render:trace] {"renderJobId":"7c620981-a780-4f0b-84d4-5709ef2c8cc6","phase":"capture_streaming","status":"checkpoint","elapsedMs":490337,"message":"stage still running","stagePhase":"capturing","workerCount":1,"forceScreenshot":true,"totalFrames":28800,"framesCompleted":10234,"captureMode":"screenshot","captureOperation":"captureScreenshot","heartbeatIndex":6,"stageElapsedMs":480000}
+[INFO] [Render:trace] {"renderJobId":"7c620981-a780-4f0b-84d4-5709ef2c8cc6","phase":"capture_streaming","status":"error","elapsedMs":602344,"durationMs":592007,"message":"render_cancelled","stagePhase":"capturing","workerCount":1,"forceScreenshot":true,"totalFrames":28800,"framesCompleted":12542,"captureMode":"screenshot","captureOperation":"captureScreenshot"}
+{"timestamp":"2026-12-16T13:01:08.391Z","level":"ERROR","service":"render-service","component":"render","message":"render job failed in 602351ms","event":"render_job_finished","jobId":"4eef35c5-17f1-41c9-8d98-d1409f98df0e","outcome":"failed","queueWaitMs":2,"durationMs":602351,"renderMs":602349,"errorCode":"deadline_exceeded","failureReason":"Render exceeded the deadline"}
+{'at': '2026-12-16T13:04:20.143Z', 'status': 'PASS', 'scope': 'FIXED_TEACHING_PLAN_NATIVE_PLAYBACK_LEARNER_REPORTED_EXPERIMENT_AND_ORIGINAL_GRADING_NOT_NATIVE_AUTOMATIC_COMPLETION', 'source': 'LEARNER_REPORTED', 'reportDigest': '8e08099dfddb4fe0aab4c80cc402f5586a9e8befd84c0d43b82cefc19e712e65', 'browserErrors': []}

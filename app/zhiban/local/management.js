@@ -968,6 +968,7 @@
           };
           const catalog = !offering && kind !== 'history';
           root.classList.toggle('admin-catalog', catalog);
+          root.dataset.catalog = catalog ? kind : '';
           if (catalog && kind !== 'classes') {
             const toolbar = el('div', undefined, 'admin-catalog-title');
             const title = window.zhibanAdminShell?.labels[kind];
@@ -1042,6 +1043,17 @@
             const del = command('删除', () => deleteRecord('DELETE_CLASS', chosen(), '行政班'));
             results.append(bar);
             classActions = { selected, manage, remove, download, reports, del };
+          }
+          if (!data && kind === 'offerings') {
+            const empty = el('div', undefined, 'admin-catalog-empty zb-empty');
+            empty.append(
+              window.zhibanMemberPresentation.icon('search', 'zb-line'),
+              el('strong', '查找教学班'),
+              el('span', '输入名称或编号后搜索，留空搜索可查看全部教学班。'),
+            );
+            results.append(empty);
+            disable(false);
+            return;
           }
           if (!data) {
             results.append(
@@ -1302,6 +1314,7 @@
                 controls.append(control);
               }
               tr.insertCell().append(controls);
+              window.zhibanDesign?.labelRow(tr);
               continue;
             }
 
@@ -1325,11 +1338,12 @@
               const actions = el('div', undefined, 'offering-row-actions');
               tr.insertCell().append(actions);
               actions.append(
-                button('删除', () => deleteRecord('DELETE_OFFERING', row, '教学班')),
                 button('维护学生', () => manageRoster(row.id)),
                 button('安排教师', () => manageTeachers(row.id)),
               );
               offeringActions(actions, row, true);
+              actions.append(button('删除', () => deleteRecord('DELETE_OFFERING', row, '教学班')));
+              window.zhibanDesign?.labelRow(tr);
               continue;
             }
             const card = el('article', undefined, 'management-card');

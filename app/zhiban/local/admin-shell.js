@@ -175,7 +175,9 @@
         }
       };
       caption.append(input);
-      nav.append(caption, action('Go', go, 'pagination-go'));
+      const jumpGroup = node('span', '', 'pagination-jump');
+      jumpGroup.append(caption, action('跳转', go, 'pagination-go'));
+      nav.append(jumpGroup);
       const status = node('span', '', 'pagination-status');
       status.setAttribute('role', 'status');
       nav.append(status);
@@ -231,6 +233,18 @@
   }
   // Inline vector icons respect the existing CSP; no remote fonts or data URL images.
   const vectorPaths = {
+    panel: ['M3 4h18v16H3ZM9 4v16'],
+    exit: ['M10 4H4v16h6M10 12h11m-4-4 4 4-4 4'],
+    calendar: ['M4 5h16v16H4ZM8 3v4m8-4v4M4 10h16'],
+    settings: [
+      'M3 6h4m4 0h10M3 18h10m4 0h4M9 4a2 2 0 1 0 0 4 2 2 0 1 0 0-4Zm6 12a2 2 0 1 0 0 4 2 2 0 1 0 0-4Z',
+    ],
+    award: ['M12 2a7 7 0 1 0 0 14 7 7 0 1 0 0-14ZM8 15l-1 7 5-3 5 3-1-7'],
+    spark: ['M10 4q0 9 9 9-9 0-9 9 0-9-9-9 9 0 9-9ZM19 2v6m-3-3h6'],
+    alert: ['M12 3 2 21h20ZM12 10v4m0 3v.3'],
+    support: ['M4 15v-4a8 8 0 0 1 16 0v6q0 4-7 4M4 11h3v6H4ZM20 11h-3v6h3Z'],
+    upload: ['M12 16V3M6 9l6-6 6 6M4 15v6h16v-6'],
+    chat: ['M3 4h18v14H9l-6 4ZM7 9h10M7 13h6'],
     cap: ['m2 9 10-5 10 5-10 5Z', 'M6 11v5c3 3 9 3 12 0v-5m4-2v7'],
     search: ['M10.5 4a6.5 6.5 0 1 0 0 13 6.5 6.5 0 0 0 0-13Zm5 11.5L21 21'],
     account: ['M12 4a4 4 0 1 0 0 8 4 4 0 0 0 0-8Zm-7 16a7 7 0 0 1 14 0'],
@@ -270,30 +284,44 @@
     }
     return svg;
   }
-  window.zhibanMemberPresentation = { read, spaceName, icon: vector };
+  // A workspace render already read every authorized space. Share that snapshot
+  // only with its own toolbar. Navigation and every command still reauthorize.
+  const toolbarSpaces = new WeakMap();
+  window.zhibanMemberPresentation = {
+    read,
+    spaceName,
+    icon: vector,
+    bindSpaces(toolbar, spaces) {
+      toolbarSpaces.set(toolbar, spaces);
+    },
+  };
   async function accountMenu(account, tenant) {
     if (account.dataset.spaceMenu || account.closest('.header-account-menu')) return;
     account.dataset.spaceMenu = 'loading';
     try {
-      const spaces = [];
+      const current = toolbarSpaces.get(
+        account.closest('.topbar')?.querySelector('.topbar-actions'),
+      );
+      const spaces = current || [];
       let after = null;
-      do {
-        const response = await read(
-          '/api/zhiban/identity/spaces?limit=50' +
-            (after ? '&afterMembershipId=' + encodeURIComponent(after) : ''),
-          {
-            headers: { 'x-zhiban-request': 'identity-v1' },
-            credentials: 'same-origin',
-            cache: 'no-store',
-            signal: AbortSignal.timeout(10000),
-          },
-        );
-        if (!response.ok) throw Error('spaces');
-        const page = await response.json();
-        spaces.push(...page.spaces);
-        after = page.nextCursor;
-        if (spaces.length > 1000) throw Error('spaces');
-      } while (after);
+      if (!current)
+        do {
+          const response = await read(
+            '/api/zhiban/identity/spaces?limit=50' +
+              (after ? '&afterMembershipId=' + encodeURIComponent(after) : ''),
+            {
+              headers: { 'x-zhiban-request': 'identity-v1' },
+              credentials: 'same-origin',
+              cache: 'no-store',
+              signal: AbortSignal.timeout(10000),
+            },
+          );
+          if (!response.ok) throw Error('spaces');
+          const page = await response.json();
+          spaces.push(...page.spaces);
+          after = page.nextCursor;
+          if (spaces.length > 1000) throw Error('spaces');
+        } while (after);
       if (!account.isConnected) return;
       const menu = el('details', undefined, 'header-account-menu');
       const summary = el('summary', account.textContent, 'header-account');
@@ -607,6 +635,7 @@
     if (!document.body.classList.contains('portal')) return;
     decorateAdminActions();
     const main =
+      document.querySelector('.course-reading-content,.role-main') ||
       document.querySelector('.course-panel') ||
       document.querySelector('.member-main, .admin-main, main');
     if (main) {
@@ -799,6 +828,7 @@
         !title.querySelector('.portal-user-icon')
       )
         title.prepend(vector('user', 'portal-user-icon'));
+    window.zhibanDesign?.decorate(top, vector);
     for (const nav of document.querySelectorAll('.role-nav-item, .course-inner-nav a')) {
       if (nav.querySelector('.portal-nav-icon')) continue;
       const courseIcon = {
@@ -809,7 +839,35 @@
         coursework: 'book',
         remediation: 'account',
       }[nav.dataset.destination];
+      const studioIcon =
+        document.body.dataset.studio &&
+        {
+          教学班: 'grid',
+          学期: 'calendar',
+          课程: 'book',
+          行政班: 'cap',
+          教务批量导入: 'upload',
+          校内证书与学分: 'award',
+          校内证书与跨班学分: 'award',
+          成员账户目录: 'account',
+          普通账户开通: 'document',
+          服务与运行中心: 'settings',
+          操作历史: 'calendar',
+          个人资料与账户: 'account',
+          我的课程: 'book',
+          测评与成绩: 'document',
+          学生成绩: 'document',
+          学习档案: 'folder',
+          学习支持: 'support',
+          学习活动: 'calendar',
+          课程设置: 'settings',
+          课程讨论: 'chat',
+          风险预警: 'alert',
+          'AI 备课': 'spark',
+          'AI 学习辅导': 'spark',
+        }[nav.textContent.trim()];
       const kind =
+        studioIcon ||
         courseIcon ||
         (/课程|讲义|资源|章节|目录/.test(nav.textContent)
           ? 'book'
@@ -832,6 +890,28 @@
     decorate();
   });
   const mobileNavigation = matchMedia('(max-width: 800px)');
+  // An in-flow menu can open above the viewport after following a chapter anchor.
+  // Remember the reader's position only for dismissal, never across navigation.
+  let menuOrigin;
+  function restoreMenuOrigin() {
+    if (menuOrigin?.toggle.isConnected && menuOrigin.href === location.href)
+      window.scrollTo({ top: menuOrigin.top, behavior: 'instant' });
+    menuOrigin = undefined;
+  }
+  document.addEventListener('click', (event) => {
+    const toggle = event.target.closest?.('.topbar .nav-toggle, .topbar .platform-nav-toggle');
+    if (!toggle || !mobileNavigation.matches) return;
+    if (toggle.getAttribute('aria-expanded') !== 'true') {
+      restoreMenuOrigin();
+      return;
+    }
+    menuOrigin = { toggle, href: location.href, top: window.scrollY };
+    const menu = document.getElementById(toggle.getAttribute('aria-controls'));
+    if (!menu?.getClientRects().length) return;
+    const offset =
+      menu.getBoundingClientRect().top - toggle.closest('.topbar').getBoundingClientRect().bottom;
+    if (offset < 0) window.scrollTo({ top: window.scrollY + offset, behavior: 'instant' });
+  });
   function setAdminNavigation(toggle, open) {
     const frame = document
       .getElementById(toggle.getAttribute('aria-controls'))
@@ -855,14 +935,42 @@
     try {
       sessionStorage.setItem('zhiban-nav-open', 'false');
     } catch {}
-    if (returnFocus) expanded?.focus();
+    if (returnFocus) {
+      expanded?.focus({ preventScroll: true });
+      restoreMenuOrigin();
+    } else menuOrigin = undefined;
   }
   document.addEventListener('click', (event) => {
     const item = event.target.closest?.('.role-nav a[href], .course-inner-nav a[href]');
     if (item && !event.defaultPrevented && mobileNavigation.matches) closeNavigation();
   });
+  const secondaryMenus = '.header-account-menu,.course-view-options';
+  function dismissSecondaryMenus(target) {
+    for (const menu of document.querySelectorAll(secondaryMenus)) {
+      if (menu.open && !menu.contains(target)) menu.open = false;
+    }
+  }
+  document.addEventListener(
+    'pointerdown',
+    (event) => {
+      dismissSecondaryMenus(event.target);
+    },
+    true,
+  );
+  document.addEventListener('focusin', (event) => {
+    dismissSecondaryMenus(event.target);
+  });
   document.addEventListener('keydown', (event) => {
-    if (event.key === 'Escape') closeNavigation(true);
+    if (event.key !== 'Escape') return;
+    const menus = [...document.querySelectorAll(secondaryMenus)].filter((menu) => menu.open);
+    if (menus.length) {
+      const active = menus.find((menu) => menu.contains(document.activeElement)) || menus[0];
+      menus.forEach((menu) => {
+        menu.open = false;
+      });
+      active.querySelector('summary')?.focus({ preventScroll: true });
+    } else if (mobileNavigation.matches && !document.querySelector('dialog[open]'))
+      closeNavigation(true);
   });
   // Mobile starts closed; desktop restores the full administrator sidebar.
   const resetNavigation = () => {
@@ -1195,6 +1303,7 @@
           : null;
       if (!role) return;
       document.body.classList.add('portal', 'member-shell-page');
+      document.body.dataset.role = role.toUpperCase();
       const frame = el('div', undefined, 'role-shell member-shell');
       const side = el('aside', undefined, 'role-sidebar');
       side.setAttribute('aria-label', '角色导航');
@@ -1226,14 +1335,18 @@
               ['风险预警', '/zhiban/teacher/risks'],
             ]
           : [
-              ['校内证书与学分', '/zhiban/attainment'],
               ['我的课程', '/zhiban'],
               ['测评与成绩', '/zhiban/student/grades'],
               ['学习档案', '/zhiban/student/profile'],
+              ['校内证书与学分', '/zhiban/attainment'],
               ['学习支持', '/zhiban/student/risks'],
               ['AI 学习辅导', '/zhiban/student/tools'],
             ];
       for (const [label, path] of entries) {
+        if (path === '/zhiban')
+          nav.append(el('p', role === 'teacher' ? '教学管理' : '课程与成绩', 'zb-nav-group'));
+        if (path === '/zhiban/teacher/agents' || path === '/zhiban/student/risks')
+          nav.append(el('p', role === 'teacher' ? '备课与支持' : '学习支持服务', 'zb-nav-group'));
         const a = el('a', label, 'role-nav-item');
         a.href =
           path === '/zhiban/attainment'

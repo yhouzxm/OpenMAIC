@@ -1,3 +1,4 @@
+import { priorDecision } from '../../learner/postgres/collection';
 import { v7 } from 'uuid';
 import type { PoolClient } from 'pg';
 import {
@@ -28,6 +29,9 @@ export class AttainmentPgTransaction {
     private readonly recipient: (m: string) => Promise<void>,
   ) {
     this.final = new FinalgradePgTransaction(db, recipient);
+  }
+  prior(a: AcademicActor, x: Record<string, unknown>, key: string) {
+    return priorDecision(this.db, a, x, key);
   }
   private async rows(sql: string, args: unknown[]) {
     return (await this.db.query<Row>(sql, args)).rows;

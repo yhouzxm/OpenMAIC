@@ -1,3 +1,4 @@
+import { observe, type Protocol } from '../../../domain/pbl/observation';
 import { createHmac, randomBytes } from 'node:crypto';
 import { v7 } from 'uuid';
 import type { PoolClient, QueryResultRow } from 'pg';
@@ -91,6 +92,7 @@ export class PblStudyPg {
       purpose: f.purpose,
       invitation: f.invitation,
       instrument: f.instrument,
+      plan: f.plan ?? null,
       items: f.items,
       instrumentDigest: f.instrumentDigest,
       phase: h.phase,
@@ -111,6 +113,7 @@ export class PblStudyPg {
       : [];
     return {
       consent,
+      declined: h.events.some((e) => e.action === 'STUDY_DECLINE' && e.actor_id === a.membershipId),
       personal,
       revision: String(personal.length),
       withdrawn: personal.some((e) => e.action === 'STUDY_WITHDRAW'),
@@ -145,20 +148,52 @@ export class PblStudyPg {
       );
       const pre = surveys.filter((e) => e.facts.stage === 'PRE').at(-1),
         post = surveys.filter((e) => e.facts.stage === 'POST').at(-1);
+      const plan: Protocol | undefined = h.creation.facts.plan;
+      const observations =
+        plan && h.activeAt !== null
+          ? await this.rows(
+              `SELECT e.id,e.action,coalesce(e.facts->>'move',e.facts->>'action') AS move,e.facts->>'outcome' AS outcome,
+          offered.facts#>>'{offer,code}' AS strategy,offered.facts#>>'{offer,edition}' AS edition,
+          jsonb_array_length(e.facts->'summary') AS steps,
+          (SELECT count(*)::int FROM jsonb_array_elements(e.facts->'summary') part WHERE part->>'status'='AI') AS success
+        FROM zhiban_pbl.events e
+        LEFT JOIN zhiban_pbl.events r ON r.tenant_id=e.tenant_id AND r.group_id=e.group_id AND r.id::text=e.facts->>'request' AND r.action='REQUEST_SUPPORT'
+        LEFT JOIN zhiban_pbl.events offered ON offered.tenant_id=e.tenant_id AND offered.group_id=e.group_id AND offered.id::text=e.facts->>'offerRef' AND offered.facts->>'request'=r.id::text AND offered.action='RECOVERY_STEP' AND offered.created_at>=$6
+        WHERE e.tenant_id=$1 AND e.offering_id=$2 AND e.project_id=$3 AND e.group_id=$8 AND e.created_at BETWEEN $6 AND $7
+          AND ((e.action='PROJECT_STEP' AND e.actor_id=$4 AND e.facts->>'membershipRevision'=$9)
+           OR (e.action='REQUEST_SUPPORT' AND e.actor_id=$4 AND e.facts->>'enrollmentId'=$5 AND e.facts->>'membershipRevision'=$9)
+           OR (e.action IN ('CHECK_SUPPORT','REVIEW_SUPPORT','RECOVERY_STEP','RECOVERY_GUIDE') AND r.actor_id=$4 AND r.facts->>'enrollmentId'=$5 AND r.created_at>=$6 AND r.facts->>'membershipRevision'=$9))
+          ORDER BY e.id`,
+              [
+                a.tenantId,
+                o,
+                p,
+                consent.actor_id,
+                enrollment,
+                h.activeAt,
+                asOf,
+                consent.group_id,
+                consent.facts.membershipRevision,
+              ],
+            )
+          : [];
       const works =
         h.activeAt === null
           ? []
           : await this.rows(
               `SELECT s.id,s.group_id,s.submitted_at::text,e.version::text AS grade_version,e.score FROM zhiban_pbl.submissions s
         LEFT JOIN LATERAL(SELECT version,score FROM zhiban_pbl.evaluations WHERE tenant_id=s.tenant_id AND submission_id=s.id AND published_at<=$6 ORDER BY version DESC LIMIT 1)e ON true
-        WHERE s.tenant_id=$1 AND s.offering_id=$2 AND s.project_id=$3 AND s.members @> $4::jsonb AND s.submitted_at>=$5 AND s.submitted_at<=$6 ORDER BY s.id`,
+        WHERE s.tenant_id=$1 AND s.offering_id=$2 AND s.project_id=$3 AND s.members @> $4::jsonb AND s.submitted_at>=$5 AND s.submitted_at<=$6 AND (NOT $7::boolean OR (s.group_id=$8 AND s.membership_revision::text=$9)) ORDER BY s.id`,
               [
                 a.tenantId,
                 o,
                 p,
                 JSON.stringify([{ membershipId: consent.actor_id, enrollmentId: enrollment }]),
-                h.creation.created_at,
+                plan ? consent.created_at : h.creation.created_at,
                 asOf,
+                !!plan,
+                consent.group_id,
+                consent.facts.membershipRevision,
               ],
             );
       const support =
@@ -166,8 +201,19 @@ export class PblStudyPg {
           ? []
           : await this.rows(
               `SELECT e.id FROM zhiban_pbl.events e JOIN zhiban_pbl.events r ON r.tenant_id=e.tenant_id AND r.id::text=e.facts->>'request' AND r.action='REQUEST_SUPPORT'
-        WHERE e.tenant_id=$1 AND e.offering_id=$2 AND e.project_id=$3 AND r.actor_id=$4 AND r.facts->>'enrollmentId'=$5 AND e.created_at>=$6 AND e.created_at<=$7 AND (e.action='REPLY_SUPPORT' OR (e.action='CHOOSE_SUPPORT' AND e.facts->>'choice'='ACCEPT'))`,
-              [a.tenantId, o, p, consent.actor_id, enrollment, h.activeAt, asOf],
+        WHERE e.tenant_id=$1 AND e.offering_id=$2 AND e.project_id=$3 AND r.actor_id=$4 AND r.facts->>'enrollmentId'=$5 AND e.created_at>=$6 AND e.created_at<=$7 AND (NOT $8::boolean OR (r.created_at>=$6 AND r.group_id=$9 AND r.facts->>'membershipRevision'=$10)) AND (e.action='REPLY_SUPPORT' OR (e.action='CHOOSE_SUPPORT' AND e.facts->>'choice'='ACCEPT'))`,
+              [
+                a.tenantId,
+                o,
+                p,
+                consent.actor_id,
+                enrollment,
+                h.activeAt,
+                asOf,
+                !!plan,
+                consent.group_id,
+                consent.facts.membershipRevision,
+              ],
             );
       const [member] = await this.rows(
         'SELECT m.active,m.group_id,g.membership_revision::text FROM zhiban_pbl.members m JOIN zhiban_pbl.groups g ON g.tenant_id=m.tenant_id AND g.id=m.group_id WHERE m.tenant_id=$1 AND m.project_id=$2 AND m.membership_id=$3 AND m.enrollment_id=$4 AND m.active',
@@ -180,6 +226,9 @@ export class PblStudyPg {
       const laterWorks = works.filter((w) => Number(w.submitted_at) >= Number(h.activeAt));
       const latest = laterWorks.at(-1);
       rows.push({
+        ...(plan
+          ? { observations: observe(plan, observations as Parameters<typeof observe>[1]) }
+          : {}),
         code: this.code(seed, enrollment),
         group: this.code(seed, consent.group_id, 'G'),
         arm: consent.facts.arm,
@@ -198,6 +247,7 @@ export class PblStudyPg {
       });
       sources.push([
         consent.id,
+        observations.map((r) => r.id),
         pre?.id ?? null,
         post?.id ?? null,
         works.map((w) => [w.id, w.grade_version]),
@@ -211,11 +261,13 @@ export class PblStudyPg {
       rows,
       summary,
       withdrawn: withdrawn.size,
+      declined: h.events.filter((e) => e.action === 'STUDY_DECLINE').length,
       consented: consents.length,
       datasetDigest: pblDigest({
         study: h.creation.id,
         phase: h.phase,
         instrument: h.creation.facts.instrumentDigest,
+        plan: h.creation.facts.plan ?? null,
         rows,
         sources,
         withdrawn: [...withdrawn].sort(),
@@ -227,6 +279,14 @@ export class PblStudyPg {
       teacher = access?.mode === 'TEACHER',
       g = await this.scope(a, o, id);
     const studies = await this.studies(a, o, g.project_id);
+    if (
+      teacher &&
+      (!access.canManageContent ||
+        (studies.length && !studies.some((e) => e.actor_id === a.membershipId)))
+    ) {
+      requireAcademic(!study, 'FORBIDDEN');
+      return { restricted: true };
+    }
     if (!study && !access) {
       for (const candidate of studies) {
         const prior = await this.head(a, o, g.project_id, candidate.id);
@@ -236,7 +296,7 @@ export class PblStudyPg {
         }
       }
     }
-    if (!study) study = studies[0]?.id ?? null;
+    if (!study) study = studies.find((e) => !teacher || e.actor_id === a.membershipId)?.id ?? null;
     if (!study) {
       requireAcademic(access, 'FORBIDDEN');
       return {
@@ -248,6 +308,7 @@ export class PblStudyPg {
     }
     const h = await this.head(a, o, g.project_id, study),
       participant = this.participant(h, a);
+    if (teacher) requireAcademic(h.creation.actor_id === a.membershipId, 'FORBIDDEN');
     if (!teacher && !access) requireAcademic(participant.consent, 'FORBIDDEN');
     const [member] = access?.enrollmentId
       ? await this.rows(
@@ -255,11 +316,14 @@ export class PblStudyPg {
           [a.tenantId, g.id, a.membershipId, access.enrollmentId],
         )
       : [];
+    if (!teacher && !member && !participant.consent) return { restricted: true };
     const arms = h.events.filter((e) => e.action === 'SET_STUDY_ARM' && e.group_id === g.id),
       arm = arms.at(-1);
     const common = {
       mode: teacher ? 'TEACHER' : 'STUDENT',
-      studies: (access ? studies : [h.creation]).map((e) => ({ id: e.id, title: e.facts.title })),
+      studies: (access ? studies : [h.creation])
+        .filter((e) => !teacher || e.actor_id === a.membershipId)
+        .map((e) => ({ id: e.id, title: e.facts.title })),
       projectRevision: String(studies.length),
       study: this.publicStudy(h),
       arm: arm
@@ -275,6 +339,7 @@ export class PblStudyPg {
         ...common,
         participant: {
           consented: !!participant.consent,
+          declined: participant.declined,
           assignedArm: participant.consent?.facts.arm ?? null,
           withdrawn: participant.withdrawn,
           revision: participant.revision,
@@ -286,6 +351,7 @@ export class PblStudyPg {
             access?.offering.status === 'OPEN' &&
             h.phase === 'PRE' &&
             !participant.consent &&
+            !participant.declined &&
             arm?.facts.membershipRevision === String(g.membership_revision),
           canAnswer:
             !!member &&
@@ -326,7 +392,8 @@ export class PblStudyPg {
   async execute(a: AcademicActor, o: string, c: StudyCommand, key: string) {
     const access = await this.access(a, o),
       teacher = teacherCommands.includes(c.type);
-    if (teacher) requireAcademic(access?.mode === 'TEACHER', 'FORBIDDEN');
+    if (teacher)
+      requireAcademic(access?.mode === 'TEACHER' && access.canManageContent, 'FORBIDDEN');
     else requireAcademic(academicStudent(a), 'FORBIDDEN');
     const t = a.tenantId;
     await this.c.query('SELECT pg_advisory_xact_lock(hashtextextended($1,0))', [`pbl:${t}:${key}`]);
@@ -334,6 +401,7 @@ export class PblStudyPg {
     const studies = await this.studies(a, o, g.project_id);
     const h = c.type === 'CREATE_STUDY' ? null : await this.head(a, o, g.project_id, c.study);
     const participant = h ? this.participant(h, a) : null;
+    if (teacher && h) requireAcademic(h.creation.actor_id === a.membershipId, 'FORBIDDEN');
     if (!teacher) {
       if (c.type === 'STUDY_WITHDRAW') requireAcademic(participant?.consent, 'NOT_FOUND');
       else {
@@ -406,9 +474,12 @@ export class PblStudyPg {
         const consent = h!.events.find((e) => e.action === 'STUDY_CONSENT' && e.group_id === g.id);
         requireAcademic(!consent || consent.facts.arm === c.arm, 'INVALID_STATE');
         facts = { ...facts, arm: c.arm, membershipRevision: String(g.membership_revision) };
-      } else if (c.type === 'STUDY_CONSENT') {
+      } else if (c.type === 'STUDY_CONSENT' || c.type === 'STUDY_DECLINE') {
         requireAcademic(c.revision === h!.phaseRevision, 'CONFLICT');
-        requireAcademic(h!.phase === 'PRE' && !participant!.consent, 'INVALID_STATE');
+        requireAcademic(
+          h!.phase === 'PRE' && !participant!.consent && !participant!.declined,
+          'INVALID_STATE',
+        );
         const arms = h!.events.filter((e) => e.action === 'SET_STUDY_ARM' && e.group_id === g.id),
           arm = arms.at(-1);
         requireAcademic(
@@ -417,13 +488,15 @@ export class PblStudyPg {
             arm.facts.membershipRevision === String(g.membership_revision),
           'CONFLICT',
         );
-        facts = {
-          ...facts,
-          enrollment: access!.enrollmentId,
-          arm: arm.facts.arm,
-          membershipRevision: String(g.membership_revision),
-          invitationDigest: pblDigest(h!.creation.facts.invitation),
-        };
+        if (c.type === 'STUDY_CONSENT')
+          facts = {
+            ...facts,
+            planDigest: pblDigest(h!.creation.facts.plan ?? null),
+            enrollment: access!.enrollmentId,
+            arm: arm.facts.arm,
+            membershipRevision: String(g.membership_revision),
+            invitationDigest: pblDigest(h!.creation.facts.invitation),
+          };
       } else if (c.type === 'STUDY_WITHDRAW' || c.type === 'STUDY_SURVEY') {
         requireAcademic(participant!.consent && !participant!.withdrawn, 'INVALID_STATE');
         requireAcademic(c.revision === participant!.revision, 'CONFLICT');
@@ -443,7 +516,14 @@ export class PblStudyPg {
         requireAcademic(data.datasetDigest === c.datasetDigest, 'CONFLICT');
         facts.datasetDigest = data.datasetDigest;
         if (c.type === 'REVIEW_STUDY') facts.message = c.message;
-        else download = { name: 'study-' + h!.creation.id + '.csv', text: studyCsv(data.rows) };
+        else {
+          requireAcademic(
+            h!.events.filter((e) => e.action === 'REVIEW_STUDY').at(-1)?.facts.datasetDigest ===
+              data.datasetDigest,
+            'INVALID_STATE',
+          );
+          download = { name: 'study-' + h!.creation.id + '.csv', text: studyCsv(data.rows) };
+        }
       }
     }
     const [clock] = await this.rows(

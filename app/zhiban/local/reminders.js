@@ -104,6 +104,30 @@
         if (disposed) return;
         list.replaceChildren();
         hasPending = data.rows.some((r) => r.confirmed_at === null);
+        if (record && !page) {
+          const last = data.rows[0];
+          list.append(
+            el(
+              'p',
+              (last
+                ? '上次站内联系 ' + new Date(Number(last.sent_at)).toLocaleString('zh-CN')
+                : '暂无站内联系') +
+                ' · ' +
+                (record.state === 'CLOSED'
+                  ? '已结案，可查看处理历史'
+                  : hasPending
+                    ? '等待学生确认，请勿重复提醒'
+                    : data.preview?.status === 'SUBMITTED'
+                      ? '已有提交，请核对作品'
+                      : data.preview?.status === 'WITHDRAWN'
+                        ? '选课已失效，停止提醒'
+                        : last
+                          ? '已确认收悉，请复核学习进展'
+                          : '先核对学习事实，再决定是否联系'),
+            ),
+          );
+          if (data.preview?.status === 'WITHDRAWN') unavailable();
+        }
         if (!data.rows.length) list.append(el('p', '暂无提醒。'));
         for (const r of data.rows) {
           const card = el('article', undefined, 'card');
@@ -161,7 +185,7 @@
           void load();
         };
         list.append(el('p', `提醒第 ${page + 1} 页`), prev, next);
-        if (form) submit.disabled = hasPending || record.state !== 'OPEN';
+        if (form) submit.disabled = title.disabled || hasPending || record.state !== 'OPEN';
       } catch (e) {
         if (disposed) return;
         message.textContent = e.message;

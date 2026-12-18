@@ -18,6 +18,7 @@ import { DiscussionPgTransaction } from '../../discussion/postgres/transaction';
 import { QuizPgTransaction } from '../../quiz/postgres/transaction';
 import { ClassroomPgTransaction } from '../../classroom/postgres/transaction';
 import { CurriculumPgTransaction } from '../../curriculum/postgres/transaction';
+import { AdvisingPg } from '../../workspace/postgres/advising';
 import { WorkspacePgTransaction } from '@/lib/zhiban/infrastructure/workspace/postgres/transaction';
 import { ManagementPgTransaction } from '@/lib/zhiban/infrastructure/management/postgres/transaction';
 import { DirectoryPgTransaction } from '@/lib/zhiban/infrastructure/directory/postgres/transaction';
@@ -85,6 +86,7 @@ export class AcademicPgTransaction implements AcademicTransaction {
   readonly risk: RiskPgTransaction;
   readonly remediation: RemediationPgTransaction;
   readonly reminder: ReminderPgTransaction;
+  readonly advising: AdvisingPg;
   readonly workspace: WorkspacePgTransaction;
   readonly management: ManagementPgTransaction;
   readonly directory: DirectoryPgTransaction;
@@ -111,6 +113,7 @@ export class AcademicPgTransaction implements AcademicTransaction {
     private readonly identity: PoolClient,
     private readonly actor: AcademicActor,
     private readonly memberStates: Map<string, boolean>,
+    guard: PoolClient,
   ) {
     this.pbl = new PblPgTransaction(client, (m) => this.reminderRecipient(m));
     this.flow = new FlowPgTransaction(client);
@@ -122,7 +125,7 @@ export class AcademicPgTransaction implements AcademicTransaction {
       (m) => this.eligible(m, 'TEACHER'),
     );
     this.onboarding = new OnboardingPgTransaction(client);
-    this.tutor = new TutorPgTransaction(client);
+    this.tutor = new TutorPgTransaction(client,guard);
     this.attainment = new AttainmentPgTransaction(client, (m) => this.reminderRecipient(m));
     this.autograde = new AutoGradePgTransaction(client, identity);
     this.ema = new EmaPgTransaction(client);
@@ -131,7 +134,9 @@ export class AcademicPgTransaction implements AcademicTransaction {
     this.risk = new RiskPgTransaction(client);
     this.remediation = new RemediationPgTransaction(client);
     this.reminder = new ReminderPgTransaction(client);
-    this.workspace = new WorkspacePgTransaction(client);
+    this.advising = new AdvisingPg(client, identity, (m) => this.eligible(m, 'STUDENT'),
+      (t) => this.rosterGrantDeadlines.push(t), (m) => this.active(m));
+    this.workspace = new WorkspacePgTransaction(client, guard);
     this.management = new ManagementPgTransaction(client, identity);
     this.directory = new DirectoryPgTransaction(client, identity);
     this.roster = {
@@ -1006,7 +1011,7 @@ export class PostgresAcademicStore implements AcademicStore {
         ]),
       );
       phase = 'WORK';
-      const transaction = new AcademicPgTransaction(business, identity, actor, states);
+      const transaction = new AcademicPgTransaction(business, identity, actor, states, guard);
       if (recipientMember) await transaction.reminderRecipient(recipientMember);
       const result = await work(actor, transaction);
       const now = Number(

@@ -305,6 +305,8 @@ async function bindings() {
     'app/zhiban/local/content.css',
     'app/zhiban/local/course-page.js',
     'app/zhiban/local/workspace.css',
+    'app/zhiban/local/design-system.css',
+    'app/zhiban/local/design-system.js',
     'app/zhiban/local/style.css',
     'scripts/zhiban-local/request-target.ts',
     'scripts/zhiban-local/trial-content.ts',

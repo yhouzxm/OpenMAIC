@@ -265,7 +265,7 @@
                   FORBIDDEN: '当前任教或选课资格已失效。',
                 }[data.error?.code] || '课程目录暂时不可用。',
               ),
-              { definitive: r.status >= 400 && r.status < 500 },
+              { code: data.error?.code, definitive: r.status >= 400 && r.status < 500 },
             );
           return data;
         } finally {
@@ -1042,6 +1042,13 @@
           const open = reader.classList.toggle('is-menu-open');
           menu.setAttribute('aria-expanded', String(open));
         });
+        reader.addEventListener('keydown', (event) => {
+          if (event.key === 'Escape' && reader.classList.contains('is-menu-open')) {
+            reader.classList.remove('is-menu-open');
+            menu.setAttribute('aria-expanded', 'false');
+            menu.focus();
+          }
+        });
         menu.classList.add('course-reading-menu');
         menu.setAttribute('aria-label', '打开或关闭知识点目录');
         menu.setAttribute('aria-expanded', 'false');
@@ -1089,10 +1096,40 @@
               `　｜　讲义 v${publication.publication_no} · 目录 v${value.publicationNo}`,
             ),
           );
+        if (document.body.dataset.studio === 'chapter') {
+          const parts = metadata.textContent.split('　｜　');
+          metadata.replaceChildren(...parts.map((part) => el('span', part)));
+        }
+        if (role === 'student' && unit.kind === 'LECTURE' && publication?.id) {
+          const note = el('a', '收藏并记笔记');
+          note.href =
+            '/zhiban/student/courses/' +
+            offering.course_id +
+            '/tutor?space=' +
+            tenant +
+            '&offering=' +
+            offering.id +
+            '#note-' +
+            unit.target +
+            '_' +
+            publication.id;
+          note.target = '_blank';
+          note.rel = 'noopener noreferrer';
+          metadata.append(note);
+        }
         content.append(title, metadata, panel);
         const footer = el('nav', undefined, 'course-reading-pagination');
         footer.setAttribute('aria-label', '知识点切换');
         const index = readingEntries.findIndex((entry) => entry.unit.id === unit.id);
+        if (document.body.dataset.studio === 'chapter') {
+          const position = el(
+            'span',
+            `第 ${index + 1} / ${readingEntries.length} 项`,
+            'zb-position',
+          );
+          position.setAttribute('aria-label', '当前目录位置 ' + position.textContent);
+          footer.append(position);
+        }
         for (const [offset, label] of [
           [-1, '上一个'],
           [1, '下一个'],
@@ -1233,6 +1270,75 @@
         ['criteria', '评价标准'],
         ['minutes', '预计用时'],
       ];
+      // Design content is loaded only on an explicit teacher request. Never write
+      // to the outline until the existing editor's own save and publish actions.
+      function designPicker(chapter, fields) {
+        const output = el('div');
+        const trigger = button('引用本章教学设计', async () => {
+          if (busy || pending) return;
+          trigger.disabled = true;
+          output.textContent = '正在读取已确认的设计…';
+          const url = '/api/zhiban/content/' + tenant + '/offerings/' + offering.id + '/ai';
+          try {
+            const rows = await Promise.all(
+              ['', '&kind=quiz'].map(async (suffix) => {
+                const result = await request(null, null, url + '?chapter=' + chapter.id + suffix);
+                return result.runs
+                  .filter((r) => r.design && r.chapterId === chapter.id)
+                  .map((run) => ({ run, url: url + (suffix ? '?kind=quiz' : '') }));
+              }),
+            );
+            if (!live() || !output.isConnected) return;
+            output.textContent = rows.flat().length
+              ? '选择方案，核对后填入学习安排。'
+              : '本章暂无已确认设计。';
+            for (const { run, url: api } of rows.flat()) {
+              const details = el('details');
+              details.append(el('summary', run.design.objective));
+              const pairs = [
+                ['objective', run.design.objective],
+                ['deliverable', run.design.task],
+                ['criteria', run.design.criteria],
+              ];
+              for (const [key, text] of pairs)
+                details.append(el('p', studyFields.find(([k]) => k === key)[1] + ' · ' + text));
+              const info = el('p', '仅填入目标、提交要求和评价标准。当前已发布版本保持不变。');
+              const apply = button('核对依据并填入', async () => {
+                apply.disabled = true;
+                try {
+                  await request({ type: 'CHECK_DESIGN', runId: run.id }, crypto.randomUUID(), api);
+                  if (busy || pending || !live() || !fields.isConnected) return;
+                  if (pairs.some(([, text]) => text.length > 240)) {
+                    info.textContent = '有字段超过 240 字，请在备课中精简或手工摘录。';
+                    return;
+                  }
+                  if (
+                    !confirm('用当前设计替换学习安排中的目标、提交要求和评价标准？仍需保存并发布。')
+                  )
+                    return;
+                  for (const [key, text] of pairs) {
+                    const input = fields.querySelector('[data-field="' + key + '"] textarea');
+                    input.value = text;
+                    input.dispatchEvent(new Event('input', { bubbles: true }));
+                  }
+                  output.replaceChildren();
+                } catch {
+                  info.textContent = '引用或任教权限已变化，请重新核对。';
+                } finally {
+                  apply.disabled = false;
+                }
+              });
+              details.append(info, apply);
+              output.append(details);
+            }
+          } catch {
+            output.textContent = '教学设计暂时无法读取，仍可手工填写。';
+          } finally {
+            trigger.disabled = false;
+          }
+        });
+        return [trigger, output];
+      }
       function chapterPlan(chapter, editing) {
         const plan = chapter.studyPlan ?? {};
         if (!editing && !studyFields.some(([key]) => plan[key] !== undefined)) return null;
@@ -1296,6 +1402,8 @@
           wrapper.append(input);
           fields.append(wrapper);
         }
+        if (editing && role === 'teacher' && value.canManageContent === true)
+          panel.append(...designPicker(chapter, fields));
         panel.append(fields);
         return panel;
       }
@@ -1400,6 +1508,331 @@
           );
         return section;
       }
+      function templateLibrary() {
+        if (dirty || pending || busy) {
+          notice.textContent = '请先保存当前目录草稿，再打开模板库。';
+          return;
+        }
+        const dialog = el('dialog', undefined, 'zb-assets');
+        dialog.setAttribute('aria-label', '教学模板库');
+        const header = el('header'),
+          nav = el('nav'),
+          status = el('p', undefined, 'asset-status'),
+          body = el('section'),
+          footer = el('footer');
+        status.setAttribute('role', 'status');
+        nav.setAttribute('aria-label', '模板操作');
+        const action = (name, fn, primary = false) => {
+          const b = button(name, fn);
+          if (primary) b.classList.replace('secondary', 'primary');
+          return b;
+        };
+        let waiting = false;
+        const close = action('关闭', () => dialog.close());
+        dialog.oncancel = (e) => {
+          if (waiting) e.preventDefault();
+        };
+        dialog.onclose = () => dialog.remove();
+        header.append(el('h2', '教学模板库'), close);
+        dialog.append(header, nav, status, body, footer);
+        root.append(dialog);
+        const names = { CHAPTER: '章节', COURSE: '完整课程', UNIT: '单项' };
+        const call = async (command, done) => {
+          if (waiting) return;
+          waiting = true;
+          body.inert = nav.inert = footer.inert = close.disabled = true;
+          status.textContent = '正在核对教学班权限与版本…';
+          try {
+            const result = await request(
+              { ...command, target: offering.id },
+              crypto.randomUUID(),
+              '/api/zhiban/workspace/' + tenant + '/assets',
+            );
+            if (!live() || !dialog.open) return;
+            status.textContent = '';
+            done(result);
+          } catch (e) {
+            status.textContent =
+              {
+                CONFLICT: '目录或资源版本已变化。请刷新目录，在来源班按当前发布版重新保存模板。',
+                FORBIDDEN: '请确认你仍是来源班和目标班的责任教师。',
+                NOT_FOUND: '未找到可用的模板，请重新搜索。',
+                INVALID_STATE: '当前课程、目录或资源状态不允许复用，请重新预览。',
+              }[e.code] ||
+              (e.definitive
+                ? '操作未完成。请检查两班的责任教师权限、目录和资源发布版本及可用容量，然后重新预览。'
+                : '暂时无法确认结果。请重试同一操作，或查看复用记录。');
+          } finally {
+            waiting = false;
+            body.inert = nav.inert = footer.inert = close.disabled = false;
+          }
+        };
+        const show = (tab) => {
+          status.textContent = '';
+          body.replaceChildren();
+          footer.replaceChildren();
+          for (const b of nav.children)
+            b.setAttribute('aria-pressed', String(tab === b.textContent));
+        };
+        const review = (data, command) => {
+          const saving = command.action === 'INSPECT';
+          show(saving ? '保存为模板' : '我的模板');
+          body.append(
+            el('h3', data.title),
+            el(
+              'p',
+              data.source +
+                ' · 目录 v' +
+                data.publication +
+                (saving ? ' · 仅本人可用' : ' → ' + data.target),
+              'asset-meta',
+            ),
+          );
+          for (const ch of data.chapters) {
+            const group = el('section', undefined, 'asset-group');
+            if (data.scope !== 'CHAPTER') group.append(el('h4', ch.title));
+            for (const text of [
+              ch.plan?.objective && '目标　' + ch.plan.objective,
+              ch.plan?.deliverable && '成果　' + ch.plan.deliverable,
+              ch.plan?.criteria && '评价　' + ch.plan.criteria,
+              ch.plan?.minutes && '用时　' + ch.plan.minutes + ' 分钟',
+            ].filter(Boolean))
+              group.append(el('p', text, 'asset-meta'));
+            for (const item of ch.items) {
+              const row = el('div', undefined, 'asset-line');
+              row.append(
+                el('span', item.title),
+                el('span', item.detail + (item.version ? ' · v' + item.version : ''), 'asset-meta'),
+              );
+              group.append(row);
+            }
+            body.append(group);
+          }
+          body.append(
+            el('p', '仅复用已发布内容，不带入名单、成绩、个人反馈或班级运行记录。', 'asset-meta'),
+          );
+          for (const text of data.warnings) body.append(el('p', text, 'asset-note'));
+          const blocked = [...data.blocked];
+          if (!saving && data.revision !== value.revision)
+            blocked.push('目标目录已变化，请关闭并刷新目录。');
+          for (const text of blocked) body.append(el('p', text, 'asset-note'));
+          footer.append(action('返回', saving ? save : library));
+          if (blocked.length) return;
+          const destination = el('select');
+          if (!saving && data.scope === 'UNIT') {
+            destination.setAttribute('aria-label', '目标章节');
+            if (data.allowNewChapter) destination.append(new Option('新建章节', ''));
+            for (const ch of chapters) destination.append(new Option(ch.title, ch.id));
+            footer.append(destination);
+          }
+          const key = crypto.randomUUID();
+          const confirm = action(
+            saving ? '存入我的模板' : '确认创建独立草稿',
+            () => {
+              const cmd = saving
+                ? { ...command, action: 'SAVE', fingerprint: data.fingerprint }
+                : {
+                    action: 'IMPORT',
+                    template: command.template,
+                    fingerprint: data.fingerprint,
+                    revision: data.revision,
+                    key,
+                    destination: destination.value || null,
+                  };
+              destination.disabled = true;
+              return call(cmd, (r) => {
+                if (saving) {
+                  show('我的模板');
+                  body.append(
+                    el('h3', '已保存 ' + r.title),
+                    el('p', '在另一个教学班的章节编辑页打开「教学模板库」，预览后即可复用。'),
+                  );
+                  footer.append(action('查看我的模板', library, true));
+                } else {
+                  show('复用记录');
+                  body.append(
+                    el('h3', '已创建独立草稿'),
+                    el(
+                      'p',
+                      '请在本班调整教学安排，核对每项内容后按章节发布。学生仍看到原发布版本。',
+                    ),
+                  );
+                  results(r);
+                  const reload = () => {
+                    finishAttachment(r.focus);
+                    location.reload();
+                  };
+                  footer.append(action('进入目标章节', reload, true));
+                  dialog.onclose = reload;
+                }
+              });
+            },
+            true,
+          );
+          footer.append(confirm);
+          body.scrollTop = 0;
+          confirm.focus();
+        };
+        function save() {
+          show('保存为模板');
+          body.append(el('h3', '选择已发布内容'));
+          if (!value.publicationNo || !value.published?.length) {
+            body.append(el('p', '本班还没有可用的发布目录。请先发布章节，再保存模板。'));
+            return;
+          }
+          body.append(
+            el(
+              'p',
+              '使用本班目录 v' + value.publicationNo + ' 和各项当前发布版，未发布的修改不会带入。',
+              'asset-meta',
+            ),
+          );
+          const label = el('label', '保存范围'),
+            select = el('select');
+          label.append(select);
+          const group = (title) => {
+            const g = el('optgroup');
+            g.label = title;
+            select.append(g);
+            return g;
+          };
+          const chaptersGroup = group('章节');
+          for (const ch of value.published)
+            if (ch.units.length) chaptersGroup.append(new Option(ch.title, 'CHAPTER/' + ch.id));
+          select.append(new Option('完整课程 · 全部目录章节', 'COURSE/'));
+          for (const ch of value.published) {
+            const g = group(ch.title + ' · 单项');
+            for (const u of ch.units) g.append(new Option(u.title, 'UNIT/' + u.id));
+          }
+          body.append(label);
+          footer.append(
+            action(
+              '预览保存范围',
+              () => {
+                const [scope, selection] = select.value.split('/');
+                const cmd = {
+                  action: 'INSPECT',
+                  publication: value.publicationNo,
+                  source: offering.id,
+                  scope,
+                  selection,
+                };
+                return call(cmd, (d) => review(d, cmd));
+              },
+              true,
+            ),
+          );
+        }
+        function library() {
+          show('我的模板');
+          const form = el('form'),
+            q = el('input'),
+            list = el('div');
+          q.type = 'search';
+          q.placeholder = '模板名称、教学班或学期';
+          q.maxLength = 120;
+          q.setAttribute('aria-label', '搜索模板');
+          const search = action('搜索', () => run(null));
+          form.append(q, search);
+          form.onsubmit = (e) => {
+            e.preventDefault();
+            void run(null);
+          };
+          body.append(form, list);
+          let lastQuery = '';
+          const run = (after) => {
+            if (lastQuery !== q.value.trim()) after = null;
+            lastQuery = q.value.trim();
+            return call({ action: 'LIBRARY', q: q.value.trim(), after }, (data) => {
+              if (!after) list.replaceChildren();
+              footer.replaceChildren();
+              if (!data.rows.length && !after)
+                list.append(
+                  el('h3', q.value ? '未找到匹配的模板' : '还没有可复用的模板'),
+                  el(
+                    'p',
+                    '先在来源班的「保存为模板」中选择已发布内容。这里只显示你仍有责任教师权限的来源班。',
+                    'asset-meta',
+                  ),
+                );
+              for (const item of data.rows) {
+                const row = el('div', undefined, 'asset-line'),
+                  copy = el('div');
+                copy.append(
+                  el('strong', item.title),
+                  el(
+                    'p',
+                    names[item.scope] +
+                      ' · ' +
+                      item.source +
+                      ' · ' +
+                      item.term +
+                      ' · 目录 v' +
+                      item.version +
+                      ' · ' +
+                      item.items +
+                      ' 项',
+                    'asset-meta',
+                  ),
+                );
+                const cmd = { action: 'PREVIEW', template: item.id };
+                row.append(
+                  copy,
+                  !item.current
+                    ? el('span', '目录已更新', 'asset-note')
+                    : item.offering === offering.id
+                      ? el('span', '本班来源', 'asset-meta')
+                      : action('预览复用', () => call(cmd, (d) => review(d, cmd))),
+                );
+                list.append(row);
+              }
+              if (data.next) footer.append(action('加载更多', () => run(data.next)));
+            });
+          };
+          q.disabled = search.disabled = true;
+          void run(null).finally(() => {
+            q.disabled = search.disabled = false;
+          });
+        }
+        function results(r) {
+          for (const item of r.items) {
+            const row = el('div', undefined, 'asset-line');
+            row.append(
+              el('span', item.title),
+              el('span', '来自 v' + item.version + ' · 已建草稿', 'asset-meta'),
+            );
+            body.append(row);
+          }
+        }
+        function historyList() {
+          show('复用记录');
+          void call({ action: 'RECEIPTS' }, ({ rows }) => {
+            if (!rows.length) body.append(el('p', '本班暂无复用记录。'));
+            else
+              body.append(
+                el(
+                  'p',
+                  '本人在本班最近 20 次复用。记录显示创建时的结果，发布状态以当前目录为准。',
+                  'asset-meta',
+                ),
+              );
+            for (const r of rows) {
+              body.append(
+                el('h3', r.title + ' · 目录 v' + r.version),
+                el('p', new Date(Number(r.imported)).toLocaleString(), 'asset-meta'),
+              );
+              results(r.receipt);
+            }
+          });
+        }
+        nav.append(
+          action('我的模板', library),
+          action('保存为模板', save),
+          action('复用记录', historyList),
+        );
+        dialog.showModal();
+        library();
+      }
       function chapterForm() {
         const form = el('form', undefined, 'outline-new-chapter');
         const title = el('input');
@@ -1422,7 +1855,9 @@
             .querySelector(`[data-chapter="${chapter.id}"]`)
             ?.scrollIntoView({ block: 'nearest' });
         };
-        form.append(title, add);
+        const label = el('label', '章节名称');
+        label.append(title);
+        form.append(label, add);
         return form;
       }
       async function openContentEditor(trigger, composer, interactive) {
@@ -1653,7 +2088,16 @@
           draw();
         };
         refresh();
-        form.append(title, select, kind, add);
+        const chapterCaption = el(
+          'p',
+          '添加到「' + chapter.title + '」',
+          'outline-compose-context',
+        );
+        const titleField = el('label', '活动名称');
+        titleField.append(title);
+        const typeField = el('label', '内容类型');
+        typeField.append(kind);
+        form.append(chapterCaption, titleField, select, typeField, add);
         return form;
       }
       function updateDraftInfo() {
@@ -1671,6 +2115,7 @@
           ([id, chapter]) => previous.has(id) && differs(chapter, previous.get(id)),
         ).length;
         draftInfo.append(
+          el('strong', dirty ? '有未保存修改' : '目录草稿已保存', 'outline-save-state'),
           el('span', value.publicationNo ? `相对当前发布版 v${value.publicationNo}` : '首次发布'),
           el(
             'span',
@@ -1865,6 +2310,7 @@
         const authorizedTeacher = value.mode === 'TEACHER' && value.canManageContent === true;
         const editing = root.classList.contains('is-editing');
         const teacher = authorizedTeacher && editing && !preview;
+        directoryTitle.textContent = teacher ? '编排课程' : '课程章节';
         const displayed = authorizedTeacher && !editing ? (value.published ?? []) : chapters;
         shortcuts.hidden = value.mode !== 'TEACHER' || role !== 'teacher' || editing || preview;
         root.dataset.mode = authorizedTeacher ? 'teacher' : 'student';
@@ -1953,10 +2399,16 @@
           toolbar.append(retry);
         }
         if (teacher) {
+          const workflow = el(
+            'p',
+            '编排章节与活动 → 保存目录草稿 → 发布给学生',
+            'outline-workflow',
+          );
           const save = button('保存目录草稿', () => action('SAVE_OUTLINE'));
           save.classList.replace('secondary', 'primary');
           save.classList.add('outline-action-size');
           toolbar.append(
+            workflow,
             save,
             button('发布已保存目录', () => {
               if (dirty) {
@@ -1976,6 +2428,7 @@
                 return;
               return action('PUBLISH_OUTLINE');
             }),
+            ...(value.templatesAvailable ? [button('教学模板库', templateLibrary)] : []),
             button('刷新目录', async () => {
               if (!guard()) return;
               try {

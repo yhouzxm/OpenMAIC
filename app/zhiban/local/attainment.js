@@ -162,6 +162,44 @@
     );
     root.append(nav, ...panels);
     selectPanel(0);
+    const trial = el('details'),
+      queue = el('div');
+    trial.append(
+      el('summary', '先前成果认定演练'),
+      el('p', '仅核对合成证明。结果不进入学分、证书或成绩。待审按时间显示前 50 项。'),
+    );
+    const request = (fields) => req(base, { type: 'PRIOR_TRIAL', ...fields }, crypto.randomUUID());
+    async function refreshTrial() {
+      queue.replaceChildren();
+      const { rows } = await request({ action: 'LIST' });
+      if (!rows.length) text(queue, '暂无经教师核对的模拟申请。');
+      for (const r of rows) {
+        const row = el('section'),
+          d = r.data;
+        queue.append(row);
+        row.append(el('h3', r.name + ' · ' + d.title));
+        for (const s of [d.tag, d.place, d.text, '教师意见 · ' + d.comment]) text(row, s);
+        const reason = control(row, '模拟审批意见', 'textarea');
+        for (const [action, name] of [
+          ['ACCEPTED', '模拟同意'],
+          ['RETURNED', '模拟退回'],
+        ])
+          button(row, name, async () => {
+            if (!reason.value.trim()) throw Error('请填写模拟审批意见。');
+            await request({
+              action,
+              id: r.id,
+              offering: r.offering_id,
+              revision: r.revision,
+              reason: reason.value,
+            });
+            await refreshTrial();
+          });
+      }
+    }
+    button(trial, '查询待审申请', refreshTrial);
+    trial.append(queue);
+    root.append(trial);
   } else root.append(work, ledger);
   async function roster(parent, cursor) {
     const api = `/api/zhiban/learner/${tenant}/offerings/${currentOffering}`;

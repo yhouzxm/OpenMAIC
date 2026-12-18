@@ -1,0 +1,48 @@
+R6 / 2026-12-13 / synthetic data / no production deployment
+PG16 isolated fixture (exit 0)
+PASS per-attempt wrong choice, opt-in review, peer and correct-answer denial, replay, withdrawal and correction
+PASS selected export, foreign owner, staff and stale revision denial
+PASS independent remap, duplicate import, stale and unauthorized import denial
+PASS explicit simulated template binding, endorsement, revocation and version recheck
+PASS separate prior reviewer, actor/approver separation, eight general English templates, enrollment loss
+PASS independent practice mapping, second course, foreign submission denial, rollback without orphan
+PASS closed archive, no original answer, active enrollment recheck and revoked trial lookup
+PASS repeated review, early gate, restart history, proof ownership, sharing, withdrawal, private note removal and version invalidation
+PASS PG16 teacher authorization, private enrollment, replay, delayed gate, pause/resume, restart, mode, unlink, history RLS
+PG18 SQL and browser fixture (exit 0)
+PASS per-attempt wrong choice, opt-in review, peer and correct-answer denial, replay, withdrawal and correction
+PASS selected export, foreign owner, staff and stale revision denial
+PASS independent remap, duplicate import, stale and unauthorized import denial
+PASS explicit simulated template binding, endorsement, revocation and version recheck
+PASS separate prior reviewer, actor/approver separation, eight general English templates, enrollment loss
+PASS independent practice mapping, second course, foreign submission denial, rollback without orphan
+PASS same-task revision comparison and public feedback to learner-selected reflection
+PASS two-course archive renderer, selection order, SQL export without private note, opinion or original
+PASS current identity portable recheck and local tamper refusal
+PASS eight authorized English sections and integrated rehearsal handoff
+PASS English synthetic practice via bound course, correction, variant, transfer, opt-in delayed review and lookup
+PASS mobile single-error opt-in, teacher advice and withdrawal
+PASS opt-in cross-course error search and query change clears old results
+PASS teacher short unit draft to review, original task, offline version, prompt and stale-download refusal
+PASS injected token failures: no unsafe retry, preserves input on 503, revocation clears private shelf
+PASS 375/1440 browser + SQL fixture: private note, proof, export, share, teacher response, withdrawal
+PASS closed archive, no original answer, active enrollment recheck and revoked trial lookup
+PASS repeated review, early gate, restart history, proof ownership, sharing, withdrawal, private note removal and version invalidation
+PASS PG18 isolated pre-migration dump/restore, reapplication and DDL rollback
+PASS PG18 teacher authorization, private enrollment, replay, delayed gate, pause/resume, restart, mode, unlink, history RLS
+PG18 isolated installation --collection (exit 0)
+PASS teacher-only English drafts, six published practice sets, opt-in error correction, transfer and scheduled review
+PASS explicit published offline text grant, default denial and instructor denial
+PASS released micro-unit, English writing, workplace criteria and learner plan
+PASS desktop teacher editable translation and mock practice drafts
+PASS decoded lecture body in PPTX slide XML
+PASS rich lecture PPTX decoded text, HTML player offline with no HTTP requests
+PASS mobile published short lesson to original writing activity
+PASS submission, unpublished feedback denial, feedback release, revision, reflection, peer denial, teacher review and withdrawal
+PASS simulated micro-credential review and retraction issue no actual award
+PASS original attainment: scoped total, internal test certificate, duplicate denial, credit authorization and race, owner history after revocation
+PASS closed offering scoped history, portfolio export, revoked trial history and denied live access
+PASS learner archive, asynchronous practice and reviewed work
+PASS targeted noEmit (production entry, installer, quiz-client, published-export), ESLint and Prettier
+PASS 375 offline dashboard six delivery states and evidence
+PASS 1440 offline dashboard six delivery states and evidence

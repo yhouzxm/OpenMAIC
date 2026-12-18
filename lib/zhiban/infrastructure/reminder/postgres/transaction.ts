@@ -24,12 +24,33 @@ export class ReminderPgTransaction implements ReminderTransaction {
       offering,
       caseId ? 'TEACHER' : 'STUDENT',
     );
+    let preview: Row | undefined;
     if (caseId) {
       const [c] = await this.rows(
-        'SELECT id FROM zhiban_followup.cases WHERE tenant_id=$1 AND offering_id=$2 AND id=$3',
-        [actor.tenantId, offering, caseId],
+        `SELECT c.revision::text,
+        CASE WHEN c.state <> 'OPEN' THEN 'CLOSED'
+          WHEN e.id IS NULL THEN 'WITHDRAWN'
+          WHEN v.deadline_at IS NULL OR v.deadline_at > $4 THEN 'NOT_DUE'
+          WHEN EXISTS (SELECT 1 FROM zhiban_learning.attempts x
+            JOIN zhiban_learning.submissions s ON (s.tenant_id,s.attempt_id)=(x.tenant_id,x.id)
+            WHERE (x.tenant_id,x.offering_id,x.activity_id,x.activity_version,x.membership_id)=
+                  (c.tenant_id,c.offering_id,c.activity_id,c.activity_version,c.membership_id)) THEN 'SUBMITTED'
+          WHEN EXISTS (SELECT 1 FROM zhiban_reminder.deliveries d
+            WHERE d.tenant_id=c.tenant_id AND d.case_id=c.id AND NOT EXISTS (
+              SELECT 1 FROM zhiban_reminder.confirmations f WHERE f.tenant_id=d.tenant_id AND f.delivery_id=d.id)) THEN 'PENDING'
+          ELSE 'READY' END AS status
+        FROM zhiban_followup.cases c
+        LEFT JOIN zhiban_academic.enrollments e ON e.tenant_id=c.tenant_id AND e.offering_id=c.offering_id
+          AND e.id=c.enrollment_id AND e.membership_id=c.membership_id AND e.status='ACTIVE'
+          AND e.valid_from<=$4 AND e.valid_until IS NULL
+        LEFT JOIN zhiban_learning.activities a ON a.tenant_id=c.tenant_id AND a.offering_id=c.offering_id
+          AND a.id=c.activity_id AND a.status='PUBLISHED' AND a.published_version=c.activity_version
+        LEFT JOIN zhiban_learning.activity_versions v ON v.tenant_id=a.tenant_id AND v.activity_id=a.id AND v.version=a.published_version
+        WHERE c.tenant_id=$1 AND c.offering_id=$2 AND c.id=$3`,
+        [actor.tenantId, offering, caseId, actor.now],
       );
       requireAcademic(c, 'NOT_FOUND');
+      preview = c;
     }
     // Single snapshot. Student projection excludes case IDs, private notes/evidence and other recipients.
     const rows = await this.rows(
@@ -46,7 +67,11 @@ export class ReminderPgTransaction implements ReminderTransaction {
     AND ($5::uuid IS NULL OR d.id<$5) ORDER BY d.id DESC LIMIT 21`,
       [actor.tenantId, offering, caseId, actor.membershipId, after, actor.now],
     );
-    return { rows: rows.slice(0, 20), next: rows.length > 20 ? String(rows[19].id) : null };
+    return {
+      ...(preview ? { preview } : {}),
+      rows: rows.slice(0, 20),
+      next: rows.length > 20 ? String(rows[19].id) : null,
+    };
   }
   async execute(actor: AcademicActor, offering: string, c: ReminderCommand, key: string) {
     const sending = c.type === 'SEND_REMINDER',
@@ -110,6 +135,13 @@ export class ReminderPgTransaction implements ReminderTransaction {
         requireAcademic(
           activity?.deadline_at != null && Number(activity.deadline_at) <= actor.now,
           'INVALID_STATE',
+        );
+        // Existing attempts can also be submitted without changing the activity.
+        // Wait for their writers, then read the latest committed submissions.
+        await this.rows(
+          `SELECT id FROM zhiban_learning.attempts WHERE tenant_id=$1 AND offering_id=$2
+            AND activity_id=$3 AND activity_version=$4 AND membership_id=$5 ORDER BY id FOR SHARE`,
+          [t, offering, record.activity_id, record.activity_version, record.membership_id],
         );
         const [submitted] = await this.rows(
           `SELECT 1 FROM zhiban_learning.submissions s

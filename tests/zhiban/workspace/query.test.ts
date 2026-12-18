@@ -216,3 +216,33 @@ it('keeps ordinary deep-entry routing closed to other roles, extra segments and 
   ])
     expect(localOrdinaryEntryAsset(path)).toBeNull();
 });
+
+it('keeps task cursors scoped to one identity, one role and open offerings', () => {
+  const q = workspaceQuery(context, 'tasks', { limit: '50' });
+  expect(q.state).toBe('OPEN');
+  const cursor = workspaceCursor(context, q, v7());
+  expect(workspaceQuery(context, 'tasks', { limit: '50', cursor }).after).toBeTruthy();
+  for (const kind of ['tasks', 'work'] as const) {
+    expect(
+      localRequestTarget('/api/zhiban/workspace/' + context.tenantId + '/' + kind + '?limit=50'),
+    ).toBeTruthy();
+    for (const key of ['q', 'tenant', 'member', 'state', 'offering', 'role'])
+      expect(() => workspaceQuery(context, kind, { [key]: v7() })).toThrow();
+    expect(() =>
+      workspaceQuery({ ...context, actorMembershipId: v7() }, kind, { limit: '50', cursor }),
+    ).toThrow();
+  }
+  expect(() => workspaceQuery(context, 'work', { limit: '50', cursor })).toThrow();
+});
+
+it('binds the paged review queue to the current teacher search without accepting student selectors', () => {
+  const page = workspaceQuery(context, 'reviews', { q: '基础', limit: '10' });
+  const cursor = workspaceCursor(context, page, v7());
+  expect(workspaceQuery(context, 'reviews', { q: '基础', limit: '10', cursor }).after).toBeTruthy();
+  for (const key of ['member', 'role', 'offering', 'lease', 'state'])
+    expect(() => workspaceQuery(context, 'reviews', { [key]: v7() })).toThrow();
+  expect(() =>
+    workspaceQuery(context, 'reviews', { q: '另一门课', limit: '10', cursor }),
+  ).toThrow();
+  expect(() => workspaceQuery(context, 'courses', { q: '基础', limit: '10', cursor })).toThrow();
+});

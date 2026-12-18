@@ -71,6 +71,13 @@ export class CurriculumPgTransaction {
       mode,
       canManageContent,
       teacherRole,
+      templatesAvailable:
+        canManageContent &&
+        (
+          await this.client.query(
+            "SELECT to_regclass('zhiban_curriculum.teaching_templates') IS NOT NULL AND to_regclass('zhiban_material.resolved_versions') IS NOT NULL AS ready",
+          )
+        ).rows[0].ready,
       revision: canManageContent ? (row?.revision ?? '1') : null,
       publicationNo: row?.publication_no ?? 0,
       chapters,

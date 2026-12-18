@@ -1,3 +1,4 @@
+import { protocol, type Protocol } from './observation';
 import { academicId, academicRevision, requireAcademic } from '../academic/model';
 import { discussionText } from '../discussion/model';
 import { exact } from '../quiz/model';
@@ -7,6 +8,7 @@ export const studyTypes = [
   'SET_STUDY_PHASE',
   'SET_STUDY_ARM',
   'STUDY_CONSENT',
+  'STUDY_DECLINE',
   'STUDY_SURVEY',
   'STUDY_WITHDRAW',
   'REVIEW_STUDY',
@@ -30,6 +32,7 @@ export type StudyCommand =
       invitation: string;
       instrument: string;
       items: StudyItem[];
+      plan?: Protocol;
     }
   | {
       type: 'SET_STUDY_PHASE';
@@ -40,7 +43,7 @@ export type StudyCommand =
     }
   | { type: 'SET_STUDY_ARM'; id: string; study: string; revision: string; arm: 'SUPPORT' | 'USUAL' }
   | {
-      type: 'STUDY_CONSENT' | 'STUDY_WITHDRAW';
+      type: 'STUDY_CONSENT' | 'STUDY_WITHDRAW' | 'STUDY_DECLINE';
       id: string;
       study: string;
       revision: string;
@@ -67,7 +70,15 @@ export function studyCommand(input: Record<string, unknown>): StudyCommand {
   const type = input.type;
   requireAcademic(isStudyType(type));
   const fields: Record<string, string[]> = {
-    CREATE_STUDY: ['title', 'purpose', 'invitation', 'instrument', 'items'],
+    CREATE_STUDY: [
+      'title',
+      'purpose',
+      'invitation',
+      'instrument',
+      'items',
+      ...(Object.hasOwn(input, 'plan') ? ['plan'] : []),
+    ],
+    STUDY_DECLINE: ['study', 'armRevision'],
     SET_STUDY_PHASE: ['study', 'phase'],
     SET_STUDY_ARM: ['study', 'arm'],
     STUDY_CONSENT: ['study', 'armRevision'],
@@ -97,6 +108,7 @@ export function studyCommand(input: Record<string, unknown>): StudyCommand {
     requireAcademic(new Set(items.map((item) => item.id)).size === items.length);
     return {
       ...input,
+      ...(Object.hasOwn(input, 'plan') ? { plan: protocol(input.plan) } : {}),
       title: discussionText(input.title, 120),
       purpose: discussionText(input.purpose, 2000),
       invitation: discussionText(input.invitation, 2000),
@@ -106,7 +118,7 @@ export function studyCommand(input: Record<string, unknown>): StudyCommand {
   }
   academicId(input.study);
   academicRevision(input.revision);
-  if (type === 'STUDY_CONSENT') academicRevision(input.armRevision);
+  if (type === 'STUDY_CONSENT' || type === 'STUDY_DECLINE') academicRevision(input.armRevision);
   if (type === 'SET_STUDY_PHASE')
     requireAcademic(['ACTIVE', 'POST', 'CLOSED', 'CANCELLED'].includes(input.phase as string));
   if (type === 'SET_STUDY_ARM') requireAcademic(['SUPPORT', 'USUAL'].includes(input.arm as string));
@@ -149,6 +161,7 @@ export interface StudyEvidence {
   supportRecords: number;
   membershipChanged: boolean;
   courseWithdrawn?: boolean;
+  observations?: Record<string, string | number | null>;
 }
 export function surveyTotal(items: StudyItem[], answers: Record<string, number>) {
   requireAcademic(
@@ -175,6 +188,9 @@ export function summarizeStudy(rows: StudyEvidence[]) {
       pre: group.filter((r) => r.pre !== null).length,
       post: group.filter((r) => r.post !== null).length,
       paired: paired.length,
+      preOnly: group.filter((r) => r.pre !== null && r.post === null).length,
+      postOnly: group.filter((r) => r.pre === null && r.post !== null).length,
+      neither: group.filter((r) => r.pre === null && r.post === null).length,
       meanPre: mean(paired.map((r) => r.pre!)),
       meanPost: mean(paired.map((r) => r.post!)),
       meanChange: mean(paired.map((r) => r.post! - r.pre!)),
@@ -193,6 +209,7 @@ export function summarizeStudy(rows: StudyEvidence[]) {
   });
 }
 export function studyCsv(rows: StudyEvidence[]) {
+  const extra = Object.keys(rows[0]?.observations ?? {});
   const headers = [
     'participant_code',
     'group_code',
@@ -206,6 +223,7 @@ export function studyCsv(rows: StudyEvidence[]) {
     'support_records',
     'membership_changed',
     'course_withdrawn_in_window',
+    ...extra,
   ];
   return (
     '\uFEFF' +
@@ -225,6 +243,7 @@ export function studyCsv(rows: StudyEvidence[]) {
           r.supportRecords,
           r.membershipChanged ? 1 : 0,
           r.courseWithdrawn ? 1 : 0,
+          ...extra.map((k) => r.observations?.[k] ?? ''),
         ].join(','),
       ),
     ].join('\r\n') +

@@ -1,3 +1,4 @@
+import { KnowledgePg } from './knowledge';
 import { v7 } from 'uuid';
 import type { PoolClient } from 'pg';
 import { requireAcademic, type AcademicActor } from '../../../domain/academic/model';
@@ -10,6 +11,7 @@ import {
 import { LearningPgTransaction } from '../../learning/postgres/transaction';
 export type TutorRow = Record<string, unknown>;
 export interface TutorRun {
+  briefProjectHint?: boolean;
   turnId: string;
   sessionId: string;
   policyRevision: string;
@@ -20,7 +22,13 @@ export interface TutorRun {
   source: TutorSource | null;
 }
 export class TutorPgTransaction {
-  constructor(private readonly c: PoolClient) {}
+  readonly knowledge: KnowledgePg;
+  constructor(
+    private readonly c: PoolClient,
+    guard?: PoolClient,
+  ) {
+    this.knowledge = new KnowledgePg(c, guard);
+  }
   private async rows(sql: string, p: unknown[] = []) {
     return (await this.c.query(sql, p)).rows;
   }

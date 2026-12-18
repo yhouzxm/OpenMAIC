@@ -33,7 +33,7 @@ window.zhibanGradebook = {
       detail.append(el('summary', title), el('p', text));
       return detail;
     };
-    let controller, exportController;
+    let controller, exportController, filterOpen;
     async function load() {
       if (dead) return;
       if (busy) {
@@ -41,6 +41,7 @@ window.zhibanGradebook = {
         return;
       }
       busy = true;
+      root.setAttribute('aria-busy', 'true');
       root.querySelectorAll('button,input,select').forEach((n) => (n.disabled = true));
       controller = new AbortController();
       const timeout = setTimeout(() => controller.abort(), 10000);
@@ -48,7 +49,7 @@ window.zhibanGradebook = {
         const params = new URLSearchParams({ q, limit, activityLimit });
         if (students[studentPage]) params.set('cursor', students[studentPage]);
         if (activities[activityPage]) params.set('activityCursor', activities[activityPage]);
-        const response = await fetch(
+        const response = await (window.zhibanMemberPresentation?.read || fetch)(
           `/api/zhiban/assessment/${tenant}/offerings/${offering}/gradebook?${params}`,
           {
             headers: { 'x-zhiban-request': 'identity-v1' },
@@ -216,7 +217,14 @@ window.zhibanGradebook = {
         meta.className = 'grades-meta';
         meta.append(notes, timestamp);
         exportStatus.className = 'grades-export-status';
-        root.append(heading, form, meta, exportStatus);
+        const filters = el('details');
+        filters.className = 'zb-book-tools';
+        filters.open = filterOpen ?? (Boolean(q) || matchMedia('(min-width: 801px)').matches);
+        filters.append(el('summary', '查询学生与导出范围'), form, meta);
+        filters.addEventListener('toggle', () => {
+          filterOpen = filters.open;
+        });
+        root.append(heading, filters, exportStatus);
         if (!data.rows.length) root.append(el('p', '暂无匹配的在班学生。'));
         if (!data.activities.length) root.append(el('p', '当前活动页暂无已发布活动。'));
         if (data.rows.length && data.activities.length) {
@@ -244,14 +252,22 @@ window.zhibanGradebook = {
           head.append(tr);
           table.append(head);
           const body = el('tbody');
+          const byActivity = new Map(data.activities.map((a) => [a.id, a]));
           data.rows.forEach((row) => {
             const tr = el('tr'),
               th = el('th', row.display_name);
+            if (/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i.test(row.display_name)) {
+              const identity = el('details');
+              identity.append(el('summary', '未登记姓名'), el('small', row.display_name));
+              th.replaceChildren(identity);
+            }
             th.scope = 'row';
             // Keep membership_id for authorized requests; do not display internal UUIDs.
             tr.append(th);
             row.cells.forEach((cell) => {
               const td = el('td');
+              const activity = byActivity.get(cell.activity_id);
+              if (activity) td.dataset.activity = activity.title + ' · v' + activity.version;
               const text = {
                 NOT_STARTED: '未开始',
                 IN_PROGRESS: '已开始 · 未提交',
@@ -277,7 +293,7 @@ window.zhibanGradebook = {
                       submission_version: cell.submission_version,
                       membership_id: row.membership_id,
                       student_name: row.display_name,
-                      activity_title: data.activities.find((a) => a.id === cell.activity_id).title,
+                      activity_title: byActivity.get(cell.activity_id).title,
                     }),
                   ),
                 );
@@ -338,6 +354,7 @@ window.zhibanGradebook = {
       } finally {
         clearTimeout(timeout);
         busy = false;
+        root.setAttribute('aria-busy', 'false');
         if (refreshAgain && !dead) {
           refreshAgain = false;
           void load();

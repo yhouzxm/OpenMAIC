@@ -7,8 +7,9 @@ import type { prepareProductionTeaching } from '../zhiban-deploy/verify-producti
 
 export async function verifyStudentExperience(
   input: Awaited<ReturnType<typeof prepareProductionTeaching>>,
+  viaHub = false,
 ) {
-  await verifyCourseReader(input);
+  await verifyCourseReader(input, viaHub);
   const { browser, origin, tenant, trial, actors, http } = input;
   const student = actors[1];
   const course = `${origin}/zhiban/student/courses/${trial.courseId}`;
@@ -40,6 +41,25 @@ export async function verifyStudentExperience(
       await expect(page.locator('.learning-center > article')).not.toContainText(
         '@zhiban-lecture-v1',
       );
+      if (viaHub) {
+        if (width === 375) {
+          await page
+            .locator('.outline-lecture-view')
+            .getByRole('button', { name: '下一页', exact: true })
+            .click();
+          await expect(page.locator('.outline-lecture-page')).toContainText('原章末页复核完成');
+          await page.getByRole('button', { name: '保存阅读位置' }).click();
+          await expect(page.getByText(/已保存第 2 页/)).toBeVisible();
+        } else {
+          await page.getByRole('button', { name: '继续阅读第 2 页' }).click();
+          await expect(page.locator('.outline-lecture-page')).toContainText('原章末页复核完成');
+          await page
+            .locator('.outline-lecture-view')
+            .getByRole('button', { name: '上一页', exact: true })
+            .click();
+          console.log('PASS published last page mobile to desktop');
+        }
+      }
       if (evidence) await page.screenshot({ path: join(evidence, `reader-${width}.png`) });
       assert(
         await page
@@ -47,7 +67,48 @@ export async function verifyStudentExperience(
           .evaluate((el) => el.scrollHeight <= el.clientHeight + 2),
         'lecture text must not be clipped by slide sizing',
       );
-      await page.goto(course + '/coursework' + query + '#activity-' + activity.id);
+      if (viaHub && width === 375) {
+        await page.getByRole('link', { name: '返回课程目录', exact: true }).click();
+        await expect(page.locator('summary.outline-chapter-title').first()).toBeVisible();
+        assert.equal(page.url().split('#')[0], course + query);
+        const cdp = await context.newCDPSession(page);
+        await cdp.send('Network.enable');
+        await cdp.send('Network.emulateNetworkConditions', {
+          offline: false,
+          latency: 120,
+          downloadThroughput: 256000,
+          uploadThroughput: 64000,
+        });
+        await page.goto(course + '/learning-center' + query + '&textOnly=1');
+        await expect(page.getByText(/文字模式 · 图片/)).toBeVisible({ timeout: 30000 });
+        assert(
+          !(await page.evaluate(() =>
+            performance
+              .getEntriesByType('resource')
+              .some((r) => r.name.endsWith('/content-client.js')),
+          )),
+        );
+        await cdp.detach();
+        console.log('PASS original chapter return and throttled text view');
+        await expect(page.getByText(/文字模式 · 图片/)).toBeVisible();
+        await expect(page.locator('.outline-lecture-page')).toContainText('记录观察事实');
+        await page.getByText('查看图文原版', { exact: true }).click();
+        await expect(page.locator('.lecture-preview')).toBeVisible({ timeout: 30000 });
+        await expect(page.locator('.outline-lecture-page')).toContainText('记录观察事实');
+        console.log('PASS text-only deep link and switch back to published body');
+      }
+      if (viaHub && width === 1366) {
+        await page.goto(origin + '/zhiban?space=' + tenant);
+        const hub = page.locator('.zb-task-hub');
+        await hub.getByRole('button', { name: '全部任务' }).click();
+        await hub.getByLabel('任务范围').selectOption('draft');
+        await hub
+          .locator('.hub-row')
+          .filter({ hasText: activity.title })
+          .getByRole('link', { name: '继续作答' })
+          .click();
+        assert.equal(new URL(page.url()).hash, '#activity-' + activity.id);
+      } else await page.goto(course + '/coursework' + query + '#activity-' + activity.id);
       await expect(page.locator('.learning-submission').first()).toBeVisible();
       await expect(page.locator('.student-classroom-disclosure')).not.toHaveAttribute('open');
       const editor = page.locator('.learning-answer-editor').first();
@@ -61,7 +122,16 @@ export async function verifyStudentExperience(
         '交接记录：第一时段20件20脉冲，第二时段20件18脉冲，差2个脉冲。待下一班核对原始记录。';
       if (width === 375) {
         await answer.fill(draft);
+        if (viaHub) await context.setOffline(true);
         await editor.getByRole('button', { name: '保存作答草稿', exact: true }).click();
+        if (viaHub) {
+          const retry = page.getByRole('button', { name: '核对本次操作结果', exact: true });
+          await expect(retry).toBeVisible();
+          await expect(answer).toHaveValue(draft);
+          await context.setOffline(false);
+          await retry.click();
+          console.log('PASS disconnected draft not reported as success, reconnect and retry');
+        }
         await expect(page.getByText('草稿已保存', { exact: false }).first()).toBeVisible();
       } else {
         await expect(answer).toHaveValue(draft);

@@ -7,6 +7,15 @@ import { requireAcademic, type AcademicActor } from '../../../domain/academic/mo
 import { LearningPgTransaction } from '../../learning/postgres/transaction';
 export class MaterialPgTransaction implements MaterialTransaction {
   constructor(private readonly client: PoolClient) {}
+  // Unmigrated local profiles still have inline bytes exclusively.
+  private async versions() {
+    const {
+      rows: [row],
+    } = await this.client.query(
+      "SELECT to_regclass('zhiban_material.resolved_versions') IS NOT NULL AS fixed",
+    );
+    return row.fixed ? 'zhiban_material.resolved_versions' : 'zhiban_material.versions';
+  }
   async access(a: AcademicActor, o: string, write = false) {
     const learning = new LearningPgTransaction(this.client);
     const result = write ? await learning.authorAccess(a, o) : await learning.access(a, o);
@@ -26,7 +35,7 @@ export class MaterialPgTransaction implements MaterialTransaction {
     const rows = (
       await this.client.query(
         `SELECT r.id,r.revision::text,r.publication_no AS "publicationNo",r.archived,r.source_revision::text AS "sourceRevision",r.published_revision::text AS "publishedRevision",($4::boolean AND $3::uuid IS NOT NULL) AS "owned",v.title,v.name,v.mime,octet_length(v.bytes) AS size,v.digest,v.parser
-   FROM zhiban_material.resources r JOIN zhiban_material.versions v ON v.tenant_id=r.tenant_id AND v.resource_id=r.id AND v.source_revision=CASE WHEN $4 THEN r.source_revision ELSE r.published_revision END
+   FROM zhiban_material.resources r JOIN ${await this.versions()} v ON v.tenant_id=r.tenant_id AND v.resource_id=r.id AND v.source_revision=CASE WHEN $4 THEN r.source_revision ELSE r.published_revision END
    WHERE r.tenant_id=$1 AND r.offering_id=$2 AND (($4) OR (NOT r.archived AND r.publication_no>0))
      AND ($5::uuid IS NULL OR r.id>$5::uuid)
      AND ($7::uuid[] IS NULL OR r.id=ANY($7::uuid[]))
@@ -75,7 +84,7 @@ export class MaterialPgTransaction implements MaterialTransaction {
     requireAcademic(draft || !!pub, 'NOT_FOUND');
     const v = (
       await this.client.query(
-        `SELECT title,name,mime,digest,extracted_text AS text,parser,octet_length(bytes) AS size${bytes ? ',bytes' : ''} FROM zhiban_material.versions WHERE tenant_id=$1 AND resource_id=$2 AND source_revision=$3`,
+        `SELECT title,name,mime,digest,extracted_text AS text,parser,octet_length(bytes) AS size${bytes ? ',bytes' : ''} FROM ${await this.versions()} WHERE tenant_id=$1 AND resource_id=$2 AND source_revision=$3`,
         [a.tenantId, id, draft ? r.source_revision : pub.source_revision],
       )
     ).rows[0];
@@ -156,7 +165,7 @@ export class MaterialPgTransaction implements MaterialTransaction {
       requireAcademic(!!p, 'UNAVAILABLE');
       const usage = (
         await this.client.query(
-          'SELECT count(DISTINCT r.id)::int AS count,coalesce(sum(octet_length(v.bytes)),0)::bigint AS bytes FROM zhiban_material.resources r JOIN zhiban_material.versions v ON v.tenant_id=r.tenant_id AND v.resource_id=r.id WHERE r.tenant_id=$1 AND r.offering_id=$2',
+          `SELECT count(DISTINCT r.id)::int AS count,coalesce(sum(octet_length(v.bytes)),0)::bigint AS bytes FROM zhiban_material.resources r JOIN ${await this.versions()} v ON v.tenant_id=r.tenant_id AND v.resource_id=r.id WHERE r.tenant_id=$1 AND r.offering_id=$2`,
           [a.tenantId, o],
         )
       ).rows[0];

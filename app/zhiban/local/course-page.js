@@ -57,6 +57,14 @@
     (event) => {
       const control = event.target.closest?.('a[href],button');
       if (!control || !dirty.size || control.disabled || event.defaultPrevented) return;
+      // A fixed source opens separately and leaves the current draft in place.
+      // Keep the unload guard armed on the original page.
+      if (
+        control.matches(
+          '#tutor :is(.tutor-lookup,.kb-results,.kb-catalog) a[target="_blank"][rel~="noopener"]',
+        )
+      )
+        return;
       if (control.dataset.courseLogout || control.closest('dialog[data-course-logout-dialog]'))
         return;
       if (
@@ -162,6 +170,9 @@
             ...(aiCourse !== null ? ['aiCourse'] : []),
             ...(authoringEntry && uuid.test(input.get('chapter') ?? '') ? ['chapter'] : []),
             ...(toolsCourse !== null ? ['toolsCourse'] : []),
+            ...(role === 'student' && section === 'learning-center' && input.get('textOnly') === '1'
+              ? ['textOnly']
+              : []),
           ]
             .sort()
             .join(',')
@@ -535,4 +546,94 @@
     },
     ready: bootstrap(),
   };
+  // Skip the slide editor, export libraries and media on a metered lecture read.
+  if (document.querySelector('meta[name="zhiban-content-loader"]')) {
+    const full = () => {
+      const script = el('script');
+      script.src = '/zhiban/content-client.js';
+      script.onerror = () =>
+        document.getElementById('root')?.append(el('p', '图文版加载失败，请刷新重试。'));
+      document.head.append(script);
+    };
+    const net = navigator.connection;
+    const compact =
+      path &&
+      role === 'student' &&
+      section === 'learning-center' &&
+      (input.get('textOnly') === '1' ||
+        net?.saveData ||
+        ['slow-2g', '2g'].includes(net?.effectiveType));
+    if (!compact) full();
+    else
+      void window.zhibanCoursePage.ready.then(async (ready) => {
+        if (!ready) return;
+        const root = document.getElementById('root');
+        const back = el('a', '返回课程目录');
+        back.href = href();
+        const original = el('button', '查看图文原版');
+        original.type = 'button';
+        original.onclick = () => {
+          root.replaceChildren(el('p', '正在加载图文原版…'));
+          full();
+        };
+        const read = async (url, headers = {}) => {
+          const response = await fetch(url, {
+            headers: { 'x-zhiban-request': 'identity-v1', ...headers },
+            cache: 'no-store',
+            signal: AbortSignal.timeout(20000),
+          });
+          if (!response.ok) throw Error();
+          return response.json();
+        };
+        root.replaceChildren(el('p', '正在核对讲义版本…'));
+        try {
+          const data = await read(
+            '/api/zhiban/learning/' + tenant + '/offerings/' + offering + '/outline',
+          );
+          if (data.mode !== 'STUDENT') throw Error();
+          const units = data.chapters.flatMap((ch) => ch.units);
+          const unit = path[4] ? units.find((u) => u.id === path[4]) : units[0];
+          if (!unit || unit.kind !== 'LECTURE') {
+            full();
+            return;
+          }
+          const resource = data.resources.find(
+            (r) => r.id === unit.target && r.state === 'PUBLISHED' && !r.quarantined,
+          );
+          if (!resource) throw Error();
+          const preview = await read(
+            '/api/zhiban/content/' +
+              tenant +
+              '/offerings/' +
+              offering +
+              '/resources/' +
+              unit.target +
+              '/preview?source=published',
+            {
+              accept: 'application/vnd.zhiban.lecture-text+json',
+              ...(resource.publication?.publication_no
+                ? { 'x-zhiban-publication-version': String(resource.publication.publication_no) }
+                : {}),
+            },
+          );
+          const article = el('article', undefined, 'outline-lecture-page');
+          article.append(el('h2', unit.title), el('p', '文字模式 · 图片需切回原版查看'));
+          if (!preview.pages?.length)
+            article.append(el('p', '本课件没有可用的文字讲义，请切回原版。'));
+          else
+            preview.pages.forEach((text, index) => {
+              article.append(el('h3', '第 ' + (index + 1) + ' 页'));
+              for (const line of (text || '本页需切回原版查看。').split('\n'))
+                article.append(el('p', line));
+            });
+          root.replaceChildren(original, article, back);
+        } catch {
+          root.replaceChildren(
+            el('p', '无法核对当前文字版，请检查网络或返回课程确认访问权限。'),
+            original,
+            back,
+          );
+        }
+      });
+  }
 })();

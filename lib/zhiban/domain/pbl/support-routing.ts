@@ -13,6 +13,7 @@ export interface SupportHistory {
   outcome?: string;
   confidence?: string;
   choice?: string;
+  move?: string;
   route?: SupportRoute;
   actor?: string;
   policyRevision?: string;
@@ -22,9 +23,17 @@ export function supportRouting(
   history: SupportHistory[],
   policy: SupportPolicy,
 ) {
-  const reports = history.filter((h) => h.action === 'CHECK_SUPPORT');
+  const restart = history
+    .filter(
+      (h) =>
+        h.action === 'RECOVERY_STEP' &&
+        ['OFFER', 'CORRECT', 'PAUSE', 'STOP'].includes(h.move ?? ''),
+    )
+    .at(-1);
+  const current = history.filter((h) => !restart || h.id > restart.id);
+  const reports = current.filter((h) => h.action === 'CHECK_SUPPORT');
   const latestReport = reports.at(-1);
-  const latestReview = history.filter((h) => h.action === 'REVIEW_SUPPORT').at(-1);
+  const latestReview = current.filter((h) => h.action === 'REVIEW_SUPPORT').at(-1);
   const choice = history.filter((h) => h.action === 'CHOOSE_SUPPORT').at(-1);
   const directTeacher =
     choice?.choice === 'TEACHER' &&
@@ -78,7 +87,8 @@ export function supportRouting(
     (h) =>
       decision &&
       h.id > decision.id &&
-      (['CHECK_SUPPORT', 'REVIEW_SUPPORT'].includes(h.action) ||
+      (h === restart ||
+        ['CHECK_SUPPORT', 'REVIEW_SUPPORT'].includes(h.action) ||
         (h.action === 'CHOOSE_SUPPORT' && h.choice === 'TEACHER')),
   );
   const decisionCurrent =

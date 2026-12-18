@@ -384,6 +384,7 @@ const fileMime = (name) => attachmentMimeByExtension[name.split('.').pop().toLow
       }
       const authorForm = (parent, activity) => {
         const details = el('details', undefined, 'academic-form');
+        details.classList.add('activity-author');
         details.append(el('summary', activity ? '编辑活动草稿' : '新建文字活动'));
         if (
           authorFlow &&
@@ -392,6 +393,7 @@ const fileMime = (name) => attachmentMimeByExtension[name.split('.').pop().toLow
         )
           details.open = true;
         const f = el('form');
+        f.className = 'activity-author-form';
         const field = (text, input) => {
           const l = el('label', text);
           input.setAttribute('aria-label', text);
@@ -435,7 +437,9 @@ const fileMime = (name) => attachmentMimeByExtension[name.split('.').pop().toLow
         f.append(el('p', '恢复已有尝试和重交不扣次数；规则随发布版本固定。', 'muted'));
         const save = el('button', '保存草稿', 'button primary');
         save.type = 'submit';
-        f.append(save);
+        const actions = el('div', undefined, 'activity-author-actions');
+        actions.append(el('span', '保存为草稿，发布后学生可见。', 'muted'), save);
+        f.append(actions);
         let accepted = false;
         const accept = (command) => {
           if (
@@ -496,6 +500,129 @@ const fileMime = (name) => attachmentMimeByExtension[name.split('.').pop().toLow
             maxAttempts: maximum.value ? Number(maximum.value) : null,
           });
         };
+        if (!activity) {
+          const templates = el('details', undefined, 'activity-templates');
+          const output = el('div'),
+            scope = el('input');
+          scope.placeholder = '课程或教学班名称';
+          scope.setAttribute('aria-label', '模板来源');
+          const control = (label, fn) => {
+            const b = el('button', label, 'button secondary');
+            b.type = 'button';
+            b.onclick = fn;
+            return b;
+          };
+          let serial = 0;
+          async function read(cursor = null) {
+            const stamp = ++serial,
+              ac = new AbortController();
+            controllers.add(ac);
+            output.textContent = '正在读取其他班的已发布作业…';
+            try {
+              const params = new URLSearchParams({
+                offering: offering.id,
+                limit: '10',
+                q: scope.value.trim(),
+                ...(cursor ? { cursor } : {}),
+              });
+              const res = await fetch('/api/zhiban/workspace/' + tenant + '/templates?' + params, {
+                headers: { 'x-zhiban-request': 'identity-v1' },
+                cache: 'no-store',
+                signal: AbortSignal.any([ac.signal, AbortSignal.timeout(10000)]),
+              });
+              if (!res.ok) throw Error();
+              const data = await res.json();
+              if (!live() || serial !== stamp) return;
+              output.replaceChildren();
+              if (!data.rows.length) output.append(el('p', '未找到其他负责班级的已发布文字作业。'));
+              for (const row of data.rows) {
+                const choice = el('details');
+                choice.append(
+                  el(
+                    'summary',
+                    row.title +
+                      ' · ' +
+                      row.course_name +
+                      ' / ' +
+                      row.name +
+                      ' · 第 ' +
+                      row.version +
+                      ' 版',
+                  ),
+                  el('p', row.prompt, 'learning-text'),
+                  el(
+                    'small',
+                    '只复制标题和要求。截止时间与次数留空，默认不允许重交。请在本班核对后另行发布。',
+                  ),
+                  control('复制到本班草稿', () => {
+                    if (unsaved() && !confirm('当前有未保存填写，放弃这些内容并创建独立草稿？'))
+                      return;
+                    void action({
+                      type: 'CREATE_ACTIVITY',
+                      template: {
+                        offering: row.offering_id,
+                        activity: row.id,
+                        version: row.version,
+                      },
+                      title: row.title,
+                      prompt: row.prompt,
+                      deadlineAt: null,
+                      maxAttempts: null,
+                      allowResubmit: false,
+                    });
+                  }),
+                );
+                output.append(choice);
+              }
+              if (cursor) output.append(control('返回首页', () => read()));
+              if (data.nextCursor) output.append(control('下一页', () => read(data.nextCursor)));
+            } catch {
+              if (stamp === serial) output.textContent = '无法读取模板，请核对两班权限后重试。';
+            } finally {
+              controllers.delete(ac);
+            }
+          }
+          templates.append(
+            el('summary', '复用其他班的文字作业'),
+            scope,
+            control('查找模板', () => read()),
+            output,
+          );
+          templates.ontoggle = () => {
+            if (templates.open) void read();
+            else {
+              serial++;
+              output.replaceChildren();
+            }
+          };
+          const writing = el('details');
+          writing.append(
+            el('summary', '通用英语 · 文字练习模板'),
+            el('p', '合成练习，供教师核对。保留现有截止时间和提交规则。'),
+          );
+          for (const [name, requirements] of [
+            [
+              '写作修订',
+              '用英语给下一班写一份简短交接记录。模拟读数从20降到18。区分事实与推测，提出一条建议。根据反馈修订并说明改动。',
+            ],
+            [
+              '翻译',
+              '把“昨天读数从20降到18。请先核对仪表编号。”译为英文。再将译文回译为中文，核对时间、变化方向和操作顺序。',
+            ],
+          ]) {
+            writing.append(
+              control('载入' + name + '草稿', () => {
+                if ((title.value || prompt.value) && !confirm('替换未保存的活动标题和要求？'))
+                  return;
+                title.value = '通用英语 · ' + name + '（合成练习）';
+                prompt.value = requirements;
+                prompt.dispatchEvent(new Event('input', { bubbles: true }));
+                prompt.focus();
+              }),
+            );
+          }
+          details.append(templates, writing);
+        }
         details.append(f);
         parent.append(details);
       };
@@ -709,6 +836,9 @@ const fileMime = (name) => attachmentMimeByExtension[name.split('.').pop().toLow
               classroomHub && kind === 'activities' ? 'button primary' : 'button secondary',
             );
             search.type = 'submit';
+            const studentActivityFilters =
+              !isTeacher && kind === 'activities' && !focused && !options.activityId;
+            if (studentActivityFilters) f.classList.add('zb-activity-query');
             const filterActions = classroomActivityFilters
               ? el('div', undefined, 'classroom-filter-actions')
               : f;
@@ -735,7 +865,7 @@ const fileMime = (name) => attachmentMimeByExtension[name.split('.').pop().toLow
               }
             } else if (!(kind === 'activities' && options.activityId)) parent.append(f);
             if (kind === 'activities' && !focused)
-              (classroomActivityFilters ? filterActions : parent).append(
+              (classroomActivityFilters || studentActivityFilters ? filterActions : parent).append(
                 button('刷新活动', () => {
                   cursor = [null];
                   index = 0;
@@ -1254,7 +1384,26 @@ const fileMime = (name) => attachmentMimeByExtension[name.split('.').pop().toLow
             );
           }
         }
+        const help = () => {
+          if (
+            teacher ||
+            a.status !== 'PUBLISHED' ||
+            !window.zhibanWorkspace?.activitySupport ||
+            pinnedAttempt
+          )
+            return;
+          const open = el('button', '学习求助', 'button secondary');
+          open.type = 'button';
+          open.onclick = () =>
+            window.zhibanWorkspace.activitySupport(tenant, {
+              offering_id: offering.id,
+              id: a.id,
+              version: a.published_version,
+            });
+          card.append(open);
+        };
         if (a.activity_type === 'QUIZ') {
+          help();
           const quizRoot = el('div');
           card.append(quizRoot);
           const stop = window.zhibanQuiz.render(
@@ -1286,6 +1435,7 @@ const fileMime = (name) => attachmentMimeByExtension[name.split('.').pop().toLow
           el('p', activityMeta.join(' · '), 'learning-activity-meta muted'),
           el('p', a.prompt, 'learning-text'),
         );
+        help();
         if (
           !teacher &&
           a.published_feedback &&

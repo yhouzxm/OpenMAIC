@@ -5,6 +5,7 @@ import { academicSessionAuthentication } from '../academic/session-authenticatio
 import { observeOperation } from '@/lib/zhiban/infrastructure/identity/composition/refusals';
 import {
   query,
+  body,
   cookie,
   headers,
   ProtocolRefusal,
@@ -29,17 +30,31 @@ export function createWorkspaceHttp(
     if (active >= 8) return failure(id, 503, 'SERVICE_UNAVAILABLE');
     active++;
     try {
-      headers(request, allowedOrigin, false);
+      headers(request, allowedOrigin, request.method === 'POST');
       const url = new URL(request.url),
-        match = /^\/api\/zhiban\/workspace\/([^/]+)\/(courses|roster|teachers)$/.exec(url.pathname);
+        match =
+          /^\/api\/zhiban\/workspace\/([^/]+)\/(courses|roster|teachers|tasks|work|reviews|study|plan|suggest|support|inbox|requests|templates|assets|advising)$/.exec(
+            url.pathname,
+          );
       if (!match) return failure(id, 404, 'NOT_FOUND');
-      if (request.method !== 'GET') return failure(id, 405, 'METHOD_NOT_ALLOWED');
-      const filters = query(request, [
-        'q',
-        'limit',
-        'cursor',
-        ...(match[2] === 'courses' ? ['state'] : ['offering']),
-      ]);
+      const readStudy = match[2] === 'study' && request.method === 'GET';
+      const write =
+        !readStudy &&
+        ['study', 'plan', 'suggest', 'support', 'assets', 'advising'].includes(match[2]);
+      if (request.method !== (write ? 'POST' : 'GET'))
+        return failure(id, 405, 'METHOD_NOT_ALLOWED');
+      const filters = query(
+        request,
+        write
+          ? []
+          : readStudy
+            ? ['offering', 'action']
+            : ['reviews', 'inbox', 'requests'].includes(match[2])
+              ? ['q', 'cursor', 'limit']
+              : ['work', 'tasks'].includes(match[2])
+                ? ['limit', 'cursor']
+                : ['q', 'limit', 'cursor', ...(match[2] === 'courses' ? ['state'] : ['offering'])],
+      );
       const tenant = academicId(match[1]);
       const token = cookie(request);
       const verified =
@@ -63,10 +78,57 @@ export function createWorkspaceHttp(
       } while (!space && cursor);
       if (!space) return failure(id, 403, 'FORBIDDEN');
       const context = { handle, tenantId: tenant, actorMembershipId: space.membershipId };
+      if (readStudy) {
+        if (filters.action !== 'MARKERS' && filters.action !== 'REPORTS')
+          return failure(id, 400, 'INVALID_REQUEST');
+        return response(
+          id,
+          200,
+          await service.study(context, { action: filters.action, offering: filters.offering }),
+        );
+      }
+      if (write) {
+        const csrf = request.headers.get('x-zhiban-csrf');
+        if (!csrf || !/^[A-Za-z0-9_-]{43}$/.test(csrf)) return failure(id, 403, 'FORBIDDEN');
+        try {
+          await security.assertUnsafe(handle, allowedOrigin, csrf);
+        } catch {
+          return failure(id, 403, 'FORBIDDEN');
+        }
+        const payload = await body(request, 8192, 3000);
+        return response(
+          id,
+          200,
+          match[2] === 'advising'
+            ? await service.advising(context, payload)
+            : match[2] === 'study'
+              ? await service.study(context, payload)
+              : match[2] === 'assets'
+                ? await service.assets(context, payload)
+                : match[2] === 'support'
+                  ? await service.support(context, payload)
+                  : match[2] === 'plan'
+                    ? await service.arrange(context, payload)
+                    : await service.suggest(context, payload),
+        );
+      }
       return response(
         id,
         200,
-        await service.read(context, match[2] as 'courses' | 'roster' | 'teachers', filters),
+        await service.read(
+          context,
+          match[2] as
+            | 'courses'
+            | 'roster'
+            | 'teachers'
+            | 'tasks'
+            | 'work'
+            | 'reviews'
+            | 'inbox'
+            | 'requests'
+            | 'templates',
+          filters,
+        ),
       );
     } catch (error) {
       if (error instanceof ProtocolRefusal) return failure(id, error.status, 'INVALID_REQUEST');

@@ -1,0 +1,55 @@
+R2 LOCAL 2026-12-14 | synthetic actors | no live deployment
+PG16 schema slices, HTTP-free browser component fixtures
+PASS PG16 same-name teacher number, wrong name, missing number, tenant isolation
+PASS PG16 preview, role, tenant, withdrawal, version, concurrent submission, concurrent replay, single delivery, revoked replay
+PASS UI fixture: feedback appends, editable, unchanged mark, zero writes
+PASS teacher UI fixture: exact course filter, second page restored via fresh cursors, no names cached, empty after loss of scope
+PG18 HTTPS | --asset-templates --assessed-template | completed before superseded settings check failed
+PASS Native publications and scanned attachment
+PASS native workbench snapshot adopted with image
+PASS chapter template saved from fixed versions, duplicate save deduplicated
+PASS late release refusal: no visible drafts, orphan publication denied, no import receipt
+PASS duplicate request, conflicting intent and stale target revision
+PASS destination native publication and media, no access to source workspace or cross-class replay
+PASS assessed quiz copy hides answer key
+PASS target-only editing, file payload reference, publishing and student quiz + assignment; source publications and grades preserved
+PASS fixed course source search, role and edition guards, no private sessions
+PASS browser lookup and return to target publication
+PASS Playwright teacher library, receipt and mobile student reading
+PASS dual course owner removal including retries, changed publication refused, target independent
+PASS whole published outline across terms, shared dependency mapped once, nonempty target blocked, two keys one winner, enrollment not copied
+PASS browser save, search, preview, single attachment to selected chapter, confirmed draft and return
+PASS versioned teaching assets and independent class drafts
+PG18 HTTPS | --course-settings --teaching-worklist --objective-review | final exit 0
+PASS teacher guidance saved and reloaded; stale, student and assigned tutor writes denied
+PASS responsive teacher course settings, refresh and course-outline entry
+PASS anonymous paired workload, median and contacts
+PASS guarded batch preview: submitted skipped, student denied, double click once, outstanding blocked
+PASS teaching worklist, exact submission grading and guarded reminder receipt
+PASS objective review, chapter reteaching publication, and scoped before/after previews
+Vitest | academic analytics assessment quiz reminder workspace, then PG16 lifecycle rerun of both skips, then curriculum management member-management autograde material content course-results finalgrade native-archive, imports lesson/design tutor/model, service-center
+ Test Files  20 passed | 1 skipped (21)
+      Tests  104 passed | 2 skipped (106)
+ Test Files  1 passed (1)
+      Tests  2 passed (2)
+ Test Files  16 passed (16)
+      Tests  81 passed (81)
+ Test Files  3 passed (3)
+      Tests  13 passed (13)
+ Test Files  1 passed (1)
+      Tests  8 passed (8)
+targeted TypeScript exit 0, ESLint exit 0
+SHA256 of checked files
+7d0a104d9bf75a0f4944e580df1b2250770b41ce27e63f870b2ade19ceb4f61c  app/zhiban/local/analytics.js
+b769fb66bedbfe1697fafa0ee325e9b0346302a69e91112ef711ff22a656cfdf  app/zhiban/local/quiz-client.tsx
+41434be5aa402e227a1adbff7ac37da5ba92676c789487e588f6391339beb985  app/zhiban/local/reminders.js
+91790b558f9869847c3929021cc3e7a7287f93652befd9a28a402a57352bf93e  lib/zhiban/infrastructure/reminder/postgres/transaction.ts
+937aff95d71b5dbedfe20c1b961133b24f5562f0e8703ade9618457702d62b1f  scripts/zhiban-local/verify-teaching-worklist.ts
+a30f7b6cde021fb7c935b211b49426fac7a4dfd02dc53c34491f14a961067cc9  scripts/zhiban-local/verify-asset-templates.ts
+19ee39a4604188ddbb0330a2b6a2203bb44a76aeea72cc04ab773e52610af13d  app/zhiban/local/workspace.js
+0f1edfa68d69aebee7ca94e31424c26a1f721468579f7f601ab44c714f8330b3  scripts/zhiban-local/verify-course-settings.ts
+a2a2295daac413db1d97072f33b5d210a6a0b7614ca80ed9b2d99e63ba39ba65  scripts/zhiban-local/verify-objective-review.ts
+2bd67e7efcfc43e78f2f096620da50cf15d3848404ccc89c6583df982de5f6d2  docs/v2/product-replanning/evidence/r2-feedback-browser.sh
+fbe56e90cfb282f2abe05f3c1138eb0eb3b3576776c4923cd782c7666b7bf063  docs/v2/product-replanning/evidence/r2-lifecycle-pg16.sh
+0e9e842b7a58855a4f98108b52e5cc4cc0d56917b07f139dbb879466096949a4  docs/v2/product-replanning/evidence/r2-reminder-pg16.sh
+7ea0ea5dd58f3cf8af2f76e9a50376b5e67979d4d1a3a3446fad5c837c51dfce  docs/v2/product-replanning/evidence/r2-return-browser.sh

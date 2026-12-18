@@ -8,7 +8,7 @@ export type PblQuery = {
   submission: string | null;
   request?: string | null;
   study?: string | null;
-  kind: 'DETAIL' | 'REVISIONS' | 'EVALUATIONS' | 'SUPPORT' | 'STUDY';
+  kind: 'DETAIL' | 'REVISIONS' | 'EVALUATIONS' | 'SUPPORT' | 'STUDY' | 'HANDOFF';
   after: string | null;
 };
 export class PblService {
@@ -33,16 +33,20 @@ export class PblService {
       request: input.request ? academicId(input.request) : null,
       study: input.study ? academicId(input.study) : null,
     };
-    requireAcademic(['DETAIL', 'REVISIONS', 'EVALUATIONS', 'SUPPORT', 'STUDY'].includes(q.kind));
+    requireAcademic(
+      ['DETAIL', 'REVISIONS', 'EVALUATIONS', 'SUPPORT', 'STUDY', 'HANDOFF'].includes(q.kind),
+    );
     requireAcademic(!(q.project && q.group) && (!q.submission || !!q.group));
     requireAcademic(q.kind === 'DETAIL' || !!q.group);
     requireAcademic(q.kind !== 'EVALUATIONS' || !!q.submission);
     requireAcademic(q.kind !== 'REVISIONS' || !q.submission);
     requireAcademic(!q.request || (q.kind === 'SUPPORT' && !!q.group && !q.after));
     requireAcademic(!q.study || q.kind === 'STUDY');
+    if (q.kind === 'HANDOFF') requireAcademic(!q.submission);
     if (q.after) {
       if (q.kind === 'STUDY') requireAcademic(/^P[a-f0-9]{20}$/.test(q.after));
-      else if (q.kind === 'DETAIL' || q.kind === 'SUPPORT') academicId(q.after);
+      else if (q.kind === 'DETAIL' || q.kind === 'SUPPORT' || q.kind === 'HANDOFF')
+        academicId(q.after);
       else requireAcademic(/^[1-9][0-9]{0,14}$/.test(q.after));
     }
     return this.store.run(x, null, (a, t) => {
@@ -64,12 +68,14 @@ export class PblService {
     const groupId =
       (isStudyType(c.type) ||
         [
+          'PROJECT_STEP',
           'SET_MEMBERS',
           'SAVE_WORK',
           'CONFIRM_WORK',
           'RETRACT_CONFIRMATION',
           'SUBMIT_GROUP',
           'REQUEST_SUPPORT',
+          'RECOVERY_STEP',
           'REPLY_SUPPORT',
           'CHECK_SUPPORT',
           'REVIEW_SUPPORT',

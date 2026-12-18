@@ -337,6 +337,92 @@ type ChapterReader = {
   publicationId: string;
 };
 
+function ReadingMark({
+  reader,
+  page,
+  count,
+  jump,
+}: {
+  reader: ChapterReader;
+  page: number;
+  count: number;
+  jump: (n: number) => void;
+}) {
+  type Mark = { revision: string; position: number; version: string; kind: string; target: string };
+  const [mark, setMark] = useState<Mark | null>();
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState('');
+  const endpoint = '/api/zhiban/workspace/' + reader.tenant + '/study';
+  const [retry, setRetry] = useState(0);
+  useEffect(() => {
+    let active = true;
+    request(endpoint + '?action=MARKERS&offering=' + reader.offering)
+      .then(({ markers }) => {
+        if (active) {
+          setMark(
+            markers.find((m: Mark) => m.kind === 'READ' && m.target === reader.resourceId) ?? null,
+          );
+          setMessage('');
+        }
+      })
+      .catch((e) => {
+        if (active && e.status !== 403) setMessage('暂时无法同步位置，仍可阅读。');
+      });
+    return () => {
+      active = false;
+    };
+  }, [endpoint, reader.offering, reader.resourceId, retry]);
+  const save = async () => {
+    if (mark === undefined || busy) return;
+    setBusy(true);
+    try {
+      const value = {
+        action: 'MARK',
+        kind: 'READ',
+        offering: reader.offering,
+        target: reader.resourceId,
+        version: reader.publicationId,
+        position: page + 1,
+        step: null,
+        startsAt: null,
+        minutes: null,
+        revision: mark?.revision ?? null,
+      };
+      const res = await request(endpoint, value);
+      setMark({ ...value, revision: res.revision });
+      setMessage('已保存第 ' + value.position + ' 页，换设备后可从此页继续。');
+    } catch {
+      setMark(undefined);
+      setMessage('未确认保存，可能已在其他设备更新，请重新读取。');
+    } finally {
+      setBusy(false);
+    }
+  };
+  if (mark === undefined && !message) return null;
+  return (
+    <div className="hub-actions" aria-label="本人阅读位置">
+      {mark &&
+        (mark.version === reader.publicationId && mark.position <= count ? (
+          <button type="button" onClick={() => jump(mark.position - 1)}>
+            继续阅读第 {mark.position} 页
+          </button>
+        ) : (
+          <span>讲义已换版，请从本章重新定位。</span>
+        ))}
+      {mark === undefined ? (
+        <button type="button" onClick={() => setRetry((n) => n + 1)}>
+          重新读取位置
+        </button>
+      ) : (
+        <button type="button" disabled={busy} onClick={save}>
+          保存阅读位置
+        </button>
+      )}
+      <span role="status">{message}</span>
+    </div>
+  );
+}
+
 function App({ composer, reader }: { composer?: ChapterComposer; reader?: ChapterReader }) {
   const chapter = composer ?? reader;
   const base = chapter
@@ -1502,6 +1588,29 @@ function App({ composer, reader }: { composer?: ChapterComposer; reader?: Chapte
           />
         ) : current ? (
           <>
+            {location.pathname.startsWith('/zhiban/student/') && (
+              <ReadingMark
+                key={reader.resourceId + reader.publicationId}
+                reader={reader}
+                page={page}
+                count={histories.length}
+                jump={turnReaderPage}
+              />
+            )}
+            {lecturePages[page] && location.pathname.startsWith('/zhiban/student/') && (
+              <a
+                href={
+                  location.pathname +
+                  '?space=' +
+                  reader.tenant +
+                  '&offering=' +
+                  reader.offering +
+                  '&textOnly=1'
+                }
+              >
+                只读文字（省流量）
+              </a>
+            )}
             <div className="outline-lecture-page" ref={readerPage}>
               {pagePreview}
             </div>

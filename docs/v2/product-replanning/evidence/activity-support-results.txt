@@ -1,0 +1,18 @@
+2026-12-12 · synthetic fixtures only · no 3489 changes
+PG18 HTTPS / verify-install --side-by-side --activity-support
+Tutor result COMPLETED null glm glm-5.3 grounding true
+PASS private preview -> authorized inbox -> reply -> receipt -> adoption -> return to original -> immutable revision -> explicit resolution -> reviewed closure
+PASS direct quiz without tutor; blocked tutor network with working human fallback
+PASS authorized cross-class text template preview, draft isolation, rule reset, independent publication and stale source refusal
+PASS duplicate send and reply CAS, follow-up round, cross-class refusal, republication, withdrawal/rejoin and teacher revocation
+PASS private activity support and review
+
+PG16 reduced fixture / activity-support-pg16.sh
+PG16 PASS assigned tutor can read but cannot author templates; removed tutor loses list and reply access
+PG16 PASS evidence frozen at teacher closure despite a later submission
+PG16 PASS learner 0002 + 0003, scoped opening/reply/adoption/closure, duplicate, grant, premature close, append-only and tenant RLS
+
+Vitest / workspaces and learning command contract
+ Test Files  4 passed (4)
+      Tests  38 passed (38)
+PASS focused TypeScript, ESLint, Prettier and git diff --check

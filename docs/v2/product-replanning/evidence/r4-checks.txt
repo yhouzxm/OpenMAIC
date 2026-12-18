@@ -1,0 +1,54 @@
+2026-12-16 · PG18_V1 verify-install --side-by-side --pbl-cooperation exit 0 · synthetic course, real GLM · elapsed ms
+PASS teacher browser design + publication, fixed source, model off and human fallback
+PASS absence relief, denied peer, stale reference refused, voluntary replacement without confirmation
+PASS concurrent claim, replay, objection, supplement, mobile handover, no proxy confirmation
+PASS mobile schedule, evidence amendment, comparison, teacher selection and withdrawn thread
+PASS independent study, refusal, concurrent correction, teacher suggestion, decline and mobile adoption
+Single AI null 2473
+Guidance attempt [ 'SUBJECT:AI::2492', 'COACH:AI::2976' ]
+Guidance SUBJECT AI glm-5.3 2473 1 false
+Guidance SUBJECT AI glm-5.3 2492 1 false
+Guidance COACH AI glm-5.3 2976 1 true
+PASS delayed transfer owner and early access denial
+PASS teacher support, two confirmations, evaluation and resubmission, revision contrast, private transfer
+PASS prior and subsequent work, review, independent observation, consent isolation, CSV, withdrawal and rejected replay
+PASS independent design draft, pinned group, source change, teacher revocation, enrollment withdrawal, class and tenant isolation
+PASS PBL handover, guided practice and transfer
+PG16 temporary cluster
+PASS PG16 teacher relief limited to active assignment, peer refusal, no identity projection to peers
+PASS PG16 contribution ownership, voluntary share, comparison, curation, withdrawal cascade and stale reply denial
+PASS PG16 simulated 24h boundary, private revisit, no duplicate
+PASS PG16 scoped handover to support, non-disclosure, self-report, no premature review, subsequent work and teacher review
+PASS PG16 scoped course author, group ownership, replay, CAS, handoff and accept, no proxy confirmation, withdrawal and tenant RLS
+Chromium fixture only
+PASS voluntary case selection, common criteria, independent attempt without calls 375
+PASS route preview, unchecked and dismissed share, explicit consent only 375
+PASS voluntary case selection, common criteria, independent attempt without calls 1440
+PASS route preview, unchecked and dismissed share, explicit consent only 1440
+PASS PBL browser presentation fixture only: pagination, pending task, literal content, version change, denial
+Targeted Vitest first run, JSON console format
+     × continues evaluation with an uploaded undecodable image 21ms
+ Test Files  1 failed | 30 passed (31)
+      Tests  1 failed | 253 passed (254)
+LOG_FORMAT=pretty evaluator rerun + v3 import, native restore, iframe sandbox, video export
+
+ Test Files  5 passed (5)
+      Tests  32 passed (32)
+   Start at  07:01:45
+   Duration  30.90s (transform 13.34s, setup 517ms, import 22.83s, tests 5.70s, environment 1ms)
+
+Final cooperation and model regression
+
+ Test Files  2 passed (2)
+      Tests  12 passed (12)
+   Start at  07:07:41
+   Duration  2.52s (transform 995ms, setup 183ms, import 1.45s, tests 191ms, environment 1ms)
+
+PASS TypeScript targeted --noEmit, ESLint and tracked whitespace check
+0c2ffb0c9ce9bf38087d2c1aac57dd00b6ae22c420d7af5763ceee4fd27f096e  app/zhiban/local/pbl.js
+7898d9b5790cc604fd4ef8413bd6ab8364898d6fcb3aa2d55f32ac69cfe19b34  lib/zhiban/domain/pbl/cooperation.ts
+d5dc80b65bca1c310df4fadcb1846987ff1fe50756c7e8bfe9eba076bc2eae9a  lib/zhiban/infrastructure/pbl/postgres/transaction.ts
+d9c49c6def94cdf224aecee8e643f3eafb1c4eaa2fb797742687d84cfa825030  scripts/zhiban-local/verify-pbl-cooperation.ts
+530e01a1aff8b4bedc3d21f59f3eb72758a083979bfec70b5940c259cb6b2b4a  tests/zhiban/pbl/cooperation.test.ts
+4ca22da51498fd24560e29a723e9faa80129d95a7c2024d67c93aef436e95e3a  docs/v2/product-replanning/evidence/r4-cooperation-pg16.sh
+f997c55c70332b7691014afc6cc4fd4261287ec7fb46f5a20947b687417221da  docs/v2/product-replanning/evidence/r4-exchange.cjs

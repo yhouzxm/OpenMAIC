@@ -17,13 +17,20 @@
   let view =
     location.hash === '#cases' || /^#followup-case-[0-9a-f-]{36}$/.test(location.hash)
       ? 'cases'
-      : location.hash === '#followups'
+      : ['#followups', '#hub-followups'].includes(location.hash)
         ? 'followups'
         : location.hash === '#objectives' || objectiveLink
           ? 'objectives'
           : location.hash === '#statistics'
             ? 'statistics'
             : 'overview';
+  if (location.hash === '#hub-followups' && /^[0-9a-f-]{36}$/.test(tenant || '')) {
+    const back = document.createElement('a');
+    back.href = '/zhiban?space=' + tenant + '#hub-work';
+    back.className = 'button secondary';
+    back.textContent = '返回跨班待办';
+    root.before(back);
+  }
   let caseFilters = { q: '', state: 'ALL' },
     caseCursors = [null],
     casePage = 0,
@@ -408,6 +415,7 @@
       void loadFollowups();
     };
     root.append(
+      workload(),
       form,
       el(
         'p',
@@ -459,6 +467,9 @@
             el('small', '最近处理 ' + new Date(Number(r.caseUpdatedAt)).toLocaleString('zh-CN')),
           );
       }
+      actions.append(
+        el('small', '核对时间 ' + new Date(Number(data.asOf)).toLocaleString('zh-CN')),
+      );
       const reason = el('td');
       reason.append(
         el(
@@ -564,7 +575,247 @@
     }
   }
   const caseBase = `/api/zhiban/analytics/${tenant}/offerings/${offering}/followup-cases`;
-  async function caseRequest(suffix = '', command = null, key = null) {
+  function batchReminders() {
+    const panel = el('details', undefined, 'analytics-brief');
+    const title = el('input'),
+      body = el('textarea'),
+      preview = el('button', '预览提醒', 'button secondary'),
+      confirm = el('button', '确认逐人发送', 'button analytics-primary'),
+      results = el('ol'),
+      status = el('p');
+    status.setAttribute('role', 'status');
+    title.maxLength = 120;
+    body.maxLength = 2000;
+    const field = (label, control) => {
+      const line = el('label', label);
+      line.append(control);
+      return line;
+    };
+    const tools = el('div', undefined, 'analytics-tools');
+    tools.append(field('提醒标题', title), field('学生可见正文', body), preview, confirm);
+    confirm.hidden = true;
+    panel.append(
+      el('summary', '批量提醒逾期未交学生'),
+      el(
+        'p',
+        '先勾选本页进行中的跟进记录。每位学生只发一条，同人多项保留首条。仅发送下方填写的内容，请勿填写他人信息。',
+      ),
+      tools,
+      status,
+      results,
+    );
+    const choices = new Map(),
+      base = '/api/zhiban/reminders/' + tenant + '/offerings/' + offering;
+    let jobs = [],
+      busy = false;
+    const reset = () => {
+      jobs = [];
+      confirm.hidden = true;
+      results.replaceChildren();
+      status.textContent = '';
+    };
+    title.oninput = body.oninput = reset;
+    function lock(value) {
+      busy = value;
+      for (const control of [title, body, preview, confirm, ...choices.keys()])
+        control.disabled = value;
+    }
+    const reasons = {
+      CLOSED: '已结案',
+      WITHDRAWN: '已退选或选课已变化',
+      SUBMITTED: '已有提交',
+      PENDING: '已有待确认提醒',
+      NOT_DUE: '未到期或活动版本已变化',
+    };
+    preview.onclick = async () => {
+      if (busy) return;
+      reset();
+      const selected = [...choices].filter(([box]) => box.checked);
+      if (!title.value.trim() || !body.value.trim() || !selected.length) {
+        status.textContent = '请勾选记录并填写提醒标题与正文。';
+        return;
+      }
+      lock(true);
+      try {
+        status.textContent = '正在核对选课和提交记录…';
+        const seen = new Set(),
+          batch = crypto.randomUUID();
+        for (const [, r] of selected) {
+          if (!panel.isConnected) return;
+          const row = el(
+              'li',
+              r.student_name + ' · ' + r.activity_title + ' v' + r.activity_version + ' — ',
+            ),
+            note = el('span');
+          row.append(note);
+          results.append(row);
+          try {
+            const { preview: p } = await caseRequest('?case=' + r.id, null, null, base);
+            if (p.revision !== r.revision || p.status !== 'READY') {
+              note.textContent = '跳过 · ' + (reasons[p.status] || '记录已变化，请刷新');
+              continue;
+            }
+            if (seen.has(r.membership_id)) {
+              note.textContent = '跳过 · 已选同一学生';
+              continue;
+            }
+            seen.add(r.membership_id);
+            note.textContent = '待确认';
+            jobs.push({
+              note,
+              key: batch + '_' + r.id,
+              command: {
+                type: 'SEND_REMINDER',
+                caseId: r.id,
+                revision: r.revision,
+                onlyIfOverdue: true,
+                title: title.value.trim(),
+                body: body.value.trim(),
+              },
+            });
+          } catch {
+            note.textContent = '核对失败，不发送。请检查任教权限与服务状态。';
+          }
+        }
+        status.textContent = '待发送 ' + jobs.length + ' 人，确认后逐人重新核对。';
+        confirm.textContent = '确认逐人发送';
+        confirm.hidden = !jobs.length;
+      } finally {
+        lock(false);
+      }
+    };
+    confirm.onclick = async () => {
+      if (busy || !jobs.length) return;
+      lock(true);
+      const retry = [];
+      try {
+        for (const job of jobs) {
+          if (!panel.isConnected) return;
+          try {
+            const reply = await caseRequest('', job.command, job.key, base);
+            if (reply.status !== 'DELIVERED_IN_APP') throw Error();
+            job.note.textContent =
+              '已送达站内 · ' + new Date(Number(reply.sentAt)).toLocaleString('zh-CN');
+          } catch (err) {
+            if (!err.definitive) {
+              job.note.textContent = '结果不确定，请原批重试';
+              retry.push(job);
+            } else
+              job.note.textContent =
+                '跳过 · ' +
+                (err.code === 'INVALID_STATE'
+                  ? '已有提交或活动已变化'
+                  : err.code === 'FORBIDDEN'
+                    ? '退选或权限失效'
+                    : err.code === 'CONFLICT'
+                      ? '记录已变或已有待确认提醒'
+                      : err.message);
+          }
+        }
+        jobs = retry;
+        confirm.hidden = !retry.length;
+        status.textContent = retry.length
+          ? '请保留本页并重试结果不确定的记录。'
+          : '本批处理结束，请核对逐人结果。';
+        confirm.textContent = '重试未确认结果';
+      } finally {
+        lock(false);
+        if (retry.length)
+          for (const c of [title, body, preview, ...choices.keys()]) c.disabled = true;
+      }
+    };
+    return {
+      panel,
+      add(r, cell) {
+        const box = el('input');
+        box.type = 'checkbox';
+        box.setAttribute('aria-label', '选择提醒 ' + r.student_name + ' ' + r.activity_title);
+        box.onchange = () => {
+          reset();
+          panel.open = true;
+        };
+        choices.set(box, r);
+        cell.prepend(box);
+      },
+    };
+  }
+
+  function workload() {
+    const block = el('details', undefined, 'analytics-brief'),
+      form = el('form', undefined, 'analytics-tools'),
+      result = el('p'),
+      list = el('ol'),
+      samples = [];
+    result.setAttribute('role', 'status');
+    block.append(
+      el('summary', '教学负担对照'),
+      el(
+        'p',
+        '自愿手工抽样，仅在当前页面计算。请对照相同类型、相同件数的作品，不记录姓名。离开或刷新清空。',
+      ),
+      form,
+      result,
+      list,
+    );
+    function input(label, min, step) {
+      const line = el('label', label),
+        n = el('input');
+      n.type = 'number';
+      n.min = min;
+      n.step = step;
+      n.required = true;
+      line.append(n);
+      form.append(line);
+      return n;
+    }
+    const size = input('每批作品数', 1, 1),
+      before = input('原流程分钟', 0.1, 0.1),
+      after = input('调整后分钟', 0.1, 0.1),
+      contacts = input('额外联系次数', 0, 1);
+    form.append(el('button', '加入对照', 'button secondary'));
+    function render() {
+      list.replaceChildren();
+      size.readOnly = !!samples.length;
+      const median = (values) => {
+        const sorted = values.sort((a, b) => a - b),
+          mid = Math.floor(sorted.length / 2);
+        return Number(((sorted[mid] + sorted[sorted.length - 1 - mid]) / 2).toFixed(2));
+      };
+      result.textContent = samples.length
+        ? '每批 ' +
+          size.value +
+          ' 件 · ' +
+          samples.length +
+          ' 组 · 用时中位数 ' +
+          median(samples.map((s) => s.a)) +
+          ' → ' +
+          median(samples.map((s) => s.b)) +
+          ' 分钟 · 额外联系共 ' +
+          samples.reduce((n, s) => n + s.c, 0) +
+          ' 次'
+        : '暂无配对样本';
+      for (const sample of samples) {
+        const li = el('li', sample.a + ' → ' + sample.b + ' 分钟 · 额外联系 ' + sample.c + ' 次 '),
+          remove = el('button', '移除此组', 'button secondary');
+        remove.onclick = () => {
+          samples.splice(samples.indexOf(sample), 1);
+          render();
+        };
+        li.append(remove);
+        list.append(li);
+      }
+    }
+    form.onsubmit = (e) => {
+      e.preventDefault();
+      samples.push({ a: before.valueAsNumber, b: after.valueAsNumber, c: contacts.valueAsNumber });
+      before.value = after.value = contacts.value = '';
+      render();
+      before.focus();
+    };
+    render();
+    return block;
+  }
+  async function caseRequest(suffix = '', command = null, key = null, base = caseBase) {
     const c = new AbortController(),
       timeout = setTimeout(() => c.abort(), 10000);
     const headers = { 'x-zhiban-request': 'identity-v1' };
@@ -580,7 +831,7 @@
         headers['x-zhiban-command'] = key;
         headers['content-type'] = 'application/json';
       }
-      const r = await fetch(caseBase + suffix, {
+      const r = await fetch(base + suffix, {
         headers,
         method: command ? 'POST' : 'GET',
         cache: 'no-store',
@@ -601,7 +852,7 @@
                     ? '跟进内容或参数无效。'
                     : '跟进记录暂不可用。',
           ),
-          { definitive: r.status >= 400 && r.status < 500 },
+          { definitive: r.status >= 400 && r.status < 500, code: data.error?.code },
         );
       return data;
     } finally {
@@ -798,6 +1049,8 @@
         void loadCases();
       };
       root.append(form);
+      const batch = batchReminders();
+      if (data.rows.some((r) => r.state === 'OPEN')) root.append(batch.panel);
       const table = reportTable(['学生', '活动', '状态', '最近处理', '操作'], '跟进记录');
       for (const r of data.rows) {
         const activity = el('td');
@@ -821,7 +1074,9 @@
         open.onclick = () => void loadCaseDetail(r.id);
         const action = el('td');
         action.append(open);
-        table.append(el('td', r.student_name), activity, status, updated, action);
+        const name = el('td', r.student_name);
+        if (!closed) batch.add(r, name);
+        table.append(name, activity, status, updated, action);
       }
       if (!data.rows.length) table.empty('暂无匹配的人工跟进记录。');
       root.append(table.wrapper);
@@ -1116,7 +1371,21 @@
       if (data.remediationAvailable)
         report.append(el('p', `本活动有 ${c.remediation} 位学员关联补救计划。`, 'muted'));
     }
-    root.append(tools, report);
+    report.append(
+      el(
+        'p',
+        (data.comparison
+          ? '缺少前后配对 ' +
+            (c.enrolled - c.paired) +
+            ' 人，已配对但缺双侧评分 ' +
+            (c.paired - c.ratedPairs) +
+            ' 人。'
+          : '') +
+          '作品变化也可能与重复练习、评分调整或参与者变化有关。缺测不计零分，不据此排名或推断因果。',
+        'analytics-note',
+      ),
+    );
+    root.append(tools, report, workload());
     if (!data.comparison) root.append(reviewLabel);
 
     function submissionContent(submission, label) {

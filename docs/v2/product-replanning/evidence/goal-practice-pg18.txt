@@ -1,0 +1,12 @@
+PASS Native publications and scanned attachment
+PASS native workbench snapshot adopted with image
+PASS native slide 2, fixed asset title only
+PASS synonyms, exact page, three sources, exclusions, conflict, model-off, planner and prep authorization
+Model AI glm-5.3 1 2672 198 synthetic-match true
+PASS approved priority, concurrent publish, private draft separation
+PASS mobile student goal recall, authorized source, optional hint and transfer exercise
+PASS student planner suggestion to chapter references
+PASS browser author review, mobile student retrieval, original publication
+PASS preparation rejects stale source and stores verified version with generation run
+PASS draft isolation, replacement, stale citation, review, retraction, revoked users
+PASS course knowledge, citations, review and revocation

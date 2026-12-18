@@ -55,6 +55,11 @@ export class AttainmentService {
   execute(x: AcademicContext, _offering: string, value: unknown, key: string) {
     requireAcademic(this.enabled, 'UNAVAILABLE');
     requireAcademic(/^[A-Za-z0-9_-]{16,80}$/.test(key));
+    if ((value as { type?: unknown } | null)?.type === 'PRIOR_TRIAL')
+      return this.store.run(x, null, (a, t) => {
+        requireAcademic(t.attainment, 'UNAVAILABLE');
+        return t.attainment.prior(a, value as Record<string, unknown>, key);
+      });
     const c = attainmentCommand(value);
     const work = (
       a: import('../../domain/academic/model').AcademicActor,

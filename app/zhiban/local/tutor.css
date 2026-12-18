@@ -154,3 +154,218 @@
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+#tutor .tutor-lookup {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px;
+}
+#tutor .tutor-lookup input,
+#tutor .tutor-lookup button {
+  min-width: 0;
+  min-height: 44px;
+  margin: 0;
+}
+#tutor .tutor-lookup [role='status'] {
+  grid-column: 1/-1;
+  overflow-wrap: anywhere;
+  max-height: 320px;
+  overflow: auto;
+  line-height: 1.65;
+}
+#tutor .tutor-lookup a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  text-decoration: underline;
+  color: #00605b;
+}
+#tutor .tutor-lookup mark {
+  color: inherit;
+  background: #fff0bb;
+}
+
+#tutor .kb-panel {
+  margin: 16px 0 24px;
+  padding-block: 4px 16px;
+  border-bottom: 1px solid #dce5ea;
+  overflow-wrap: anywhere;
+}
+#tutor .kb-panel h2 {
+  font-size: 1.125rem;
+  margin: 0 0 12px;
+}
+#tutor .kb-bar {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto auto;
+  gap: 10px;
+}
+#tutor .kb-panel :is(input, select, button) {
+  min-width: 0;
+  min-height: 44px;
+}
+#tutor .kb-panel :is(article, .kb-editor) {
+  padding: 16px 0;
+  border-top: 1px solid #e1e8ee;
+}
+#tutor .kb-panel article small {
+  display: block;
+  margin-top: 4px;
+  color: #475969;
+}
+#tutor .kb-panel :is(p, summary, label) {
+  line-height: 1.75;
+  white-space: pre-wrap;
+  margin: 6px 0;
+  font-size: 1rem;
+}
+#tutor .kb-panel :is(a, summary) {
+  color: #096260;
+  font-weight: 600;
+  cursor: pointer;
+}
+#tutor .kb-panel summary {
+  padding: 8px 0;
+}
+#tutor .kb-panel article button,
+#tutor .kb-editor button {
+  margin: 6px 8px 0 0;
+}
+#tutor .kb-editor fieldset {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr));
+  gap: 4px 14px;
+  border: 0;
+  min-width: 0;
+  padding: 0;
+}
+#tutor .kb-editor fieldset label {
+  display: flex;
+  align-items: center;
+  justify-content: start;
+  gap: 10px;
+  cursor: pointer;
+  margin: 0;
+}
+#tutor .kb-editor fieldset input[type='checkbox'] {
+  order: -1;
+  width: 18px;
+  flex: none;
+  margin: 0;
+}
+@media (max-width: 800px) {
+  #tutor .kb-bar {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  #tutor .kb-bar :is(input, select) {
+    grid-column: 1/-1;
+    width: 100%;
+  }
+}
+#tutor .kb-practice {
+  margin-bottom: 12px;
+  overflow-wrap: anywhere;
+}
+#tutor .kb-practice button {
+  margin: 4px 8px 4px 0;
+  max-width: 100%;
+  white-space: normal;
+}
+#tutor .kb-practice select {
+  width: 100%;
+  margin-block: 8px;
+}
+#tutor .kb-path {
+  margin-block: 12px;
+  overflow-wrap: anywhere;
+  line-height: 1.7;
+}
+#tutor .kb-path :is(input, select) {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  margin: 6px 0 12px;
+}
+#tutor .kb-path button {
+  min-height: 44px;
+  max-width: 100%;
+  margin: 4px 8px 4px 0;
+  white-space: normal;
+}
+#tutor .kb-path a {
+  display: block;
+  padding-block: 8px;
+}
+#tutor .kb-guidance {
+  border-inline-start: 3px solid currentColor;
+  padding-inline: 14px;
+  white-space: pre-line;
+}
+
+#tutor .kb-path fieldset {
+  border: 0;
+  margin: 0;
+  padding: 0;
+  min-inline-size: 0;
+}
+
+#tutor .kb-review {
+  margin-block: 12px;
+  padding-inline-start: 12px;
+  border-inline-start: 2px solid currentColor;
+  min-width: 0;
+}
+#tutor .kb-review summary {
+  padding-block: 10px;
+  min-height: 44px;
+  cursor: pointer;
+}
+#tutor .kb-review select {
+  min-height: 44px;
+}
+#tutor .kb-library {
+  margin-block: 16px;
+  line-height: 1.65;
+  overflow-wrap: anywhere;
+}
+#tutor .kb-library :is(summary, button, input, select) {
+  min-height: 44px;
+  max-width: 100%;
+  white-space: normal;
+}
+#tutor .kb-library summary {
+  cursor: pointer;
+  padding-block: 10px;
+}
+#tutor .kb-library label {
+  display: block;
+  margin-block: 10px;
+}
+#tutor .kb-library :is(input, select, textarea) {
+  display: block;
+  width: 100%;
+  min-width: 0;
+}
+#tutor .kb-library textarea {
+  min-height: 9rem;
+}
+#tutor .kb-library :is(button, a) {
+  margin: 4px 10px 4px 0;
+}
+#tutor .kb-library p {
+  white-space: pre-wrap;
+}
+#tutor .kb-library a {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  width: fit-content;
+  max-width: 100%;
+}
+#tutor .kb-library video {
+  display: block;
+  width: min(100%, 48rem);
+  aspect-ratio: 16 / 9;
+  background: #103846;
+}

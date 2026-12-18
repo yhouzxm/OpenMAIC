@@ -1,0 +1,12 @@
+PASS PG16 scoped handover to support, non-disclosure, self-report, no premature review, subsequent work and teacher review
+PASS PG16 scoped course author, group ownership, replay, CAS, handoff and accept, no proxy confirmation, withdrawal and tenant RLS
+PASS teacher browser design + publication, fixed source, model off and human fallback
+PASS concurrent claim, replay, objection, supplement, mobile handover, no proxy confirmation
+Single AI 20979
+Guidance attempt [ 'AI', 'AI' ]
+Guidance SUBJECT AI glm-5.3 20979 1 false
+Guidance SUBJECT AI glm-5.3 19899 1 false
+Guidance COACH AI glm-5.3 16910 1 true
+PASS teacher support, two confirmations, evaluation and resubmission, revision contrast, private transfer
+PASS independent design draft, pinned group, source change, teacher revocation, enrollment withdrawal, class and tenant isolation
+PASS PBL handover, guided practice and transfer

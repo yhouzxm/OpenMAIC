@@ -41,13 +41,19 @@ export function tutorContent(service: ContentService): TutorContent {
           }),
         );
     },
-    async load(x, o, resource) {
+    async load(x, o, resource, index) {
       const p = await service.preview(context(x, o), resource, 'published');
       requireAcademic(!('interactive' in p), 'INVALID_INPUT');
       let media: TutorSource['media'], sharedResultId: string | undefined;
       let text: string;
       try {
         const snapshot = await (await native()).published(context(x, o), resource, p.publicationId);
+        if (index) index.native = true;
+        if (index?.knowledge)
+          requireAcademic(
+            snapshot.document.scenes.every((s) => s.type === 'slide'),
+            'INVALID_STATE',
+          );
         const chunks: string[] = [];
         const extract = (elements: unknown[]) => {
           for (const raw of elements) {
@@ -57,10 +63,19 @@ export function tutorContent(service: ContentService): TutorContent {
             if (Array.isArray(e.elements)) extract(e.elements);
           }
         };
-        for (const scene of snapshot.document.scenes) {
+        let slideOffset = 0;
+        for (const [i, scene] of snapshot.document.scenes.entries()) {
           if (scene.content.type === 'slide') {
+            const start = chunks.length;
             chunks.push(scene.title);
             extract(scene.content.canvas.elements);
+            if (index?.knowledge) {
+              const slide = chunks.slice(start).filter(Boolean).join('\n\n');
+              if (slide) {
+                index.pages.push({ page: i + 1, offset: slideOffset });
+                slideOffset += slide.length + 2;
+              }
+            }
           }
         }
         media = snapshot.assets
@@ -68,12 +83,14 @@ export function tutorContent(service: ContentService): TutorContent {
           .slice(0, 2)
           .map((a) => ({ ref: a.ref, mime: a.mime, digest: a.digest }));
         const pool = (await getServerPersistenceProvider(process.env.DATABASE_URL ?? '')).pool;
-        const shared = (
-          await pool.query(
-            `SELECT id,summary,whiteboard FROM zhiban_course_shared_results s WHERE tenant_id=$1 AND offering_id=$2 AND resource_id=$3 AND publication_id=$4 AND NOT EXISTS(SELECT 1 FROM zhiban_course_result_events e WHERE e.tenant_id=s.tenant_id AND e.event_kind='RETRACT_SHARED' AND e.payload->>'sharedId'=s.id::text) ORDER BY id DESC LIMIT 1`,
-            [x.tenantId, o, resource, p.publicationId],
-          )
-        ).rows[0];
+        const shared = index?.knowledge
+          ? null
+          : (
+              await pool.query(
+                `SELECT id,summary,whiteboard FROM zhiban_course_shared_results s WHERE tenant_id=$1 AND offering_id=$2 AND resource_id=$3 AND publication_id=$4 AND NOT EXISTS(SELECT 1 FROM zhiban_course_result_events e WHERE e.tenant_id=s.tenant_id AND e.event_kind='RETRACT_SHARED' AND e.payload->>'sharedId'=s.id::text) ORDER BY id DESC LIMIT 1`,
+                [x.tenantId, o, resource, p.publicationId],
+              )
+            ).rows[0];
         if (shared) {
           sharedResultId = shared.id;
           chunks.push(
@@ -82,12 +99,13 @@ export function tutorContent(service: ContentService): TutorContent {
           );
         }
         text = chunks.filter(Boolean).join('\n\n');
-        if (!text.trim() && media?.length)
+        if (!index?.knowledge && !text.trim() && media?.length)
           text = '本资料含已发布图片，可在支持视觉的模型中通过受限图片工具查看。';
       } catch (e) {
         if (!(e instanceof ContentError && e.status === 404)) throw e;
+        let offset = 0;
         text = p.slides
-          .map((s) => {
+          .map((s, i) => {
             const texts = s.elements.map((element) => element.text);
             const rich = readLecturePage(texts);
             if (rich)
@@ -96,13 +114,21 @@ export function tutorContent(service: ContentService): TutorContent {
                 rich.end - rich.start,
                 rich.doc.textBetween(0, rich.doc.content.size, '\n'),
               );
-            return texts.filter(Boolean).join('\n');
+            const pageText = texts.filter(Boolean).join('\n');
+            if (pageText) {
+              index?.pages.push({ page: i + 1, offset });
+              offset += pageText.length + 2;
+            }
+            return pageText;
           })
           .filter(Boolean)
           .join('\n\n');
       }
       // No silent truncation, image interpretation, HTML, draft content or assessment solutions.
-      requireAcademic(text.trim().length > 0 && text.length <= 12000, 'INVALID_INPUT');
+      requireAcademic(
+        text.trim().length > 0 && text.length <= (index?.knowledge ? 96000 : 12000),
+        'INVALID_INPUT',
+      );
       const source = {
         resourceId: resource,
         publicationId: p.publicationId,

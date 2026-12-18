@@ -19,6 +19,7 @@ export const learningPolicy = Object.freeze({
 export type LearningCommand =
   | {
       type: 'CREATE_ACTIVITY';
+      template?: { offering: string; activity: string; version: number };
       title: string;
       prompt: string;
       deadlineAt: number | null;
@@ -83,6 +84,7 @@ export function learningCommand(input: unknown): LearningCommand {
       [
         'type',
         ...fields[type],
+        ...(type === 'CREATE_ACTIVITY' && value.template !== undefined ? ['template'] : []),
         ...(type === 'START_ATTEMPT' && value.expectedVersion !== undefined
           ? ['expectedVersion']
           : []),
@@ -92,6 +94,21 @@ export function learningCommand(input: unknown): LearningCommand {
         .join(','),
   );
   if (value.attachment !== undefined) value.attachment = submissionAttachment(value.attachment);
+  if ('template' in value) {
+    const ref = value.template as Record<string, unknown>;
+    requireAcademic(
+      ref &&
+        typeof ref === 'object' &&
+        Object.keys(ref).sort().join(',') === 'activity,offering,version' &&
+        Number.isSafeInteger(ref.version) &&
+        Number(ref.version) > 0,
+    );
+    academicId(ref.offering);
+    academicId(ref.activity);
+    requireAcademic(
+      value.deadlineAt === null && value.allowResubmit === false && value.maxAttempts === null,
+    );
+  }
   if ('id' in value) academicId(value.id);
   if ('revision' in value) academicRevision(value.revision);
   if ('title' in value) learningText(value.title, 120);

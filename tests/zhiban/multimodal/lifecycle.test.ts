@@ -205,3 +205,13 @@ it('does not show an old unacknowledged job as running merely because another jo
   done(s.ok());
   await pending;
 });
+
+it('stops at the owner job limit before any paid media invocation', async () => {
+  const s = setup();
+  for (let i = 0; i < 100; i++) io.files.set('job' + i, Buffer.from('{}'));
+  await expect(s.service.execute({} as never, 'image', s.req())).rejects.toMatchObject({
+    code: 'MEDIA_JOB_LIMIT',
+  });
+  expect(io.image).not.toHaveBeenCalled();
+  expect(io.files.size).toBe(100);
+});

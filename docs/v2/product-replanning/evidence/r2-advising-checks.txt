@@ -1,0 +1,19 @@
+2026-12-15 isolated PG18 HTTPS --side-by-side --teaching-worklist
+PASS anonymous paired workload, median and contacts
+PASS guarded batch preview: submitted skipped, student denied, double click once, outstanding blocked
+PASS class advising cross-course, published only, role masks, concurrent send, mobile receipt, recovery, revocation
+PASS teaching worklist, exact submission grading and guarded reminder receipt
+PASS PG16 current published total, concurrent revocation, scoped grant, no runtime grant write, tenant, expiry, head, transfer, withdrawal, re-enrollment, role and scope revocation
+PASS synthetic mobile component: cancel, same name, mixed batch result, clear on scope loss
+PASS tutor hints, source conflict, local scratchpad, independent return 390
+PASS tutor hints, source conflict, local scratchpad, independent return 1440
+ Test Files  4 passed (4)
+      Tests  25 passed (25)
+tsc --noEmit targeted production application + verify-production-install, exit 0
+ESLint targeted workspace, verifier, tests, tutor, exit 0
+8c5245e38edeb8310b5171f44dd0e79afcd7a7155f3e15474514a2a42ec521f8  lib/zhiban/infrastructure/learner/postgres/migrations/0008_class_support.sql
+3284fce0be380c5e05195fe751a80a1327845f863b330e3eeabb6520511f785e  lib/zhiban/infrastructure/workspace/postgres/advising.ts
+2cc751cfdd187e8133823dc7a8bfc89016d91ccdc5956cef4630d9db776abe41  lib/zhiban/application/workspace/service.ts
+da934c08c7ac0070d615767c75f0ae2f0e0fb23c85c7b2a9b7a8242654fd0806  app/zhiban/local/workspace.js
+8a47e88e62270b0197359a10a40d682d4a5870ea193ca3153c1a99ce489ff2d2  app/zhiban/local/tutor.js
+b4f38c0ed00e04b99fad6dd44e88afc0efd8892cdd6d34b542f6487432634849  scripts/zhiban-local/verify-teaching-worklist.ts

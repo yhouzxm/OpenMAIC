@@ -8,6 +8,7 @@ type Input = Parameters<typeof prepareTrial>[0] & {
 };
 
 export async function verifyTeachingWorklist({
+  admin,
   browser,
   http,
   actors,
@@ -153,6 +154,19 @@ export async function verifyTeachingWorklist({
       '差值正确。请在下次记录中注明复核时间。',
     );
     await teacherPage.getByRole('link', { name: '返回待跟进名单', exact: true }).click();
+    await teacherPage.getByText('教学负担对照', { exact: true }).click();
+    await teacherPage.getByLabel('每批作品数').fill('10');
+    for (const [a, b, c] of [
+      ['10', '5', '2'],
+      ['8', '7', '1'],
+    ]) {
+      await teacherPage.getByLabel('原流程分钟').fill(a);
+      await teacherPage.getByLabel('调整后分钟').fill(b);
+      await teacherPage.getByLabel('额外联系次数').fill(c);
+      await teacherPage.getByRole('button', { name: '加入对照' }).click();
+    }
+    await expect(teacherPage.getByText(/用时中位数 9 → 6 分钟 · 额外联系共 3 次/)).toBeVisible();
+    console.log('PASS anonymous paired workload, median and contacts');
     await teacherPage.getByRole('button', { name: /^逾期未交 / }).click();
     await rows
       .filter({ hasText: '逾期未交' })
@@ -181,6 +195,40 @@ export async function verifyTeachingWorklist({
     await expect(studentPage.getByText('已记录确认回执。')).toBeVisible();
     await teacherPage.getByRole('button', { name: '刷新提醒与回执', exact: true }).click();
     await expect(teacherPage.getByText(/学生已确认/)).toBeVisible();
+    await teacherPage.getByRole('button', { name: '返回跟进记录列表' }).click();
+    const boxes = teacherPage.getByRole('checkbox', { name: /选择提醒 .*交接表核对/ });
+    await expect(boxes).toHaveCount(2);
+    for (const box of await boxes.all()) await box.check();
+    await teacherPage.getByLabel('提醒标题', { exact: true }).fill('第二次核对');
+    await teacherPage.getByLabel('学生可见正文', { exact: true }).fill('请核对自己的课程安排。');
+    await teacherPage.getByRole('button', { name: '预览提醒' }).click();
+    await expect(teacherPage.getByText('跳过 · 已有提交')).toBeVisible();
+    await expect(teacherPage.getByText(/待发送 1 人/)).toBeVisible();
+    const inbox = endpoint('reminders');
+    const messages = async () => ((await http(inbox, peer)).json as { rows: unknown[] }).rows;
+    assert.equal((await messages()).length, 1);
+    assert.equal((await http(inbox + '?case=' + oldCase.id, student)).status, 403);
+    await teacherPage
+      .getByRole('button', { name: '确认逐人发送' })
+      .evaluate((b: HTMLButtonElement) => {
+        b.click();
+        b.click();
+      });
+    await expect(teacherPage.getByText(/本批处理结束/)).toBeVisible();
+    assert.equal((await messages()).length, 2);
+    await teacherPage.getByRole('button', { name: '预览提醒' }).click();
+    await expect(teacherPage.getByText('跳过 · 已有待确认提醒')).toBeVisible();
+    console.log(
+      'PASS guarded batch preview: submitted skipped, student denied, double click once, outstanding blocked',
+    );
+    await teacherPage
+      .getByRole('row')
+      .filter({ hasText: '交接表核对' })
+      .filter({ has: teacherPage.locator('input:checked') })
+      .first()
+      .getByRole('button', { name: '查看跟进记录' })
+      .click();
+    await expect(teacherPage.getByText(/上次站内联系/)).toBeVisible();
     await teacherPage.getByRole('button', { name: '追加跟进或结案', exact: true }).click();
     await teacherPage.getByLabel('处理动作', { exact: true }).selectOption('CLOSE_CASE');
     await teacherPage
@@ -204,6 +252,157 @@ export async function verifyTeachingWorklist({
     await capture('followup-timeline-mobile');
     await teacherPage.getByRole('button', { name: '跟进记录与结案', exact: true }).click();
     await expect(teacherPage).toHaveURL(/#cases$/);
+    const endpointA = '/api/zhiban/workspace/' + tenant + '/advising';
+    const manage = (command: object) =>
+      send('/api/zhiban/management/' + tenant + '/commands', actors[4], command);
+    const list = async (who: typeof teacher) => {
+      const result = await http(endpointA, who, { action: 'LIST' });
+      assert.equal(result.status, 200, JSON.stringify(result.json));
+      return (
+        result.json as {
+          rows: {
+            id: string;
+            seq: number;
+            person: string;
+            tasks: { points: number; overdue: boolean }[];
+            message: string;
+          }[];
+        }
+      ).rows;
+    };
+    const classInfo = async () =>
+      (
+        await admin.query(
+          "SELECT id,revision FROM zhiban_academic.classes WHERE tenant_id=$1 AND code='TRY_CLASS'",
+          [tenant],
+        )
+      ).rows[0];
+    const current = await classInfo();
+    await manage({ type: 'CLASS_HEAD_TEACHER', ...current, membershipId: teacher.member });
+    assert.deepEqual(await list(teacher), []);
+    await manage({
+      type: 'CREATE_COURSE',
+      code: 'ADVISOR2',
+      name: '合成第二课程',
+      description: '仅验收',
+      ownerMembershipId: teacher.member,
+    });
+    const extra = (
+      await admin.query(
+        "SELECT id,revision FROM zhiban_academic.courses WHERE tenant_id=$1 AND code='ADVISOR2'",
+        [tenant],
+      )
+    ).rows[0];
+    await manage({ type: 'PUBLISH_COURSE', id: extra.id, revision: extra.revision });
+    const termId = (
+      await admin.query(
+        'SELECT term_id FROM zhiban_academic.offerings WHERE tenant_id=$1 AND id=$2',
+        [tenant, trial.offeringId],
+      )
+    ).rows[0].term_id;
+    await manage({
+      type: 'CREATE_OFFERING',
+      code: 'ADVISE2',
+      name: '合成二班',
+      courseId: extra.id,
+      termId,
+      classId: current.id,
+      capacity: 10,
+    });
+    const second = (
+      await admin.query(
+        "SELECT id FROM zhiban_academic.offerings WHERE tenant_id=$1 AND code='ADVISE2'",
+        [tenant],
+      )
+    ).rows[0];
+    await manage({
+      type: 'ENROLL',
+      offeringId: second.id,
+      membershipId: student.member,
+      revision: null,
+    });
+    const provision = async (who: typeof teacher, staff = false) =>
+      admin.query(
+        `INSERT INTO zhiban_learner.advisor_scope
+    (tenant_id,id,actor,role_grant,job,approval,class_id,class_revision,member_row,member_revision,enrollment_id,enrollment_revision,starts,expires,scores,support,outreach)
+    SELECT c.tenant_id,uuidv7(),$2,g.grant_id,$3,'LOCAL-ONLY',c.id,c.revision,m.id,m.revision,e.id,e.revision,1,$4,$5,$5,$5
+    FROM zhiban_academic.classes c JOIN zhiban_academic.class_members m ON m.tenant_id=c.tenant_id AND m.class_id=c.id
+    JOIN zhiban_academic.enrollments e ON e.tenant_id=m.tenant_id AND e.membership_id=m.membership_id
+    JOIN zhiban_identity.role_grants g ON g.tenant_id=c.tenant_id AND g.membership_id=$2 AND g.role_code=$6
+    WHERE c.tenant_id=$1 AND c.id=$7 AND ($5 OR e.membership_id=$8)`,
+        [
+          tenant,
+          who.member,
+          staff ? 'STAFF' : 'HEAD',
+          Date.now() + 600000,
+          !staff,
+          staff ? 'TENANT_ADMIN' : 'TEACHER',
+          current.id,
+          peer.member,
+        ],
+      );
+    await provision(teacher);
+    const result = await list(teacher);
+    assert.equal(result.length, 3);
+    assert.equal(new Set(result.map((r) => r.person)).size, 2);
+    assert(result.some((r) => r.tasks.some((t) => t.points === 9000)));
+    assert(!JSON.stringify(result).includes('差值正确'));
+    assert.deepEqual(await list(actors[4]), []);
+    await provision(actors[4], true);
+    const staff = await list(actors[4]);
+    assert.equal(staff.length, 1);
+    assert.equal(
+      (await http(endpointA, actors[4], { action: 'CONTACT', id: staff[0].id, seq: 0 })).status,
+      403,
+    );
+    const target = result.find((r) => r.tasks.some((t) => t.overdue))!;
+    const write = { id: target.id, action: 'REMIND', seq: 0 };
+    assert.equal((await http(endpointA, student, write)).status, 403);
+    assert.equal((await http(endpointA, teacher, { action: 'ASSIST', id: target.id })).status, 403);
+    const attempts = await Promise.all([
+      http(endpointA, teacher, write),
+      http(endpointA, teacher, write),
+    ]);
+    assert.deepEqual(attempts.map((x) => x.status).sort(), [200, 409]);
+    assert.deepEqual(await list(student), []);
+    assert.equal((await list(peer))[0].message, 'REMIND');
+    await studentPage.goto(origin + '/zhiban?space=' + tenant);
+    await studentPage.getByRole('button', { name: '确认收到', exact: true }).click();
+    await expect(studentPage.getByText('已确认收到学习支持消息。')).toBeVisible();
+    await teacherPage.setViewportSize({ width: 1440, height: 900 });
+    await teacherPage.goto(origin + '/zhiban?space=' + tenant);
+    await teacherPage.getByText('班级学习支持', { exact: true }).click();
+    await expect(teacherPage.getByText(/2 人 · 3 条选课/)).toBeVisible();
+    await teacherPage.getByRole('button', { name: '仅看预警' }).click();
+    await teacherPage
+      .locator('.advisor-panel article[data-scope="' + target.id + '"] button')
+      .first()
+      .click();
+    await expect(teacherPage.locator('.advisor-panel').getByText(/学生已确认收到/)).toBeVisible();
+    await send(endpointA, teacher, { ...write, action: 'CONTACT', seq: 2 });
+    await send(endpointA, teacher, { ...write, action: 'FOLLOW', seq: 3 });
+    await send(endpointA, teacher, { ...write, action: 'RECOVER', seq: 4 });
+    assert.equal((await list(peer))[0].message, 'RECOVER');
+    await send(endpointA, teacher, { ...write, action: 'DONE', seq: 5 });
+    await admin.query(
+      'UPDATE zhiban_learner.advisor_scope SET revoked_at=1 WHERE tenant_id=$1 AND id=$2',
+      [tenant, target.id],
+    );
+    assert.deepEqual(await list(peer), []);
+    assert.equal((await http(endpointA, teacher, write)).status, 403);
+    await manage({ type: 'CLASS_HEAD_TEACHER', ...(await classInfo()), membershipId: null });
+    assert.deepEqual(await list(teacher), []);
+    assert(
+      (
+        await admin.query(
+          "SELECT 1 FROM zhiban_learner.advisor_log WHERE tenant_id=$1 AND action='DENIED'",
+          [tenant],
+        )
+      ).rowCount,
+    );
+    console.log(
+      'PASS class advising cross-course, published only, role masks, concurrent send, mobile receipt, recovery, revocation',
+    );
   } finally {
     await Promise.all([teacherContext.close(), peerContext.close()]);
   }

@@ -48,3 +48,16 @@ describe('learning product boundary', () => {
     expect(() => writableAttempt('SUBMITTED', true, null, 100)).not.toThrow();
   });
 });
+it('accepts only a versioned text template with cleared target rules', () => {
+  const template = { offering: v7(), activity: v7(), version: 1 };
+  const command = { ...draft, template };
+  expect(learningCommand(command)).toEqual(command);
+  for (const patch of [
+    { template: { ...template, version: 0 } },
+    { template: { ...template, sourceMember: v7() } },
+    { deadlineAt: 100 },
+    { maxAttempts: 2 },
+    { allowResubmit: true },
+  ])
+    expect(() => learningCommand({ ...command, ...patch })).toThrow();
+});

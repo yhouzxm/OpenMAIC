@@ -1,0 +1,77 @@
+2026-12-18 | isolated fixtures only | no live data or deployment
+Startup attempts 1 and 2: exit 1 before teaching session. GLM_BASE_URL unavailable to host. No completed model turns.
+Seven-route + HELP-only runs: existing provider configuration, local process environment. No key or URL in report.
+ROUTE columns = role,status,model,elapsedMs,transports,continued,failure,filterReason
+
+ZHIBAN_R4_CLOSEOUT=1 PG18_V1 verify-install --side-by-side --pbl-cooperation exit=1 sha256=cd019d976758f32629f96dd37350afe5e8394021a1c3908ca4db898e13e9986a
+PASS disabled role fallback on all routes
+PASS teacher browser design + publication, fixed source, model off and human fallback
+PASS absence relief, denied peer, stale reference refused, voluntary replacement without confirmation
+PASS concurrent claim, replay, objection, supplement, mobile handover, no proxy confirmation
+PASS mobile schedule, evidence amendment, comparison, teacher selection and withdrawn thread
+PASS independent study, refusal, concurrent correction, teacher suggestion, decline and mobile adoption
+Single AI null 2989
+Guidance attempt [ 'SUBJECT:AI::2419', 'COACH:UNAVAILABLE:FILTERED:1233' ]
+ROUTE CONCEPT [["SUBJECT","AI","glm-5.3",2419,1,false,null,null],["COACH","UNAVAILABLE",null,1233,1,true,"FILTERED","INSUFFICIENT_EVIDENCE"]]
+SYNTHETIC CONCEPT SUBJECT "讲义指出，青藤核对法要求先核对时间与仪表编号，若两条读数编号不同，不能按同一仪表比较，也不能据此判定传感器故障。请你想一想：如果三条读数中只有两条标明同一编号，你会先核对哪一项，并怎样区分观察事实与推测？"
+ROUTE DIRECTION [["PROJECT","UNAVAILABLE",null,1643,1,false,"FILTERED","INSUFFICIENT_EVIDENCE"]]
+ROUTE VERIFY [["COACH","AI","glm-5.3",2419,1,false,null,null],["REVIEW","AI","glm-5.3",1945,1,true,null,null]]
+SYNTHETIC VERIFY COACH "可核对依据：讲义规定同一仪表编号的两次读数才能直接比较，若中间读数来自不同编号便不能判为传感器故障。可选练习：假设仅改变编号条件，用18、22、18分栏记录观察（数值与编号）与推测（故障猜想），再自问编号不同能否支撑该推测。"
+SYNTHETIC VERIFY REVIEW "依据：讲义要求先核对时间和仪表编号，编号不同则不能按同一仪表比较。自检问题：你的交付是否把时间和编号标注为缺项或已核，并分栏列出观察与推测？"
+ROUTE QUALITY [["REVIEW","AI","glm-5.3",2197,1,false,null,null],["COACH","AI","glm-5.3",2509,1,true,null,null]]
+SYNTHETIC QUALITY REVIEW "依据原文可核对的一条：交接时需独立查原记录，若编号不同则不能按同一仪表比较读数。\n\n据此自检问题：我是否独立复核了原记录，且只比较同一仪表编号的两次读数？可练习：给自己的记录写一个反例和待核问题，标注缺失的时间或编号。"
+SYNTHETIC QUALITY COACH "承接上一条中“独立复核原记录、只比较同一编号”的建议，先用青藤核对法自查：我是否查到每条读数的时间和仪表编号，且两次比较都出自同一编号。假设条件变化：若第二条记录的仪表编号与前后两条不同，练习把三行数据分成观察事实栏与推测栏，分别标注缺项并写一个反例和待核问题，结论由你自己核验。"
+ROUTE TIME [["PLANNER","UNAVAILABLE",null,1277,1,false,"FILTERED","INSUFFICIENT_EVIDENCE"]]
+ROUTE TEAM [["PEER","AI","glm-5.3",2373,1,false,null,null],["SUPPORT","UNAVAILABLE",null,2254,1,true,"FILTERED","INSUFFICIENT_EVIDENCE"]]
+SYNTHETIC TEAM PEER "讲义要求先核对时间和仪表编号，若中间那条 22 来自同一仪表，是否可能是真实波动而非记录错误，这可作为反例保留。请你在留言中写明：22 这条的编号你查到的是多少，如与前后不同我们将分别比较各自编号的两次读数。"
+ROUTE HELP [["SUPPORT","UNAVAILABLE",null,1975,1,false,"FILTERED","INSUFFICIENT_EVIDENCE"]]
+CANCEL true 0
+PASS delayed transfer owner and early access denial
+PASS teacher support, two confirmations, evaluation and resubmission, revision contrast, private transfer
+PASS prior and subsequent work, review, independent observation, consent isolation, CSV, withdrawal and rejected replay
+AssertionError [ERR_ASSERTION]: Real guided role sequence incomplete
+
+PG18_V1 ZHIBAN_R4_ROUTE=HELP verify-install --side-by-side --r4-route exit=0 sha256=25a24624cd77f652c47ff089122733141e571195cca71dca57e95c7a29c6d72e
+PASS disabled role fallback on all routes
+PASS teacher browser design + publication, fixed source, model off and human fallback
+ROUTE HELP [["SUPPORT","AI","glm-5.3",2300,1,false,null,null],["PROJECT","AI","glm-5.3",2268,1,true,null,null]]
+SYNTHETIC HELP SUPPORT "原文第一步要核对时间和仪表编号，两项齐备才能把两次读数当作同一仪表比较。缺项时可问：老师，这条记录的时间和编号有一项缺失，无法核对来源，请问原始记录在哪里可以核实？"
+SYNTHETIC HELP PROJECT "青藤核对法要求先核对时间和仪表编号，两项齐全才能比较同一仪表的两次读数。可自问：这条记录的原始来源里，时间与仪表编号是否都完整、且两次读数确属同一编号？"
+PASS selected R4 guidance sample only
+
+bash docs/v2/product-replanning/evidence/r4-cooperation-pg16.sh exit=0 sha256=b9ae7f151ed6cfeb2cd65f05bf679d8acc0c7e0ff57afceaee57ee37f9c57671
+PASS PG16 teacher relief limited to active assignment, peer refusal, no identity projection to peers
+PASS PG16 contribution ownership, voluntary share, comparison, curation, withdrawal cascade and stale reply denial
+PASS PG16 simulated 24h boundary, private revisit, no duplicate
+PASS PG16 scoped handover to support, non-disclosure, self-report, no premature review, subsequent work and teacher review
+PASS PG16 scoped course author, group ownership, replay, CAS, handoff and accept, no proxy confirmation, withdrawal and tenant RLS
+
+node docs/v2/product-replanning/evidence/r4-exchange.cjs exit=0 sha256=7ba0728b16d14113dcab8e9671ca8489d187953bc11baa8e1c9a14457484b8fd
+PASS voluntary case selection, common criteria, independent attempt without calls 375
+PASS route preview, unchecked and dismissed share, explicit consent only 375
+PASS UI only: seven single-role and seven two-step cancellations followed by manual SAVE_WORK 375
+PASS voluntary case selection, common criteria, independent attempt without calls 1440
+PASS route preview, unchecked and dismissed share, explicit consent only 1440
+PASS UI only: seven single-role and seven two-step cancellations followed by manual SAVE_WORK 1440
+
+vitest run --maxWorkers=2 tests/zhiban/pbl tests/zhiban/tutor exit=0 sha256=573d9320fccf3889957dc243f556c1bee16c67764ec564293c018d4128711f13
+ Test Files  9 passed (9)
+      Tests  47 passed (47)
+   Duration  5.61s (transform 2.26s, setup 1.25s, import 4.22s, tests 1.43s, environment 3ms)
+
+tsc --noEmit -p {"extends": "./tsconfig.json", "compilerOptions": {"incremental": false, "typeRoots": ["./node_modules/@types"], "types": ["node"]}, "include": ["./lib/zhiban/infrastructure/production/application.ts", "./scripts/zhiban-deploy/verify-production-install.ts", "./types/**/*.d.ts", "./next-env.d.ts", "./tests/zhiban/pbl/cooperation.test.ts", "./tests/zhiban/pbl/study.test.ts"]} exit=0 sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+
+eslint lib/zhiban/domain/pbl/cooperation.ts lib/zhiban/application/tutor/service.ts tests/zhiban/pbl/cooperation.test.ts tests/zhiban/pbl/study.test.ts exit=0 sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+SHA before HELP-only prompt clarification
+4f7f3c42bb426c251b39fe85d31f20aafa8de2dfb2a4e2883f04d868229b8c9e  lib/zhiban/domain/pbl/cooperation.ts
+7d15747eaf02d41a6f0096ab77459072e3e7e5a7808fc99dc6438a60fd82154d  lib/zhiban/application/tutor/service.ts
+f854cdb0dbde6e5915e5457f4e1e36ce1206b4929d673c260d9b1b20026db820  tests/zhiban/pbl/cooperation.test.ts
+f9c9eb65f043f89b0e48eb35831de93737c19c6c38a5c38c3cb9cd9a7811ee54  tests/zhiban/pbl/study.test.ts
+
+SHA final
+69a42a117dac59fce30f537378f4849dae957fe225e5643bfd7485278ac08db5  lib/zhiban/domain/pbl/cooperation.ts
+7d15747eaf02d41a6f0096ab77459072e3e7e5a7808fc99dc6438a60fd82154d  lib/zhiban/application/tutor/service.ts
+f854cdb0dbde6e5915e5457f4e1e36ce1206b4929d673c260d9b1b20026db820  tests/zhiban/pbl/cooperation.test.ts
+f9c9eb65f043f89b0e48eb35831de93737c19c6c38a5c38c3cb9cd9a7811ee54  tests/zhiban/pbl/study.test.ts
+dd590f9ac2363710be0cd4b0f82f22980a4cea8b05c9bb60b0631118da36e63c  docs/v2/product-replanning/evidence/r4-exchange.cjs
+966ac5cb42b4a27275b77eb4ded6e1e3ac0133a975eaa32e9cf8c16b79720953  scripts/zhiban-local/verify-pbl-cooperation.ts
