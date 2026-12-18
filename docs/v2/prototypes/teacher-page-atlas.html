@@ -1,95 +1,1344 @@
 <!doctype html>
 <html lang="zh-CN">
-<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>智伴 · 教师端逐页设计稿</title>
-<style>
-:root{--blue:#1558ab;--ink:#26364b;--sub:#52657c;--line:#dce4ed;--pale:#f4f7fb;--selected:#e3efff;--serif:"Noto Serif CJK SC","Songti SC",serif;color:var(--ink);font:16px/1.65 system-ui,"Microsoft YaHei",sans-serif;background:var(--pale)}
-*{box-sizing:border-box}body{margin:0}a{color:var(--blue);text-decoration:none}a:hover{text-decoration:underline}a:focus-visible,button:focus-visible,select:focus-visible,summary:focus-visible{outline:3px solid #276aca;outline-offset:2px}a,select,button,summary{touch-action:manipulation}button,textarea,select,input{font:inherit;color:inherit}
-.review{background:#eaf0f6;color:#40566e;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:6px clamp(16px,3vw,44px);font-size:13px}.review select{border:1px solid #93a3b4;background:white;border-radius:4px;padding:4px}.brand,.course{padding:0 clamp(16px,3vw,44px);display:flex;align-items:center;justify-content:space-between;gap:16px}.brand{background:var(--blue);color:white;height:54px}.brand strong{font-size:21px}.brand span{font-size:14px}.course{min-height:82px;background:white;border-bottom:1px solid var(--line);justify-content:flex-start}.course strong{font-size:21px}.course small{display:block;color:var(--sub)}.course a{font-size:14px;padding-right:20px;border-right:1px solid var(--line)}.frame{display:grid;grid-template-columns:220px minmax(0,1fr);min-height:calc(100vh - 180px)}nav{background:white;border-right:1px solid var(--line);padding:16px 12px 28px 0}nav a,nav summary{min-height:50px;display:flex;align-items:center;gap:12px;padding:10px 15px;color:#435a75;font-size:14px;border-radius:0 6px 6px 0;cursor:pointer}nav a[aria-current]{background:var(--selected);color:var(--blue);font-weight:650}nav details a{padding-left:42px}nav svg{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:1.6}nav summary{list-style:none}nav summary:before{content:'▸'}nav details[open]>summary:before{content:'▾'}nav hr{border:0;border-top:1px solid var(--line);margin:18px 0}
-main{min-width:0;padding:clamp(16px,2.8vw,40px)}article{background:white;border:1px solid var(--line);border-radius:8px;min-height:490px;padding:clamp(18px,2.8vw,40px);max-width:1440px;margin:0 auto}h1,h2,h3,p{margin:0}h1{font-size:clamp(22px,2.2vw,30px);line-height:1.35;letter-spacing:-.02em}h2{font-size:19px}h3{font-size:16px}.head{border-bottom:1px solid var(--line);padding-bottom:22px;margin-bottom:24px}.head small,.muted{color:var(--sub);font-size:14px}.head small{display:block;margin-top:5px}.row,.tabs,.footer,.filters{display:flex;gap:12px;align-items:center;flex-wrap:wrap}.row{justify-content:space-between}.tabs{gap:22px;border-bottom:1px solid var(--line);margin-bottom:20px}.tabs a{padding:8px 0;color:var(--sub)}.tabs [aria-current]{border-bottom:2px solid var(--blue);font-weight:650;color:var(--blue)}.button,.command{display:inline-flex;align-items:center;justify-content:center;min-height:40px;padding:6px 16px;border:1px solid #8e9cad;border-radius:6px;font-size:14px;color:var(--ink);background:white}.primary{color:white;background:var(--blue);border-color:var(--blue)}.command{cursor:default}.footer{margin-top:26px;padding-top:18px;border-top:1px solid var(--line)}.split{display:grid;grid-template-columns:minmax(0,2fr) minmax(200px,1fr);gap:32px}.rail{border-left:1px solid var(--line);padding-left:26px}.rail p,.copy p{margin:12px 0}.copy{font-size:16px;line-height:1.8}.meta{font-size:14px;color:var(--sub)}.quote{border-left:3px solid #8faaca;padding:4px 0 4px 14px}.gridscroll{overflow:auto;max-width:100%;margin:16px 0}table{width:100%;border-collapse:collapse;font-size:14px}th,td{text-align:left;padding:14px 12px;border-bottom:1px solid var(--line)}th{background:#f5f7fa;font-weight:550;color:#475c72}td:first-child{font-weight:550}.scrollwide table{min-width:540px}input,textarea,select{max-width:100%;border:1px solid #8293a6;border-radius:5px;padding:8px;background:white}textarea{display:block;width:100%;margin-top:8px;resize:vertical}.filters{padding:8px 0 16px}.filters label{color:var(--sub);font-size:14px}.filters input{width:16em}details.chapter{border-bottom:1px solid var(--line)}details.chapter summary{padding:15px;background:var(--pale);cursor:pointer;font-weight:650}.unit{margin-left:24px;padding:12px 4px;border-bottom:1px solid #e9edf2}.unit:last-child{border:0}.sequence{padding:0;list-style:none;counter-reset:step}.sequence li{counter-increment:step;display:grid;grid-template-columns:32px 1fr;gap:10px;padding:15px 0;border-bottom:1px solid var(--line)}.sequence li:before{content:counter(step,decimal-leading-zero);font-variant-numeric:tabular-nums;color:var(--sub)}.sequence small{display:block;color:var(--sub);font-size:14px}.shelf{display:flex;gap:24px;align-items:center;padding:24px 0;border-block:1px solid var(--line)}.book{width:112px;height:80px;display:grid;place-items:center;color:white;background:#2c628f;border-left:8px solid #164771;border-radius:2px;font:28px var(--serif)}.mobile{display:none}.hint{margin-top:22px;color:var(--sub);font-size:13px}.reading{max-width:45em;margin:24px auto;font:18px/1.95 var(--serif)}.reading h2{margin-bottom:16px}.formline{display:grid;grid-template-columns:105px 1fr;gap:14px;padding:14px 0;border-bottom:1px solid var(--line)}.formline b{font-weight:500;color:var(--sub)}.notes{padding:14px 18px;background:#f1f6fc;border-left:3px solid #85a9d7}
-@media(max-width:800px){.frame{display:block}.course{min-height:68px}.brand .who{display:none}.mobile{display:inline-flex;background:transparent;border:1px solid #fff8;color:white;border-radius:5px;min-width:44px;min-height:44px;align-items:center;justify-content:center;font-size:22px}.review{flex-wrap:wrap}.review select{max-width:65vw}nav{display:none;border-bottom:1px solid var(--line)}nav.open{display:block}.split{grid-template-columns:1fr;gap:18px}.rail{border-left:0;border-top:1px solid var(--line);padding:16px 0 0}.shelf{flex-wrap:wrap}.book{width:70px;height:60px}.button,.command,.tabs a,select,.filters input{min-height:44px}.head{margin-bottom:16px}.formline{grid-template-columns:84px 1fr}.footer{gap:8px}.course small{font-size:12px}}
-.student-work table{min-width:0;font-variant-numeric:tabular-nums}.student-work td:not(:first-child),.student-work th:not(:first-child){text-align:right}.student-work th,.student-work td{padding-inline:clamp(4px,1vw,14px)}
-</style>
-<div class="review"><label>教师端设计稿　<select id="picker" aria-label="选择设计页面"></select></label><span>示例资料 · 操作仅供预览</span></div>
-<header class="brand"><strong>智伴·创学</strong><span class="who">示例教师　│　退出</span><button class="mobile" id="toggle" aria-label="展开课程菜单" aria-expanded="false" aria-controls="nav">☰</button></header>
-<div class="course" id="course"></div><div class="frame"><nav id="nav" aria-label="工作区导航"></nav><main id="main"><article id="page"></article></main></div>
-<script>
-const views=new Map();
-function page(id,title,group,subtitle,body){views.set(id,{title,group,subtitle,body})}
-const link=(id,label,cls='')=>'<a class="'+cls+'" href="#'+id+'">'+label+'</a>';
-const action=(label)=>'<span class="command primary">'+label+'</span>';
-const foot=(...items)=>'<div class="footer">'+items.join('')+'</div>';
-const tab=(ids,current)=>'<div class="tabs">'+ids.map(id=>'<a '+(current===id?'aria-current="page"':'')+' href="#'+id+'">'+views.get(id).title+'</a>').join('')+'</div>';
-const table=(cols,rows)=>'<div class="gridscroll scrollwide"><table><thead><tr>'+cols.map(c=>'<th scope="col">'+c+'</th>').join('')+'</tr></thead><tbody>'+rows.map(row=>'<tr>'+row.map(cell=>'<td>'+cell+'</td>').join('')+'</tr>').join('')+'</tbody></table></div>';
-const split=(left,right)=>'<div class="split"><div class="copy">'+left+'</div><aside class="rail copy">'+right+'</aside></div>';
-const seq=items=>'<ol class="sequence">'+items.map(([title,desc])=>'<li><div><strong>'+title+'</strong><small>'+desc+'</small></div></li>').join('')+'</ol>';
-const fields=items=>items.map(([k,v])=>'<div class="formline"><b>'+k+'</b><span>'+v+'</span></div>').join('');
-const box=(label,text)=>'<label>'+label+'<textarea rows="3" placeholder="'+text+'"></textarea></label>';
-const gradeTabs=id=>tab(['queue','grades','final','appeal'],id);
-const analysisTabs=id=>tab(['analytics','goals','follow','cases'],id);
-const chapter=(name,units,open=false)=>'<details class="chapter" '+(open?'open':'')+'><summary>'+name+'</summary>'+units.map(([id,t])=>'<div class="unit">'+link(id,t)+'</div>').join('')+'</details>';
-const sample='核对学习时间统计表';
-page('courses','我的课程','门户','2026 春季',()=>'<div class="filters"><label>课程名称或代码　<input type="search" id="searchCourse" placeholder="输入关键词"></label></div><div id="courseRow" class="shelf"><div class="book" aria-hidden="true">计</div><div><h2>'+link('chapters','计算机应用基础')+'</h2><p class="muted">00815　·　责任教师　·　2026 春季</p></div>'+link('chapters','进入课程','button primary')+'</div><p hidden id="noCourse">没有匹配的课程</p><div class="hint">每页 10 门　·　第 1 页</div>');
-page('chapters','章节','备课','计算机应用基础',()=>'<div class="row"><h2>课程目录</h2>'+link('edit','编辑课程结构','button primary')+'</div><br>'+chapter('第 1 章　电子表格基础',[['read','学习说明'],['unit','公式与单元格引用'],['assignment',sample]],true)+chapter('第 2 章　数据整理与复核',[['resources','复核示例课件']])+foot(link('read','学生视角预览','button')));
-page('edit','编辑课程结构','备课','目录草稿',()=>split('<h2>第 1 章　电子表格基础</h2>'+seq([['学习说明','图文讲义'],['公式与单元格引用','幻灯片'],[sample,'实践活动']])+link('material','编辑讲义','button'),'<h3>本次改动</h3><p>学习说明 · 正文已修改</p>'+link('history','查看发布历史'))+foot(action('检查并发布'),link('chapters','返回章节','button')));
-page('read','知识点阅读','备课','学生视角预览　·　第 1 章',()=>'<div class="reading"><h2>学习说明</h2><p>一张统计表中，合计数与原始记录有时并不一致。本节练习从一条记录出发，查明差异产生在哪里。</p><p>先读取上午、下午两列的分钟数，再检查合计公式是否包含了正确的单元格。交接说明中应保留原数值、复核结果和修改理由。</p></div>'+foot(link('chapters','返回原章节','button'),link('unit','下一个知识点','button')));
-page('history','发布历史','备课','课程目录',()=>seq([['版本 2　当前发布版','更新学习说明及活动顺序'],['版本 1','首次发布第 1 章']])+foot(action('预览选定版本'),link('edit','返回目录草稿','button')));
-page('lesson','AI 备课','备课','第 1 章　电子表格基础',()=>split('<h2>本次备课要求</h2>'+box('学习目标','例如：从两次读数中找出合计差异')+'<p class="muted">产出形式　讲义草稿</p>'+action('生成备课草稿'),'<h3>最近一次生成</h3><p>公式与单元格引用</p><p class="meta">已生成，待教师审核</p>'+link('adopt','审核生成结果','button')));
-page('adopt','审核生成结果','备课','AI 备课　·　待采用',()=>split('<h2>公式与单元格引用</h2>'+seq([['读懂数据列','识别待核对的原始分钟数。'],['核对公式','检查 SUM 引用的范围。']]),'<h3>采用范围</h3><p>文字与公式可进入讲义草稿。请核对原稿中的媒体与布局。</p>'+link('material','预览采用后的草稿','button'))+foot(action('采用为讲义草稿')));
-page('resources','课程资源','备课','当前课程可用资料',()=>table(['资源名称','类型','处理状态','操作'],[[link('material','公式与单元格引用'),'讲义','草稿','编辑正文'],['表格复核示例.pptx','课件','已发布',link('native','原生预览')],['学习记录原表.xlsx','附件','可用','查看文件']])+foot(action('添加资源')));
-page('material','讲义编辑','备课','第 1 章　·　课程草稿',()=>'<div class="reading"><h2>公式与单元格引用</h2><p>将两个时段的原始记录相加，再与合计列对照。检查引用范围时，应先选中公式所在单元格。</p></div>'+foot(action('保存草稿'),link('edit','返回原章','button')));
-page('classrooms','课堂与互动','授课','当前教学班',()=>table(['课堂任务','关联章节','状态','操作'],[['复核公式演练','电子表格基础','已结束',link('results','查看结果')],['学习记录核对','数据整理与复核','待派发',link('flow','查看配置')]])+foot(action('新建课堂'),link('flow','教案与实验','button')));
-page('flow','教案与实验','授课','复核公式演练',()=>split('<h2>课堂步骤</h2>'+seq([['阅读原表','展示记录与列名'],['提交核对过程','填写公式及复查说明']]),'<h3>本步配置</h3>'+fields([['输入来源','模拟数据'],['预期成果','核对记录']]))+foot(action('保存配置')));
-page('results','课堂结果','授课','复核公式演练',()=>table(['结果项','证据','下一步'],[['实验报告','模拟输入、提交结果与复查说明',link('report','查看报告')],['课堂小结','已发布小结',link('summary','阅读全文')]])+foot(link('classrooms','返回本次课堂','button')));
-page('pbl','PBL 项目','授课',sample,()=>table(['小组','最近进展','操作'],[['示例一组','已提交共同作品',link('groupwork','查看作品')],['示例二组','已发起求助',link('support','回应求助')]])+foot(link('research','研究轮次','button')));
-page('research','干预效果与研究评估','授课','本人自愿参与',()=>split('<h2>本轮前测</h2><p>尚待学员本人决定是否参与。</p>'+fields([['问卷','学习应对自编问卷'],['配对结果','尚无完整配对']]),'<h3>轮次进度</h3>'+seq([['前测','当前阶段'],['支持观察','待开始'],['后测','待开始']]))+foot(link('pbl','返回项目','button')));
-page('center','学习中心','授课','章节学习安排',()=>fields([['学习目标','依据原始数据复核合计。'],['要交的成果','写出公式、差值和复查说明。'],['评价标准','能追溯到原始记录并复现复查过程。']])+foot(link('edit','查看章节编排','button')));
-page('discussions','课程讨论','授课','本班主题',()=>table(['主题','关联内容','最近回复'],[['怎样快速找出漏算的一行？','公式与单元格引用','示例学员'],['复核中发现两种公式','核对实践','示例教师']])+foot(action('新建主题')));
-page('teachers','课程教师','成员','当前课程任教名单',()=>table(['成员信息','机构','课程职责'],[['示例教师 A','示例学院','责任教师'],['示例教师 B','示例学院','辅导教师']]));
-page('students','选课学生','成员','教学班名册',()=>'<div class="filters"><label>学号或姓名　<input readonly placeholder="输入查询条件"></label></div>'+table(['学员','教学班','课程角色'],[['示例学员 A','计算机应用基础 · 春季','学生'],['示例学员 B','计算机应用基础 · 春季','学生']])+foot(action('导出当前范围')));
-page('queue','待批改','评价','学生成绩',()=>gradeTabs('queue')+table(['作品','学员','提交情况','操作'],[[sample,'示例学员 A','第 2 次提交',link('review','批改作品')],['说明公式范围','示例学员 B','首次提交',link('first','批改作品')]]));
-const work=()=>'<h2>本次作品</h2><div class="student-work">'+table(['记录','上午','下午','合计'],[['R01','30','45','75'],['R02','20','35','55'],['R03','40','20','60'],['R04','15','25','40']])+'</div><p>已复核 R02，20 + 35 = 55 分钟。</p>';
-page('review',sample,'评价','示例学员 A　·　第 2 次提交',()=>split(work(),'<h2>上次反馈</h2><p class="quote">请核对 R02 的合计，并写出复查步骤。</p><p class="meta">对应第 1 次提交</p>')+'<hr style="border:0;border-top:1px solid var(--line);margin:22px 0">'+box('本次评语','指出已完成的修改，以及下一步可以改进之处')+foot(action('发布反馈'),link('queue','返回待批改','button')));
-page('first','说明公式范围','评价','示例学员 B　·　首次提交',()=>'<div class="reading"><p>我先选中合计单元格，再核对公式引用的起止位置。</p></div>'+box('本次评语','填写反馈')+foot(action('发布反馈'),link('queue','返回待批改','button')));
-page('grades','已发布成绩','评价','学生成绩',()=>gradeTabs('grades')+table(['学生','复核公式','核对实践'],[['示例学员 A','已发布 · 85','待评'],['示例学员 B','未提交','待评']])+foot(action('导出已发布成绩')));
-page('final','课程总评','评价','学生成绩',()=>gradeTabs('final')+fields([['统计范围','当前教学班'],['成绩依据','已发布活动成绩及配置权重'],['发布前检查','缺项学员显示待齐']])+foot(action('预览总评快照')));
-page('appeal','成绩申诉','评价','学生成绩',()=>gradeTabs('appeal')+split('<h2>总评构成核对</h2><p>示例学员申请核对计入总评的作业版本。</p>'+box('处理说明','说明核对依据和处理结果'),'<h3>关联记录</h3><p>本人已发布总评</p>'+link('final','核对发布快照'))+foot(action('保存处理说明')));
-page('auto','AI 评分管理','评价','当前课程 · 规则与授权',()=>fields([['适用活动','教师选定的考核活动'],['启用范围','以当前授权与配置为准'],['历史依据','按正式评分版本查看记录']])+foot(action('审阅规则')));
-page('analytics','课程活动','分析','学习分析',()=>analysisTabs('analytics')+table(['活动','可用证据','查看'],[[sample,'首次提交、重交',link('goals','复盘学习目标')],['复核公式演练','实验报告',link('results','查看课堂结果')]]));
-page('goals','学习目标复盘','分析','学习分析',()=>analysisTabs('goals')+split('<h2>能核对公式引用范围</h2>'+seq([['首次作品','记录合计与公式范围。'],['教师反馈','指出漏计的记录。'],['重交作品','核对公式与复查说明是否一致。']]),'<h3>补讲安排</h3><p>用另一组数据演示如何复核公式。</p>'+link('edit','带回章节编排','button')));
-page('follow','待跟进名单','分析','学习分析',()=>analysisTabs('follow')+table(['学员','跟进依据','操作'],[['示例学员 A','请求帮助核对公式',link('cases','记录跟进')]]));
-page('cases','跟进记录','分析','学习分析',()=>analysisTabs('cases')+seq([['学员求助','希望核对表格中的合计。'],['教师回应','请学员标出所用公式范围。']])+box('追加记录','记录下一步约定')+foot(action('保存记录')));
-page('risk','风险审阅','分析','支持规则',()=>split('<h2>待核实的学习困难</h2>'+fields([['触发依据','缺少当前活动的提交证据'],['待核实','实际进度、是否需要帮助']]),'<h3>教师审阅</h3><p>核对证据后决定是否联系学员。</p>'+link('follow','进入跟进名单')));
-page('support','学习支持','分析','当前求助与补救任务',()=>seq([['学员描述卡点','无法确定公式应该从哪一行开始。'],['商定下一步','先标出原始数据，再复核引用。'],['回看作品','等待学员提交修改。']])+foot(action('记录支持')));
-page('concepts','概念纠错','分析','复核活动证据',()=>split('<h2>合计与引用范围</h2><p>示例作品给出合计，却缺少公式范围。</p>','<h3>教师判断</h3>'+box('纠错说明','指出需要核实的概念与证据'))+foot(action('保存纠错')));
-page('profile','学习观察','分析','按学员回看证据',()=>seq([['作品证据','核对实践 · 首次提交'],['教师反馈','复查公式起止位置'],['后续观察','等待新作品']])+foot(link('support','查看支持记录','button')));
-page('ema','六维证据与 EMA','分析','教师审阅',()=>split('<h2>维度证据</h2><p>按维度展开作品和学员自报来源。</p>'+fields([['证据状态','待审阅'],['缺测','尚无本次自报']]),'<h3>审阅意见</h3>'+box('教学观察','依据当前材料记录判断'))+foot(action('保存审阅')));
-page('cert','校内证书','评价','校内成果与跨班学分',()=>table(['成果','依据','状态'],[['课程完成证明','已发布总评','待核对'],['跨班学分','已有获认可的课程成果','待核对']])+foot(action('查看依据')));
-page('tutor','AI 学习辅导','授课','当前课程 · 智能体',()=>split('<h2>课程辅导</h2><p>问：怎样判断 SUM 有没有漏掉一行？</p><p class="quote">先选中合计单元格，检查引用范围覆盖了哪些记录。</p>','<h3>本次参考</h3><p>第 1 章　公式与单元格引用</p>')+foot(link('material','查看课程材料','button')));
-page('settings','课程设置','管理','计算机应用基础',()=>fields([['课程名称','计算机应用基础'],['课程代码','00815'],['当前角色','责任教师'],['课程说明','通过一份工作记录练习电子表格的整理与复核。']])+foot(action('保存修改')));
-page('unit','知识点预览','备课','学生视角预览　·　公式与单元格引用',()=>'<div class="reading"><h2>核对引用范围</h2><p>选择合计单元格，在公式栏检查起点与终点。使用同一范围重新计算，核对两次结果是否一致。</p></div>'+foot(link('read','上一个知识点','button'),link('chapters','返回章节','button')));
-page('assignment','考核任务','备课','已发布活动 · 学生视角预览',()=>fields([['任务',sample],['提交内容','写出复核后的合计与检查步骤。'],['评价依据','计算正确、记录完整、复查可重现。']])+foot(link('chapters','返回章节','button')));
-page('quiz','测验编辑','备课','章节草稿　·　电子表格基础',()=>split('<h2>判断题</h2><p>改变公式的引用范围可能影响合计结果。</p>'+box('答案解析','说明判断依据'),'<h3>本卷结构</h3>'+seq([['判断题','公式范围'],['简答题','说明复查步骤']]))+foot(action('保存测验草稿'),link('edit','返回目录草稿','button')));
-page('native','原生课件与互动预览','备课','课程资源　·　已发布版本',()=>'<div class="reading"><h2>公式与单元格引用</h2><p>课件展示区沿用原生播放器。章节导航和教师操作位于画布外，视频、比例及全屏交互由播放器管理。</p></div>'+foot(link('resources','返回课程资源','button')));
-page('groupwork','小组共同作品','授课','示例一组　·　共同提交',()=>split(work(),'<h2>提交记录</h2>'+seq([['共同确认','组内确认后提交本版作品。'],['教师评价','按本次提交核对。']]))+box('小组反馈','写给本组成员的反馈')+foot(action('发布小组评价'),link('pbl','返回项目','button')));
-page('report','实验报告','授课','复核公式演练',()=>fields([['来源','模拟输入'],['输入记录','R02　20 分钟和 35 分钟'],['输出结果','55 分钟'],['复查说明','与原始合计逐项对照。']])+foot(link('results','返回课堂结果','button')));
-page('summary','共享课堂小结','授课','复核公式演练',()=>'<div class="reading"><h2>这次练习的共同发现</h2><p>复核合计前，先确认原始记录的单位，逐项核对引用范围。</p></div>'+foot(link('results','返回课堂结果','button')));
-page('account','个人设置','门户','教师个人资料',()=>fields([['姓名','示例教师'],['人员编号','示例工号'],['所属机构','示例学院'],['联系方式','按本人可见范围显示']])+foot(action('保存资料'),link('courses','我的课程','button')));
-page('inbox','站内提醒','门户','教学反馈与消息',()=>table(['提醒','关联内容','操作'],[['小组请求帮助',sample,link('pbl','查看小组')],['学员已重交','公式与单元格引用',link('queue','进入待批改')]]));
-const icons={chapters:'M3 4q4-1 9 2 5-3 9-2v14q-5-1-9 2-4-3-9-2z M12 6v14',classrooms:'M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z',resources:'M2 6h8l2 3h10v12H2z',queue:'M8 5h8v3H8z M7 6H4v15h16V6h-3 M8 14l3 3 5-6',analytics:'M3 3v18h18 M8 17v-5 M13 17V7 M18 17v-8',settings:'M4 6h16 M4 12h16 M4 18h16 M8 3v6 M16 9v6 M10 15v6',courses:'M3 4q4-1 9 2 5-3 9-2v14q-5-1-9 2-4-3-9-2z M12 6v14'};
-const mains=['chapters','classrooms','resources','queue','analytics'];
-const mainNames={queue:'学生成绩',analytics:'学习分析'};
-const families={chapters:['edit','read','history','unit','assignment','quiz'],classrooms:['results','flow','report','summary'],resources:['material','native'],queue:['grades','final','appeal','review','first'],analytics:['goals','follow','cases']};
-const extras=['lesson','pbl','research','center','discussions','teachers','students','auto','ema','cert','support','risk','concepts','profile','tutor'];
-const picker=document.querySelector('#picker'), nav=document.querySelector('#nav'), toggle=document.querySelector('#toggle');
-for(const group of new Set([...views.values()].map(v=>v.group))){const optgroup=document.createElement('optgroup');optgroup.label=group;for(const [id,v] of views)if(v.group===group)optgroup.append(new Option(v.title,id));picker.append(optgroup)}
-function closeNav(){nav.classList.remove('open');toggle.setAttribute('aria-expanded','false');toggle.setAttribute('aria-label','展开课程菜单')}
-function show(){const id=views.has(location.hash.slice(1))?location.hash.slice(1):'review',v=views.get(id);picker.value=id;const navlink=k=>'<a href="#'+k+'" '+(k===id||families[k]?.includes(id)||(k==='lesson'&&id==='adopt')||(k==='pbl'&&id==='groupwork')?'aria-current="page"':'')+'>'+(icons[k]?'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+icons[k]+'"/></svg>':'')+(mainNames[k]||views.get(k).title)+'</a>';
-nav.innerHTML=v.group==='门户'?['courses','account','inbox'].map(navlink).join(''):mains.map(navlink).join('')+'<details '+(extras.includes(id)||id==='adopt'||id==='groupwork'?'open':'')+'><summary>更多课程工具</summary>'+extras.map(navlink).join('')+'</details><hr>'+navlink('settings');
-document.querySelector('#course').innerHTML=v.group==='门户'?'<strong>教学工作区</strong>':link('courses','‹ 我的课程')+'<div><strong>计算机应用基础</strong><small>00815　·　2026 春季　·　责任教师</small></div>';
-document.querySelector('#page').innerHTML=(['review','first'].includes(id)?'<div style="margin-bottom:16px">'+link('queue','‹ 返回待批改')+'</div>':'')+'<header class="head"><h1>'+v.title+'</h1><small>'+v.subtitle+'</small></header>'+v.body();document.title=v.title+' · 教师端设计稿';closeNav();
-const search=document.querySelector('#searchCourse');if(search)search.oninput=()=>{const found=('计算机应用基础 00815').includes(search.value.trim());document.querySelector('#courseRow').hidden=!found;document.querySelector('#courseRow').style.display=found?'':'none';document.querySelector('#noCourse').hidden=found};
-}
-toggle.onclick=()=>{if(nav.classList.contains('open'))closeNav();else{nav.classList.add('open');toggle.setAttribute('aria-expanded','true');toggle.setAttribute('aria-label','收起课程菜单')}};nav.onclick=e=>{if(e.target.closest('a'))closeNav()};document.onkeydown=e=>{if(e.key==='Escape'&&nav.classList.contains('open')){closeNav();toggle.focus()}};picker.onchange=()=>{location.hash=picker.value};window.onhashchange=()=>{show();window.scrollTo(0,0)};show();
-</script>
+  <meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>智伴 · 教师端逐页设计稿</title>
+  <style>
+    :root {
+      --blue: #1558ab;
+      --ink: #26364b;
+      --sub: #52657c;
+      --line: #dce4ed;
+      --pale: #f4f7fb;
+      --selected: #e3efff;
+      --serif: 'Noto Serif CJK SC', 'Songti SC', serif;
+      color: var(--ink);
+      font:
+        16px/1.65 system-ui,
+        'Microsoft YaHei',
+        sans-serif;
+      background: var(--pale);
+    }
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      margin: 0;
+    }
+    a {
+      color: var(--blue);
+      text-decoration: none;
+    }
+    a:hover {
+      text-decoration: underline;
+    }
+    a:focus-visible,
+    button:focus-visible,
+    select:focus-visible,
+    summary:focus-visible {
+      outline: 3px solid #276aca;
+      outline-offset: 2px;
+    }
+    a,
+    select,
+    button,
+    summary {
+      touch-action: manipulation;
+    }
+    button,
+    textarea,
+    select,
+    input {
+      font: inherit;
+      color: inherit;
+    }
+    .review {
+      background: #eaf0f6;
+      color: #40566e;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 6px clamp(16px, 3vw, 44px);
+      font-size: 13px;
+    }
+    .review select {
+      border: 1px solid #93a3b4;
+      background: white;
+      border-radius: 4px;
+      padding: 4px;
+    }
+    .brand,
+    .course {
+      padding: 0 clamp(16px, 3vw, 44px);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+    }
+    .brand {
+      background: var(--blue);
+      color: white;
+      height: 54px;
+    }
+    .brand strong {
+      font-size: 21px;
+    }
+    .brand span {
+      font-size: 14px;
+    }
+    .course {
+      min-height: 82px;
+      background: white;
+      border-bottom: 1px solid var(--line);
+      justify-content: flex-start;
+    }
+    .course strong {
+      font-size: 21px;
+    }
+    .course small {
+      display: block;
+      color: var(--sub);
+    }
+    .course a {
+      font-size: 14px;
+      padding-right: 20px;
+      border-right: 1px solid var(--line);
+    }
+    .frame {
+      display: grid;
+      grid-template-columns: 220px minmax(0, 1fr);
+      min-height: calc(100vh - 180px);
+    }
+    nav {
+      background: white;
+      border-right: 1px solid var(--line);
+      padding: 16px 12px 28px 0;
+    }
+    nav a,
+    nav summary {
+      min-height: 50px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 10px 15px;
+      color: #435a75;
+      font-size: 14px;
+      border-radius: 0 6px 6px 0;
+      cursor: pointer;
+    }
+    nav a[aria-current] {
+      background: var(--selected);
+      color: var(--blue);
+      font-weight: 650;
+    }
+    nav details a {
+      padding-left: 42px;
+    }
+    nav svg {
+      width: 18px;
+      height: 18px;
+      stroke: currentColor;
+      fill: none;
+      stroke-width: 1.6;
+    }
+    nav summary {
+      list-style: none;
+    }
+    nav summary:before {
+      content: '▸';
+    }
+    nav details[open] > summary:before {
+      content: '▾';
+    }
+    nav hr {
+      border: 0;
+      border-top: 1px solid var(--line);
+      margin: 18px 0;
+    }
+    main {
+      min-width: 0;
+      padding: clamp(16px, 2.8vw, 40px);
+    }
+    article {
+      background: white;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      min-height: 490px;
+      padding: clamp(18px, 2.8vw, 40px);
+      max-width: 1440px;
+      margin: 0 auto;
+    }
+    h1,
+    h2,
+    h3,
+    p {
+      margin: 0;
+    }
+    h1 {
+      font-size: clamp(22px, 2.2vw, 30px);
+      line-height: 1.35;
+      letter-spacing: -0.02em;
+    }
+    h2 {
+      font-size: 19px;
+    }
+    h3 {
+      font-size: 16px;
+    }
+    .head {
+      border-bottom: 1px solid var(--line);
+      padding-bottom: 22px;
+      margin-bottom: 24px;
+    }
+    .head small,
+    .muted {
+      color: var(--sub);
+      font-size: 14px;
+    }
+    .head small {
+      display: block;
+      margin-top: 5px;
+    }
+    .row,
+    .tabs,
+    .footer,
+    .filters {
+      display: flex;
+      gap: 12px;
+      align-items: center;
+      flex-wrap: wrap;
+    }
+    .row {
+      justify-content: space-between;
+    }
+    .tabs {
+      gap: 22px;
+      border-bottom: 1px solid var(--line);
+      margin-bottom: 20px;
+    }
+    .tabs a {
+      padding: 8px 0;
+      color: var(--sub);
+    }
+    .tabs [aria-current] {
+      border-bottom: 2px solid var(--blue);
+      font-weight: 650;
+      color: var(--blue);
+    }
+    .button,
+    .command {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 40px;
+      padding: 6px 16px;
+      border: 1px solid #8e9cad;
+      border-radius: 6px;
+      font-size: 14px;
+      color: var(--ink);
+      background: white;
+    }
+    .primary {
+      color: white;
+      background: var(--blue);
+      border-color: var(--blue);
+    }
+    .command {
+      cursor: default;
+    }
+    .footer {
+      margin-top: 26px;
+      padding-top: 18px;
+      border-top: 1px solid var(--line);
+    }
+    .split {
+      display: grid;
+      grid-template-columns: minmax(0, 2fr) minmax(200px, 1fr);
+      gap: 32px;
+    }
+    .rail {
+      border-left: 1px solid var(--line);
+      padding-left: 26px;
+    }
+    .rail p,
+    .copy p {
+      margin: 12px 0;
+    }
+    .copy {
+      font-size: 16px;
+      line-height: 1.8;
+    }
+    .meta {
+      font-size: 14px;
+      color: var(--sub);
+    }
+    .quote {
+      border-left: 3px solid #8faaca;
+      padding: 4px 0 4px 14px;
+    }
+    .gridscroll {
+      overflow: auto;
+      max-width: 100%;
+      margin: 16px 0;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 14px;
+    }
+    th,
+    td {
+      text-align: left;
+      padding: 14px 12px;
+      border-bottom: 1px solid var(--line);
+    }
+    th {
+      background: #f5f7fa;
+      font-weight: 550;
+      color: #475c72;
+    }
+    td:first-child {
+      font-weight: 550;
+    }
+    .scrollwide table {
+      min-width: 540px;
+    }
+    input,
+    textarea,
+    select {
+      max-width: 100%;
+      border: 1px solid #8293a6;
+      border-radius: 5px;
+      padding: 8px;
+      background: white;
+    }
+    textarea {
+      display: block;
+      width: 100%;
+      margin-top: 8px;
+      resize: vertical;
+    }
+    .filters {
+      padding: 8px 0 16px;
+    }
+    .filters label {
+      color: var(--sub);
+      font-size: 14px;
+    }
+    .filters input {
+      width: 16em;
+    }
+    details.chapter {
+      border-bottom: 1px solid var(--line);
+    }
+    details.chapter summary {
+      padding: 15px;
+      background: var(--pale);
+      cursor: pointer;
+      font-weight: 650;
+    }
+    .unit {
+      margin-left: 24px;
+      padding: 12px 4px;
+      border-bottom: 1px solid #e9edf2;
+    }
+    .unit:last-child {
+      border: 0;
+    }
+    .sequence {
+      padding: 0;
+      list-style: none;
+      counter-reset: step;
+    }
+    .sequence li {
+      counter-increment: step;
+      display: grid;
+      grid-template-columns: 32px 1fr;
+      gap: 10px;
+      padding: 15px 0;
+      border-bottom: 1px solid var(--line);
+    }
+    .sequence li:before {
+      content: counter(step, decimal-leading-zero);
+      font-variant-numeric: tabular-nums;
+      color: var(--sub);
+    }
+    .sequence small {
+      display: block;
+      color: var(--sub);
+      font-size: 14px;
+    }
+    .shelf {
+      display: flex;
+      gap: 24px;
+      align-items: center;
+      padding: 24px 0;
+      border-block: 1px solid var(--line);
+    }
+    .book {
+      width: 112px;
+      height: 80px;
+      display: grid;
+      place-items: center;
+      color: white;
+      background: #2c628f;
+      border-left: 8px solid #164771;
+      border-radius: 2px;
+      font: 28px var(--serif);
+    }
+    .mobile {
+      display: none;
+    }
+    .hint {
+      margin-top: 22px;
+      color: var(--sub);
+      font-size: 13px;
+    }
+    .reading {
+      max-width: 45em;
+      margin: 24px auto;
+      font: 18px/1.95 var(--serif);
+    }
+    .reading h2 {
+      margin-bottom: 16px;
+    }
+    .formline {
+      display: grid;
+      grid-template-columns: 105px 1fr;
+      gap: 14px;
+      padding: 14px 0;
+      border-bottom: 1px solid var(--line);
+    }
+    .formline b {
+      font-weight: 500;
+      color: var(--sub);
+    }
+    .notes {
+      padding: 14px 18px;
+      background: #f1f6fc;
+      border-left: 3px solid #85a9d7;
+    }
+    @media (max-width: 800px) {
+      .frame {
+        display: block;
+      }
+      .course {
+        min-height: 68px;
+      }
+      .brand .who {
+        display: none;
+      }
+      .mobile {
+        display: inline-flex;
+        background: transparent;
+        border: 1px solid #fff8;
+        color: white;
+        border-radius: 5px;
+        min-width: 44px;
+        min-height: 44px;
+        align-items: center;
+        justify-content: center;
+        font-size: 22px;
+      }
+      .review {
+        flex-wrap: wrap;
+      }
+      .review select {
+        max-width: 65vw;
+      }
+      nav {
+        display: none;
+        border-bottom: 1px solid var(--line);
+      }
+      nav.open {
+        display: block;
+      }
+      .split {
+        grid-template-columns: 1fr;
+        gap: 18px;
+      }
+      .rail {
+        border-left: 0;
+        border-top: 1px solid var(--line);
+        padding: 16px 0 0;
+      }
+      .shelf {
+        flex-wrap: wrap;
+      }
+      .book {
+        width: 70px;
+        height: 60px;
+      }
+      .button,
+      .command,
+      .tabs a,
+      select,
+      .filters input {
+        min-height: 44px;
+      }
+      .head {
+        margin-bottom: 16px;
+      }
+      .formline {
+        grid-template-columns: 84px 1fr;
+      }
+      .footer {
+        gap: 8px;
+      }
+      .course small {
+        font-size: 12px;
+      }
+    }
+    .student-work table {
+      min-width: 0;
+      font-variant-numeric: tabular-nums;
+    }
+    .student-work td:not(:first-child),
+    .student-work th:not(:first-child) {
+      text-align: right;
+    }
+    .student-work th,
+    .student-work td {
+      padding-inline: clamp(4px, 1vw, 14px);
+    }
+  </style>
+  <div class="review">
+    <label>教师端设计稿　<select id="picker" aria-label="选择设计页面"></select></label
+    ><span>示例资料 · 操作仅供预览</span>
+  </div>
+  <header class="brand">
+    <strong>智伴·创学</strong><span class="who">示例教师　│　退出</span
+    ><button
+      class="mobile"
+      id="toggle"
+      aria-label="展开课程菜单"
+      aria-expanded="false"
+      aria-controls="nav"
+    >
+      ☰
+    </button>
+  </header>
+  <div class="course" id="course"></div>
+  <div class="frame">
+    <nav id="nav" aria-label="工作区导航"></nav>
+    <main id="main"><article id="page"></article></main>
+  </div>
+  <script>
+    const views = new Map();
+    function page(id, title, group, subtitle, body) {
+      views.set(id, { title, group, subtitle, body });
+    }
+    const link = (id, label, cls = '') =>
+      '<a class="' + cls + '" href="#' + id + '">' + label + '</a>';
+    const action = (label) => '<span class="command primary">' + label + '</span>';
+    const foot = (...items) => '<div class="footer">' + items.join('') + '</div>';
+    const tab = (ids, current) =>
+      '<div class="tabs">' +
+      ids
+        .map(
+          (id) =>
+            '<a ' +
+            (current === id ? 'aria-current="page"' : '') +
+            ' href="#' +
+            id +
+            '">' +
+            views.get(id).title +
+            '</a>',
+        )
+        .join('') +
+      '</div>';
+    const table = (cols, rows) =>
+      '<div class="gridscroll scrollwide"><table><thead><tr>' +
+      cols.map((c) => '<th scope="col">' + c + '</th>').join('') +
+      '</tr></thead><tbody>' +
+      rows
+        .map((row) => '<tr>' + row.map((cell) => '<td>' + cell + '</td>').join('') + '</tr>')
+        .join('') +
+      '</tbody></table></div>';
+    const split = (left, right) =>
+      '<div class="split"><div class="copy">' +
+      left +
+      '</div><aside class="rail copy">' +
+      right +
+      '</aside></div>';
+    const seq = (items) =>
+      '<ol class="sequence">' +
+      items
+        .map(
+          ([title, desc]) =>
+            '<li><div><strong>' + title + '</strong><small>' + desc + '</small></div></li>',
+        )
+        .join('') +
+      '</ol>';
+    const fields = (items) =>
+      items
+        .map(([k, v]) => '<div class="formline"><b>' + k + '</b><span>' + v + '</span></div>')
+        .join('');
+    const box = (label, text) =>
+      '<label>' + label + '<textarea rows="3" placeholder="' + text + '"></textarea></label>';
+    const gradeTabs = (id) => tab(['queue', 'grades', 'final', 'appeal'], id);
+    const analysisTabs = (id) => tab(['analytics', 'goals', 'follow', 'cases'], id);
+    const chapter = (name, units, open = false) =>
+      '<details class="chapter" ' +
+      (open ? 'open' : '') +
+      '><summary>' +
+      name +
+      '</summary>' +
+      units.map(([id, t]) => '<div class="unit">' + link(id, t) + '</div>').join('') +
+      '</details>';
+    const sample = '核对学习时间统计表';
+    page(
+      'courses',
+      '我的课程',
+      '门户',
+      '2026 春季',
+      () =>
+        '<div class="filters"><label>课程名称或代码　<input type="search" id="searchCourse" placeholder="输入关键词"></label></div><div id="courseRow" class="shelf"><div class="book" aria-hidden="true">计</div><div><h2>' +
+        link('chapters', '计算机应用基础') +
+        '</h2><p class="muted">00815　·　责任教师　·　2026 春季</p></div>' +
+        link('chapters', '进入课程', 'button primary') +
+        '</div><p hidden id="noCourse">没有匹配的课程</p><div class="hint">每页 10 门　·　第 1 页</div>',
+    );
+    page(
+      'chapters',
+      '章节',
+      '备课',
+      '计算机应用基础',
+      () =>
+        '<div class="row"><h2>课程目录</h2>' +
+        link('edit', '编辑课程结构', 'button primary') +
+        '</div><br>' +
+        chapter(
+          '第 1 章　电子表格基础',
+          [
+            ['read', '学习说明'],
+            ['unit', '公式与单元格引用'],
+            ['assignment', sample],
+          ],
+          true,
+        ) +
+        chapter('第 2 章　数据整理与复核', [['resources', '复核示例课件']]) +
+        foot(link('read', '学生视角预览', 'button')),
+    );
+    page(
+      'edit',
+      '编辑课程结构',
+      '备课',
+      '目录草稿',
+      () =>
+        split(
+          '<h2>第 1 章　电子表格基础</h2>' +
+            seq([
+              ['学习说明', '图文讲义'],
+              ['公式与单元格引用', '幻灯片'],
+              [sample, '实践活动'],
+            ]) +
+            link('material', '编辑讲义', 'button'),
+          '<h3>本次改动</h3><p>学习说明 · 正文已修改</p>' + link('history', '查看发布历史'),
+        ) + foot(action('检查并发布'), link('chapters', '返回章节', 'button')),
+    );
+    page(
+      'read',
+      '知识点阅读',
+      '备课',
+      '学生视角预览　·　第 1 章',
+      () =>
+        '<div class="reading"><h2>学习说明</h2><p>一张统计表中，合计数与原始记录有时并不一致。本节练习从一条记录出发，查明差异产生在哪里。</p><p>先读取上午、下午两列的分钟数，再检查合计公式是否包含了正确的单元格。交接说明中应保留原数值、复核结果和修改理由。</p></div>' +
+        foot(link('chapters', '返回原章节', 'button'), link('unit', '下一个知识点', 'button')),
+    );
+    page(
+      'history',
+      '发布历史',
+      '备课',
+      '课程目录',
+      () =>
+        seq([
+          ['版本 2　当前发布版', '更新学习说明及活动顺序'],
+          ['版本 1', '首次发布第 1 章'],
+        ]) + foot(action('预览选定版本'), link('edit', '返回目录草稿', 'button')),
+    );
+    page('lesson', 'AI 备课', '备课', '第 1 章　电子表格基础', () =>
+      split(
+        '<h2>本次备课要求</h2>' +
+          box('学习目标', '例如：从两次读数中找出合计差异') +
+          '<p class="muted">产出形式　讲义草稿</p>' +
+          action('生成备课草稿'),
+        '<h3>最近一次生成</h3><p>公式与单元格引用</p><p class="meta">已生成，待教师审核</p>' +
+          link('adopt', '审核生成结果', 'button'),
+      ),
+    );
+    page(
+      'adopt',
+      '审核生成结果',
+      '备课',
+      'AI 备课　·　待采用',
+      () =>
+        split(
+          '<h2>公式与单元格引用</h2>' +
+            seq([
+              ['读懂数据列', '识别待核对的原始分钟数。'],
+              ['核对公式', '检查 SUM 引用的范围。'],
+            ]),
+          '<h3>采用范围</h3><p>文字与公式可进入讲义草稿。请核对原稿中的媒体与布局。</p>' +
+            link('material', '预览采用后的草稿', 'button'),
+        ) + foot(action('采用为讲义草稿')),
+    );
+    page(
+      'resources',
+      '课程资源',
+      '备课',
+      '当前课程可用资料',
+      () =>
+        table(
+          ['资源名称', '类型', '处理状态', '操作'],
+          [
+            [link('material', '公式与单元格引用'), '讲义', '草稿', '编辑正文'],
+            ['表格复核示例.pptx', '课件', '已发布', link('native', '原生预览')],
+            ['学习记录原表.xlsx', '附件', '可用', '查看文件'],
+          ],
+        ) + foot(action('添加资源')),
+    );
+    page(
+      'material',
+      '讲义编辑',
+      '备课',
+      '第 1 章　·　课程草稿',
+      () =>
+        '<div class="reading"><h2>公式与单元格引用</h2><p>将两个时段的原始记录相加，再与合计列对照。检查引用范围时，应先选中公式所在单元格。</p></div>' +
+        foot(action('保存草稿'), link('edit', '返回原章', 'button')),
+    );
+    page(
+      'classrooms',
+      '课堂与互动',
+      '授课',
+      '当前教学班',
+      () =>
+        table(
+          ['课堂任务', '关联章节', '状态', '操作'],
+          [
+            ['复核公式演练', '电子表格基础', '已结束', link('results', '查看结果')],
+            ['学习记录核对', '数据整理与复核', '待派发', link('flow', '查看配置')],
+          ],
+        ) + foot(action('新建课堂'), link('flow', '教案与实验', 'button')),
+    );
+    page(
+      'flow',
+      '教案与实验',
+      '授课',
+      '复核公式演练',
+      () =>
+        split(
+          '<h2>课堂步骤</h2>' +
+            seq([
+              ['阅读原表', '展示记录与列名'],
+              ['提交核对过程', '填写公式及复查说明'],
+            ]),
+          '<h3>本步配置</h3>' +
+            fields([
+              ['输入来源', '模拟数据'],
+              ['预期成果', '核对记录'],
+            ]),
+        ) + foot(action('保存配置')),
+    );
+    page(
+      'results',
+      '课堂结果',
+      '授课',
+      '复核公式演练',
+      () =>
+        table(
+          ['结果项', '证据', '下一步'],
+          [
+            ['实验报告', '模拟输入、提交结果与复查说明', link('report', '查看报告')],
+            ['课堂小结', '已发布小结', link('summary', '阅读全文')],
+          ],
+        ) + foot(link('classrooms', '返回本次课堂', 'button')),
+    );
+    page(
+      'pbl',
+      'PBL 项目',
+      '授课',
+      sample,
+      () =>
+        table(
+          ['小组', '最近进展', '操作'],
+          [
+            ['示例一组', '已提交共同作品', link('groupwork', '查看作品')],
+            ['示例二组', '已发起求助', link('support', '回应求助')],
+          ],
+        ) + foot(link('research', '研究轮次', 'button')),
+    );
+    page(
+      'research',
+      '干预效果与研究评估',
+      '授课',
+      '本人自愿参与',
+      () =>
+        split(
+          '<h2>本轮前测</h2><p>尚待学员本人决定是否参与。</p>' +
+            fields([
+              ['问卷', '学习应对自编问卷'],
+              ['配对结果', '尚无完整配对'],
+            ]),
+          '<h3>轮次进度</h3>' +
+            seq([
+              ['前测', '当前阶段'],
+              ['支持观察', '待开始'],
+              ['后测', '待开始'],
+            ]),
+        ) + foot(link('pbl', '返回项目', 'button')),
+    );
+    page(
+      'center',
+      '学习中心',
+      '授课',
+      '章节学习安排',
+      () =>
+        fields([
+          ['学习目标', '依据原始数据复核合计。'],
+          ['要交的成果', '写出公式、差值和复查说明。'],
+          ['评价标准', '能追溯到原始记录并复现复查过程。'],
+        ]) + foot(link('edit', '查看章节编排', 'button')),
+    );
+    page(
+      'discussions',
+      '课程讨论',
+      '授课',
+      '本班主题',
+      () =>
+        table(
+          ['主题', '关联内容', '最近回复'],
+          [
+            ['怎样快速找出漏算的一行？', '公式与单元格引用', '示例学员'],
+            ['复核中发现两种公式', '核对实践', '示例教师'],
+          ],
+        ) + foot(action('新建主题')),
+    );
+    page('teachers', '课程教师', '成员', '当前课程任教名单', () =>
+      table(
+        ['成员信息', '机构', '课程职责'],
+        [
+          ['示例教师 A', '示例学院', '责任教师'],
+          ['示例教师 B', '示例学院', '辅导教师'],
+        ],
+      ),
+    );
+    page(
+      'students',
+      '选课学生',
+      '成员',
+      '教学班名册',
+      () =>
+        '<div class="filters"><label>学号或姓名　<input readonly placeholder="输入查询条件"></label></div>' +
+        table(
+          ['学员', '教学班', '课程角色'],
+          [
+            ['示例学员 A', '计算机应用基础 · 春季', '学生'],
+            ['示例学员 B', '计算机应用基础 · 春季', '学生'],
+          ],
+        ) +
+        foot(action('导出当前范围')),
+    );
+    page(
+      'queue',
+      '待批改',
+      '评价',
+      '学生成绩',
+      () =>
+        gradeTabs('queue') +
+        table(
+          ['作品', '学员', '提交情况', '操作'],
+          [
+            [sample, '示例学员 A', '第 2 次提交', link('review', '批改作品')],
+            ['说明公式范围', '示例学员 B', '首次提交', link('first', '批改作品')],
+          ],
+        ),
+    );
+    const work = () =>
+      '<h2>本次作品</h2><div class="student-work">' +
+      table(
+        ['记录', '上午', '下午', '合计'],
+        [
+          ['R01', '30', '45', '75'],
+          ['R02', '20', '35', '55'],
+          ['R03', '40', '20', '60'],
+          ['R04', '15', '25', '40'],
+        ],
+      ) +
+      '</div><p>已复核 R02，20 + 35 = 55 分钟。</p>';
+    page(
+      'review',
+      sample,
+      '评价',
+      '示例学员 A　·　第 2 次提交',
+      () =>
+        split(
+          work(),
+          '<h2>上次反馈</h2><p class="quote">请核对 R02 的合计，并写出复查步骤。</p><p class="meta">对应第 1 次提交</p>',
+        ) +
+        '<hr style="border:0;border-top:1px solid var(--line);margin:22px 0">' +
+        box('本次评语', '指出已完成的修改，以及下一步可以改进之处') +
+        foot(action('发布反馈'), link('queue', '返回待批改', 'button')),
+    );
+    page(
+      'first',
+      '说明公式范围',
+      '评价',
+      '示例学员 B　·　首次提交',
+      () =>
+        '<div class="reading"><p>我先选中合计单元格，再核对公式引用的起止位置。</p></div>' +
+        box('本次评语', '填写反馈') +
+        foot(action('发布反馈'), link('queue', '返回待批改', 'button')),
+    );
+    page(
+      'grades',
+      '已发布成绩',
+      '评价',
+      '学生成绩',
+      () =>
+        gradeTabs('grades') +
+        table(
+          ['学生', '复核公式', '核对实践'],
+          [
+            ['示例学员 A', '已发布 · 85', '待评'],
+            ['示例学员 B', '未提交', '待评'],
+          ],
+        ) +
+        foot(action('导出已发布成绩')),
+    );
+    page(
+      'final',
+      '课程总评',
+      '评价',
+      '学生成绩',
+      () =>
+        gradeTabs('final') +
+        fields([
+          ['统计范围', '当前教学班'],
+          ['成绩依据', '已发布活动成绩及配置权重'],
+          ['发布前检查', '缺项学员显示待齐'],
+        ]) +
+        foot(action('预览总评快照')),
+    );
+    page(
+      'appeal',
+      '成绩申诉',
+      '评价',
+      '学生成绩',
+      () =>
+        gradeTabs('appeal') +
+        split(
+          '<h2>总评构成核对</h2><p>示例学员申请核对计入总评的作业版本。</p>' +
+            box('处理说明', '说明核对依据和处理结果'),
+          '<h3>关联记录</h3><p>本人已发布总评</p>' + link('final', '核对发布快照'),
+        ) +
+        foot(action('保存处理说明')),
+    );
+    page(
+      'auto',
+      'AI 评分管理',
+      '评价',
+      '当前课程 · 规则与授权',
+      () =>
+        fields([
+          ['适用活动', '教师选定的考核活动'],
+          ['启用范围', '以当前授权与配置为准'],
+          ['历史依据', '按正式评分版本查看记录'],
+        ]) + foot(action('审阅规则')),
+    );
+    page(
+      'analytics',
+      '课程活动',
+      '分析',
+      '学习分析',
+      () =>
+        analysisTabs('analytics') +
+        table(
+          ['活动', '可用证据', '查看'],
+          [
+            [sample, '首次提交、重交', link('goals', '复盘学习目标')],
+            ['复核公式演练', '实验报告', link('results', '查看课堂结果')],
+          ],
+        ),
+    );
+    page(
+      'goals',
+      '学习目标复盘',
+      '分析',
+      '学习分析',
+      () =>
+        analysisTabs('goals') +
+        split(
+          '<h2>能核对公式引用范围</h2>' +
+            seq([
+              ['首次作品', '记录合计与公式范围。'],
+              ['教师反馈', '指出漏计的记录。'],
+              ['重交作品', '核对公式与复查说明是否一致。'],
+            ]),
+          '<h3>补讲安排</h3><p>用另一组数据演示如何复核公式。</p>' +
+            link('edit', '带回章节编排', 'button'),
+        ),
+    );
+    page(
+      'follow',
+      '待跟进名单',
+      '分析',
+      '学习分析',
+      () =>
+        analysisTabs('follow') +
+        table(
+          ['学员', '跟进依据', '操作'],
+          [['示例学员 A', '请求帮助核对公式', link('cases', '记录跟进')]],
+        ),
+    );
+    page(
+      'cases',
+      '跟进记录',
+      '分析',
+      '学习分析',
+      () =>
+        analysisTabs('cases') +
+        seq([
+          ['学员求助', '希望核对表格中的合计。'],
+          ['教师回应', '请学员标出所用公式范围。'],
+        ]) +
+        box('追加记录', '记录下一步约定') +
+        foot(action('保存记录')),
+    );
+    page('risk', '风险审阅', '分析', '支持规则', () =>
+      split(
+        '<h2>待核实的学习困难</h2>' +
+          fields([
+            ['触发依据', '缺少当前活动的提交证据'],
+            ['待核实', '实际进度、是否需要帮助'],
+          ]),
+        '<h3>教师审阅</h3><p>核对证据后决定是否联系学员。</p>' + link('follow', '进入跟进名单'),
+      ),
+    );
+    page(
+      'support',
+      '学习支持',
+      '分析',
+      '当前求助与补救任务',
+      () =>
+        seq([
+          ['学员描述卡点', '无法确定公式应该从哪一行开始。'],
+          ['商定下一步', '先标出原始数据，再复核引用。'],
+          ['回看作品', '等待学员提交修改。'],
+        ]) + foot(action('记录支持')),
+    );
+    page(
+      'concepts',
+      '概念纠错',
+      '分析',
+      '复核活动证据',
+      () =>
+        split(
+          '<h2>合计与引用范围</h2><p>示例作品给出合计，却缺少公式范围。</p>',
+          '<h3>教师判断</h3>' + box('纠错说明', '指出需要核实的概念与证据'),
+        ) + foot(action('保存纠错')),
+    );
+    page(
+      'profile',
+      '学习观察',
+      '分析',
+      '按学员回看证据',
+      () =>
+        seq([
+          ['作品证据', '核对实践 · 首次提交'],
+          ['教师反馈', '复查公式起止位置'],
+          ['后续观察', '等待新作品'],
+        ]) + foot(link('support', '查看支持记录', 'button')),
+    );
+    page(
+      'ema',
+      '六维证据与 EMA',
+      '分析',
+      '教师审阅',
+      () =>
+        split(
+          '<h2>维度证据</h2><p>按维度展开作品和学员自报来源。</p>' +
+            fields([
+              ['证据状态', '待审阅'],
+              ['缺测', '尚无本次自报'],
+            ]),
+          '<h3>审阅意见</h3>' + box('教学观察', '依据当前材料记录判断'),
+        ) + foot(action('保存审阅')),
+    );
+    page(
+      'cert',
+      '校内证书',
+      '评价',
+      '校内成果与跨班学分',
+      () =>
+        table(
+          ['成果', '依据', '状态'],
+          [
+            ['课程完成证明', '已发布总评', '待核对'],
+            ['跨班学分', '已有获认可的课程成果', '待核对'],
+          ],
+        ) + foot(action('查看依据')),
+    );
+    page(
+      'tutor',
+      'AI 学习辅导',
+      '授课',
+      '当前课程 · 智能体',
+      () =>
+        split(
+          '<h2>课程辅导</h2><p>问：怎样判断 SUM 有没有漏掉一行？</p><p class="quote">先选中合计单元格，检查引用范围覆盖了哪些记录。</p>',
+          '<h3>本次参考</h3><p>第 1 章　公式与单元格引用</p>',
+        ) + foot(link('material', '查看课程材料', 'button')),
+    );
+    page(
+      'settings',
+      '课程设置',
+      '管理',
+      '计算机应用基础',
+      () =>
+        fields([
+          ['课程名称', '计算机应用基础'],
+          ['课程代码', '00815'],
+          ['当前角色', '责任教师'],
+          ['课程说明', '通过一份工作记录练习电子表格的整理与复核。'],
+        ]) + foot(action('保存修改')),
+    );
+    page(
+      'unit',
+      '知识点预览',
+      '备课',
+      '学生视角预览　·　公式与单元格引用',
+      () =>
+        '<div class="reading"><h2>核对引用范围</h2><p>选择合计单元格，在公式栏检查起点与终点。使用同一范围重新计算，核对两次结果是否一致。</p></div>' +
+        foot(link('read', '上一个知识点', 'button'), link('chapters', '返回章节', 'button')),
+    );
+    page(
+      'assignment',
+      '考核任务',
+      '备课',
+      '已发布活动 · 学生视角预览',
+      () =>
+        fields([
+          ['任务', sample],
+          ['提交内容', '写出复核后的合计与检查步骤。'],
+          ['评价依据', '计算正确、记录完整、复查可重现。'],
+        ]) + foot(link('chapters', '返回章节', 'button')),
+    );
+    page(
+      'quiz',
+      '测验编辑',
+      '备课',
+      '章节草稿　·　电子表格基础',
+      () =>
+        split(
+          '<h2>判断题</h2><p>改变公式的引用范围可能影响合计结果。</p>' +
+            box('答案解析', '说明判断依据'),
+          '<h3>本卷结构</h3>' +
+            seq([
+              ['判断题', '公式范围'],
+              ['简答题', '说明复查步骤'],
+            ]),
+        ) + foot(action('保存测验草稿'), link('edit', '返回目录草稿', 'button')),
+    );
+    page(
+      'native',
+      '原生课件与互动预览',
+      '备课',
+      '课程资源　·　已发布版本',
+      () =>
+        '<div class="reading"><h2>公式与单元格引用</h2><p>课件展示区沿用原生播放器。章节导航和教师操作位于画布外，视频、比例及全屏交互由播放器管理。</p></div>' +
+        foot(link('resources', '返回课程资源', 'button')),
+    );
+    page(
+      'groupwork',
+      '小组共同作品',
+      '授课',
+      '示例一组　·　共同提交',
+      () =>
+        split(
+          work(),
+          '<h2>提交记录</h2>' +
+            seq([
+              ['共同确认', '组内确认后提交本版作品。'],
+              ['教师评价', '按本次提交核对。'],
+            ]),
+        ) +
+        box('小组反馈', '写给本组成员的反馈') +
+        foot(action('发布小组评价'), link('pbl', '返回项目', 'button')),
+    );
+    page(
+      'report',
+      '实验报告',
+      '授课',
+      '复核公式演练',
+      () =>
+        fields([
+          ['来源', '模拟输入'],
+          ['输入记录', 'R02　20 分钟和 35 分钟'],
+          ['输出结果', '55 分钟'],
+          ['复查说明', '与原始合计逐项对照。'],
+        ]) + foot(link('results', '返回课堂结果', 'button')),
+    );
+    page(
+      'summary',
+      '共享课堂小结',
+      '授课',
+      '复核公式演练',
+      () =>
+        '<div class="reading"><h2>这次练习的共同发现</h2><p>复核合计前，先确认原始记录的单位，逐项核对引用范围。</p></div>' +
+        foot(link('results', '返回课堂结果', 'button')),
+    );
+    page(
+      'account',
+      '个人设置',
+      '门户',
+      '教师个人资料',
+      () =>
+        fields([
+          ['姓名', '示例教师'],
+          ['人员编号', '示例工号'],
+          ['所属机构', '示例学院'],
+          ['联系方式', '按本人可见范围显示'],
+        ]) + foot(action('保存资料'), link('courses', '我的课程', 'button')),
+    );
+    page('inbox', '站内提醒', '门户', '教学反馈与消息', () =>
+      table(
+        ['提醒', '关联内容', '操作'],
+        [
+          ['小组请求帮助', sample, link('pbl', '查看小组')],
+          ['学员已重交', '公式与单元格引用', link('queue', '进入待批改')],
+        ],
+      ),
+    );
+    const icons = {
+      chapters: 'M3 4q4-1 9 2 5-3 9-2v14q-5-1-9 2-4-3-9-2z M12 6v14',
+      classrooms: 'M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z',
+      resources: 'M2 6h8l2 3h10v12H2z',
+      queue: 'M8 5h8v3H8z M7 6H4v15h16V6h-3 M8 14l3 3 5-6',
+      analytics: 'M3 3v18h18 M8 17v-5 M13 17V7 M18 17v-8',
+      settings: 'M4 6h16 M4 12h16 M4 18h16 M8 3v6 M16 9v6 M10 15v6',
+      courses: 'M3 4q4-1 9 2 5-3 9-2v14q-5-1-9 2-4-3-9-2z M12 6v14',
+    };
+    const mains = ['chapters', 'classrooms', 'resources', 'queue', 'analytics'];
+    const mainNames = { queue: '学生成绩', analytics: '学习分析' };
+    const families = {
+      chapters: ['edit', 'read', 'history', 'unit', 'assignment', 'quiz'],
+      classrooms: ['results', 'flow', 'report', 'summary'],
+      resources: ['material', 'native'],
+      queue: ['grades', 'final', 'appeal', 'review', 'first'],
+      analytics: ['goals', 'follow', 'cases'],
+    };
+    const extras = [
+      'lesson',
+      'pbl',
+      'research',
+      'center',
+      'discussions',
+      'teachers',
+      'students',
+      'auto',
+      'ema',
+      'cert',
+      'support',
+      'risk',
+      'concepts',
+      'profile',
+      'tutor',
+    ];
+    const picker = document.querySelector('#picker'),
+      nav = document.querySelector('#nav'),
+      toggle = document.querySelector('#toggle');
+    for (const group of new Set([...views.values()].map((v) => v.group))) {
+      const optgroup = document.createElement('optgroup');
+      optgroup.label = group;
+      for (const [id, v] of views) if (v.group === group) optgroup.append(new Option(v.title, id));
+      picker.append(optgroup);
+    }
+    function closeNav() {
+      nav.classList.remove('open');
+      toggle.setAttribute('aria-expanded', 'false');
+      toggle.setAttribute('aria-label', '展开课程菜单');
+    }
+    function show() {
+      const id = views.has(location.hash.slice(1)) ? location.hash.slice(1) : 'review',
+        v = views.get(id);
+      picker.value = id;
+      const navlink = (k) =>
+        '<a href="#' +
+        k +
+        '" ' +
+        (k === id ||
+        families[k]?.includes(id) ||
+        (k === 'lesson' && id === 'adopt') ||
+        (k === 'pbl' && id === 'groupwork')
+          ? 'aria-current="page"'
+          : '') +
+        '>' +
+        (icons[k]
+          ? '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="' + icons[k] + '"/></svg>'
+          : '') +
+        (mainNames[k] || views.get(k).title) +
+        '</a>';
+      nav.innerHTML =
+        v.group === '门户'
+          ? ['courses', 'account', 'inbox'].map(navlink).join('')
+          : mains.map(navlink).join('') +
+            '<details ' +
+            (extras.includes(id) || id === 'adopt' || id === 'groupwork' ? 'open' : '') +
+            '><summary>更多课程工具</summary>' +
+            extras.map(navlink).join('') +
+            '</details><hr>' +
+            navlink('settings');
+      document.querySelector('#course').innerHTML =
+        v.group === '门户'
+          ? '<strong>教学工作区</strong>'
+          : link('courses', '‹ 我的课程') +
+            '<div><strong>计算机应用基础</strong><small>00815　·　2026 春季　·　责任教师</small></div>';
+      document.querySelector('#page').innerHTML =
+        (['review', 'first'].includes(id)
+          ? '<div style="margin-bottom:16px">' + link('queue', '‹ 返回待批改') + '</div>'
+          : '') +
+        '<header class="head"><h1>' +
+        v.title +
+        '</h1><small>' +
+        v.subtitle +
+        '</small></header>' +
+        v.body();
+      document.title = v.title + ' · 教师端设计稿';
+      closeNav();
+      const search = document.querySelector('#searchCourse');
+      if (search)
+        search.oninput = () => {
+          const found = '计算机应用基础 00815'.includes(search.value.trim());
+          document.querySelector('#courseRow').hidden = !found;
+          document.querySelector('#courseRow').style.display = found ? '' : 'none';
+          document.querySelector('#noCourse').hidden = found;
+        };
+    }
+    toggle.onclick = () => {
+      if (nav.classList.contains('open')) closeNav();
+      else {
+        nav.classList.add('open');
+        toggle.setAttribute('aria-expanded', 'true');
+        toggle.setAttribute('aria-label', '收起课程菜单');
+      }
+    };
+    nav.onclick = (e) => {
+      if (e.target.closest('a')) closeNav();
+    };
+    document.onkeydown = (e) => {
+      if (e.key === 'Escape' && nav.classList.contains('open')) {
+        closeNav();
+        toggle.focus();
+      }
+    };
+    picker.onchange = () => {
+      location.hash = picker.value;
+    };
+    window.onhashchange = () => {
+      show();
+      window.scrollTo(0, 0);
+    };
+    show();
+  </script>
 </html>

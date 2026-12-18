@@ -125,7 +125,7 @@ export class AcademicPgTransaction implements AcademicTransaction {
       (m) => this.eligible(m, 'TEACHER'),
     );
     this.onboarding = new OnboardingPgTransaction(client);
-    this.tutor = new TutorPgTransaction(client,guard);
+    this.tutor = new TutorPgTransaction(client, guard);
     this.attainment = new AttainmentPgTransaction(client, (m) => this.reminderRecipient(m));
     this.autograde = new AutoGradePgTransaction(client, identity);
     this.ema = new EmaPgTransaction(client);
@@ -134,8 +134,13 @@ export class AcademicPgTransaction implements AcademicTransaction {
     this.risk = new RiskPgTransaction(client);
     this.remediation = new RemediationPgTransaction(client);
     this.reminder = new ReminderPgTransaction(client);
-    this.advising = new AdvisingPg(client, identity, (m) => this.eligible(m, 'STUDENT'),
-      (t) => this.rosterGrantDeadlines.push(t), (m) => this.active(m));
+    this.advising = new AdvisingPg(
+      client,
+      identity,
+      (m) => this.eligible(m, 'STUDENT'),
+      (t) => this.rosterGrantDeadlines.push(t),
+      (m) => this.active(m),
+    );
     this.workspace = new WorkspacePgTransaction(client, guard);
     this.management = new ManagementPgTransaction(client, identity);
     this.directory = new DirectoryPgTransaction(client, identity);

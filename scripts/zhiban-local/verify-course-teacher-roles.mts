@@ -279,6 +279,7 @@ try {
         identity,
         owner,
         new Map(actors.map((a) => [a.membershipId, true])),
+        c,
       );
       for (const [member, revision] of [
         [tutor.membershipId, '1'],
@@ -308,7 +309,7 @@ try {
   );
   await assert.rejects(
     tx(business, (c) =>
-      new AcademicPgTransaction(c, c, owner, new Map()).execute(
+      new AcademicPgTransaction(c, c, owner, new Map(), c).execute(
         owner,
         academicCommand({ type: 'DELETE_COURSE', id: course, revision: '3' }),
         v7(),
@@ -544,7 +545,7 @@ try {
               code,
             };
     await tx(business, (c) =>
-      new AcademicPgTransaction(c, c, owner, new Map([[owner.membershipId, true]])).execute(
+      new AcademicPgTransaction(c, c, owner, new Map([[owner.membershipId, true]]), c).execute(
         owner,
         academicCommand(command),
         v7(),
@@ -561,7 +562,7 @@ try {
     if (table === 'courses') assert.equal(current.status, 'PUBLISHED');
     await assert.rejects(
       tx(business, (c) =>
-        new AcademicPgTransaction(c, c, owner, new Map()).execute(
+        new AcademicPgTransaction(c, c, owner, new Map(), c).execute(
           owner,
           academicCommand(command),
           v7(),
@@ -609,7 +610,7 @@ try {
   for (const [index, duplicate] of ['DUP_C', 'DUP_T', 'DUP_O'].entries()) {
     await assert.rejects(
       tx(business, (c) =>
-        new AcademicPgTransaction(c, c, owner, new Map([[owner.membershipId, true]])).execute(
+        new AcademicPgTransaction(c, c, owner, new Map([[owner.membershipId, true]]), c).execute(
           owner,
           academicCommand({ ...commands[index], code: duplicate }),
           v7(),
@@ -627,13 +628,13 @@ try {
     await second.query("SELECT set_config('app.tenant_id',$1,true)", [tenant]);
     await second.query("SET LOCAL lock_timeout='150ms'");
     const command = { ...commands[2], code: '33008040002302' };
-    await new AcademicPgTransaction(first, first, owner, new Map()).execute(
+    await new AcademicPgTransaction(first, first, owner, new Map(), first).execute(
       owner,
       academicCommand(command),
       v7(),
     );
     await assert.rejects(
-      new AcademicPgTransaction(second, second, owner, new Map()).execute(
+      new AcademicPgTransaction(second, second, owner, new Map(), second).execute(
         owner,
         academicCommand({ ...command, code: '33008040002303' }),
         v7(),
@@ -644,7 +645,7 @@ try {
     await first.query('COMMIT');
     await assert.rejects(
       tx(business, (c) =>
-        new AcademicPgTransaction(c, c, owner, new Map()).execute(
+        new AcademicPgTransaction(c, c, owner, new Map(), c).execute(
           owner,
           academicCommand({ ...command, code: '33008040002303' }),
           v7(),
@@ -667,7 +668,7 @@ try {
     [tenant, unused, at],
   );
   await tx(business, (c) =>
-    new AcademicPgTransaction(c, c, owner, new Map()).execute(
+    new AcademicPgTransaction(c, c, owner, new Map(), c).execute(
       owner,
       academicCommand({ type: 'DELETE_COURSE', id: unused, revision: '1' }),
       v7(),
@@ -689,7 +690,7 @@ try {
     )
   ).rows[0];
   await tx(business, (c) =>
-    new AcademicPgTransaction(c, c, owner, new Map()).execute(
+    new AcademicPgTransaction(c, c, owner, new Map(), c).execute(
       owner,
       academicCommand({ type: 'ARCHIVE_COURSE', id: course, revision: beforeArchive.revision }),
       v7(),

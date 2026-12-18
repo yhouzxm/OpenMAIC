@@ -39,7 +39,7 @@ suite(
         now: Date.now(),
         expiresAt: Date.now() + 60000,
       };
-      const tx = new AcademicPgTransaction(c, c, actor, new Map());
+      const tx = new AcademicPgTransaction(c, c, actor, new Map(), c);
       const make = () =>
         academicCommand({
           type: 'CREATE_OFFERING',

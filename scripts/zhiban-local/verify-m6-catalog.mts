@@ -1338,7 +1338,11 @@ async function main() {
     undefined,
     materialEnabled,
   );
-  const learning = new LearningService(store, scanner, unifiedTrial && !!contentInstallation?.jointHash);
+  const learning = new LearningService(
+    store,
+    scanner,
+    unifiedTrial && !!contentInstallation?.jointHash,
+  );
   const httpLearning = createLearningHttp(
     learning,
     composition.security,
@@ -1586,7 +1590,8 @@ async function main() {
       store,
       tutorContent(contentHost.service),
       nativeTutorEngine,
-      await loadTutor(businessPool),pblEnabled,
+      await loadTutor(businessPool),
+      pblEnabled,
     );
     httpTutor = createTutorHttp(tutorHost, composition.security, origin);
     lessonCleanups.push(() => tutorHost!.close());
