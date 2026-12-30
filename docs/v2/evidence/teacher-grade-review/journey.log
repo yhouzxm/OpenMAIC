@@ -1,0 +1,38 @@
+TEACHER_LAYOUT 我的课程
+TEACHER_LAYOUT 个人设置
+TEACHER_LAYOUT 学生成绩
+TEACHER_LAYOUT 学习分析
+TEACHER_LAYOUT AI 备课
+TEACHER_LAYOUT 风险预警
+TEACHER_LAYOUT 章节
+TEACHER_LAYOUT 课堂与互动
+TEACHER_LAYOUT 课程资源
+TEACHER_LAYOUT 学生成绩
+TEACHER_LAYOUT 学生成绩 · 待评分列表
+TEACHER_LAYOUT 学生成绩 · 课程总评
+TEACHER_LAYOUT 学习分析
+TEACHER_LAYOUT 学习分析 · 课程活动
+TEACHER_LAYOUT 学习分析 · 学习目标复盘
+TEACHER_LAYOUT 学习分析 · 待跟进名单
+TEACHER_LAYOUT 学习分析 · 跟进记录与结案
+TEACHER_LAYOUT AI 备课
+TEACHER_LAYOUT 教案与实验
+TEACHER_LAYOUT PBL 项目
+TEACHER_LAYOUT 课堂结果
+TEACHER_LAYOUT 学习中心
+TEACHER_LAYOUT 课程讨论
+TEACHER_LAYOUT 课程教师
+TEACHER_LAYOUT 选课学生
+TEACHER_LAYOUT AI 评分管理
+TEACHER_LAYOUT 六维证据与 EMA
+TEACHER_LAYOUT 校内证书
+TEACHER_LAYOUT 学习支持
+TEACHER_LAYOUT 风险审阅
+TEACHER_LAYOUT 概念纠错
+TEACHER_LAYOUT 学习观察
+TEACHER_LAYOUT AI 学习辅导
+TEACHER_LAYOUT 课程设置
+PASS teacher portal, course navigation and responsive discussion draft
+{"course":"机电入门","chapter":"值班交接：比较两次巡检记录","chapterVersion":1,"offering":"01a25fdd-a39e-77cb-bbcf-e32a9fc56746","attempt":"01a25fdd-cd93-7427-96c4-f2e84c7558fd","submission":"01a25fdd-e5bf-71f7-a9e3-0059aeb18d7b","submissionVersions":[1,2],"feedbackForVersion":1,"mobileViewport":390,"desktopViewport":1366,"result":"PASS"}
+PASS chapter publication, cross-device draft and receipt, published feedback and resubmission
+PASS teaching worklist, exact submission grading and guarded reminder receipt

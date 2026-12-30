@@ -63,3 +63,20 @@ describe('offline interactive policy', () => {
       expect(() => interactiveHtml(h)).toThrow();
   });
 });
+
+it('reads a reviewed historical document without rewriting its version or digest', () => {
+  const stage = v7(),
+    scene = v7();
+  const doc = interactiveDocument(
+    newInteractiveDraft('旧发布版', '<html><body>原内容</body></html>'),
+    stage,
+    [scene],
+    10,
+  );
+  const historical = { ...doc, dslVersion: '0.13.0' };
+  const raw = JSON.stringify(historical);
+  const checked = checkInteractiveDocument(historical, stage);
+  expect(checked.digest).not.toBe(checkInteractiveDocument(doc, stage).digest);
+  expect(JSON.stringify(historical)).toBe(raw);
+  expect(() => checkInteractiveDocument({ ...historical, dslVersion: '9.9.9' }, stage)).toThrow();
+});

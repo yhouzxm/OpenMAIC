@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="zh-CN">
+  <meta charset="utf-8" /><meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>首页对照 · 江南青</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      font:
+        16px/1.7 'PingFang SC',
+        'Microsoft YaHei',
+        sans-serif;
+      background: #f5f8f6;
+      color: #172e2e;
+      margin: 0;
+      padding: 2vw;
+    }
+    main {
+      max-width: 1800px;
+      margin: auto;
+    }
+    h1 {
+      font-size: 24px;
+      margin: 8px 0;
+    }
+    p {
+      color: #48605d;
+      margin: 8px 0 18px;
+    }
+    nav {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+    button {
+      font: inherit;
+      padding: 8px 15px;
+      border: 1px solid #d2e2dd;
+      border-radius: 8px;
+      background: white;
+      color: #09685c;
+      cursor: pointer;
+    }
+    button[aria-pressed='true'] {
+      background: #09685c;
+      color: white;
+    }
+    a {
+      color: #09685c;
+    }
+    section {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 18px;
+    }
+    figure {
+      margin: 16px 0;
+    }
+    img {
+      display: block;
+      width: 100%;
+      height: auto;
+      margin-top: 10px;
+      border: 1px solid #d2e2dd;
+      border-radius: 8px;
+    }
+    section.mobile {
+      max-width: 800px;
+      margin: auto;
+    }
+    @media (max-width: 840px) {
+      section {
+        grid-template-columns: 1fr;
+      }
+      body {
+        padding: 16px;
+      }
+    }
+  </style>
+  <main>
+    <a href="index.html">查看全部业务实拍</a>
+    <h1>江南青 · 首页对照</h1>
+    <p>
+      左侧为评审样板，右侧为隔离系统实拍。手机窄屏上下排列。点击图片查看原尺寸。姓名、班级和任务取自合成账号，原稿中的示例时段和教师评语未写入系统。
+    </p>
+    <nav></nav>
+    <section>
+      <figure>
+        原设计稿<a><img alt="评审样板" /></a>
+      </figure>
+      <figure>
+        本轮实现<a><img alt="浏览器实拍" /></a>
+      </figure>
+    </section>
+  </main>
+  <script>
+    const names = ['学员桌面', '学员手机', '教师桌面', '教师手机'];
+    const nav = document.querySelector('nav');
+    function show(i) {
+      const file = (i < 2 ? 'student' : 'teacher') + '-' + (i % 2 ? '375' : '1440') + '.png';
+      document.querySelector('section').classList.toggle('mobile', !!(i % 2));
+      Array.from(nav.children).forEach((b, j) => b.setAttribute('aria-pressed', String(i === j)));
+      document.querySelectorAll('figure a').forEach((link, j) => {
+        link.href = (j ? 'screenshots/' : '../r7-review/shots/') + file;
+        link.firstChild.src = link.href;
+      });
+    }
+    names.forEach((name, i) => {
+      const b = document.createElement('button');
+      b.textContent = name;
+      b.onclick = () => show(i);
+      nav.append(b);
+    });
+    show(0);
+  </script>
+</html>

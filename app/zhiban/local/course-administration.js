@@ -18,16 +18,8 @@
   if (!teachers) {
     root.classList.add('teacher-course-settings');
     const title = el('header', undefined, 'course-settings-heading');
-    title.append(el('h2', '课程设置'));
+    title.append(el('h2', info.can_manage_content ? '教学设置' : '课程设置'));
     root.append(title);
-    if (!info.can_manage_content) {
-      root.append(el('p', '课程内容和教学设置由责任教师管理。'));
-      return;
-    }
-    const refresh = el('button', '刷新课程配置', 'button secondary');
-    refresh.type = 'button';
-    refresh.onclick = () => location.reload();
-    title.append(refresh);
 
     function facts(title, rows, status) {
       const panel = el('section', undefined, 'course-settings-panel');
@@ -68,6 +60,13 @@
         courseStatus,
       ),
     );
+    if (!info.can_manage_content) {
+      root.append(el('p', '只读 · 教学设置由责任教师维护。', 'course-settings-note'), overview);
+      return;
+    }
+    const outline = el('a', '进入目录编排', 'course-outline-link');
+    outline.href = shell.href('') + '#edit-outline';
+    title.append(outline);
     const policyPanel = el('section', undefined, 'course-settings-panel course-policy-editor');
     policyPanel.append(el('h3', 'AI 学习支持'));
     const form = el('form', undefined, 'course-policy-form');
@@ -90,14 +89,13 @@
     status.setAttribute('role', 'status');
     const save = el('button', '保存教学设置', 'button primary');
     save.type = 'submit';
-    const reload = el('button', '重新读取', 'button secondary');
+    const reload = el('button', '刷新课程配置', 'button secondary');
     reload.type = 'button';
     const actions = el('div', undefined, 'course-policy-actions');
     actions.append(save, reload);
-    form.append(
-      el('p', '关闭后无法继续提问，已有私人对话仍由本人查看。保存设置不会生成内容。', 'muted'),
-      actions,
-    );
+    const availability = el('p', '', 'policy-availability');
+    form.insertBefore(availability, guidance.parentElement);
+    form.append(actions);
     policyPanel.append(form, status);
     let policy,
       changed = false,
@@ -143,6 +141,10 @@
         ...(body ? { body: JSON.stringify(body) } : {}),
       });
       const data = await response.json();
+      if ([401, 403].includes(response.status)) {
+        policy = undefined;
+        form.hidden = outline.hidden = true;
+      }
       if (!response.ok)
         throw Object.assign(
           Error(
@@ -161,6 +163,7 @@
       if (stopped) return;
       if (data.canManageContent !== true) {
         policy = undefined;
+        form.hidden = outline.hidden = true;
         status.textContent = '只有本课程责任教师可以修改教学设置。';
         return;
       }
@@ -169,16 +172,17 @@
       peer.checked = policy.peer_enabled === true;
       guidance.value = policy.guidance;
       setDirty(false);
-      status.textContent =
-        '已读取当前设置。' +
-        (data.capability?.ready ? '' : '尚无可用模型，启用后仍需完成模型配置才能提问。');
+      status.textContent = '';
+      availability.textContent = data.capability?.ready ? '' : '模型未配置，开启后仍无法提问。';
     }
     reload.onclick = async () => {
-      if (changed && !confirm('重新读取会放弃尚未保存的设置，是否继续？')) return;
+      if (changed && !confirm('刷新会放弃尚未保存的设置，是否继续？')) return;
       busy = true;
       disable();
+      status.textContent = '正在刷新…';
       try {
         await loadPolicy();
+        if (!stopped && policy) status.textContent = '教学设置已刷新。';
       } catch (error) {
         if (!stopped) status.textContent = error.message;
       } finally {
@@ -212,7 +216,7 @@
         pending = undefined;
         setDirty(false);
         await loadPolicy();
-        if (!stopped) status.textContent = '教学设置已保存。';
+        if (!stopped && policy) status.textContent = '教学设置已保存。';
       } catch (error) {
         if (error.definitive) pending = undefined;
         if (!stopped)
@@ -237,42 +241,11 @@
         if (!stopped) status.textContent = error.message;
       })
       .finally(disable);
-    const tools = el('section', undefined, 'course-settings-panel');
-    const toolHeading = el('h3', '教学设置');
-    toolHeading.id = 'course-settings-tools';
-    const nav = el('nav', undefined, 'course-settings-actions');
-    nav.setAttribute('aria-labelledby', toolHeading.id);
-    const icons = window.zhibanMemberPresentation?.icon;
-    for (const [label, description, part, glyph] of [
-      ['进入目录编排', '调整章节和活动顺序，保存或发布目录。', '', 'book'],
-      ['编辑讲义与图片', '查看和管理本课程的学习资料。', 'resources', 'folder'],
-      ['教师 AI 备课', '生成、采用并审核备课内容。', 'agents', 'grid'],
-      ['设置课程 AI 辅导', '管理课程 AI 辅导设置。', 'tutor', 'bot'],
-      ['查看任教名单', '查看本教学班的责任教师和辅导教师。', 'teachers', 'account'],
-    ]) {
-      const link = el('a', undefined, 'course-settings-action');
-      link.href = shell.href(part) + (part === '' ? '#edit-outline' : '');
-      const copy = el('span', undefined, 'course-settings-action-copy');
-      copy.append(el('strong', label), el('small', description));
-      if (icons) link.append(icons(glyph, 'course-settings-icon'));
-      link.append(copy);
-      link.setAttribute('aria-label', label);
-      nav.append(link);
-    }
-    tools.append(toolHeading, nav);
-    root.append(
-      el(
-        'p',
-        '课程名称、编号、学期和任教安排由机构管理员维护；本页教学设置由责任教师保存。',
-        'course-settings-note',
-      ),
-      tools,
-    );
     return;
   }
   root.classList.add('course-teacher-roster');
   const member = window.zhibanMemberPresentation;
-  const organization = el('span', '—');
+  const organization = el('span', '未登记');
   const button = (text, action, className = 'button secondary') => {
     const node = el('button', text, className);
     node.type = 'button';
@@ -286,7 +259,7 @@
     return node;
   }
 
-  const title = el('h1', '教师任教', 'course-teacher-tab');
+  const title = el('h1', '课程教师', 'people-heading');
   const form = el('form', undefined, 'course-roster-toolbar');
   const scope = el('div', undefined, 'course-roster-scope');
   const unit = el('span', '机构');
@@ -303,7 +276,7 @@
   const submit = el('button', '查询', 'button course-roster-primary');
   submit.type = 'submit';
   submit.setAttribute('aria-label', '查询任教名单');
-  if (member?.icon) submit.replaceChildren(member.icon('search', 'course-roster-icon'));
+  if (member?.icon) submit.prepend(member.icon('search', 'course-roster-icon'));
   searchGroup.append(search, submit);
   form.append(scope, searchGroup);
   const results = el('section');
@@ -312,23 +285,9 @@
   status.setAttribute('role', 'status');
   const pager = el('nav', undefined, 'course-pagination');
   pager.setAttribute('aria-label', '任教名单分页');
-  const sizeLabel = el('label', '每页');
-  const size = el('select');
-  size.setAttribute('aria-label', '任教名单每页条数');
-  for (const value of ['10', '20', '50']) size.append(new Option(value, value));
-  size.value = '20';
-  sizeLabel.append(size);
-  const previous = button('上一页', () => {
-    index--;
-    void load();
-  });
-  const next = button('下一页', () => {
-    index++;
-    void load();
-  });
-  const pageLabel = el('span');
-  const refresh = button('刷新任教名单', () => void load());
-  pager.append(previous, pageLabel, next, sizeLabel, refresh);
+  let limit = '20';
+  const refresh = button('刷新名单', () => void load());
+  searchGroup.append(refresh);
   root.append(title, form, status, results, pager);
 
   const dialog = el('dialog', undefined, 'course-teacher-detail');
@@ -364,7 +323,10 @@
     for (const [key, value] of [
       ['机构', org],
       ['教学班', el('dd', info.name)],
-      ['任教起始', el('dd', new Date(Number(row.valid_from)).toLocaleString('zh-CN'))],
+      [
+        row.teacher_role === 'RESPONSIBLE' ? '课程创建时间' : '任教起始',
+        el('dd', new Date(Number(row.valid_from)).toLocaleString('zh-CN')),
+      ],
     ]) {
       const fact = el('div');
       fact.append(el('dt', key), value);
@@ -384,7 +346,7 @@
     const grid = el('table');
     grid.setAttribute('aria-label', '课程教师名单');
     const head = grid.createTHead().insertRow();
-    for (const label of ['成员信息', '机构', '教学班', '任教关系']) {
+    for (const label of ['教师姓名', '任教职责', '详情']) {
       const th = el('th', label);
       th.scope = 'col';
       head.append(th);
@@ -403,18 +365,22 @@
         if (!trigger.contains(event.target)) openDetail(row, trigger);
       };
       tr.insertCell().append(trigger);
-      const unitCell = tr.insertCell();
-      unitCell.className = 'course-teacher-organization';
-      unitCell.textContent = organization.textContent;
-      tr.insertCell().textContent = info.name;
-      tr.insertCell().textContent = row.teacher_role === 'RESPONSIBLE' ? '责任教师' : '辅导教师';
+      tr.insertCell().append(
+        el(
+          'span',
+          row.teacher_role === 'RESPONSIBLE' ? '责任教师' : '辅导教师',
+          row.teacher_role === 'RESPONSIBLE' ? 'people-owner' : '',
+        ),
+      );
+      const detail = el('span', '查看详情', 'people-link');
+      detail.setAttribute('aria-hidden', 'true');
+      tr.insertCell().append(detail);
     }
     scroll.append(grid);
     return scroll;
   }
 
   let q = '';
-  let limit = size.value;
   let cursors = [null];
   let index = 0;
   let busy = false;
@@ -449,7 +415,6 @@
   function applyFilters() {
     if (busy || dead) return;
     q = search.value.trim();
-    limit = size.value;
     cursors = [null];
     index = 0;
     void load();
@@ -458,15 +423,14 @@
     event.preventDefault();
     applyFilters();
   };
-  size.onchange = applyFilters;
 
   async function load() {
     if (busy || dead) return;
     busy = true;
     if (dialog.open) dialog.close();
-    for (const control of [submit, size, refresh, previous, next]) control.disabled = true;
+    submit.disabled = refresh.disabled = true;
+    pager.replaceChildren();
     status.textContent = '正在读取任教名单…';
-    pageLabel.textContent = '';
     results.replaceChildren();
     try {
       const query = new URLSearchParams({ offering, q, limit });
@@ -491,13 +455,13 @@
           ? table(data.rows)
           : el('p', '暂无匹配的任教关系。', 'course-roster-empty'),
       );
-      pageLabel.textContent = `第 ${index + 1} 页 · 本页 ${data.rows.length} 条`;
       paginationUI.render(pager, {
-        key: JSON.stringify([search.value, size.value]),
+        key: JSON.stringify([q, limit]),
+        compactCount: data.rows.length,
         page: index + 1,
         knownPages: cursors.length,
         hasNext: !!data.nextCursor,
-        size: size.value,
+        size: limit,
         move: (target) => {
           if (busy || dead) return false;
           if (target > index + 1 && !cursors[target - 1]) cursors[target - 1] = data.nextCursor;
@@ -505,23 +469,17 @@
           return load();
         },
         resize: (value) => {
-          size.value = value;
+          if (busy || dead) return;
+          limit = value;
           return applyFilters();
         },
       });
-      cursors[index + 1] = data.nextCursor;
-      previous.disabled = index === 0;
-      next.disabled = !data.nextCursor || index >= 99;
     } catch (error) {
-      if (!dead) {
-        status.textContent = error.message;
-        previous.disabled = index === 0;
-      }
+      if (!dead) status.textContent = error.message;
     } finally {
       busy = false;
       if (!dead) {
         submit.disabled = false;
-        size.disabled = false;
         refresh.disabled = false;
       }
     }

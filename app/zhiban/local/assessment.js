@@ -379,6 +379,30 @@
             f.addEventListener('input', () =>
               markDirty(fields.some((n, i) => n.value !== baseline[i])),
             );
+            if (learning.review) {
+              const preview = el('details', undefined, 'teacher-preview');
+              const text = el('p', undefined, 'learning-text');
+              const paint = () => {
+                if (!preview.open) return;
+                text.textContent =
+                  maximum.validity.valid &&
+                  score.validity.valid &&
+                  Number(score.value) <= Number(maximum.value)
+                    ? [
+                        person(attempt.membership_id) + ' · 第 ' + submission.version + ' 次提交',
+                        score.value + ' / ' + maximum.value + ' 分',
+                        feedback.value || '未填写评语',
+                        reason?.value,
+                      ]
+                        .filter(Boolean)
+                        .join('\n')
+                    : '请核对满分和得分。';
+              };
+              preview.append(el('summary', '预览学生可见内容'), text);
+              preview.ontoggle = paint;
+              f.addEventListener('input', paint);
+              f.append(preview);
+            }
             const save = el('button', published ? '发布更正' : '保存评分草稿');
             save.type = 'submit';
             save.className = 'button primary';
@@ -410,8 +434,12 @@
               );
             root.append(card);
           }
-        if (!state.publications.length) root.append(el('p', '尚无已发布成绩。'));
-        if (learning.paged && (!compactFeedback || page > 0 || state.nextCursor)) {
+        if (!state.publications.length && !learning.review)
+          root.append(el('p', '尚无已发布成绩。'));
+        if (
+          learning.paged &&
+          ((!compactFeedback && !learning.review) || page > 0 || state.nextCursor)
+        ) {
           const nav = el('nav');
           nav.className = 'course-pagination';
           nav.setAttribute('aria-label', '成绩历史分页');

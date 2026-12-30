@@ -370,3 +370,223 @@
   font-size: 1rem;
   margin-block: 0.5rem;
 }
+
+#pbl .pbl-board {
+  overflow-wrap: anywhere;
+  border-bottom: 1px solid #dbe5ea;
+  padding-bottom: 18px;
+  margin-bottom: 18px;
+  line-height: 1.7;
+}
+#pbl .pbl-board nav {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 4px;
+  margin-block: 16px;
+}
+#pbl .pbl-board button {
+  color: #155361;
+  background: #eff6f6;
+  border: 1px solid transparent;
+  padding: 8px 12px;
+  min-height: 44px;
+  margin: 2px;
+  white-space: normal;
+}
+#pbl .pbl-board button:is(:hover, [aria-current='step']) {
+  background: #125764;
+  color: white;
+}
+#pbl .pbl-board :focus-visible {
+  outline: 3px solid #a25712;
+  outline-offset: 2px;
+}
+#pbl .pbl-board :is(aside:not(:empty), .pbl-lab) {
+  padding: 16px;
+  margin-block: 12px;
+  background: #f6f9fb;
+  border-left: 3px solid #39777b;
+}
+#pbl .pbl-board output {
+  display: block;
+  font-weight: 600;
+}
+#pbl .pbl-board .pbl-row {
+  margin-top: 14px;
+}
+#pbl .pbl-board summary {
+  cursor: pointer;
+  padding-block: 10px;
+}
+#pbl :is(.pbl-board, .pbl-draft-review) pre {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 760px) {
+  #pbl .pbl-board nav {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  #pbl .pbl-board nav button {
+    padding: 6px;
+    font-size: 14px;
+  }
+  #pbl .pbl-board :is(input, select, button) {
+    max-width: 100%;
+    box-sizing: border-box;
+  }
+}
+
+#pbl .pbl-now,
+#pbl .pbl-heat {
+  margin-block: 16px;
+  padding: 14px;
+  border-inline-start: 3px solid #14776c;
+  background: #f5faf9;
+  color: #183c39;
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+#pbl .pbl-now form {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: center;
+}
+#pbl .pbl-now fieldset {
+  min-width: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px;
+  border: 0;
+  padding: 0;
+  margin: 0;
+}
+#pbl .pbl-now legend {
+  font-weight: 600;
+  font-size: 14px;
+  padding: 0;
+}
+#pbl .pbl-now fieldset label {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-width: 44px;
+  min-height: 50px;
+  cursor: pointer;
+  gap: 2px;
+  margin: 0;
+}
+#pbl .pbl-now input[type='radio'] {
+  width: 18px;
+  height: 18px;
+  accent-color: #08695e;
+  margin: 0;
+}
+#pbl .pbl-now summary {
+  padding-block: 12px;
+  cursor: pointer;
+  font-weight: 600;
+}
+#pbl .pbl-now .pbl-heat {
+  padding: 0;
+  border: 0;
+}
+#pbl .pbl-heat div[role='region'] {
+  overflow: auto;
+  max-width: 100%;
+}
+#pbl .pbl-heat table {
+  width: max-content;
+  min-width: 0;
+  border-spacing: 3px;
+  font-size: 14px;
+}
+#pbl .pbl-heat th:first-child {
+  position: sticky;
+  left: 0;
+  background: #f5faf9;
+  text-align: left;
+  padding-right: 6px;
+}
+#pbl .pbl-heat td {
+  padding: 1px;
+}
+#pbl .pbl-heat .pbl-unobserved {
+  min-width: 46px;
+  background: #edf3f2;
+  text-align: center;
+  color: #516d6b;
+  border-radius: 4px;
+}
+#pbl .pbl-heat th {
+  white-space: nowrap;
+}
+/* Portal buttons otherwise override the data scale on installed course routes. */
+#pbl .pbl-heat button[data-level] {
+  display: block;
+  margin: 0;
+  padding: 0;
+  min-width: 46px;
+  min-height: 44px;
+  color: #153b38 !important;
+  background: #e8eeed !important;
+  border: 0;
+  font-variant-numeric: tabular-nums;
+}
+#pbl .pbl-heat button[data-level='1'] {
+  background: #d2efe9 !important;
+}
+#pbl .pbl-heat button[data-level='2'] {
+  background: #97d7c8 !important;
+}
+#pbl .pbl-heat button[data-level='3'] {
+  background: #65b4a6 !important;
+  color: #0a302e !important;
+}
+#pbl .pbl-heat button[data-level='4'] {
+  background: #176e65 !important;
+  color: white !important;
+}
+#pbl .pbl-heat button[data-level='5'] {
+  background: #074e49 !important;
+  color: white !important;
+}
+#pbl .pbl-heat button:focus-visible {
+  outline: 3px solid #9c4705;
+  outline-offset: -3px;
+}
+#pbl .pbl-heat output {
+  display: block;
+  line-height: 1.7;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 520px) {
+  #pbl .pbl-now,
+  #pbl .pbl-heat {
+    padding: 8px;
+  }
+  #pbl .pbl-now fieldset {
+    width: 100%;
+    justify-content: space-between;
+  }
+}
+
+#pbl .pbl-heat button[data-metric='difficulty'] {
+  &[data-level='1'] {
+    background: #fef3d8 !important;
+  }
+  &[data-level='2'] {
+    background: #ffe0a6 !important;
+  }
+  &[data-level='3'] {
+    background: #ffbe6c !important;
+  }
+  &[data-level='4'] {
+    background: #a55408 !important;
+  }
+  &[data-level='5'] {
+    background: #753702 !important;
+  }
+}

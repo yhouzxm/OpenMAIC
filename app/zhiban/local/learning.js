@@ -248,12 +248,15 @@ const fileMime = (name) => attachmentMimeByExtension[name.split('.').pop().toLow
         const headers = { 'x-zhiban-request': 'identity-v1' };
         try {
           if (command) {
-            const csrf = await fetch('/api/zhiban/identity/csrf', {
-              headers,
-              credentials: 'same-origin',
-              cache: 'no-store',
-              signal: c.signal,
-            });
+            const csrf = await (window.zhibanMemberPresentation?.read || fetch)(
+              '/api/zhiban/identity/csrf',
+              {
+                headers,
+                credentials: 'same-origin',
+                cache: 'no-store',
+                signal: c.signal,
+              },
+            );
             if (!csrf.ok)
               throw Object.assign(new Error('登录已失效，请重新登录。'), {
                 definitive: csrf.status >= 400 && csrf.status < 500,
@@ -270,7 +273,7 @@ const fileMime = (name) => attachmentMimeByExtension[name.split('.').pop().toLow
                 : filters,
             ).filter(([, v]) => v !== null && v !== undefined && v !== ''),
           );
-          const r = await fetch(
+          const r = await (command ? fetch : window.zhibanMemberPresentation?.read || fetch)(
             `/api/zhiban/learning/${tenant}/offerings/${offering.id}${kind ? '/' + kind : ''}${params.size ? '?' + params : ''}`,
             {
               method: command ? 'POST' : 'GET',
@@ -1038,7 +1041,7 @@ const fileMime = (name) => attachmentMimeByExtension[name.split('.').pop().toLow
                   );
                 history.append(editor);
                 const answer = el('textarea');
-                answer.rows = focusLink() ? 4 : 6;
+                answer.rows = 6;
                 answer.maxLength = 4000;
                 answer.value = t.draft;
                 answer.setAttribute('aria-label', `尝试 ${t.attempt_no} 作答`);
@@ -1341,7 +1344,7 @@ const fileMime = (name) => attachmentMimeByExtension[name.split('.').pop().toLow
         if (a.status === 'PUBLISHED') {
           const ac = new AbortController();
           owners.add(() => ac.abort());
-          fetch(
+          (window.zhibanMemberPresentation?.read || fetch)(
             `/api/zhiban/autograde/${tenant}/offerings/${offering.id}?mode=${teacher ? 'TEACHER' : 'STUDENT'}&activity=${a.id}`,
             {
               headers: { 'x-zhiban-request': 'identity-v1' },
@@ -1384,6 +1387,7 @@ const fileMime = (name) => attachmentMimeByExtension[name.split('.').pop().toLow
             );
           }
         }
+        const actions = el('div', undefined, 'student-activity-tools');
         const help = () => {
           if (
             teacher ||
@@ -1400,7 +1404,20 @@ const fileMime = (name) => attachmentMimeByExtension[name.split('.').pop().toLow
               id: a.id,
               version: a.published_version,
             });
-          card.append(open);
+          card.append(actions);
+          actions.append(open);
+          if (window.zhibanWorkspace.activityMoment) {
+            const checkIn = el('button', '即时自评', 'button secondary');
+            checkIn.type = 'button';
+            checkIn.onclick = () =>
+              window.zhibanWorkspace.activityMoment(tenant, {
+                offering_id: offering.id,
+                id: a.id,
+                version: a.published_version,
+                title: a.title,
+              });
+            actions.append(checkIn);
+          }
         };
         if (a.activity_type === 'QUIZ') {
           help();
@@ -1494,7 +1511,7 @@ const fileMime = (name) => attachmentMimeByExtension[name.split('.').pop().toLow
           const previous = Number(a.latest_attempt_no),
             active = a.has_active_attempt;
           if (previous > 0 && !(focusLink() && active))
-            card.append(
+            (actions.parentNode ? actions : card).append(
               button(active ? '继续未完成作答' : '查看已交作品', () => {
                 focusActivity = a.id;
                 if (studentCoursework)

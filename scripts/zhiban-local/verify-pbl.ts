@@ -104,6 +104,7 @@ export async function verifyPbl(input: Input) {
   let project: Row, group: Row, firstSubmission: Row;
   try {
     const tp = await pageFor(teacher, 'teacher');
+    await tp.locator('.project-editor > summary').click();
     await tp.getByText('导入已有项目设计', { exact: true }).click();
     const imported = projectExample();
     imported.submissions = [{ content: 'not a group submission' }];
@@ -116,6 +117,7 @@ export async function verifyPbl(input: Input) {
     assert.deepEqual((await read('?project=' + project.id)).project.design.submissions, []);
     assert.equal((await http(base + '?project=' + project.id, student)).status, 404);
     await tp.getByRole('button', { name: '发布项目版本', exact: true }).click();
+    await tp.locator('.group-editor > summary').click();
     await expect(tp.getByRole('button', { name: '建立小组', exact: true })).toBeVisible();
     await settled(tp);
     await tp.getByLabel('小组名称', { exact: true }).fill('节能协作一组');

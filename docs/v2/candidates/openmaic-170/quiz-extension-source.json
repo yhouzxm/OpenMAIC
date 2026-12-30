@@ -1,0 +1,23 @@
+{
+  "evidenceOrigin": "LOCAL",
+  "githubActions": false,
+  "status": "SOURCE_CANDIDATE",
+  "officialSha": "a9f1023e2680259401fa2202938f0e43353941ea",
+  "extensionVersion": "0.3.0",
+  "scope": "QUIZ_EXTENSION_REBASED_ON_OPENMAIC_1_7_0",
+  "files": {
+    "packages/@openmaic/dsl/package.json": "8bd1266b6fe8c1f83024b36bc9844150020d0df9cc8934352e99aed2d8036da1",
+    "packages/@openmaic/dsl/src/quiz.ts": "a65cbd5a240d16d434de3e011d1098834b6a105c8b97e850ea230cd0a0644721",
+    "packages/@openmaic/editor/package.json": "654e9ffc17947903abd804753f8780a2d28a2d1cb364205011cfb664731ee408",
+    "packages/@openmaic/editor/rollup.config.js": "23cece0e32b2e3a5f33b107fd6e175ffb45fb7b8795b043ebc369c0dd5078d19",
+    "packages/@openmaic/editor/src/quiz/QuestionCard.tsx": "72e44478f2b93fdf1fcd0a31be3555ca5709bc20798f0340e754442aea887124",
+    "packages/@openmaic/editor/src/quiz/context.tsx": "bc64460b8385de58fd0921b71d866923c2c333c69006d273e4d1dcff654c1db1",
+    "packages/@openmaic/editor/src/quiz/index.tsx": "4e8c5dcb2dd4e0ca4812ba9b1a42d64758f2548765502e9c6ab3667157704863",
+    "packages/@openmaic/editor/src/quiz/ops.ts": "186101015ec8fe1185bdb913db69bc69d384fc769dfc1ea0cc10f7142560f7d6",
+    "packages/@openmaic/renderer/package.json": "ba6b0ac3e5418435029ff3c4902de297cf78bf17825e3d20a92c6a36db032fa8",
+    "packages/@openmaic/renderer/rollup.config.js": "71f81dcec9d3372db1f65080d1bc10535afbe06094f77e8e8af917af8995513d",
+    "packages/@openmaic/renderer/src/quiz/index.tsx": "8290e3a4d38959ab630f58a5f9cb84d2769904d243db85bf51ddd682c7e3a690",
+    "packages/@openmaic/renderer/src/quiz/math-text.ts": "fd46ba274b30dfb09b0ed13fbfeffa9e927a83e461603eeea1a6a5746ef69c64",
+    "packages/@openmaic/renderer/src/quiz/presentation.tsx": "7d0b58b29ca10b48771553ff519f79ba6a158e9d9b2c9bdb415ebe30a29f9f08"
+  }
+}

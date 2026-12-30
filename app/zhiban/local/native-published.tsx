@@ -41,6 +41,18 @@ async function read() {
     const data = await r.json();
     if (!live) return;
     if (!embedded && !isDraft) {
+      const entry = document.getElementById('native-ai') as HTMLAnchorElement;
+      const syncScene = () => {
+        const url = new URL(entry.href);
+        const page = /^#scene-([1-9]\d*)$/.exec(location.hash);
+        const id = page && data.manifest.scenes[Number(page[1]) - 1]?.id;
+        if (typeof id === 'string' && id) url.searchParams.set('scene', id);
+        else url.searchParams.delete('scene');
+        entry.href = url.href;
+      };
+      entry.onclick = syncScene;
+      entry.onpointerdown = syncScene;
+      syncScene();
       const permission = await fetch(`/api/zhiban/authoring/${tenant}/offerings/${offering}`, {
         headers: { 'x-zhiban-request': 'identity-v1' },
         cache: 'no-store',

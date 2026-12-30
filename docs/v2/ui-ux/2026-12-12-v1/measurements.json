@@ -1,0 +1,562 @@
+{
+  "browser": "Chromium 149.0.7827.55",
+  "playwright": "1.61.0",
+  "captures": [
+    {
+      "stage": "before",
+      "page": "login",
+      "width": 1440,
+      "height": 900,
+      "overflow": 0,
+      "path": "screenshots/login-before-1440.png",
+      "sha256": "364944487b1f5e9c47bfc6d40b08ba181578768631719680cf6ff1a333005eab"
+    },
+    {
+      "stage": "before",
+      "page": "login",
+      "width": 375,
+      "height": 812,
+      "overflow": 0,
+      "shortControlCount": 1,
+      "path": "screenshots/login-before-375.png",
+      "sha256": "50d100e983b31ad50f0cd7dfca1b7bc252d749c67be0a22d37a3f4827df953ae"
+    },
+    {
+      "stage": "before",
+      "page": "teacher",
+      "width": 1440,
+      "height": 900,
+      "overflow": 0,
+      "path": "screenshots/teacher-before-1440.png",
+      "sha256": "30590cba30b1e1e12e01b99c309101d5353096c165e272ab6766d11966c31509"
+    },
+    {
+      "stage": "before",
+      "page": "teacher",
+      "width": 375,
+      "height": 812,
+      "overflow": 0,
+      "shortControlCount": 5,
+      "path": "screenshots/teacher-before-375.png",
+      "sha256": "774d74c0e2213377a512a1faed349be0853fd76fc2298eeeccf957aca8c672cc"
+    },
+    {
+      "stage": "before",
+      "page": "queue",
+      "width": 1440,
+      "height": 900,
+      "overflow": 0,
+      "path": "screenshots/queue-before-1440.png",
+      "sha256": "794338f996823bc55acb461a428b004f6aaee8b32c6e8ddf3f6e1e55cdcb7b80"
+    },
+    {
+      "stage": "before",
+      "page": "queue",
+      "width": 375,
+      "height": 812,
+      "overflow": 0,
+      "shortControlCount": 3,
+      "path": "screenshots/queue-before-375.png",
+      "sha256": "795a0176fa8d65199a4d072dbee793d803310bfd2bcba1f544916693d86bb9b7"
+    },
+    {
+      "stage": "before",
+      "page": "grades",
+      "width": 1440,
+      "height": 900,
+      "overflow": 0,
+      "path": "screenshots/grades-before-1440.png",
+      "sha256": "5a906f3e7eb23c6da403ff61aa28f84d465cdcb1aae6ce7151936dfbb4163044"
+    },
+    {
+      "stage": "before",
+      "page": "grades",
+      "width": 375,
+      "height": 812,
+      "overflow": 0,
+      "shortControlCount": 3,
+      "path": "screenshots/grades-before-375.png",
+      "sha256": "42a5bb1b203fd005740c77b34c10ae2fa92996883bb7cfc87a6c501232094f9c"
+    },
+    {
+      "stage": "before",
+      "page": "student",
+      "width": 1440,
+      "height": 900,
+      "overflow": 0,
+      "path": "screenshots/student-before-1440.png",
+      "sha256": "006828e7db8cba4c2e2c8e515a274404ee30dd03aa69e9cda1d1cc9d9e7190d0"
+    },
+    {
+      "stage": "before",
+      "page": "student",
+      "width": 375,
+      "height": 812,
+      "overflow": 0,
+      "shortControlCount": 7,
+      "path": "screenshots/student-before-375.png",
+      "sha256": "998035a491f36f3c55b7399f578910a5cf3f3c0ab45127100eaa3823698eda78"
+    },
+    {
+      "stage": "before",
+      "page": "chapter",
+      "width": 1440,
+      "height": 900,
+      "overflow": 0,
+      "path": "screenshots/chapter-before-1440.png",
+      "sha256": "7f20f6282688628cb63caa8649c7ece81caa49d678dfcff4433093acb20c2142"
+    },
+    {
+      "stage": "before",
+      "page": "chapter",
+      "width": 375,
+      "height": 812,
+      "overflow": 0,
+      "shortControlCount": 3,
+      "path": "screenshots/chapter-before-375.png",
+      "sha256": "d837bc514e03c9685decd3d2394a466a8e4d9d888ff5797fb127790565d51fd6"
+    },
+    {
+      "stage": "before",
+      "page": "reader",
+      "width": 1440,
+      "height": 900,
+      "overflow": 0,
+      "path": "screenshots/reader-before-1440.png",
+      "sha256": "1104473df66b86439fd4173ad54edf4143444088ea1c1948f3be7a5a27133b80"
+    },
+    {
+      "stage": "before",
+      "page": "reader",
+      "width": 375,
+      "height": 812,
+      "overflow": 0,
+      "shortControlCount": 5,
+      "path": "screenshots/reader-before-375.png",
+      "sha256": "3186cd3fee5bfd38a47b3cd1b66d5b974124253ec636c586aef0bfbf0e35f5e5"
+    },
+    {
+      "stage": "before",
+      "page": "admin",
+      "width": 1440,
+      "height": 900,
+      "overflow": 0,
+      "path": "screenshots/admin-before-1440.png",
+      "sha256": "fda1ef378ffa6d33300df6c785e7a0da25ff6e0bfcc92e69c64d023057275ab8"
+    },
+    {
+      "stage": "before",
+      "page": "admin",
+      "width": 375,
+      "height": 812,
+      "overflow": 0,
+      "shortControlCount": 4,
+      "path": "screenshots/admin-before-375.png",
+      "sha256": "ed6d38648d45fa4a7ae7156e1487b56e884a9eaec47b079939f9fdcc64718fb6"
+    },
+    {
+      "stage": "before",
+      "page": "classes",
+      "width": 1440,
+      "height": 900,
+      "overflow": 0,
+      "path": "screenshots/classes-before-1440.png",
+      "sha256": "d7eebe04f54f471898fca0de6a594267821b308c7bc354a857ef156c605cd459"
+    },
+    {
+      "stage": "before",
+      "page": "classes",
+      "width": 375,
+      "height": 812,
+      "overflow": 0,
+      "shortControlCount": 8,
+      "path": "screenshots/classes-before-375.png",
+      "sha256": "9a0073f20b96c1c8b77b6fff93ade3817acf7d01a3cc7bef0691b9cf7f498400"
+    },
+    {
+      "stage": "after",
+      "page": "login",
+      "width": 1440,
+      "height": 900,
+      "overflow": 0,
+      "path": "screenshots/login-after-1440.png",
+      "sha256": "9bdd7f4135207c07763b72472d36941c0996da448606ebf4c62212e6b09ebbe7"
+    },
+    {
+      "stage": "after",
+      "page": "login",
+      "width": 375,
+      "height": 812,
+      "overflow": 0,
+      "shortControlCount": 0,
+      "path": "screenshots/login-after-375.png",
+      "sha256": "ed079ece46e3c0a53d0609fc4fa7e0e8e076c80e0b91b7d607483a09f00fab1d"
+    },
+    {
+      "stage": "after",
+      "page": "login",
+      "width": 1366,
+      "height": 768,
+      "overflow": 0
+    },
+    {
+      "stage": "after",
+      "page": "login",
+      "width": 768,
+      "height": 1024,
+      "overflow": 0,
+      "shortControlCount": 0
+    },
+    {
+      "stage": "after",
+      "page": "login",
+      "width": 1920,
+      "height": 1080,
+      "overflow": 0
+    },
+    {
+      "stage": "after",
+      "page": "teacher",
+      "width": 1440,
+      "height": 900,
+      "overflow": 0,
+      "path": "screenshots/teacher-after-1440.png",
+      "sha256": "aef77bfd5a8ea565aed46e242a0108c614ff420c8b6d938711d35bd613aa20e5"
+    },
+    {
+      "stage": "after",
+      "page": "teacher",
+      "width": 375,
+      "height": 812,
+      "overflow": 0,
+      "shortControlCount": 0,
+      "path": "screenshots/teacher-after-375.png",
+      "sha256": "e4bfd625a4003621dc0561c233e6039ebe2cee94b32c387e316f01712427cfb6"
+    },
+    {
+      "stage": "after",
+      "page": "teacher",
+      "width": 1366,
+      "height": 768,
+      "overflow": 0
+    },
+    {
+      "stage": "after",
+      "page": "teacher",
+      "width": 768,
+      "height": 1024,
+      "overflow": 0,
+      "shortControlCount": 0
+    },
+    {
+      "stage": "after",
+      "page": "teacher",
+      "width": 1920,
+      "height": 1080,
+      "overflow": 0
+    },
+    {
+      "stage": "after",
+      "page": "queue",
+      "width": 1440,
+      "height": 900,
+      "overflow": 0,
+      "path": "screenshots/queue-after-1440.png",
+      "sha256": "1cef18f19e461c1b51feb63b9c9ccd88642665c54089ad98b0409afa34261b47"
+    },
+    {
+      "stage": "after",
+      "page": "queue",
+      "width": 375,
+      "height": 812,
+      "overflow": 0,
+      "shortControlCount": 0,
+      "path": "screenshots/queue-after-375.png",
+      "sha256": "97711e5eac729c290719ce2b78f8509f12e41a8dbc34fcf2daa97c4b720055b3"
+    },
+    {
+      "stage": "after",
+      "page": "queue",
+      "width": 1366,
+      "height": 768,
+      "overflow": 0
+    },
+    {
+      "stage": "after",
+      "page": "queue",
+      "width": 768,
+      "height": 1024,
+      "overflow": 0,
+      "shortControlCount": 0
+    },
+    {
+      "stage": "after",
+      "page": "queue",
+      "width": 1920,
+      "height": 1080,
+      "overflow": 0
+    },
+    {
+      "stage": "after",
+      "page": "grades",
+      "width": 1440,
+      "height": 900,
+      "overflow": 0,
+      "path": "screenshots/grades-after-1440.png",
+      "sha256": "46a0462c9f790e44613f3db362291c851af9be8334fd99a67936268032190e53"
+    },
+    {
+      "stage": "after",
+      "page": "grades",
+      "width": 375,
+      "height": 812,
+      "overflow": 0,
+      "shortControlCount": 0,
+      "path": "screenshots/grades-after-375.png",
+      "sha256": "e34510f51949094fd94727e2c908b153b024b0c062bcf33b4719c3e81f4303d6"
+    },
+    {
+      "stage": "after",
+      "page": "grades",
+      "width": 1366,
+      "height": 768,
+      "overflow": 0
+    },
+    {
+      "stage": "after",
+      "page": "grades",
+      "width": 768,
+      "height": 1024,
+      "overflow": 0,
+      "shortControlCount": 0
+    },
+    {
+      "stage": "after",
+      "page": "grades",
+      "width": 1920,
+      "height": 1080,
+      "overflow": 0
+    },
+    {
+      "stage": "after",
+      "page": "student",
+      "width": 1440,
+      "height": 900,
+      "overflow": 0,
+      "path": "screenshots/student-after-1440.png",
+      "sha256": "4bb7f839f571191d6fff928a5255f9e556bf0d9ac043f389ab81b323babfcc9f"
+    },
+    {
+      "stage": "after",
+      "page": "student",
+      "width": 375,
+      "height": 812,
+      "overflow": 0,
+      "shortControlCount": 0,
+      "path": "screenshots/student-after-375.png",
+      "sha256": "a7f2f8deb83b4a11331a816fa4c8293c8645051d27f4a8d27000d2b61b57a65e"
+    },
+    {
+      "stage": "after",
+      "page": "student",
+      "width": 1366,
+      "height": 768,
+      "overflow": 0
+    },
+    {
+      "stage": "after",
+      "page": "student",
+      "width": 768,
+      "height": 1024,
+      "overflow": 0,
+      "shortControlCount": 0
+    },
+    {
+      "stage": "after",
+      "page": "student",
+      "width": 1920,
+      "height": 1080,
+      "overflow": 0
+    },
+    {
+      "stage": "after",
+      "page": "chapter",
+      "width": 1440,
+      "height": 900,
+      "overflow": 0,
+      "path": "screenshots/chapter-after-1440.png",
+      "sha256": "efa31d915a489d9de381a1b877c3301cdc49c70e6c5e0cd94963ba491d06b49d"
+    },
+    {
+      "stage": "after",
+      "page": "chapter",
+      "width": 375,
+      "height": 812,
+      "overflow": 0,
+      "shortControlCount": 0,
+      "path": "screenshots/chapter-after-375.png",
+      "sha256": "0e6681630e06e07a43947ae2abcd9208bdc029dbde8317810957ea189128efe4"
+    },
+    {
+      "stage": "after",
+      "page": "chapter",
+      "width": 1366,
+      "height": 768,
+      "overflow": 0
+    },
+    {
+      "stage": "after",
+      "page": "chapter",
+      "width": 768,
+      "height": 1024,
+      "overflow": 0,
+      "shortControlCount": 0
+    },
+    {
+      "stage": "after",
+      "page": "chapter",
+      "width": 1920,
+      "height": 1080,
+      "overflow": 0
+    },
+    {
+      "stage": "after",
+      "page": "reader",
+      "width": 1440,
+      "height": 900,
+      "overflow": 0,
+      "path": "screenshots/reader-after-1440.png",
+      "sha256": "09ab308ad67ce3d1435fc3abc9ba0ce663cf99c6bb1b288f1608a04f5ce99fb7"
+    },
+    {
+      "stage": "after",
+      "page": "reader",
+      "width": 375,
+      "height": 812,
+      "overflow": 0,
+      "shortControlCount": 0,
+      "path": "screenshots/reader-after-375.png",
+      "sha256": "f3dce25614777562e11da06253263723ee0d5383f0f55c5558059a3cc98a87e8"
+    },
+    {
+      "stage": "after",
+      "page": "reader",
+      "width": 1366,
+      "height": 768,
+      "overflow": 0
+    },
+    {
+      "stage": "after",
+      "page": "reader",
+      "width": 768,
+      "height": 1024,
+      "overflow": 0,
+      "shortControlCount": 0
+    },
+    {
+      "stage": "after",
+      "page": "reader",
+      "width": 1920,
+      "height": 1080,
+      "overflow": 0
+    },
+    {
+      "stage": "after",
+      "page": "admin",
+      "width": 1440,
+      "height": 900,
+      "overflow": 0,
+      "path": "screenshots/admin-after-1440.png",
+      "sha256": "19c4e397c0cb22ce10521a0651568e7702caf07f6047822e9a3bbe1010901d48"
+    },
+    {
+      "stage": "after",
+      "page": "admin",
+      "width": 375,
+      "height": 812,
+      "overflow": 0,
+      "shortControlCount": 0,
+      "path": "screenshots/admin-after-375.png",
+      "sha256": "b2fb07a36a1304ffa25a00e266930a87c069cea1481f9defebd08ad947c074e6"
+    },
+    {
+      "stage": "after",
+      "page": "admin",
+      "width": 1366,
+      "height": 768,
+      "overflow": 0
+    },
+    {
+      "stage": "after",
+      "page": "admin",
+      "width": 768,
+      "height": 1024,
+      "overflow": 0,
+      "shortControlCount": 0
+    },
+    {
+      "stage": "after",
+      "page": "admin",
+      "width": 1920,
+      "height": 1080,
+      "overflow": 0
+    },
+    {
+      "stage": "after",
+      "page": "classes",
+      "width": 1440,
+      "height": 900,
+      "overflow": 0,
+      "path": "screenshots/classes-after-1440.png",
+      "sha256": "31db36a4ff158f2ed604f70f85084f9bd67f06c3f0beb589f988ef7844a4cd2c"
+    },
+    {
+      "stage": "after",
+      "page": "classes",
+      "width": 375,
+      "height": 812,
+      "overflow": 0,
+      "shortControlCount": 0,
+      "path": "screenshots/classes-after-375.png",
+      "sha256": "9e7ace48a3c3d79672eb4755fec2d169f653671ede20067eda4f95f95b3b65a8"
+    },
+    {
+      "stage": "after",
+      "page": "classes",
+      "width": 1366,
+      "height": 768,
+      "overflow": 0
+    },
+    {
+      "stage": "after",
+      "page": "classes",
+      "width": 768,
+      "height": 1024,
+      "overflow": 0,
+      "shortControlCount": 0
+    },
+    {
+      "stage": "after",
+      "page": "classes",
+      "width": 1920,
+      "height": 1080,
+      "overflow": 0
+    }
+  ],
+  "interactions": [
+    "教师登录",
+    "待评分直达和首屏操作",
+    "展开筛选、刷新、打开评分、返回",
+    "已发布成绩与旧入口",
+    "密码显隐",
+    "学生登录",
+    "键盘折叠和恢复侧栏",
+    "手机菜单和 Escape",
+    "空搜索与重新查找",
+    "学生无编辑与备课、讲义上下节、移动目录和返回",
+    "学生不能打开教师评分",
+    "机构管理员登录",
+    "教学班按需查询与安排教师弹窗",
+    "新建教学班弹窗可取消"
+  ]
+}

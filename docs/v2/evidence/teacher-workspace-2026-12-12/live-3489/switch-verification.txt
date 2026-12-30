@@ -1,0 +1,13 @@
+pg-data.tar.gz: OK
+instance-data.tar.gz: OK
+private-material.tar.gz: OK
+material-index.json: OK
+manifest.json: OK
+runtime.json: OK
+RECEIPT.json: OK
+INSTALLATION.json: OK
+Running as unit: zhiban-lan-postgres.service; invocation ID: c0ab2521c2e048b281ffbd4a3e50bda9
+Running as unit: zhiban-lan-network-host.service; invocation ID: eb52aa6c9e534b67b85b017e68ed66f5
+Running as unit: zhiban-lan-nginx.service; invocation ID: 29ef8f86c9024cd09d1b0fa5919580b9
+{"status":"VERIFIED","instanceId":"01a1d831-4482-718c-9152-c8c0006c8428","origin":"http://192.168.0.103:3489","profilePin":"11836ffbfb008b45b63a2abd0291313194af4e687756dc3f8101cebc42f46bd9"}
+TEACHER_WORKSPACE_3489_ACTIVE

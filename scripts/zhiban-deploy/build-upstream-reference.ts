@@ -18,7 +18,7 @@ import { jointClassroomProfile } from '../zhiban-local/joint-classroom-receipt';
 import { teacherRelationshipPublicProfile } from '../../lib/zhiban/infrastructure/teaching/postgres/relationships';
 import { provisionNative } from '../../lib/zhiban/infrastructure/openmaic/provision';
 import { catalogFingerprint } from '../../lib/zhiban/infrastructure/openmaic/catalog';
-import { official } from '../../lib/zhiban/infrastructure/openmaic/catalog';
+import { official160 as official } from '../../lib/zhiban/infrastructure/openmaic/catalog';
 import * as m0 from '../zhiban-local/autograde';
 import * as m1 from '../zhiban-local/attainment';
 import * as m2 from '../zhiban-local/ema';

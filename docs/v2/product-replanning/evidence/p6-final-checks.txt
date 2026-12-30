@@ -1,0 +1,104 @@
+2026-12-23 • synthetic only
+[PG18 PRIOR]
+PASS disabled role fallback on all routes
+PASS teacher browser design + publication, fixed source, model off and human fallback
+PASS absence relief, denied peer, stale reference refused, voluntary replacement without confirmation
+PASS concurrent claim, replay, objection, supplement, mobile handover, no proxy confirmation
+PASS mobile schedule, evidence amendment, comparison, teacher selection and withdrawn thread
+PASS independent study, refusal, concurrent correction, teacher suggestion, decline and mobile adoption
+Single AI null 2445
+Guidance attempt [ 'SUBJECT:AI::11075', 'COACH:AI::1929' ]
+Guidance SUBJECT AI glm-5.3 2445 1 false
+Guidance SUBJECT AI glm-5.3 11075 1 false
+Guidance COACH AI glm-5.3 1929 1 true
+ROUTE CONCEPT [["SUBJECT","AI","glm-5.3",11075,1,false,null,null],["COACH","AI","glm-5.3",1929,1,true,null,null]]
+SYNTHETIC CONCEPT SUBJECT "方法名为青藤核对法，关键比较条件是时间与仪表编号一致，且只比较同一编号的两次读数。核对问题可写为：这两条读数的时间和仪表编号是否相同，能否作为同一仪表的前后两次读数直接比较？"
+SYNTHETIC CONCEPT COACH "青藤核对法下，模拟数据 18、22、18 中若中间一条来自不同仪表，就不能按同一仪表比较，不能直接判为传感器故障。自查追问：两次读数分别记录在哪个时间和仪表编号下，哪些是可观察的事实，哪些只是对故障原因的推测？"
+ROUTE DIRECTION [["PROJECT","AI","glm-5.3",1850,1,false,null,null],["SUBJECT","AI","glm-5.3",1887,1,true,null,null]]
+SYNTHETIC DIRECTION PROJECT "青藤核对法第一项要求是先核对时间和仪表编号。可检验的追问：若记录中时间或编号缺失，你回到原记录核对后能否判断两次读数是否来自同一仪表，从而验证该前提是否成立。"
+SYNTHETIC DIRECTION SUBJECT "青藤核对法要求先核对时间和仪表编号，只有编号相同才比较同一编号的两次读数，编号不同则不能按同一仪表比较。可核实的追问：若你查原记录后确认两条读数时间与编号一致，能否据此比较判断读数变化，再验证中间那条是否确属不同仪表。"
+ROUTE VERIFY [["COACH","AI","glm-5.3",2465,1,false,null,null],["REVIEW","AI","glm-5.3",1660,1,true,null,null]]
+SYNTHETIC VERIFY COACH "讲义可核对的依据是：同一仪表编号的两次读数才可比较，若中间记录编号不同则不能据此判断故障。可选练习：假设把中间记录换成同一编号（其余不变），用模拟数据 18、22、18 分栏写下观察事实与可证伪推测，观察栏只写“同一编号三次读数为 18、22、18”，推测栏另写“可能是传感器故障”并留一个反例待核。"
+SYNTHETIC VERIFY REVIEW "原文条件：青藤核对法要求先核对时间和仪表编号，再比较同一编号的两次读数。自查问句：是否已核对每条读数的时间和仪表编号，并只比较同一编号的两次读数？"
+ROUTE QUALITY [["REVIEW","AI","glm-5.3",2035,1,false,null,null],["COACH","AI","glm-5.3",2534,1,true,null,null]]
+SYNTHETIC QUALITY REVIEW "依据可核对：讲义要求先核对时间和仪表编号，再比较同一编号的两次读数。可改为自查问句：提交前每条读数是否都已确认时间与仪表编号齐全，且比较仅在相同编号记录之间进行？建议练习：用自查问句逐项检查自己的记录表，凡编号或时间缺失处标注缺项。"
+SYNTHETIC QUALITY COACH "先原文可核对的依据：青藤核对法要求先核对时间和仪表编号，再比较同一编号的两次读数；模拟数据 18、22、18 中若中间一条来自不同仪表，不能直接判为传感器故障，应复核同一编号的记录并将观察事实和推测分栏。追问练习：对照反例，你的记录中中间那条 22 是否已确认仪表编号与另外两条相同，若编号不同，你打算复核哪几条同编号记录再下结论？"
+ROUTE TIME [["PLANNER","AI","glm-5.3",2144,1,false,null,null],["PROJECT","AI","glm-5.3",1788,1,true,null,null]]
+SYNTHETIC TIME PLANNER "依据原文，青藤核对法的第一步是先核对时间和仪表编号。练习：中断前请在记录里写下这条检查问题——本条读数的时间是什么，仪表编号是否与比较对象一致，若缺失请标注缺项，此为你的练习改编，不代表讲义规定。"
+SYNTHETIC TIME PROJECT "依据原文，下一步比较条件是只比较同一仪表编号的两次读数，编号不同则不能按同一仪表比较。练习小问题：恢复学习时可在记录中自查——待比较的两次读数仪表编号是否一致，不一致时先复核同一编号的记录再下判断。"
+ROUTE TEAM [["PEER","UNAVAILABLE",null,1497,1,false,"FILTERED","INSUFFICIENT_EVIDENCE"]]
+ROUTE HELP [["SUPPORT","AI","glm-5.3",1950,1,false,null,null],["PROJECT","AI","glm-5.3",1890,1,true,null,null]]
+SYNTHETIC HELP SUPPORT "第一步要先核对记录里的时间和仪表编号，只有同一编号的两次读数才能直接比较。可以问老师：我这份记录的仪表编号缺失，无法确认两次读数是否来自同一仪表，能否帮我核实它的来源？"
+SYNTHETIC HELP PROJECT "青藤核对法要求先核对时间与仪表编号，只有同一编号的两次读数才能比较。可检查原记录并自问：这两条读数的时间和仪表编号是否齐全且一致，能否视为同一仪表的两次记录？"
+BUDGET LIMIT
+CANCEL true 0
+PASS delayed transfer owner and early access denial
+PASS teacher support, two confirmations, evaluation and resubmission, revision contrast, private transfer
+PASS prior and subsequent work, review, independent observation, consent isolation, CSV, withdrawal and rejected replay
+PG18 exit 1
+[PG18 FINAL]
+PASS disabled role fallback on all routes
+PASS teacher browser design + publication, fixed source, model off and human fallback
+PASS absence relief, denied peer, stale reference refused, voluntary replacement without confirmation
+PASS concurrent claim, replay, objection, supplement, mobile handover, no proxy confirmation
+PASS mobile schedule, evidence amendment, comparison, teacher selection and withdrawn thread
+PASS independent study, refusal, concurrent correction, teacher suggestion, decline and mobile adoption
+Single AI null 2590
+Guidance attempt [ 'SUBJECT:AI::2593', 'COACH:AI::2094' ]
+Guidance SUBJECT AI glm-5.3 2590 1 false
+Guidance SUBJECT AI glm-5.3 2593 1 false
+Guidance COACH AI glm-5.3 2094 1 true
+ROUTE CONCEPT [["SUBJECT","AI","glm-5.3",2593,1,false,null,null],["COACH","AI","glm-5.3",2094,1,true,null,null]]
+SYNTHETIC CONCEPT SUBJECT "讲义中的方法是青藤核对法，关键比较条件是须先核对时间与仪表编号，且只比较同一编号仪表的两次读数。可把条件改写为核对问题：这条异常读数与比较对象是否来自同一编号仪表且时间齐全？"
+SYNTHETIC CONCEPT COACH "依据：讲义说若中间一条读数来自不同仪表，不能直接判为传感器故障。追问：我看到18、22、18三条数值变化，这是观察事实；说传感器故障是否只是推测？那两条读数是否同一编号且时间齐全？"
+ROUTE DIRECTION [["PROJECT","AI","glm-5.3",3117,1,false,null,null],["SUBJECT","AI","glm-5.3",2124,1,true,null,null]]
+SYNTHETIC DIRECTION PROJECT "青藤核对法的第一项核对要求是先核对时间和仪表编号。若假设时间或编号记录有缺失，你能用原记录检查的问题可以是：这份记录的缺项标注后，哪些编号仍可独立比对两次读数。"
+SYNTHETIC DIRECTION SUBJECT "讲义规定比较前须先核对时间和仪表编号，且编号不同不能按同一仪表比较。可把核实依据改写为：这两次读数是否来自同一仪表编号且时间完整，缺项标注后还能否直接比较？"
+ROUTE VERIFY [["COACH","AI","glm-5.3",2094,1,false,null,null],["REVIEW","AI","glm-5.3",1614,1,true,null,null]]
+SYNTHETIC VERIFY COACH "可核对依据：青藤核对法先核对时间和仪表编号，编号不同则不能按同一仪表比较。假设只改变条件：把中间读数 22 记在同一编号下，你可练习把左侧写观察事实，右侧写推测并设计可证伪假设，若复核发现编号缺失或不同，观察栏保留原样，推测栏需标注待核。"
+SYNTHETIC VERIFY REVIEW "青藤核对法要求先核对时间和仪表编号，编号不同则不能按同一仪表比较。自查：是否已核对了原文要求的时间和仪表编号这两个项目？"
+ROUTE QUALITY [["REVIEW","AI","glm-5.3",16486,1,false,null,null],["COACH","AI","glm-5.3",4808,1,true,null,null]]
+SYNTHETIC QUALITY REVIEW "青藤核对法要求先核对时间和仪表编号，再比较同一编号的两次读数。可改为自查问句：提交前我是否已逐条核对每条记录的时间和仪表编号，并确认两次读数确属同一编号后再比较？"
+SYNTHETIC QUALITY COACH "青藤核对法的原始步骤是先核对时间和仪表编号，再比较同一编号的两次读数。请追问：模拟数据中中间那条 22 的记录，其仪表编号与前后两条是否相同、是否需要复核同一编号的记录？"
+ROUTE TIME [["PLANNER","AI","glm-5.3",2069,1,false,null,null],["PROJECT","AI","glm-5.3",1766,1,true,null,null]]
+SYNTHETIC TIME PLANNER "青藤核对法第一步是先核对时间和仪表编号，你可在中断前记录：这条读数的时间是否完整、仪表编号是多少，缺失就标注缺项。建议做一个小练习：任选一条记录，写下「时间、编号、缺项」三栏并自行填写核对。"
+SYNTHETIC TIME PROJECT "青藤核对法下一步是比较同一编号的两次读数，若编号不同则不能按同一仪表比较。小问题：你恢复学习时找出同一仪表编号的两条记录，比较两次读数是否相同，并写下编号与两条读数值。"
+ROUTE TEAM [["PEER","AI","glm-5.3",1624,1,false,null,null],["SUPPORT","AI","glm-5.3",2526,1,true,null,null]]
+SYNTHETIC TEAM PEER "青藤核对法要求先核对时间和仪表编号，再比较同一编号的两次读数。可问同伴：这条 22 的记录与前后两条是否来自同一仪表编号？"
+SYNTHETIC TEAM SUPPORT "原文可核对的一条依据是：先核对时间和仪表编号，再比较同一编号的两次读数，缺项时先标注、疑问留存请教师核实来源。建议练习：用自己的话复述时间与编号这两步，再改写为一句如「老师，这条记录的时间缺失，我已标注缺项并异步核对，仍无法确认它能否与另一条按同一仪表比较，可以帮我看来源吗？」的问题。"
+ROUTE HELP [["SUPPORT","AI","glm-5.3",1838,1,false,null,null],["PROJECT","AI","glm-5.3",2233,1,true,null,null]]
+SYNTHETIC HELP SUPPORT "青藤核对法第一步要先核对读数的时间和仪表编号。若你的记录缺时间或缺编号，可以问老师：“这份读数缺时间或编号，标注缺项并异步核对后仍有疑问，能否帮我核实它的来源？”"
+SYNTHETIC HELP PROJECT "青藤核对法要求先核对时间和仪表编号，再比较同一编号的两次读数。可自查：这份原始记录的时间与仪表编号是否齐全，编号是否一致到可以直接比较两次读数？"
+BUDGET LIMIT
+CANCEL true 0
+PASS delayed transfer owner and early access denial
+PASS teacher support, two confirmations, evaluation and resubmission, revision contrast, private transfer
+PASS prior and subsequent work, review, independent observation, consent isolation, CSV, withdrawal and rejected replay
+PASS independent design draft, pinned group, source change, teacher revocation, enrollment withdrawal, class and tenant isolation
+PASS PBL handover, guided practice and transfer
+PG18 exit 0
+6a46b636be4c5b555b718391a99491245d1f52e367b7dcd0f3095450dd3a6c5a  lib/zhiban/domain/pbl/cooperation.ts
+60d686c1f392b3ec44f1deb13a08b007345a0a13cfbb1a0c312b7d4cdef8c916  lib/zhiban/application/tutor/service.ts
+966ac5cb42b4a27275b77eb4ded6e1e3ac0133a975eaa32e9cf8c16b79720953  scripts/zhiban-local/verify-pbl-cooperation.ts
+d9f602a28c59d96e9caf955b7d8ab8c178b8d14ae7493de78c40430e5e6230b0  tests/zhiban/pbl/cooperation.test.ts
+PASS PG16 teacher relief limited to active assignment, peer refusal, no identity projection to peers
+PASS PG16 contribution ownership, voluntary share, comparison, curation, withdrawal cascade and stale reply denial
+PASS PG16 simulated 24h boundary, private revisit, no duplicate
+PASS PG16 scoped handover to support, non-disclosure, self-report, no premature review, subsequent work and teacher review
+PASS PG16 scoped course author, group ownership, replay, CAS, handoff and accept, no proxy confirmation, withdrawal and tenant RLS
+pg16 exit 0
+PASS voluntary case selection, common criteria, independent attempt without calls 375
+PASS route preview, unchecked and dismissed share, explicit consent only 375
+PASS UI only: seven single-role and seven two-step cancellations followed by manual SAVE_WORK 375
+PASS voluntary case selection, common criteria, independent attempt without calls 1440
+PASS route preview, unchecked and dismissed share, explicit consent only 1440
+PASS UI only: seven single-role and seven two-step cancellations followed by manual SAVE_WORK 1440
+browser exit 0
+RUN  v4.1.8 /home/zxm/openmaic/zhiban
+ Test Files  11 passed (11)
+      Tests  54 passed (54)
+   Start at  20:26:19
+   Duration  7.05s (transform 3.42s, setup 1.18s, import 7.40s, tests 1.29s, environment 3ms)
+test exit 0
+lint exit 0
+ts exit 0

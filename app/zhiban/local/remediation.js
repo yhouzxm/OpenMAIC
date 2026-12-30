@@ -181,6 +181,10 @@
     };
   }
   function header(title) {
+    if (mode === 'TEACHER') {
+      root.append(el('h1', title === '补救计划' ? '补学计划' : '补学复核'));
+      return;
+    }
     root.append(
       el('h1', title),
       el(
@@ -193,7 +197,10 @@
   async function createForm(anchor, current) {
     const box = el('section', undefined, 'card');
     root.append(box);
-    box.append(el('h2', '制定补救计划'));
+    box.append(
+      el('h2', '制定补救计划'),
+      el('p', '补学不改变原截止时间、重交规则及尝试次数，完成补学不替代正式提交。', 'muted'),
+    );
     if (anchor.state !== 'OPEN') {
       box.append(el('p', '原跟进已结案，需重新打开后才能发布新计划。'));
       return;
@@ -319,11 +326,7 @@
     const current = reset();
     header(mode === 'TEACHER' ? '补救计划' : '我的巩固练习');
     if (mode === 'TEACHER') {
-      const a = el(
-        'a',
-        caseId ? '返回原跟进／发送站内提醒' : '从待跟进名单选择学生制定计划',
-        'button secondary',
-      );
+      const a = el('a', caseId ? '返回原跟进／发送站内提醒' : '选择待跟进学生', 'button secondary');
       a.href = href('analytics') + (caseId ? '#followup-case-' + caseId : '#followups');
       root.append(a);
     }
@@ -343,7 +346,10 @@
         ...(cursor ? { cursor } : {}),
       });
       if (current !== generation) return;
-      if (!data.rows.length) panel.append(el('p', '暂无补救计划。'));
+      if (!data.rows.length)
+        panel.append(
+          el('p', mode === 'TEACHER' ? '暂无补学计划。' : '暂无补救计划。', 'empty-state'),
+        );
       for (const p of data.rows) {
         const card = el('article', undefined, 'card');
         card.append(
@@ -357,24 +363,26 @@
         button('查看任务与效果', () => showDetail(p.id), card);
         panel.append(card);
       }
-      const prev = button(
-          '上一页计划',
-          () => {
-            page--;
-            void showList(cursors[page]);
-          },
-          panel,
-        ),
-        next = button(
-          '下一页计划',
-          () => {
-            cursors[++page] = data.next;
-            void showList(data.next);
-          },
-          panel,
-        );
-      prev.disabled = page === 0;
-      next.disabled = !data.next;
+      if (page || data.next) {
+        const prev = button(
+            '上一页计划',
+            () => {
+              page--;
+              void showList(cursors[page]);
+            },
+            panel,
+          ),
+          next = button(
+            '下一页计划',
+            () => {
+              cursors[++page] = data.next;
+              void showList(data.next);
+            },
+            panel,
+          );
+        prev.disabled = page === 0;
+        next.disabled = !data.next;
+      }
       button(
         '刷新计划列表',
         () => {
@@ -427,7 +435,7 @@
         ),
       );
       for (const task of data.tasks) {
-        const card = el('article', undefined, 'card');
+        const card = el('article', undefined, 'card plan-evidence');
         card.append(
           el(
             'h3',

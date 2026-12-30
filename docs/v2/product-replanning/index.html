@@ -733,8 +733,8 @@
             <p>15 项限定技术 MVP · 仅隔离验收</p>
           </div>
           <div class="lane">
-            <b>R7</b><strong>产品设计</strong>
-            <p>负责人确认高保真稿后推广</p>
+            <b>R7</b><strong>江南青 · 实施中</strong>
+            <p>131/135 项限定冻结 · 4 项外部待核</p>
           </div>
           <div class="lane">
             <b>R8</b><strong>运行与交付</strong>
@@ -749,9 +749,17 @@
           3489 部署本次增量。
         </p>
         <div class="docs" aria-label="隔离验收证据">
+          <a href="evidence/r63-final.md">同版七路与冻结复审</a>
+          <a href="evidence/r63-external.md">外部条件</a>
+          <a href="../ui-ux/r7-implementation/index.html">R7 业务页面实拍</a>
+          <a href="R7-IA.md">R7.1 信息架构</a>
+          <a href="evidence/r623-closeout.md">R6.2 四条业务闭环与 R6.3 冻结边界</a>
+          <a href="evidence/r63-assets.csv" download>逐项核对表 · 135 项及 F66</a>
           <a href="evidence/r16-closure.md">R1–R6 遗留与 R7 范围</a>
           <a href="evidence/r6-integration.md">R6 自主学习与成果 · 15 项</a>
           <a href="evidence/r5-integration.md">R5 学习恢复与复核 · 17 项</a>
+          <a href="evidence/r61-integration.md">R6.1 教学融合 · 隔离验收</a>
+          <a href="evidence/r41-integration.md">R4.1 四阶段项目验收</a>
           <a href="evidence/r4-cooperation.md">R4 异步项目与贡献核对</a>
           <a href="evidence/r3-tutoring.md">R3 辅导与独立迁移</a>
           <a href="evidence/r2-teaching.md">R2 专项逐项验收</a>
@@ -13106,69 +13114,69 @@
                   '已有课堂角色和项目导师，v3 跨阶段指导缺课程验收。大工作量，高，试点每次最多两轮生成。沿用原域授权，按复用和改动量判断。',
               },
               delivery: {
-                existing: '已有课堂角色和项目导师，v3 跨阶段指导缺课程验收',
-                delta: '展示指导顺序，核对七种路径、上下文限制、调用预算、取消和双角色接续。',
-                technical: '[R4 证据](evidence/r4-cooperation.md#p6)',
-                live: '本次未部署',
-                pilot: '未验证',
-                effect: '未验证',
-                remaining:
-                  '同版 GLM-5.3 仅 VERIFY、QUALITY 两路完整通过。HELP 单独复验通过，SUPPORT 2300 ms、PROJECT 2268 ms，各一次 GLM-5.3 传输，固定来源一致，接续从缺项求助转到核查时间和仪表编号。退出 0。',
-                blocker: '同版七条路径与真实预算边界尚未全部通过',
-                next: '教师核对案例与任务适配度后，在可用预算内复验全部路径',
-                previousState: 'MVP_COMPLETE',
-                scopeStatus: 'PARTIAL',
-                verification: 'INTEGRATION_VERIFIED',
-                deployment: 'NOT_DEPLOYED',
-                teachingEffect: 'NOT_EVALUATED',
-                state: 'PARTIAL',
-                evidenceFile: 'evidence/r4-cooperation.md',
-                closeout: {
-                  original: '未完全确认',
-                  realModel:
-                    '同版 GLM-5.3 仅 VERIFY、QUALITY 两路完整通过。HELP 单独复验通过，SUPPORT 2300 ms、PROJECT 2268 ms，各一次 GLM-5.3 传输，固定来源一致，接续从缺项求助转到核查时间和仪表编号。退出 0。',
-                  note: '同版 GLM-5.3 仅 VERIFY、QUALITY 两路完整通过。HELP 单独复验通过，SUPPORT 2300 ms、PROJECT 2268 ms，各一次 GLM-5.3 传输，固定来源一致，接续从缺项求助转到核查时间和仪表编号。退出 0。',
-                  evidence: 'evidence/r16-checks.txt',
-                },
+                "existing": "已有课堂角色和项目导师，v3 跨阶段指导缺课程验收",
+                "delta": "展示指导顺序，核对七种路径、上下文限制、调用预算、取消和双角色接续。",
+                "technical": "[R4 证据](evidence/r4-cooperation.md#p6) · [R4.1 增量](evidence/r41-integration.md) · [同版复验](evidence/r63-final.md)",
+                "live": "本次未部署",
+                "pilot": "未验证",
+                "effect": "未验证",
+                "remaining": "教师专业复核、正式运行与教学成效另验",
+                "blocker": "无同版技术阻塞",
+                "next": "教师核对合成案例的指导内容及适用条件",
+                "previousState": "MVP_COMPLETE",
+                "scopeStatus": "FULL_COMPLETE",
+                "verification": "INTEGRATION_VERIFIED",
+                "deployment": "NOT_DEPLOYED",
+                "teachingEffect": "NOT_EVALUATED",
+                "state": "FULL_COMPLETE",
+                "evidenceFile": "evidence/r63-final.md",
+                "closeout": {
+                  "original": "限定技术范围通过",
+                  "realModel": "2026-12-23 同一 PG18 隔离运行，GLM-5.3 七路双角色全部通过，预算拦截、取消及撤权通过",
+                  "note": "首轮 TEAM 因依据不足安全停止。追加整轮独立验收，无自动重试。",
+                  "evidence": "evidence/p6-final-checks.txt"
+                }
               },
               acceptanceItems: [
                 {
-                  scope: '已有课堂角色和项目导师，v3 跨阶段指导缺课程验收',
-                  state: 'PLANNED',
-                  evidence: '沿用基线 G，限原验收范围',
+                  "scope": "已有课堂角色和项目导师，v3 跨阶段指导缺课程验收",
+                  "state": "PLANNED",
+                  "evidence": "沿用基线 G，限原验收范围"
                 },
                 {
-                  scope:
-                    '已有课堂角色和项目导师，v3 跨阶段指导缺课程验收。只传任务摘要，停掉一角色仍能手工完成',
-                  state: 'PLANNED',
+                  "scope": "已有课堂角色和项目导师，v3 跨阶段指导缺课程验收。只传任务摘要，停掉一角色仍能手工完成",
+                  "state": "PLANNED"
                 },
                 {
-                  scope: '固定资料的专业导师提示接续实践教练核查，保留单角色和人工路径',
-                  state: 'INTEGRATION_VERIFIED',
-                  evidence: 'evidence/project-cooperation.md',
+                  "scope": "固定资料的专业导师提示接续实践教练核查，保留单角色和人工路径",
+                  "state": "INTEGRATION_VERIFIED",
+                  "evidence": "evidence/project-cooperation.md"
                 },
                 {
-                  scope: '展示指导顺序，核对七种路径、上下文限制、调用预算、取消和双角色接续。',
-                  state: 'INTEGRATION_VERIFIED',
-                  evidence: 'evidence/r4-cooperation.md',
+                  "scope": "展示指导顺序，核对七种路径、上下文限制、调用预算、取消和双角色接续。",
+                  "state": "INTEGRATION_VERIFIED",
+                  "evidence": "evidence/r4-cooperation.md"
                 },
                 {
-                  scope: '七条真实双角色接续与逐角色中断后手工完成',
-                  state: 'PARTIAL',
-                  evidence: 'evidence/r4-closeout.txt',
+                  "scope": "七条真实双角色接续与逐角色中断后手工完成",
+                  "state": "PARTIAL",
+                  "evidence": "evidence/r4-closeout.txt"
                 },
                 {
-                  scope:
-                    '2026-12-17 VERIFY、TEAM 已完成真实接续。CONCEPT 通过。HELP 未通过。HELP 补充授权原文后首步通过，第二步未验。同版七路集成尚未通过，暂不结项，不进入 R5。',
-                  state: 'PARTIAL',
-                  evidence: 'evidence/r4-final.txt',
+                  "scope": "2026-12-17 VERIFY、TEAM 已完成真实接续。CONCEPT 通过。HELP 未通过。HELP 补充授权原文后首步通过，第二步未验。同版七路集成尚未通过，暂不结项，不进入 R5。",
+                  "state": "PARTIAL",
+                  "evidence": "evidence/r4-final.txt"
                 },
                 {
-                  scope:
-                    '2026-12-18 同版 GLM-5.3 仅 VERIFY、QUALITY 两路完整通过。HELP 单独复验通过，SUPPORT 2300 ms、PROJECT 2268 ms，各一次 GLM-5.3 传输，固定来源一致，接续从缺项求助转到核查时间和仪表编号。退出 0。',
-                  state: 'PARTIAL',
-                  evidence: 'evidence/r16-checks.txt',
+                  "scope": "2026-12-18 同版 GLM-5.3 仅 VERIFY、QUALITY 两路完整通过。HELP 单独复验通过，SUPPORT 2300 ms、PROJECT 2268 ms，各一次 GLM-5.3 传输，固定来源一致，接续从缺项求助转到核查时间和仪表编号。退出 0。",
+                  "state": "PARTIAL",
+                  "evidence": "evidence/r16-checks.txt"
                 },
+                {
+                  "scope": "2026-12-23 同一 PG18 隔离运行，GLM-5.3 七路双角色全部通过，预算拦截、取消及撤权通过",
+                  "state": "INTEGRATION_VERIFIED",
+                  "evidence": "evidence/p6-final-checks.txt"
+                }
               ],
             },
             {
@@ -18363,6 +18371,25 @@
             可行: { 复用: 25, 成熟: 20, 易实施: 20, 成本友好: 15, 制度: 10, 试点: 10 },
           },
           implementation: {
+            r63Review: {
+              "ledger": "evidence/r63-assets.csv",
+              "baseline": 135,
+              "scopedCandidates": 131,
+              "unfrozen": [
+                "F07",
+                "L9",
+                "F62",
+                "F65"
+              ],
+              "compatibilityOnly": [
+                "F66"
+              ],
+              "r7": "IA_ONLY",
+              "review": "evidence/r63-final.md",
+              "external": "evidence/r63-external.md",
+              "deployment": "NOT_DEPLOYED",
+              "teachingEffect": "NOT_EVALUATED"
+            },
             origin: 'isolated',
             live: false,
             teachingEffect: 'unverified',

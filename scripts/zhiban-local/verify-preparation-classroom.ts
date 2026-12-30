@@ -23,8 +23,10 @@ export async function verifyPreparationClassroom(
     await page.goto(
       `${origin}/zhiban/teacher/courses/${trial.courseId}/agents?space=${tenant}&offering=${trial.offeringId}`,
     );
+    await expect(page.locator('.lesson-model-note')).not.toBeEmpty();
+    await page.getByRole('button', { name: '新建备课任务', exact: true }).click();
     await expect(page.getByLabel('备课要求', { exact: true })).toBeVisible();
-    await expect(page.getByRole('list', { name: '备课流程' })).toBeVisible();
+    await expect(page.locator('.lesson-destination')).toContainText('保存到课程资源');
     const capability = await http(
       `/api/zhiban/content/${tenant}/offerings/${trial.offeringId}/ai`,
       actors[0],
@@ -48,7 +50,7 @@ export async function verifyPreparationClassroom(
     await page.screenshot({ path: directory + '/preparation-mobile.png', fullPage: true });
     await expect(page.getByRole('link', { name: /打开原生备课工作台/ })).toBeVisible();
     await expect(
-      page.getByText('尚未配置生成模型。仍可手工编辑讲义。', { exact: true }),
+      page.getByText('AI 生成暂不可用，可继续手工编辑。', { exact: true }),
     ).toBeVisible();
     // Manually authored fixture, never a claimed model-generated result.
     const base = `/api/zhiban/authoring/${tenant}/offerings/${trial.offeringId}`;

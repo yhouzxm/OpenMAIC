@@ -7069,7 +7069,7 @@
       "delivery": {
         "existing": "实课只证开通和分组",
         "delta": "核对固定版本、同班小组与跨班独立草稿，研究拒绝不影响交接。",
-        "technical": "[R4 证据](evidence/r4-cooperation.md#f57)",
+        "technical": "[R4 证据](evidence/r4-cooperation.md#f57) · [R4.1 增量](evidence/r41-integration.md)",
         "live": "本次未部署",
         "pilot": "未验证",
         "effect": "未验证",
@@ -7197,7 +7197,7 @@
       "delivery": {
         "existing": "全员确认存在等待风险",
         "delta": "复核共同编辑、双人确认、改稿重交、教师评价与修订对照。",
-        "technical": "[R4 证据](evidence/r4-cooperation.md#f58)",
+        "technical": "[R4 证据](evidence/r4-cooperation.md#f58) · [R4.1 增量](evidence/r41-integration.md)",
         "live": "本次未部署",
         "pilot": "未验证",
         "effect": "未验证",
@@ -11618,7 +11618,7 @@
       "delivery": {
         "existing": "实课已有表格核对；扩展脱敏岗位案例",
         "delta": "复用模拟传感器记录与仓储案例，无需提供企业资料。",
-        "technical": "[R4 证据](evidence/r4-cooperation.md#p1)",
+        "technical": "[R4 证据](evidence/r4-cooperation.md#p1) · [R4.1 增量](evidence/r41-integration.md)",
         "live": "本次未部署",
         "pilot": "未验证",
         "effect": "未验证",
@@ -11737,7 +11737,7 @@
       "delivery": {
         "existing": "能发布多个项目，缺等价选题说明",
         "delta": "基础、挑战、自拟情境共享目标和评价依据。",
-        "technical": "[R4 证据](evidence/r4-cooperation.md#p2)",
+        "technical": "[R4 证据](evidence/r4-cooperation.md#p2) · [R4.1 增量](evidence/r41-integration.md)",
         "live": "本次未部署",
         "pilot": "未验证",
         "effect": "未验证",
@@ -11856,7 +11856,7 @@
       "delivery": {
         "existing": "已有里程碑，缺渐退示例和挑战分支",
         "delta": "示例、分步、轻提示与独立尝试自由切换。",
-        "technical": "[R4 证据](evidence/r4-cooperation.md#p3)",
+        "technical": "[R4 证据](evidence/r4-cooperation.md#p3) · [R4.1 增量](evidence/r41-integration.md)",
         "live": "本次未部署",
         "pilot": "未验证",
         "effect": "未验证",
@@ -11977,7 +11977,7 @@
       "delivery": {
         "existing": "已有异步共同编辑，全员确认可能阻塞轮班者",
         "delta": "新增接班时间与替代安排，教师说明原因后释放当前认领，成员自愿接替。",
-        "technical": "[R4 证据](evidence/r4-cooperation.md#p4)",
+        "technical": "[R4 证据](evidence/r4-cooperation.md#p4) · [R4.1 增量](evidence/r41-integration.md)",
         "live": "本次未部署",
         "pilot": "未验证",
         "effect": "未验证",
@@ -12104,7 +12104,7 @@
       "delivery": {
         "existing": "有修订事件，缺个人贡献自述和纠错",
         "delta": "本人贡献更正关联原事件和作品版本，教师按成员筛选，学生可筛本人。",
-        "technical": "[R4 证据](evidence/r4-cooperation.md#p5)",
+        "technical": "[R4 证据](evidence/r4-cooperation.md#p5) · [R4.1 增量](evidence/r41-integration.md)",
         "live": "本次未部署",
         "pilot": "未验证",
         "effect": "未验证",
@@ -12225,25 +12225,25 @@
       "delivery": {
         "existing": "已有课堂角色和项目导师，v3 跨阶段指导缺课程验收",
         "delta": "展示指导顺序，核对七种路径、上下文限制、调用预算、取消和双角色接续。",
-        "technical": "[R4 证据](evidence/r4-cooperation.md#p6)",
+        "technical": "[R4 证据](evidence/r4-cooperation.md#p6) · [R4.1 增量](evidence/r41-integration.md) · [同版复验](evidence/r63-final.md)",
         "live": "本次未部署",
         "pilot": "未验证",
         "effect": "未验证",
-        "remaining": "同版 GLM-5.3 仅 VERIFY、QUALITY 两路完整通过。HELP 单独复验通过，SUPPORT 2300 ms、PROJECT 2268 ms，各一次 GLM-5.3 传输，固定来源一致，接续从缺项求助转到核查时间和仪表编号。退出 0。",
-        "blocker": "同版七条路径与真实预算边界尚未全部通过",
-        "next": "教师核对案例与任务适配度后，在可用预算内复验全部路径",
+        "remaining": "教师专业复核、正式运行与教学成效另验",
+        "blocker": "无同版技术阻塞",
+        "next": "教师核对合成案例的指导内容及适用条件",
         "previousState": "MVP_COMPLETE",
-        "scopeStatus": "PARTIAL",
+        "scopeStatus": "FULL_COMPLETE",
         "verification": "INTEGRATION_VERIFIED",
         "deployment": "NOT_DEPLOYED",
         "teachingEffect": "NOT_EVALUATED",
-        "state": "PARTIAL",
-        "evidenceFile": "evidence/r4-cooperation.md",
+        "state": "FULL_COMPLETE",
+        "evidenceFile": "evidence/r63-final.md",
         "closeout": {
-          "original": "未完全确认",
-          "realModel": "同版 GLM-5.3 仅 VERIFY、QUALITY 两路完整通过。HELP 单独复验通过，SUPPORT 2300 ms、PROJECT 2268 ms，各一次 GLM-5.3 传输，固定来源一致，接续从缺项求助转到核查时间和仪表编号。退出 0。",
-          "note": "同版 GLM-5.3 仅 VERIFY、QUALITY 两路完整通过。HELP 单独复验通过，SUPPORT 2300 ms、PROJECT 2268 ms，各一次 GLM-5.3 传输，固定来源一致，接续从缺项求助转到核查时间和仪表编号。退出 0。",
-          "evidence": "evidence/r16-checks.txt"
+          "original": "限定技术范围通过",
+          "realModel": "2026-12-23 同一 PG18 隔离运行，GLM-5.3 七路双角色全部通过，预算拦截、取消及撤权通过",
+          "note": "首轮 TEAM 因依据不足安全停止。追加整轮独立验收，无自动重试。",
+          "evidence": "evidence/p6-final-checks.txt"
         }
       },
       "acceptanceItems": [
@@ -12280,6 +12280,11 @@
           "scope": "2026-12-18 同版 GLM-5.3 仅 VERIFY、QUALITY 两路完整通过。HELP 单独复验通过，SUPPORT 2300 ms、PROJECT 2268 ms，各一次 GLM-5.3 传输，固定来源一致，接续从缺项求助转到核查时间和仪表编号。退出 0。",
           "state": "PARTIAL",
           "evidence": "evidence/r16-checks.txt"
+        },
+        {
+          "scope": "2026-12-23 同一 PG18 隔离运行，GLM-5.3 七路双角色全部通过，预算拦截、取消及撤权通过",
+          "state": "INTEGRATION_VERIFIED",
+          "evidence": "evidence/p6-final-checks.txt"
         }
       ]
     },
@@ -12353,7 +12358,7 @@
       "delivery": {
         "existing": "已有自报，不再新建问卷",
         "delta": "复核困难自报可跳过、个人求助组员不可见、教师可回应。",
-        "technical": "[R4 证据](evidence/r4-cooperation.md#p7)",
+        "technical": "[R4 证据](evidence/r4-cooperation.md#p7) · [R4.1 增量](evidence/r41-integration.md)",
         "live": "本次未部署",
         "pilot": "未验证",
         "effect": "未验证",
@@ -12472,7 +12477,7 @@
       "delivery": {
         "existing": "已有分级，缺按本人反馈撤除支架",
         "delta": "复核拒绝、采用、暂停、恢复后旧建议失效和再次主动求助。",
-        "technical": "[R4 证据](evidence/r4-cooperation.md#p8)",
+        "technical": "[R4 证据](evidence/r4-cooperation.md#p8) · [R4.1 增量](evidence/r41-integration.md)",
         "live": "本次未部署",
         "pilot": "未验证",
         "effect": "未验证",
@@ -12603,7 +12608,7 @@
       "delivery": {
         "existing": "有共同作品评价和版本回看，实行简短量规",
         "delta": "复核原任务标准、工作修订、贡献更正与教师反馈分离。",
-        "technical": "[R4 证据](evidence/r4-cooperation.md#p9)",
+        "technical": "[R4 证据](evidence/r4-cooperation.md#p9) · [R4.1 增量](evidence/r41-integration.md)",
         "live": "本次未部署",
         "pilot": "未验证",
         "effect": "未验证",
@@ -12722,7 +12727,7 @@
       "delivery": {
         "existing": "有情境，缺延迟换题与迁移反思",
         "delta": "教师评价后换情境解释，满 24 小时可改变数据和顺序再次解释，绑定原提交。",
-        "technical": "[R4 证据](evidence/r4-cooperation.md#p10)",
+        "technical": "[R4 证据](evidence/r4-cooperation.md#p10) · [R4.1 增量](evidence/r41-integration.md)",
         "live": "本次未部署",
         "pilot": "未验证",
         "effect": "未验证",
@@ -17511,6 +17516,162 @@
     "r4Evidence": "evidence/r4-cooperation.md",
     "r5Evidence": "evidence/r5-integration.md",
     "r6Evidence": "evidence/r6-integration.md",
-    "r16Review": "evidence/r16-closure.md"
+    "r16Review": "evidence/r16-closure.md",
+    "r62Evidence": "evidence/r623-closeout.md",
+    "r72Integration": {
+      "evidence": "evidence/r72-integration.md",
+      "assets": ["F60", "F61", "F62", "S3", "S4", "S5", "S8", "S9", "S10"],
+      "scope": "CURRENT_OFFERING_PUBLISHED_TEXT_RESPONSE_QUIZ_SUPPORT",
+      "matrix": "OPTIONAL_TASK_IMPACT_BY_DISTINCT_REQUEST_DAYS_30D",
+      "staff": "TEACHER_ONLY_CLASS_EVENTS_INDIVIDUAL_TRAJECTORY_STRATEGY_REVIEW",
+      "privateRatings": "SELF_ONLY_EXCLUDED_FROM_MATRIX",
+      "research": "SEPARATE_CLOSED_CONSENTED_PBL_AGGREGATE_MIN_5",
+      "verification": "ISOLATED_PG16_PG18_BROWSER",
+      "deployment": "3489_20261227",
+      "liveVerification": "TEACHER_TWO_OFFERINGS_AND_STUDENT_PERSONAL_TIMELINE_SUPPORT_READ_ONLY",
+      "studentSelectorScope": "PAGINATED_ACTIVE_AUTHORIZED_OPEN_OFFERINGS",
+      "contextSupportCandidate": {
+        "deployment": "3489_20261228",
+        "liveVerification": "TEACHER_STUDENT_TWO_OFFERINGS_READ_ONLY_CONTEXT_WRITES_ISOLATED_ONLY",
+        "pilot": "AWAITING_VOLUNTEERS",
+        "selector": "PAGINATED_ACTIVE_AUTHORIZED_OPEN_OFFERINGS_BY_ROLE",
+        "sources": ["LECTURE", "INTERACTIVE", "CLASSROOM"],
+        "migration": "learner/0011_context_support.sql",
+        "scope": "CONFIRMED_HELP_WITH_OPTIONAL_IMPACT_MATRIX_REPLY_FEEDBACK_REVIEW",
+        "privateRatings": "SELF_ONLY_NO_AUTOMATIC_REFERRAL",
+        "verification": "SYNTHETIC_PG16_PG18_DESKTOP_MOBILE",
+        "evidence": "evidence/r72-ctx-results.txt",
+        "teachingEffect": "NOT_EVALUATED"
+      },
+      "teachingEffect": "NOT_EVALUATED"
+    },
+    "r71Integration": {
+      "evidence": "evidence/r71-integration.md",
+      "assets": ["F60", "F61", "F62", "P6", "S3", "S4", "S5", "S8", "S9", "S10"],
+      "scope": "项目阶段自愿即时自评、本人变化与班级支持事件热力图、人工复核、独立逐条科研分享",
+      "verification": "SCOPED_ISOLATED",
+      "deployment": "3489_PROJECT_AND_COURSEWORK",
+      "liveVerification": "TEACHER_STUDENT_READ_ONLY_EMPTY_HISTORY",
+      "ordinaryCoursework": {
+        "contextMoments": {
+          "scope": ["LECTURE", "INTERACTIVE", "CLASSROOM"],
+          "migration": "learner/0010_context_moments.sql",
+          "privateRatings": "SELF_ONLY_DAILY_LATEST_PER_SOURCE_30_DAYS",
+          "staffDelta": "AUTHORIZED_CLASSROOM_ENTRY_COUNTS_ONLY",
+          "research": "EXCLUDED",
+          "verification": "ISOLATED_PG16_PG18_BROWSER",
+          "deployment": "3489_20261227",
+          "liveVerification": "TEACHER_AND_STUDENT_HEAT_FILTERS_READ_ONLY_CONTEXT_TRIGGERS_ISOLATED_ONLY",
+          "evidence": "evidence/r71-context-http.txt"
+        },
+        "heatAndFollowUp": {
+          "scope": "CURRENT_ENROLLMENT_PUBLISHED_TEXT_RESPONSE_QUIZ",
+          "windowDays": 30,
+          "privateRatings": "SELF_ONLY",
+          "staff": "TEACHING_EVENTS_AND_AUTHORIZED_SUPPORT_QUEUE",
+          "intervention": "EDITABLE_RULE_SUGGESTION_TEACHER_CONFIRMATION",
+          "verification": "ISOLATED_PG16_PG18_BROWSER",
+          "deployment": "3489",
+          "liveVerification": "TEACHER_TWO_OFFERINGS_STUDENT_TEXT_RESPONSE_READ_ONLY",
+          "evidence": "evidence/r71-integration.md"
+        },
+        "scope": ["TEXT_RESPONSE", "QUIZ"],
+        "verification": "ISOLATED_PG16_PG18_BROWSER",
+        "deployment": "3489_LEARNER_0009",
+        "liveVerification": "TEXT_RESPONSE_STUDENT_TEACHER_READ_ONLY",
+        "quizVerification": "ISOLATED_ONLY",
+        "research": "EXCLUDED",
+        "evidence": "evidence/r71-ordinary-http.txt"
+      },
+      "teachingEffect": "NOT_EVALUATED",
+      "research": "SYNTHETIC_ONLY"
+    },
+    "r63Review": {
+      "ledger": "evidence/r63-assets.csv",
+      "baseline": 135,
+      "scopedCandidates": 131,
+      "unfrozen": ["F07", "L9", "F62", "F65"],
+      "compatibilityOnly": ["F66"],
+      "r7": "IA_ONLY",
+      "review": "evidence/r63-final.md",
+      "external": "evidence/r63-external.md",
+      "deployment": "NOT_DEPLOYED",
+      "teachingEffect": "NOT_EVALUATED"
+    },
+    "r61Integration": {
+      "evidence": "evidence/r61-integration.md",
+      "verification": "SCOPED_ISOLATED",
+      "deployment": "NOT_DEPLOYED",
+      "teachingEffect": "NOT_EVALUATED",
+      "packages": [
+        {
+          "name": "备课引用原页",
+          "assets": [
+            "F24",
+            "F25"
+          ]
+        },
+        {
+          "name": "结构化课件检索",
+          "assets": [
+            "F22",
+            "N3"
+          ]
+        },
+        {
+          "name": "辅导定位",
+          "assets": [
+            "F54",
+            "F55"
+          ]
+        },
+        {
+          "name": "课堂场景接续",
+          "assets": [
+            "F32",
+            "F33"
+          ]
+        },
+        {
+          "name": "模拟单位核验",
+          "assets": [
+            "P1",
+            "F57"
+          ]
+        },
+        {
+          "name": "小组项目收尾",
+          "assets": [
+            "F58",
+            "P6"
+          ]
+        },
+        {
+          "name": "固定评价与迁移",
+          "assets": [
+            "F58"
+          ]
+        },
+        {
+          "name": "运行步骤观察",
+          "assets": [
+            "F54"
+          ]
+        },
+        {
+          "name": "发布材料导出",
+          "assets": [
+            "F70"
+          ]
+        },
+        {
+          "name": "问答限额反馈",
+          "assets": [
+            "F27",
+            "F29"
+          ]
+        }
+      ]
+    }
   }
 }

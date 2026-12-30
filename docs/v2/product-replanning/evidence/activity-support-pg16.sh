@@ -87,6 +87,8 @@ create index e on zhiban_academic.enrollments(tenant_id,membership_id,offering_i
         'utf8',
       ),
     );
+    await c.query(require('fs').readFileSync(
+      'lib/zhiban/infrastructure/learner/postgres/migrations/0011_context_support.sql','utf8'));
     await c.query(
       'ALTER TABLE zhiban_academic.assignments ADD COLUMN id uuid;GRANT USAGE ON SCHEMA zhiban_learner,zhiban_academic,zhiban_learning,zhiban_identity TO zhiban_academic_runtime;GRANT SELECT,UPDATE ON ALL TABLES IN SCHEMA zhiban_academic,zhiban_learning TO zhiban_academic_runtime;SET ROLE zhiban_academic_runtime',
     );

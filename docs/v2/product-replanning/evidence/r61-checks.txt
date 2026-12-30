@@ -1,0 +1,57 @@
+[review16] last line = exit code
+PASS teacher review, publication, independent copy, cleared pin recorded output
+PASS voltage conversion, incompatible units, published evaluation linked to original work
+PASS PG16 mobile 375 → desktop 1440, claim, simulation, save, resume, revision invalidation, confirmation and submit
+browser errors []
+0
+[review18] last line = exit code
+PASS teacher review, publication, independent copy, cleared pin recorded output
+PASS voltage conversion, incompatible units, published evaluation linked to original work
+PASS PG18 mobile 375 → desktop 1440, claim, simulation, save, resume, revision invalidation, confirmation and submit
+browser errors []
+0
+[kb16] last line = exit code
+PASS PG16 scoped schema, material pins, draft replay, publish CAS, class pin rejection, tenant RLS, tutor denied, archived pin denied, history protected
+0
+[kb18final] last line = exit code
+PASS PG18 scoped schema, material pins, draft replay, publish CAS, class pin rejection, tenant RLS, tutor denied, archived pin denied, history protected
+0
+[pagesfinal] last line = exit code
+PASS 375 teacher citation adoption, tutor role visibility, current native scene handoff and invalid page
+PASS 1440 teacher citation adoption, tutor role visibility, current native scene handoff and invalid page
+0
+[exportlog] last line = exit code
+PASS browser bundle bytes 13489373
+PASS Chromium PPTX round trip, no external fetch, authorization recheck
+0
+[testfinal] last line = exit code
+
+ RUN  v4.1.8 .
+
+
+ Test Files  25 passed (25)
+      Tests  139 passed (139)
+   Start at  07:18:35
+   Duration  34.00s (transform 23.86s, setup 3.24s, import 50.51s, tests 3.08s, environment 9ms)
+
+0
+[tscfinal] last line = exit code
+0
+[lintfinal] last line = exit code
+0
+[buildlint] last line = exit code
+  1078:39  error  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  1152:39  error  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  1153:56  error  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  1166:52  error  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  1220:53  error  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+  1240:49  error  Unexpected any. Specify a different type  @typescript-eslint/no-explicit-any
+
+✖ 30 problems (30 errors, 0 warnings)
+
+1
+[lintdiff] last line = exit code
+scripts/zhiban-local/build-m5.ts 1 baseline issues, identical rules, messages and source lines
+scripts/zhiban-local/verify-m5-png.mts 29 baseline issues, identical rules, messages and source lines
+scripts/zhiban-local/trial-content.ts 0 baseline issues, identical rules, messages and source lines
+0

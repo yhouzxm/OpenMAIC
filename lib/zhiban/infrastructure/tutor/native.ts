@@ -25,6 +25,7 @@ export interface TutorEngine {
       model: string;
       toolExecutions?: number;
       providerTransports?: number;
+      steps?: number;
       allowedTools?: string[];
     };
   }>;
@@ -97,7 +98,14 @@ export const nativeTutorEngine: TutorEngine = {
         timestamp: 0,
       });
     }
+    let steps = 0;
     const result = await runNativeChild({
+      toolObserver: {
+        identity: { actor: 'child', agentId: 'zhiban-tutor', messageId: run.turnId },
+        onLifecycleEvent(event) {
+          if (event.type === 'step_end' && !event.localOnly) steps++;
+        },
+      },
       streamFn: createCallLlmStreamFn({
         languageModel: m.model,
         // Short project scaffolds share a 2048-token window with provider reasoning.
@@ -136,6 +144,7 @@ export const nativeTutorEngine: TutorEngine = {
         model: m.modelId,
         toolExecutions: result.executionCount,
         providerTransports: result.providerTransportCount,
+        steps,
         allowedTools: tools.map((t) => t.name),
       },
     };

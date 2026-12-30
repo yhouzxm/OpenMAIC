@@ -87,7 +87,7 @@ describe('Bridge frozen candidate and closed content', () => {
       );
     },
   );
-  it.each(['0.11.2', '0.2.0', '99.0.0', undefined])(
+  it.each(['0.11.2', '0.11.3', '0.12.0', '0.13.0', '0.14.0', '0.2.0', '99.0.0', undefined])(
     'rejects a package, stale, future or absent document protocol stamp: %s',
     (version) => {
       const { doc, refs } = document();

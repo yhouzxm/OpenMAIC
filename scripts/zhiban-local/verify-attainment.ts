@@ -698,17 +698,14 @@ export async function verifyAttainment(x: Input) {
       `/zhiban/teacher/courses/${trial.courseId}/auto-grading?space=${t}&offering=${o}`,
     );
     await expect(
-      tp.locator('#auto-grading').getByRole('heading', { name: '受限 AI 正式评分', exact: true }),
+      tp.locator('#auto-grading').getByRole('heading', { name: 'AI 评分管理', exact: true }),
     ).toBeVisible();
     await expect(
       tp.locator('#auto-grading').getByText('本地真实服务正式评分', { exact: true }),
     ).toBeVisible();
     await tp.getByRole('button', { name: '服务任务', exact: true }).click();
     await expect(
-      tp
-        .locator('#auto-grading')
-        .getByText(/APPLIED/)
-        .first(),
+      tp.locator('#auto-grading').locator('[data-job-state="APPLIED"]').first(),
     ).toBeVisible();
     const sp = await pageFor(
       student,

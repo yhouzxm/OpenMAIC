@@ -14,7 +14,7 @@ import {
   verifyNativeSchemaState,
 } from '@/lib/zhiban/infrastructure/openmaic/schema-state';
 import {
-  official,
+  official160 as official,
   official150,
   catalogFingerprint,
 } from '@/lib/zhiban/infrastructure/openmaic/catalog';

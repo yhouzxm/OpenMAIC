@@ -218,6 +218,25 @@ export async function verifyObjectiveReview({
     );
     await expect(page.getByRole('heading', { name: objective, exact: true })).toBeVisible();
     assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+    const capture = async (name: string) => {
+      const dir = process.env.ZHIBAN_TEACHER_AUDIT_SCREENSHOTS;
+      if (!dir || process.env.ZHIBAN_TEACHER_PHASE_FOUR !== '1') return;
+      for (const width of [320, 768, 375, 1366]) {
+        await page.setViewportSize({ width, height: 812 });
+        await page.evaluate(() => window.scrollTo(0, 0));
+        assert(
+          await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
+          name + width,
+        );
+        if ([375, 1366].includes(width))
+          await page.screenshot({
+            path: join(dir, name + '-' + width + '.png'),
+            animations: 'disabled',
+          });
+      }
+      await page.setViewportSize({ width: 390, height: 844 });
+    };
+    await capture('活动复盘');
     const screenshotDir = process.env.ZHIBAN_ANALYTICS_SCREENSHOTS;
     if (screenshotDir) {
       await page.screenshot({ path: join(screenshotDir, 'objective-review-mobile.png') });
@@ -239,6 +258,7 @@ export async function verifyObjectiveReview({
     await link.click();
     await expect(page.getByRole('heading', { name: '复测证据', exact: true })).toBeVisible();
 
+    await capture('补学复核');
     const workspace = `${origin}/zhiban/teacher/courses/${trial.courseId}?space=${tenant}&offering=${trial.offeringId}`;
     await page.goto(workspace.replace('?', '/analytics?') + '#objectives');
     await page.getByRole('link', { name: '去章节编排补讲' }).click();
@@ -327,6 +347,7 @@ export async function verifyObjectiveReview({
     await page.getByText('查看补讲后作品正文', { exact: true }).click();
     await expect(page.getByText('补讲后样例正文', { exact: true })).toBeVisible();
     await expect(page.getByText('发布得分率变化 +5 个百分点')).toBeVisible();
+    await capture('作品对照');
 
     const teacherOutline = await http(outline, teacher);
     assert.equal(teacherOutline.status, 200);

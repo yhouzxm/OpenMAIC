@@ -153,6 +153,7 @@ export async function verifyCooperation(
   const shots = process.env.ZHIBAN_R4_SCREENSHOTS;
   try {
     const tp = await page(teacher);
+    await tp.locator('.project-editor > summary').click();
     await tp.getByText('情境、评价与指导设置', { exact: true }).click();
     await tp.getByText('载入传感器模拟案例', { exact: true }).click();
     await tp.getByText('读取本班发布资料', { exact: true }).click();
@@ -406,6 +407,33 @@ export async function verifyCooperation(
     console.log(
       'PASS mobile schedule, evidence amendment, comparison, teacher selection and withdrawn thread',
     );
+    if (recoveryOnly) {
+      const moment = sp.locator('.pbl-now');
+      await moment.getByRole('button', { name: '开始即时自评' }).click();
+      for (const name of ['对下一步的把握 2', '此刻的心情 3', '当前任务难度 5'])
+        await moment.getByRole('radio', { name, exact: true }).check();
+      await moment.getByRole('button', { name: '记录此刻' }).click();
+      await expect(moment).toContainText('本阶段今天已记录');
+      await moment.getByText('我的学习韧性热力图', { exact: true }).click();
+      await moment.locator('.pbl-heat button').first().click();
+      await expect(moment.locator('output')).toContainText('心情 3');
+      const url = base + '?group=' + id;
+      assert.equal((await send(url, second)).moments.rows.length, 1);
+      assert.equal((await send(url, first)).moments.rows.length, 0);
+      assert.equal((await send(url, teacher)).moments, undefined);
+      if (process.env.ZHIBAN_R71_EVIDENCE)
+        await moment
+          .locator('.pbl-heat')
+          .screenshot({ path: join(process.env.ZHIBAN_R71_EVIDENCE, 'private.png') });
+      await expect(moment.locator('[data-level="5"]').first()).toHaveCSS(
+        'background-color',
+        'rgb(7, 78, 73)',
+      );
+      assert(await moment.evaluate((n) => n.scrollWidth <= n.clientWidth + 1));
+      console.log(
+        'PASS installed HTTP: optional private EMA before study, mobile heatmap, teacher and peer excluded',
+      );
+    }
     const studyUrl = base + '?group=' + id + '&kind=STUDY';
     const studyView = (who = teacher) => send(studyUrl, who);
     const openStudy = async (revision: string) => {
@@ -494,6 +522,19 @@ export async function verifyCooperation(
     });
     assert.equal((await http(base, second, offer)).status, 403);
     const coach = await page(teacher, id);
+    if (recoveryOnly) {
+      const heat = coach.locator('.pbl-heat');
+      await expect(heat).toContainText('班级韧性热力图');
+      await heat.locator('button').first().click();
+      await expect(heat.locator('output')).toContainText('主动求助 1 次');
+      if (process.env.ZHIBAN_R71_EVIDENCE)
+        await heat.screenshot({ path: join(process.env.ZHIBAN_R71_EVIDENCE, 'teacher.png') });
+      await expect(heat.locator('[data-level="1"]').first()).toHaveCSS(
+        'background-color',
+        'rgb(210, 239, 233)',
+      );
+      console.log('PASS installed HTTP: teacher support heatmap reads actual class events');
+    }
     await coach.getByText('选择支持策略', { exact: true }).click();
     await expect(coach.getByLabel('支持策略', { exact: true })).toHaveValue('RECALL');
     await coach.getByLabel('指导强度', { exact: true }).selectOption('分步指导');

@@ -1,0 +1,46 @@
+OpenMAIC v1.7.0 isolated source integration
+3489 kept on prior v1.6.0 installed release; restart recovered HTTP 200. No v1.7.0 deployment.
+
+install exit=0 sha256=2b055ef529f868a8f55d2c70b09a8491624be2c61299ba4d804f321a279ad254
+
+deps exit=0 sha256=ac7a7a9266dde461773e1ceddd12a99fb9136311d2edda23e75a879d832894dd
+
+assets8 exit=0 sha256=efff5af14047c8f70ff939e04db75ca205d032d118fad34b99a966b3ce1b373d
+Production assets built
+
+test2 exit=0 sha256=7f4c9416a3f0b7be5fdb149ad684cafb6a02aab96e2cd17158c9ab6165fe367c
+ Test Files  9 passed | 1 skipped (10)
+      Tests  98 passed | 26 skipped (124)
+
+native-tests exit=0 sha256=9964725446251ef1342cfa467b6f039d63e2333aa653e65ec8af86b0eda627ef
+ Test Files  4 passed (4)
+      Tests  84 passed (84)
+
+target3 exit=0 sha256=e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+
+ref16final exit=0 sha256=0d4d454f79e507f18ec7f8b8bc6bb381c083c8ce563dbd1c8c7b1920bfa93e7b
+{"status":"PASS","scope":"OPENMAIC_170_FRESH_OWNED_REFERENCE","major":16,"constructionOnly":true,"targetRead":false,"sha256":"af0dc4aba84139b9042e2ec5cc6e39a9c54259326195b2f92416f0f0a40bb955"}
+
+ref18final exit=0 sha256=0122b119afaa6562f502b7a3ed02076a6aaa38caebaf5f80e284a6f3cda0cf72
+{"status":"PASS","scope":"OPENMAIC_170_FRESH_OWNED_REFERENCE","major":18,"constructionOnly":true,"targetRead":false,"sha256":"95c8f3f4e49ffc6b9a43d5cc4f758fe0dd2e2a276a2b00f6e4d10f81391c038b"}
+
+host6 exit=0 sha256=533ad6712e7532002be390c5544b242abda84576661114cf3cf1671f709a2e08
+PASS teacher-only English drafts, six published practice sets, opt-in error correction, transfer and scheduled review
+PASS explicit published offline text grant, default denial and instructor denial
+PASS released micro-unit, English writing, workplace criteria and learner plan
+PASS desktop teacher editable translation and mock practice drafts
+PASS authorized caption video decoded on mobile host
+PASS decoded lecture body in PPTX slide XML
+PASS rich lecture PPTX decoded text, HTML player offline with no HTTP requests
+PASS mobile published short lesson to original writing activity
+PASS archive revision feedback isolation and scoped proof lookup
+PASS submission, unpublished feedback denial, feedback release, revision, reflection, peer denial, teacher review and withdrawal
+PASS simulated micro-credential review and retraction issue no actual award
+PASS original attainment: scoped total, internal test certificate, duplicate denial, credit authorization and race, owner history after revocation
+PASS closed offering scoped history, portfolio export, revoked trial history and denied live access
+PASS learner archive, asynchronous practice and reviewed work
+
+lint exit=0 sha256=d261b05712b370899411c80e0e215823b9a68f8b15023ac2ef3034b06392d2e0
+
+Earlier full typecheck stopped under memory pressure. Targeted typecheck passed. Initial fixture publish failed against DSL constraint; new 0019 now includes 0.14.0. One replay invalidated by source edits, excluded.
+No paid model, sandbox provider, old-installed migration/restore or teaching-effect validation in this run.

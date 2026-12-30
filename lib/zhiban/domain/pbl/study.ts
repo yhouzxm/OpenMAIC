@@ -10,6 +10,7 @@ export const studyTypes = [
   'STUDY_CONSENT',
   'STUDY_DECLINE',
   'STUDY_SURVEY',
+  'STUDY_MOMENT',
   'STUDY_WITHDRAW',
   'REVIEW_STUDY',
   'EXPORT_STUDY',
@@ -24,6 +25,14 @@ export interface StudyItem {
 }
 export type StudyCommand =
   | {
+      type: 'STUDY_MOMENT';
+      id: string;
+      study: string;
+      revision: string;
+      sample: string;
+      confirmed: true;
+    }
+  | {
       type: 'CREATE_STUDY';
       id: string;
       revision: string;
@@ -33,6 +42,7 @@ export type StudyCommand =
       instrument: string;
       items: StudyItem[];
       plan?: Protocol;
+      moments?: boolean;
     }
   | {
       type: 'SET_STUDY_PHASE';
@@ -76,6 +86,7 @@ export function studyCommand(input: Record<string, unknown>): StudyCommand {
       'invitation',
       'instrument',
       'items',
+      ...(Object.hasOwn(input, 'moments') ? ['moments'] : []),
       ...(Object.hasOwn(input, 'plan') ? ['plan'] : []),
     ],
     STUDY_DECLINE: ['study', 'armRevision'],
@@ -83,13 +94,22 @@ export function studyCommand(input: Record<string, unknown>): StudyCommand {
     SET_STUDY_ARM: ['study', 'arm'],
     STUDY_CONSENT: ['study', 'armRevision'],
     STUDY_WITHDRAW: ['study'],
+    STUDY_MOMENT: ['study', 'sample', 'confirmed'],
     STUDY_SURVEY: ['study', 'stage', 'answers'],
     REVIEW_STUDY: ['study', 'datasetDigest', 'message'],
     EXPORT_STUDY: ['study', 'datasetDigest'],
   };
   exact(input, ['type', 'id', 'revision', ...fields[type as string]]);
   academicId(input.id);
+  if (type === 'STUDY_MOMENT') {
+    academicId(input.sample);
+    requireAcademic(input.confirmed === true);
+  }
   if (type === 'CREATE_STUDY') {
+    if (Object.hasOwn(input, 'moments'))
+      requireAcademic(
+        typeof input.moments === 'boolean' && (!input.moments || Object.hasOwn(input, 'plan')),
+      );
     requireAcademic(
       typeof input.revision === 'string' && /^(0|[1-9][0-9]{0,14})$/.test(input.revision),
     );
@@ -249,4 +269,35 @@ export function studyCsv(rows: StudyEvidence[]) {
     ].join('\r\n') +
     '\r\n'
   );
+}
+
+// One complete response per consenting participant per wave, with the frozen item keys.
+// Never pool pre/post records, impute missing items or expose individual item scores.
+export function instrumentCheck(items: StudyItem[], responses: Record<string, number>[]) {
+  const values = responses
+    .filter(
+      (r) =>
+        Object.keys(r).length === items.length &&
+        items.every(
+          (i) =>
+            Object.hasOwn(r, i.id) && Number.isInteger(r[i.id]) && r[i.id] >= 1 && r[i.id] <= 5,
+        ),
+    )
+    .map((r) => items.map((i) => (i.reverse ? 6 - r[i.id] : r[i.id])));
+  if (values.length < 5) return null;
+  const ss = (v: number[]) => {
+    const mean = v.reduce((a, b) => a + b, 0) / v.length;
+    return v.reduce((a, b) => a + (b - mean) ** 2, 0);
+  };
+  const spread = items.map((_, i) => ss(values.map((row) => row[i])));
+  const total = ss(values.map((row) => row.reduce((a, b) => a + b, 0)));
+  const k = items.length;
+  return {
+    n: values.length,
+    constant: spread.filter((s) => s === 0).length,
+    alpha:
+      k < 2 || total === 0 || spread.includes(0)
+        ? null
+        : Number(((k / (k - 1)) * (1 - spread.reduce((a, b) => a + b, 0) / total)).toFixed(3)),
+  };
 }

@@ -1,3 +1,4 @@
+import { sessionAuthentication } from './session-authentication';
 import type { createIdentityComposition } from '../composition/root';
 import { observedTransport } from '../composition/admission';
 import { observeOperation, refuse, type Refusal } from '../composition/refusals';
@@ -163,6 +164,9 @@ export function createIdentityHttp(
   let active = 0;
   const root = Promise.resolve().then(load);
   void root.catch(() => {});
+  const authenticate = sessionAuthentication(async (token) =>
+    (await root).security.authenticate(token),
+  );
   return Object.freeze({
     async handle(request: Request) {
       const id = requestId(),
@@ -261,7 +265,7 @@ export function createIdentityHttp(
         const authentication =
           raw === null
             ? { ok: true as const, value: null }
-            : await observeOperation(() => composition.security.authenticate(raw));
+            : await observeOperation(() => authenticate(raw));
         let handle: AuthenticatedRequestHandle | null;
         if (authentication.ok) handle = authentication.value;
         else if (route === 'logout' && authentication.refusal === 'SESSION_REJECTED') {

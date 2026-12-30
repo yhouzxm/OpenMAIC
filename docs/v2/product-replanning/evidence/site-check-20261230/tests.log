@@ -1,0 +1,9 @@
+
+ RUN  v4.1.8 /home/zxm/openmaic/zhiban
+
+
+ Test Files  34 passed (34)
+      Tests  196 passed (196)
+   Start at  06:27:41
+   Duration  24.21s (transform 8.54s, setup 5.81s, import 16.54s, tests 4.76s, environment 15ms)
+

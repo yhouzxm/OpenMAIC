@@ -218,7 +218,8 @@
               '&resource=' +
               s.id +
               '&publication=' +
-              s.publication
+              s.publication +
+              (Number.isSafeInteger(s.page) && s.page > 0 ? '#scene-' + s.page : '')
             : '/zhiban/content?' + args + '#lecture-' + s.id + '-' + s.publication + '-p' + s.page;
       a.target = '_blank';
       a.rel = 'noopener noreferrer';
@@ -396,7 +397,11 @@
             REVIEWED: '教师已审定',
             NO_SOURCE: '无法依据现有课程材料确认。请换个关键词或联系教师。',
             SEARCH_ONLY: '仅显示资料，当前不提供 AI 代答。',
-            LIMIT: '请求较多，请先阅读原文。',
+            LIMIT: Number.isInteger(r.retryMinutes)
+              ? '本小时问答额度已用完，约 ' +
+                r.retryMinutes +
+                ' 分钟后可重试。仍可检索原文或联系教师。'
+              : '请求较多，请先阅读原文。',
             UNAVAILABLE: '暂时无法生成可靠讲解，先查看原文。',
             CONFLICTING: '请核对各份资料。',
           }[r.status];
@@ -412,6 +417,27 @@
           results.append(el('h3', r.approved.question), el('p', r.approved.explanation));
         if (r.answer) {
           results.append(el('p', r.answer));
+          if (r.manage && r.observation && Number.isInteger(r.observation.steps)) {
+            const stats = el('details');
+            stats.append(
+              el('summary', '查看本次调用'),
+              el(
+                'p',
+                '模型步骤 ' +
+                  r.observation.steps +
+                  ' · 工具执行 ' +
+                  r.observation.tools +
+                  ' · 请求 ' +
+                  r.calls +
+                  ' · 用时 ' +
+                  (r.elapsed / 1000).toFixed(1) +
+                  ' 秒。当前服务进程近一小时知识问答额度剩余 ' +
+                  r.observation.remaining +
+                  ' 次。',
+              ),
+            );
+            results.append(stats);
+          }
           if (r.manage)
             results.append(
               button('转为答疑草稿', () => {
@@ -2303,7 +2329,8 @@
             '&resource=' +
             data.resourceId +
             '&publication=' +
-            data.publicationId
+            data.publicationId +
+            (Number.isSafeInteger(m.page) && m.page > 0 ? '#scene-' + m.page : '')
           : '/zhiban/content?' +
             args +
             '#lecture-' +
@@ -2580,11 +2607,17 @@
     policy = data.policy;
     capability = data.capability;
     status.textContent =
-      (policy.enabled ? '教师已启用本班 AI 辅导。' : '教师尚未启用本班 AI 辅导。') +
-      (capability.tools ? ' 可只读检索所选固定讲义。' : ' 当前模型未声明工具能力，使用文字辅导。') +
-      (capability.vision ? ' 支持受限已发布图片解读。' : ' 当前模型未声明视觉能力，不解读图片。') +
-      (capability.ready ? ' 模型已配置。' : ' 模型尚不可用，请联系教师或管理员配置。') +
-      (policy.guidance ? ' 教师提示：' + policy.guidance : '');
+      (!policy.enabled
+        ? '本班尚未开启 AI 辅导。'
+        : !capability.ready
+          ? 'AI 辅导暂不可用。'
+          : [
+              'AI 辅导已开启',
+              capability.tools ? '讲义检索' : '文字辅导',
+              capability.vision ? '图片解读' : '',
+            ]
+              .filter(Boolean)
+              .join(' · ')) + (policy.guidance ? ' 教师提示：' + policy.guidance : '');
     policyConflict.textContent =
       policyDirty && policyBase !== policy.revision
         ? '辅导设置已被其他操作更新。输入已保留，请先核对或重新载入；保存不会静默覆盖新版本。'

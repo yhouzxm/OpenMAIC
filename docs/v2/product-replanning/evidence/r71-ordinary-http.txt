@@ -1,0 +1,8 @@
+PASS private coursework EMA: mobile save, desktop reload, quiz skip, duplicate and conflicting decisions
+HTTP 503 csrf
+PASS private preview -> authorized inbox -> reply -> receipt -> adoption -> return to original -> immutable revision -> explicit resolution -> reviewed closure
+PASS direct quiz without tutor; blocked tutor network with working human fallback
+PASS authorized cross-class text template preview, draft isolation, rule reset, independent publication and stale source refusal
+PASS duplicate send and reply CAS, follow-up round, cross-class refusal, republication, withdrawal/rejoin and teacher revocation
+SKIP real model: missing ZHIBAN_STUDY_MODEL_CONFIG
+PASS private activity support and review

@@ -1,3 +1,4 @@
+import { cohortMoments, pairedMoments } from '../../../domain/pbl/moments';
 import { observe, type Protocol } from '../../../domain/pbl/observation';
 import { createHmac, randomBytes } from 'node:crypto';
 import { v7 } from 'uuid';
@@ -10,6 +11,7 @@ import {
 } from '../../../domain/academic/model';
 import { pblDigest } from '../../../domain/pbl/model';
 import {
+  instrumentCheck,
   summarizeStudy,
   surveyTotal,
   studyCsv,
@@ -91,6 +93,7 @@ export class PblStudyPg {
       title: f.title,
       purpose: f.purpose,
       invitation: f.invitation,
+      moments: f.moments === true,
       instrument: f.instrument,
       plan: f.plan ?? null,
       items: f.items,
@@ -108,7 +111,7 @@ export class PblStudyPg {
       ? h.events.filter(
           (e) =>
             e.facts.enrollment === consent.facts.enrollment &&
-            ['STUDY_CONSENT', 'STUDY_SURVEY', 'STUDY_WITHDRAW'].includes(e.action),
+            ['STUDY_CONSENT', 'STUDY_MOMENT', 'STUDY_SURVEY', 'STUDY_WITHDRAW'].includes(e.action),
         )
       : [];
     return {
@@ -139,6 +142,29 @@ export class PblStudyPg {
     );
     const rows: StudyEvidence[] = [];
     const sources: unknown[] = [];
+    const waves: Record<'pre' | 'post', Record<string, number>[]> = { pre: [], post: [] };
+    const contributions: Parameters<typeof cohortMoments>[0] = [];
+    if (h.creation.facts.moments === true && h.phase === 'CLOSED') {
+      const shared = await this.rows(
+        `SELECT e.id,e.facts->>'enrollment' AS enrollment,m.facts FROM zhiban_pbl.events e
+       JOIN zhiban_pbl.events m ON m.tenant_id=e.tenant_id AND m.group_id=e.group_id AND m.actor_id=e.actor_id
+       AND m.offering_id=e.offering_id AND m.project_id=e.project_id AND m.facts->>'enrollmentId'=e.facts->>'enrollment'
+       AND m.id::text=e.facts->>'sample' AND m.action='LEARNING_MOMENT'
+       WHERE e.tenant_id=$1 AND e.offering_id=$2 AND e.project_id=$3 AND e.action='STUDY_MOMENT' AND e.facts->>'study'=$4
+       AND NOT EXISTS(SELECT 1 FROM zhiban_pbl.events w WHERE w.tenant_id=e.tenant_id AND w.project_id=e.project_id
+         AND w.action='STUDY_WITHDRAW' AND w.facts->>'study'=$4 AND w.facts->>'enrollment'=e.facts->>'enrollment')
+       ORDER BY m.created_at,m.id`,
+        [a.tenantId, o, p, h.creation.id],
+      );
+      for (const row of shared) {
+        contributions.push({
+          enrollment: row.enrollment,
+          stage: row.facts.stage,
+          ratings: row.facts.ratings,
+        });
+        sources.push(row.id);
+      }
+    }
     for (const consent of consents.filter(
       (e) => !withdrawn.has(e.facts.enrollment) && h.phase !== 'CANCELLED',
     )) {
@@ -148,6 +174,10 @@ export class PblStudyPg {
       );
       const pre = surveys.filter((e) => e.facts.stage === 'PRE').at(-1),
         post = surveys.filter((e) => e.facts.stage === 'POST').at(-1);
+      if (h.phase === 'CLOSED') {
+        if (pre?.facts.answers) waves.pre.push(pre.facts.answers);
+        if (post?.facts.answers) waves.post.push(post.facts.answers);
+      }
       const plan: Protocol | undefined = h.creation.facts.plan;
       const observations =
         plan && h.activeAt !== null
@@ -260,6 +290,21 @@ export class PblStudyPg {
       asOf,
       rows,
       summary,
+      ...(h.phase === 'CLOSED'
+        ? {
+            scaleCheck: {
+              pre: instrumentCheck(h.creation.facts.items as StudyItem[], waves.pre),
+              post: instrumentCheck(h.creation.facts.items as StudyItem[], waves.post),
+            },
+          }
+        : {}),
+      ...(h.creation.facts.moments === true && h.phase === 'CLOSED'
+        ? {
+            moments: cohortMoments(contributions),
+            pairedMoments: pairedMoments(contributions),
+            participants: rows.length,
+          }
+        : {}),
       withdrawn: withdrawn.size,
       declined: h.events.filter((e) => e.action === 'STUDY_DECLINE').length,
       consented: consents.length,
@@ -338,6 +383,16 @@ export class PblStudyPg {
       return {
         ...common,
         participant: {
+          canShare:
+            participant.consent?.group_id === g.id &&
+            participant.consent?.facts.membershipRevision === String(g.membership_revision),
+          shared:
+            participant.withdrawn || participant.consent?.facts.enrollment !== access?.enrollmentId
+              ? []
+              : participant.personal
+                  .filter((e) => e.action === 'STUDY_MOMENT')
+                  .map((e) => e.facts.sample),
+          activeAt: h.activeAt,
           consented: !!participant.consent,
           declined: participant.declined,
           assignedArm: participant.consent?.facts.arm ?? null,
@@ -497,6 +552,39 @@ export class PblStudyPg {
             membershipRevision: String(g.membership_revision),
             invitationDigest: pblDigest(h!.creation.facts.invitation),
           };
+      } else if (c.type === 'STUDY_MOMENT') {
+        const consent = participant!.consent;
+        requireAcademic(
+          h!.creation.facts.moments === true &&
+            h!.phase === 'ACTIVE' &&
+            consent &&
+            !participant!.withdrawn &&
+            consent.group_id === g.id &&
+            consent.facts.membershipRevision === String(g.membership_revision),
+          'FORBIDDEN',
+        );
+        requireAcademic(
+          c.revision === participant!.revision &&
+            !participant!.personal.some((e) => e.facts.sample === c.sample),
+          'CONFLICT',
+        );
+        const [sample] = await this.rows(
+          `SELECT 1 FROM zhiban_pbl.events WHERE tenant_id=$1 AND offering_id=$2 AND group_id=$3 AND actor_id=$4 AND id=$5 AND action='LEARNING_MOMENT'
+        AND facts->>'decision'='ANSWER' AND facts->>'enrollmentId'=$6 AND facts->>'membershipRevision'=$7 AND created_at>=$8 AND id>$9`,
+          [
+            t,
+            o,
+            g.id,
+            a.membershipId,
+            c.sample,
+            access!.enrollmentId,
+            String(g.membership_revision),
+            h!.activeAt,
+            h!.events.find((e) => e.action === 'SET_STUDY_PHASE' && e.facts.phase === 'ACTIVE')!.id,
+          ],
+        );
+        requireAcademic(sample, 'NOT_FOUND');
+        facts = { ...facts, enrollment: access!.enrollmentId, sample: c.sample };
       } else if (c.type === 'STUDY_WITHDRAW' || c.type === 'STUDY_SURVEY') {
         requireAcademic(participant!.consent && !participant!.withdrawn, 'INVALID_STATE');
         requireAcademic(c.revision === participant!.revision, 'CONFLICT');

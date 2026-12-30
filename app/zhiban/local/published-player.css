@@ -331,3 +331,130 @@ body.published-player {
   max-width: 100%;
   width: min(26rem, 100%);
 }
+
+/* The check-in stays in the trusted outer page, never in authored HTML. */
+.published-player-context:has(#interactive-moment) {
+  min-height: 48px;
+  gap: 4px 12px;
+  padding-block: 2px;
+  & button,
+  & a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    color: #00685e;
+  }
+  & #interactive-moment {
+    font-weight: 600;
+  }
+  @media (max-width: 600px) {
+    & span {
+      order: 1;
+      width: 100%;
+      text-align: center;
+    }
+  }
+}
+.published-player dialog.zb-support {
+  box-sizing: border-box;
+  width: min(600px, 95vw);
+  max-height: 88dvh;
+  overflow: auto;
+  margin: auto;
+  padding: 16px;
+  background: white;
+  color: #172f37;
+  font:
+    16px/1.6 system-ui,
+    sans-serif;
+  border-radius: 10px;
+  &::backdrop {
+    background: #10263266;
+  }
+  & header,
+  & .heat-nav {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  & h2 {
+    font-size: 18px;
+    font-weight: 600;
+    margin-top: 12px;
+  }
+  & summary {
+    color: #00685e;
+    cursor: pointer;
+    padding-block: 10px;
+  }
+  & p {
+    margin-block: 8px;
+  }
+  & label,
+  & small,
+  & output {
+    display: block;
+    margin-block: 8px;
+  }
+  & button,
+  & select {
+    min-height: 44px;
+    padding: 4px 10px;
+    border: 1px solid #849b9a;
+    border-radius: 6px;
+    cursor: pointer;
+  }
+  & select {
+    width: 100%;
+  }
+  & button:disabled {
+    opacity: 0.55;
+  }
+  & .primary {
+    color: white;
+    background: #00685e;
+  }
+  & table {
+    width: 100%;
+    font-size: 14px;
+    text-align: center;
+  }
+  & .heat-tile {
+    width: 100%;
+    padding: 0;
+    background: #d7eeeb;
+  }
+  & .heat-tile:is([data-level='3'], [data-level='4'], [data-level='5']) {
+    background: #0d7065;
+    color: white;
+  }
+}
+
+dialog.zb-support.zb-course-heat {
+  & .zb-personal-change {
+    font-size: 14px;
+    line-height: 1.7;
+    color: #365450;
+    margin: 8px 0;
+  }
+  & .heat-tile[data-metric='difficulty'] {
+    background: #fef3d8;
+    color: #573806;
+  }
+  & .heat-tile[data-metric='difficulty'][data-level='2'] {
+    background: #ffe0a6;
+    color: #573806;
+  }
+  & .heat-tile[data-metric='difficulty'][data-level='3'] {
+    background: #ffbe6c;
+    color: #492800;
+  }
+  & .heat-tile[data-metric='difficulty'][data-level='4'] {
+    background: #a55408;
+    color: white;
+  }
+  & .heat-tile[data-metric='difficulty'][data-level='5'] {
+    background: #753702;
+    color: white;
+  }
+}

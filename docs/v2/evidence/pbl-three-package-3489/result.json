@@ -1,0 +1,77 @@
+{
+  "status": "PASS",
+  "evidenceOrigin": "LOCAL",
+  "applicationVersion": "1.6.0",
+  "lanOrigin": "http://192.168.0.103:3489",
+  "profilePin": "fe2ba37016b8a05711d10f1b7ab0efaf19861f6a3bb48c26d3a9806aa9d227e2",
+  "packages": [
+    "PBL learning difficulty and teacher support",
+    "Learning trajectory and three-tier support",
+    "Intervention outcome and research evaluation"
+  ],
+  "schemaMigration": false,
+  "history": {
+    "status": "PASS",
+    "mode": "compare",
+    "tableCount": 314,
+    "rowCount": 4897,
+    "operationalExclusion": "zhiban_identity.admission_gate"
+  },
+  "backup": {
+    "stoppedSnapshot": true,
+    "archivesAndPrivateMaterialVerified": true,
+    "manifestSha256": "18fac0c3ba7bd0f64031a7a18c492cece2a3aeec3d5ae022c55316aceb1fbc56",
+    "privateDirectory": "/home/zxm/.local/state/zhiban-pbl-three-zcnv5rj2/backup"
+  },
+  "isolatedCopy": {
+    "status": "PASS",
+    "origin": "https://127.0.0.1:3497",
+    "postgresMajor": 18,
+    "scope": "Actual 3489 backup restored; synthetic identities and teaching writes only in isolated copy",
+    "roles": [
+      "TENANT_ADMIN",
+      "TEACHER",
+      "STUDENT"
+    ],
+    "checks": [
+      "Zhiban resilience: default off, policy CAS, private dated trajectory, Peer draft handoff, Tutor tier, repeated difficulty escalation, teacher review/takeover, stale decision invalidation, learner decline PASS",
+      "PBL support: installed PG18/Identity, mobile self-report, private owner read, teacher reply CAS, student progress, later joint submission, optional skip, replay deduplication and foreign-owner denial PASS",
+      "Zhiban study: installed PG18/Identity, two group arms, voluntary participation, immutable questionnaire, paired missingness, published work comparison, phase/CAS guards, deidentified download, withdrawal after course departure, stale export replay refusal and two rounds PASS",
+      "PBL support: installed PG18/Identity, mobile self-report, private owner read, teacher reply CAS, student progress, later joint submission, optional skip, replay deduplication and foreign-owner denial PASS"
+    ]
+  },
+  "live": {
+    "status": "PASS",
+    "origin": "http://192.168.0.103:3489",
+    "role": "EXISTING_SYSTEM_ADMIN",
+    "checks": [
+      "Password login through LAN HTTP",
+      "Platform and organization read",
+      "Loopback entry redirect",
+      "No browser page errors"
+    ],
+    "teachingWrites": false
+  },
+  "assetsMatched": [
+    "pbl.js",
+    "pbl.css",
+    "pbl-study.js",
+    "research.js",
+    "tutor.js",
+    "admin-shell.js"
+  ],
+  "scanner": {
+    "officialDailyVersion": 28206,
+    "profilePin": "0184ece8f2866a0df41ea733e3143a808dbc61f718ba0ba3a24af4695f24b470",
+    "startupSelftestPassed": true
+  },
+  "maintenance": "Previous RUNTIME_LOCK_LOST operation and installation binding verified; rebound to new source and resumed via existing operator tool",
+  "liveTeachingWrites": false,
+  "githubActions": false,
+  "boundaries": [
+    "Synthetic accounts and research data exist only in the restored isolated copy",
+    "No actual learner research consent, support records, grading or studies were created",
+    "Questionnaire validity and causal impact require a real research pilot",
+    "Independent source and installation receipt are updated for the local signed host; historical distributed archives retain their original scope"
+  ]
+}

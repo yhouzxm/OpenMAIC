@@ -1,0 +1,27 @@
+ExpectError: expect(received).toBe(expected) // Object.is equality
+
+Expected: "completed"
+Received: "generating"
+
+Call Log:
+- Timeout 240000ms exceeded while waiting on the predicate
+    at captureRawStack (/home/zxm/openmaic/zhiban/node_modules/.pnpm/playwright-core@1.61.0/node_modules/playwright-core/lib/coreBundle.js:3172:17)
+    at callMatcherAsStep (/home/zxm/openmaic/zhiban/node_modules/.pnpm/playwright@1.61.0/node_modules/playwright/lib/matchers/expect.js:12875:57)
+    at Object.toBe (/home/zxm/openmaic/zhiban/node_modules/.pnpm/playwright@1.61.0/node_modules/playwright/lib/matchers/expect.js:12865:23)
+    at waitForRun (/home/zxm/openmaic/zhiban/.zhiban-production-run-84DVKj/tool.mjs:36415:11)
+    at verifyChapterPreparation (/home/zxm/openmaic/zhiban/.zhiban-production-run-84DVKj/tool.mjs:36420:13)
+    at async ownedCluster.owner (/home/zxm/openmaic/zhiban/.zhiban-production-run-84DVKj/tool.mjs:39907:15)
+    at async ownedCluster (/home/zxm/openmaic/zhiban/.zhiban-production-run-84DVKj/tool.mjs:25144:5)
+    at async main (/home/zxm/openmaic/zhiban/.zhiban-production-run-84DVKj/tool.mjs:39403:5) {
+  matcherResult: {
+    pass: false,
+    message: 'expect(received).toBe(expected) // Object.is equality\n' +
+      '\n' +
+      'Expected: "completed"\n' +
+      'Received: "generating"\n' +
+      '\n' +
+      'Call Log:\n' +
+      '- Timeout 240000ms exceeded while waiting on the predicate',
+    name: 'toBe'
+  }
+}

@@ -986,8 +986,14 @@
           if (data?.offering) renderDetail(data.offering);
           const results = catalog ? el('section', undefined, 'admin-catalog-results') : root;
           if (kind === 'classes') results.classList.add('class-register');
-          filters(root, kind, load);
-          if (catalog) root.append(results);
+          let queryParent = root;
+          if (catalog && kind !== 'classes') {
+            queryParent = el('section', undefined, 'zb-directory');
+            queryParent.append(el('h3', '查询' + (window.zhibanAdminShell?.labels[kind] ?? '')));
+            root.append(queryParent);
+          }
+          filters(queryParent, kind, load);
+          if (catalog) queryParent.append(results);
           let classActions;
           if (kind === 'classes') {
             const bar = el('div', undefined, 'class-action-bar');

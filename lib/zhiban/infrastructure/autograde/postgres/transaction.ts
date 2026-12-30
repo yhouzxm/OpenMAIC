@@ -28,11 +28,29 @@ export class AutoGradePgTransaction {
       `SELECT a.id,a.activity_type,a.published_version,v.title,q.mode,qv.max_points AS quiz_max_points,h.enabled,coalesce(h.revision,1)::text AS revision,p.id AS policy_id,p.activity_version,p.rubric,p.max_points,p.provider,p.model,p.teacher_id FROM zhiban_learning.activities a JOIN zhiban_learning.activity_versions v ON v.tenant_id=a.tenant_id AND v.activity_id=a.id AND v.version=a.published_version LEFT JOIN zhiban_learning.quiz_definitions q ON q.tenant_id=a.tenant_id AND q.activity_id=a.id LEFT JOIN zhiban_learning.quiz_versions qv ON qv.tenant_id=a.tenant_id AND qv.activity_id=a.id AND qv.version=a.published_version LEFT JOIN zhiban_autograde.heads h ON h.tenant_id=a.tenant_id AND h.activity_id=a.id LEFT JOIN zhiban_autograde.policies p ON p.tenant_id=h.tenant_id AND p.id=h.current_policy WHERE a.tenant_id=$1 AND a.offering_id=$2 AND a.status='PUBLISHED' AND ($4::uuid IS NULL OR a.id=$4) AND ($3::uuid IS NULL OR a.id<$3) ORDER BY a.id DESC LIMIT 21`,
       [a.tenantId, o, view === 'POLICIES' ? after : null, activity],
     );
-    if (view === 'POLICIES')
-      return {
-        rows: policies.slice(0, 20),
-        next: policies.length > 20 ? String(policies[19].id) : null,
-      };
+    if (view === 'POLICIES') {
+      const rows = policies.slice(0, 20);
+      // Count only failed requests still awaiting a published grade on the latest submission.
+      if (mode === 'TEACHER' && rows.length) {
+        const pending = await this.rows(
+          `SELECT t.activity_id, count(*)::int AS n
+           FROM zhiban_autograde.requests r
+           JOIN zhiban_learning.submissions s ON s.tenant_id=r.tenant_id AND s.id=r.submission_id
+           JOIN zhiban_learning.attempts t ON t.tenant_id=s.tenant_id AND t.id=s.attempt_id
+           WHERE r.tenant_id=$1 AND r.offering_id=$2 AND t.offering_id=$2 AND r.state='FAILED'
+           AND t.activity_id=ANY($3::uuid[])
+           AND NOT EXISTS (SELECT 1 FROM zhiban_learning.submissions newer
+             WHERE newer.tenant_id=s.tenant_id AND newer.attempt_id=s.attempt_id AND newer.version>s.version)
+           AND NOT EXISTS (SELECT 1 FROM zhiban_assessment.publications pub
+             WHERE pub.tenant_id=s.tenant_id AND pub.submission_id=s.id)
+           GROUP BY t.activity_id`,
+          [a.tenantId, o, rows.map((row) => row.id)],
+        );
+        const counts = new Map(pending.map((row) => [row.activity_id, row.n]));
+        for (const row of rows) row.manual_count = counts.get(row.id) ?? 0;
+      }
+      return { rows, next: policies.length > 20 ? String(policies[19].id) : null };
+    }
     if (view === 'APPEALS') {
       const rows = await this.rows(
         'SELECT x.*,x.revision::text,p.score_points,p.max_points,p.version AS publication_version FROM zhiban_autograde.appeals x JOIN zhiban_assessment.publications p ON p.tenant_id=x.tenant_id AND p.id=x.publication_id WHERE x.tenant_id=$1 AND x.offering_id=$2 AND ($3::uuid IS NULL OR x.membership_id=$3) AND ($4::uuid IS NULL OR x.id<$4) ORDER BY x.id DESC LIMIT 21',

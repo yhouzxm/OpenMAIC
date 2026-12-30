@@ -588,6 +588,7 @@ export class ContentService {
     source: string,
     expectedPublicationNo?: string,
     expectedPublicationId?: string,
+    player = false,
   ) {
     return this.tx(x, resource, 'READ', async (c, repo, auth, final) => {
       const r = await this.row(c, x, resource, true);
@@ -632,6 +633,7 @@ export class ContentService {
           title: p.title,
           slides: [{ id: doc.scenes[0].id, elements: [] }],
           html: doc.scenes[0].content.html,
+          ...(player && !auth.teacher ? { moment: { offering: x.offering, resource } } : {}),
           interactive: true,
           publicationId: p.id,
           publicationNo: Number(p.publication_no),

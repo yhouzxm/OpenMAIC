@@ -122,5 +122,4 @@ runs:
       if: inputs.build-cache == 'true' && steps.build-cache.outputs.cache-hit == 'true'
       shell: bash
       run: |
-        node scripts/sync-maic-importer.mjs
         node scripts/sync-interactive-assets.mjs

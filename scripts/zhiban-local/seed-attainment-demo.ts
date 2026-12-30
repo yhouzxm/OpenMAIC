@@ -663,6 +663,8 @@ async function main() {
           const post = page.waitForResponse(
             (r) => r.request().method() === 'POST' && r.url().includes('/api/zhiban/autograde/'),
           );
+          await policyCard.locator('summary').click();
+          page.once('dialog', (d) => d.accept());
           await policyCard
             .getByRole('button', { name: '启用／更新自动正式评分', exact: true })
             .click();

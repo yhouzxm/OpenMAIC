@@ -34,7 +34,7 @@ export class WorkspacePgTransaction implements WorkspaceTransaction {
     return study(this.client, actor, input);
   }
   support(actor: AcademicActor, x: SupportCommand) {
-    return activitySupport(this.client, actor, x);
+    return activitySupport(this.client, actor, x, this.guard);
   }
   async arrange(actor: AcademicActor, x: PlanChange) {
     const access = await new LearningPgTransaction(this.client).access(actor, x.offering);

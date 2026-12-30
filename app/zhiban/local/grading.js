@@ -24,7 +24,9 @@
     location.hash,
   );
   const hubSubmission = location.hash.startsWith('#hub-review-')
-    ? location.hash.slice('#hub-review-'.length)
+    ? location.hash
+        .slice('#hub-review-'.length)
+        .replace(/-(reviews|home|support|results|auto)$/, '')
     : null;
   let followupSubmission = followup?.[3] ?? hubSubmission ?? undefined;
   const invalidFollowup =
@@ -109,9 +111,22 @@
         button.setAttribute('aria-current', 'page');
     }
   }
-  if (location.hash === '#hub-queue' || hubSubmission) {
+  if (['#hub-queue', '#hub-queue-support'].includes(location.hash) || hubSubmission) {
     const hubBack = el('a', '返回跨班待办', 'button secondary');
-    hubBack.href = '/zhiban?space=' + tenant + '#hub-work';
+    const origin = new URLSearchParams({ space: tenant });
+    if (hubSubmission && location.hash.endsWith('-reviews')) origin.set('view', 'reviews');
+    if (location.hash.endsWith('-support')) origin.set('view', 'support');
+    const direct = /-(support|home)$/.test(location.hash);
+    hubBack.href = '/zhiban?' + origin + (direct ? '' : '#hub-work');
+    if (direct) hubBack.textContent = origin.has('view') ? '返回学生求助' : '返回教学工作台';
+    if (location.hash.endsWith('-results')) {
+      hubBack.href = '/zhiban/course-results?' + new URLSearchParams({ tenant, offering });
+      hubBack.textContent = '返回课堂结果';
+    }
+    if (location.hash.endsWith('-auto')) {
+      hubBack.href = window.zhibanCoursePage.href('auto-grading') + '#jobs';
+      hubBack.textContent = '返回 AI 评分管理';
+    }
     root.before(hubBack);
   }
   root.before(modeBar);
@@ -251,7 +266,7 @@
     const title = el('h2', row.activity_title);
     title.tabIndex = -1;
     heading.append(
-      back,
+      ...(hubSubmission && /-(auto|results)$/.test(location.hash) ? [] : [back]),
       title,
       el(
         'p',
@@ -260,6 +275,17 @@
         'muted',
       ),
     );
+    if (row.activity_version && row.attempt_no) {
+      const versions = el('details', undefined, 'grade-versions');
+      versions.append(
+        el('summary', '提交详情'),
+        el(
+          'small',
+          `尝试 ${row.attempt_no} · 活动版本 ${row.activity_version} · 提交版本 ${row.submission_version}`,
+        ),
+      );
+      heading.append(versions);
+    }
     if (followup || classroom) {
       const contextBack = root.querySelector('a[data-grading-origin]');
       if (contextBack) heading.prepend(contextBack.cloneNode(true));
@@ -401,8 +427,8 @@
         const row = data.rows.find((r) => r.id === hubSubmission);
         if (!row) {
           closeEditor();
-          root.append(el('p', '这份提交已被替代或不可访问，返回跨班待办查看最新作品。', 'notice'));
-        } else if (row.grading_state === 'PUBLISHED') {
+          root.append(el('p', '这份提交已被替代或不可访问，请返回列表核对。', 'notice'));
+        } else if (row.grading_state === 'PUBLISHED' && !/-(auto|results)$/.test(location.hash)) {
           root.append(el('p', '这份作品已发布成绩。', 'muted'));
         } else {
           root.append(button('打开评分', () => review(row, false)));
@@ -584,7 +610,7 @@
           el('p', row.student_name),
           el(
             'small',
-            `尝试 ${row.attempt_no} · 活动版本 ${row.activity_version} · 提交版本 ${row.submission_version}`,
+            row.submission_version > 1 ? '第 ' + row.submission_version + ' 次提交' : '首次提交',
           ),
           // Internal membership IDs remain request keys, not learner-facing identifiers.
         );

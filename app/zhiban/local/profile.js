@@ -275,6 +275,8 @@
         feedback.textContent = '请填写当前密码；新密码须至少 8 个字符且两次输入一致。';
         return;
       }
+      if (parent.classList.contains('teacher-personal') && !confirm('确认修改密码并重新登录？'))
+        return;
       busy = true;
       feedback.textContent = '正在修改密码…';
       lock();
@@ -931,6 +933,8 @@
       root.append(toolbar);
     }
     if (!members && current) {
+      const teacher = current.roles.some((r) => r.roleCode === 'TEACHER');
+      root.classList.toggle('teacher-personal', teacher);
       const overview = el('div', undefined, 'profile-overview');
       const identity = el('section', undefined, 'profile-identity');
       identity.append(el('h2', '基本信息'));
@@ -948,7 +952,7 @@
         return row;
       };
       const nameRow = basicRow('姓名', current.formalName || current.displayName || '未登记');
-      identityFields.append(nameRow);
+      if (!teacher) identityFields.append(nameRow);
       const avatar = el('div', undefined, 'profile-avatar-panel');
       avatar.append(avatarView(current.avatar, current.formalName || current.displayName));
       const avatarLabel = el('label', '选择PNG头像'),
@@ -984,7 +988,20 @@
             save({ type: 'SAVE_AVATAR', revision: current.avatar.revision, png: null }),
           ),
         );
-      avatar.append(avatarActions, el('p', 'PNG，最大 96×96 像素、12 KiB'));
+      if (teacher) {
+        const person = el('div', undefined, 'profile-person');
+        person.append(
+          el('strong', current.formalName || current.displayName || '姓名未登记'),
+          el('span', unitName || '机构未登记'),
+        );
+        const menu = el('details', undefined, 'avatar-options');
+        menu.append(
+          el('summary', '更换头像'),
+          el('p', 'PNG · 最大 96 × 96 像素，12 KiB'),
+          avatarActions,
+        );
+        avatar.append(person, menu);
+      } else avatar.append(avatarActions, el('p', 'PNG，最大 96×96 像素、12 KiB'));
       identityBody.append(avatar, identityFields);
       identity.append(identityBody);
       for (const [title, value] of [
@@ -998,7 +1015,7 @@
             [current.studentNo, current.employeeNo].filter(Boolean).join(' / ') ||
             '未登记',
         ],
-        ['所属单位', unitName || '未登记'],
+        ...(teacher ? [] : [['所属单位', unitName || '未登记']]),
         ['手机号', current.phone || '未登记'],
       ])
         identityFields.append(basicRow(title, value));

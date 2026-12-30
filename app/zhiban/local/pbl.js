@@ -26,8 +26,16 @@
     body = el('section');
   error.setAttribute('role', 'alert');
   root.append(
-    el('h1', 'PBL 小组协作项目'),
-    el('p', '共同编辑成果，全员确认同一版本后提交，教师评价公开给该次提交的成员。', 'pbl-note'),
+    el('h1', teacher ? 'PBL 项目' : 'PBL 小组协作项目'),
+    ...(teacher
+      ? []
+      : [
+          el(
+            'p',
+            '共同编辑成果，全员确认同一版本后提交，教师评价公开给该次提交的成员。',
+            'pbl-note',
+          ),
+        ]),
     note,
     error,
     nav,
@@ -40,7 +48,8 @@
     current = { kind: 'projects', id: null, after: null },
     csrf = null;
   const requests = new Set();
-  let poll,
+  let sampleTimer,
+    poll,
     queuedHash = null,
     lastHash = location.hash;
   const field = (name, value = '', kind = 'text') => {
@@ -135,6 +144,7 @@
       'STUDY_CONSENT',
       'STUDY_DECLINE',
       'STUDY_SURVEY',
+      'STUDY_MOMENT',
       'STUDY_WITHDRAW',
       'REVIEW_STUDY',
       'EXPORT_STUDY',
@@ -225,7 +235,7 @@
     },
     nav,
   );
-  button('全部项目', () => go('projects'), nav);
+  const allProjects = button('全部项目', () => go('projects'), nav);
   const go = async (kind, id = null, after = null) => {
     if (pending) {
       error.textContent = '请先重试同一操作，确认结果后再切换。';
@@ -282,6 +292,7 @@
   };
   const pick = (parent, title, options) => {
     const s = el('select');
+    s.setAttribute('aria-label', title);
     for (const [v, t] of options) s.append(new Option(t, v));
     return labelled(parent, title, s);
   };
@@ -301,6 +312,7 @@
     const cases = add('等价情境与挑战选项', old?.cases ?? '');
     const rubric = add('评价依据', old?.rubric ?? '');
     const transfer = add('个人迁移任务', old?.transfer ?? '');
+    let materials = [];
     const source = pick(d, '固定课程依据', [['', '仅人工指导']]);
     if (old?.pin) source.add(new Option('原绑定 · 请刷新核对', old.pin, true, true));
     button(
@@ -315,12 +327,94 @@
         });
         const pin = source.value;
         source.length = 1;
+        materials = catalog.documents;
         for (const doc of catalog.documents)
           source.add(new Option(doc.title + ' · v' + doc.version, doc.pin, false, pin === doc.pin));
         if (pin && !source.value) error.textContent = '原资料已变化，请重新选择或关闭 AI 指导。';
       },
       d,
     );
+    if (!p) {
+      const review = el('section', undefined, 'pbl-draft-review');
+      review.setAttribute('aria-live', 'polite');
+      source.addEventListener('change', () => review.replaceChildren());
+      button(
+        'AI 起草项目',
+        async () => {
+          const doc = materials.find((item) => item.pin === source.value);
+          review.replaceChildren();
+          if (!doc) {
+            review.append(el('p', '请先读取本班资料，选择一份已发布的课程依据。'));
+            return;
+          }
+          const query = (topic.value.trim() || doc.objective || doc.title).slice(0, 120);
+          review.append(el('p', '正在依据选定版本起草项目…'));
+          let result;
+          try {
+            result = await tutorCommand({ type: 'PBL_DRAFT', pin: doc.pin, query });
+          } catch (e) {
+            review.replaceChildren(el('p', '未生成草稿，原输入已保留。可直接手工设计。'));
+            throw e;
+          }
+          if (
+            result.status !== 'AI' ||
+            !result.answer ||
+            result.conflict ||
+            !result.sources?.length ||
+            result.sources.some((s) => s.pin !== doc.pin)
+          ) {
+            review.replaceChildren(
+              el('p', '没有可核对的 AI 草稿。请检查资料、服务与调用额度，或手工设计。'),
+            );
+            return;
+          }
+          review.replaceChildren(el('h3', '待核对 · 未写入项目'), el('pre', result.answer));
+          for (const ref of result.sources)
+            review.append(
+              el('p', ref.title + ' · v' + ref.version + ' · ' + ref.location),
+              el('blockquote', ref.text),
+            );
+          const lines = result.answer
+            .trim()
+            .split(/\n+/)
+            .map((x) => x.trim());
+          const keys = ['名称', '情境', '目标', '选择', '决策', '计划', '实践', '标准', '迁移'];
+          const values = keys.map((key, i) =>
+            lines[i]?.match(new RegExp('^' + key + '[：:]\\s*(.+)$'))?.[1].trim(),
+          );
+          if (lines.length !== keys.length || values.some((x) => !x || x.length > 120)) {
+            review.append(el('p', '结构不完整，请参考原文手工填写，不自动套用。'));
+            return;
+          }
+          button(
+            '核对后填入项目表单',
+            async () => {
+              if (
+                source.value !== doc.pin ||
+                !confirm('将替换当前项目设计和任务清单。请逐项编辑核对，保存草稿后再单独发布。')
+              )
+                return;
+              const { title, description, outline, json } = inputs;
+              json.value = '';
+              title.required = description.required = true;
+              [title.value, description.value, goal.value, cases.value] = values;
+              outline.value = values.slice(4, 7).join('\n');
+              rubric.value = values[7];
+              transfer.value = values[8];
+              topic.value = query;
+              active.checked = true;
+              changed();
+              review.replaceChildren(
+                el('p', '已填入表单，尚未创建或发布。请核对任务、引用版本与评价依据。'),
+              );
+            },
+            review,
+          );
+        },
+        d,
+      );
+      d.append(review);
+    }
     const budget = pick(d, '单次指导上限', [
       ['0', '人工指导'],
       ['1', '单角色'],
@@ -1035,8 +1129,19 @@
       loaded = true;
     };
     box.loadHistory = read;
-    box.ontoggle = () => {
-      if (box.open && !loaded && !busy) void run(() => read());
+    // Opening the handoff panel must not make a newly focused input inert.
+    let reading = false;
+    box.ontoggle = async () => {
+      if (!box.open || loaded || busy || reading) return;
+      reading = true;
+      try {
+        await read();
+      } catch {
+        if (box.isConnected)
+          history.replaceChildren(el('p', '暂时无法读取交接，请点击“读取交接”重试。'));
+      } finally {
+        reading = false;
+      }
     };
     task.onchange = () => {
       selectedTasks.set(g.id, task.value);
@@ -1171,8 +1276,8 @@
       });
     };
   };
-  const groupForm = async (p, g = null, members = []) => {
-    const box = panel(g ? '调整小组名单' : '创建小组'),
+  const groupForm = async (p, g = null, members = [], parent = body) => {
+    const box = panel(g ? '调整小组名单' : '创建小组', parent),
       form = el('form');
     box.append(form);
     box.append(
@@ -1284,8 +1389,14 @@
   const loadProjects = async () => {
     const data = await api(current.after ? '?after=' + current.after : '');
     body.replaceChildren();
-    if (teacher && data.canManageContent === true) projectForm();
-    const list = panel('课程项目');
+    const list = panel(teacher ? '' : '课程项目');
+    if (teacher) list.classList.add('project-index');
+    if (teacher && data.canManageContent === true) {
+      const editor = el('details', undefined, 'project-editor');
+      editor.append(el('summary', '新建项目'));
+      body.prepend(editor);
+      projectForm(null, editor);
+    }
     for (const x of data.rows) {
       const card = panel('', list);
       card.append(
@@ -1295,10 +1406,10 @@
           `${x.state === 'OPEN' ? '开放' : x.state === 'CLOSED' ? '已关闭' : '草稿'} · 发布版本 ${x.published_version ?? '未发布'}`,
         ),
       );
+      if (teacher) card.classList.add('practice-row');
       button('打开项目', () => go('project', x.id), card);
     }
-    if (!data.rows.length)
-      list.append(el('p', teacher ? '尚无项目，可在上方创建。' : '暂时没有已发布项目。'));
+    if (!data.rows.length) list.append(el('p', teacher ? '暂无项目' : '暂时没有已发布项目。'));
     pager(data.next, (n) => go('projects', null, n));
   };
   const loadProject = async () => {
@@ -1313,11 +1424,16 @@
     const p = data.project,
       box = panel(p.design?.title ?? data.version.design.title);
     const design = teacher ? p.design : data.version.design;
-    tasks(box, design);
+    if (teacher) {
+      const plan = el('details');
+      plan.append(el('summary', '项目任务与评价要求'));
+      box.append(plan);
+      tasks(plan, design);
+    } else tasks(box, design);
     box.append(
       el(
         'p',
-        `状态 ${p.state} · 当前发布版本 ${p.published_version ?? '未发布'}；现有小组固定原版本。`,
+        `状态 ${{ DRAFT: '草稿', OPEN: '开放', CLOSED: '已关闭' }[p.state]} · ${p.published_version ? '发布 v' + p.published_version + ' · 已分组版本不变' : '未发布'}`,
         'pbl-note',
       ),
     );
@@ -1351,9 +1467,24 @@
       edit.append(el('summary', '编辑下一个发布草稿'));
       box.append(edit);
       projectForm(p, edit);
-      if (p.state === 'OPEN') await groupForm(p);
     }
     const groups = panel(teacher ? '项目小组' : '我的小组与共同提交');
+    if (teacher) {
+      if (data.rows.length) {
+        const settings = el('details', undefined, 'project-settings');
+        settings.append(
+          el('summary', '项目设计与发布'),
+          ...box.querySelectorAll(':scope > details,:scope > .pbl-row'),
+        );
+        box.append(settings);
+      }
+      if (data.canManageContent === true && p.state === 'OPEN') {
+        const create = el('details', undefined, 'group-editor');
+        create.append(el('summary', '建立小组'));
+        groups.append(create);
+        await groupForm(p, null, [], create);
+      }
+    }
     for (const x of data.rows) {
       const card = panel('', groups);
       card.append(
@@ -1363,6 +1494,23 @@
           `${x.member_count ? x.member_count + ' 人' : '空组，保留历史'} · 固定项目版本 ${x.project_version}`,
         ),
       );
+      if (teacher) {
+        card.classList.add('practice-row');
+        if (x.member_count)
+          card.append(
+            el(
+              'p',
+              [
+                '当前成果确认 ' + x.confirmed_count + '/' + x.member_count,
+                x.latest_submission_id
+                  ? x.reviewed
+                    ? '最近提交已评价'
+                    : '最近提交待评价'
+                  : '尚未提交',
+              ].join(' · '),
+            ),
+          );
+      }
       if (x.support_count) card.append(el('p', `${x.support_count} 项学习求助待跟进`, 'pbl-note'));
       button('进入小组', () => go('group', x.id), card);
     }
@@ -1487,6 +1635,11 @@
         '?' + new URLSearchParams({ group: g.id, kind: 'SUPPORT', ...(after ? { after } : {}) }),
       );
       list.replaceChildren();
+      const tutorOption = parent.querySelector('.pbl-now [data-preference="TUTOR"]');
+      if (tutorOption && !records.channels.tutor) {
+        tutorOption.textContent = '选择示例帮助';
+        tutorOption.dataset.preference = 'EXAMPLE';
+      }
       const routes = {
         NONE: '等待核对',
         PEER: '一级 · 学习伙伴支持',
@@ -1510,6 +1663,7 @@
       if (teacher) {
         const trend = records.classTrend;
         if (trend) {
+          if (!after) teamHeat(list, trend);
           const totals = trend.rows.reduce(
             (sum, day) => ({
               requests: sum.requests + day.requests,
@@ -1587,11 +1741,41 @@
         );
         summary.setAttribute('role', 'status');
         list.append(summary);
+        const priority = records.rows.filter(
+          (r) =>
+            !r.routing.resolved &&
+            (r.routing.route === 'TEACHER' ||
+              r.history.filter((e) => e.action === 'CHECK_SUPPORT').at(-1)?.outcome === 'STUCK' ||
+              r.routing.resumed),
+        );
+        if (priority.length) {
+          const follow = more(list, '本页优先复核 · ' + priority.length + ' 条');
+          for (const r of priority) {
+            const reason =
+              r.routing.route === 'TEACHER'
+                ? '建议教师接手'
+                : r.routing.resumed
+                  ? '已自报恢复，核对作品'
+                  : '仍有困难';
+            button(
+              (r.display_name ?? '学员') + ' · ' + reason,
+              async () => {
+                const article = list.querySelector(
+                  '[data-support-index="' + records.rows.indexOf(r) + '"]',
+                );
+                article?.focus();
+              },
+              follow,
+            );
+          }
+        }
       }
       if (!records.rows.length)
         list.append(el('p', teacher ? '当前小组暂无求助记录。' : '还没有求助记录。', 'pbl-note'));
       for (const record of records.rows) {
         const item = el('article', undefined, 'pbl-support-record');
+        item.tabIndex = -1;
+        item.dataset.supportIndex = String(records.rows.indexOf(record));
         const facts = record.facts;
         const milestone = data.version.design.milestones.find((m) => m.id === facts.milestone);
         const closed =
@@ -2187,6 +2371,631 @@
     };
     await render();
   };
+  // This is a view over the authorized group snapshot. No separate progress ledger.
+  function projectBoard(data, box, work, history) {
+    const { group: g, version: v } = data;
+    const design = v.design,
+      cfg = design.pathway;
+    const exchange = box.querySelector('.pbl-exchange');
+    const task = exchange.querySelector('select');
+    const items = design.milestones.flatMap((m) => m.microtasks);
+    const missing = items.filter((t) => !g.work.answers[t.id]?.trim());
+    const complete = !missing.length && !!g.work.reflection.trim();
+    const saved = g.work_revision;
+    const board = el('section', undefined, 'pbl-board');
+    box.prepend(board);
+    board.addEventListener('input', () => (board.dataset.active = 'true'));
+    const nav = el('nav'),
+      content = el('section');
+    nav.setAttribute('aria-label', '项目学习阶段');
+    const progress = el(
+      'p',
+      '共同成果 v' +
+        saved +
+        ' · 已填写 ' +
+        (items.length - missing.length) +
+        ' / ' +
+        items.length +
+        ' 项 · ' +
+        (g.work.reflection.trim() ? '已填写反思' : '待填写反思'),
+      'pbl-note',
+    );
+    board.append(el('h3', design.title), progress, nav, content);
+    const action = (name, fn, parent = content) => {
+      const b = el('button', name);
+      b.type = 'button';
+      b.onclick = fn;
+      parent.append(b);
+      return b;
+    };
+    const focus = (n) => {
+      n.tabIndex = n.tabIndex < 0 ? -1 : n.tabIndex;
+      n.focus({ preventScroll: true });
+      n.scrollIntoView({ block: 'center' });
+    };
+    const editor = (id) =>
+      Array.from(work.querySelectorAll('[data-pbl-task]')).find((n) => n.dataset.pblTask === id);
+    const openExchange = (target) => {
+      exchange.open = true;
+      focus(target || task);
+    };
+    const stages = ['理解任务', '制订方案', '实践与验证', '总结与迁移'];
+    let stageIndex = 0;
+    const buttons = stages.map((s, i) => action(i + 1 + ' · ' + s, () => show(i), nav));
+    const tools = el('div', undefined, 'pbl-row');
+    board.append(tools);
+    action('交接与贡献记录', () => openExchange(exchange.querySelector('summary')), tools);
+    if (!teacher) {
+      const help = exchange.querySelector('[aria-label="需要哪方面的帮助"]');
+      if (help)
+        action(
+          'AI 导师',
+          () => {
+            // Do not replace a recovery proposal, a chosen route or a running request.
+            if (
+              !help.disabled &&
+              !exchange.open &&
+              !exchange.dataset.editing &&
+              !aid?.hasChildNodes()
+            ) {
+              help.value = ['DIRECTION', 'TEAM', 'VERIFY', 'QUALITY'][stageIndex];
+              help.dispatchEvent(new Event('change'));
+            }
+            openExchange(help);
+          },
+          tools,
+        );
+      const contact = Array.from(exchange.querySelectorAll('button')).find(
+        (b) => b.textContent === '直接向教师求助',
+      );
+      if (contact)
+        action(
+          '联系教师',
+          () => {
+            exchange.open = true;
+            contact.click();
+          },
+          tools,
+        );
+    }
+    const guide = el('aside');
+    board.append(guide);
+    // Keep one live guidance surface, including cancellation and references.
+    const aid = exchange.querySelector('aside');
+    if (aid) {
+      const update = () => {
+        guide.replaceChildren();
+        if (!aid.querySelector('h4')) return;
+        guide.append(el('h4', '导师讲解板 · ' + task.selectedOptions[0].text));
+        for (const node of aid.querySelectorAll('h4,p,small,blockquote'))
+          guide.append(node.cloneNode(true));
+        action('收起讲解板', () => guide.replaceChildren(), guide);
+      };
+      new MutationObserver(update).observe(aid, { childList: true });
+    }
+    const practice = el('div');
+    if (/传感器|读数|温度计/.test(design.title + ' ' + cfg?.topic))
+      simulation(practice, action, data.canEdit ? items : [], editor, focus);
+    function show(i) {
+      stageIndex = i;
+      buttons.forEach((b, index) => b.setAttribute('aria-current', index === i ? 'step' : 'false'));
+      content.replaceChildren();
+      if (i === 0) {
+        content.append(el('p', design.description));
+        if (design.learningObjective) content.append(el('p', '目标 · ' + design.learningObjective));
+        if (cfg) content.append(el('p', cfg.cases), el('p', '共用标准 · ' + cfg.rubric));
+        const scenario = exchange.querySelector('[aria-label^="我选择的情境"]');
+        if (scenario) action('选择情境与挑战', () => openExchange(scenario));
+      }
+      if (i === 1) {
+        content.append(el('p', '按任务分工，约定可参与时段和缺席时的交接办法。认领不会锁定编辑。'));
+        const list = el('ol');
+        for (const t of items) {
+          const row = el('li');
+          row.append(
+            el('strong', t.title),
+            el('p', t.completionCriteria || cfg?.rubric || '核对交付要求'),
+          );
+          if (data.canEdit)
+            action(
+              '安排分工',
+              () => {
+                if (task.disabled || exchange.dataset.editing) {
+                  openExchange(exchange.querySelector('summary'));
+                  return;
+                }
+                task.value = t.id;
+                task.dispatchEvent(new Event('change'));
+                exchange.open = true;
+                task.scrollIntoView({ block: 'center' });
+              },
+              row,
+            );
+          list.append(row);
+        }
+        content.append(list);
+      }
+      if (i === 2) {
+        content.append(el('p', '先写下预期，再改变一个条件，核对实际结果。保存后才计入已填写项。'));
+        for (const t of items) {
+          const row = el('details');
+          row.open = missing[0] === t;
+          row.append(
+            el('summary', (g.work.answers[t.id]?.trim() ? '已填写 · ' : '待完成 · ') + t.title),
+            el('p', t.completionCriteria || cfg?.rubric),
+            el('pre', g.work.answers[t.id] || '尚无已保存内容'),
+          );
+          if (editor(t.id)) action('编辑这项成果', () => focus(editor(t.id)), row);
+          content.append(row);
+        }
+        content.append(practice);
+        action('按当前版本核对', () => {
+          report.textContent = sharedWorkDirty
+            ? '编辑内容尚未保存，请保存后重新核对。'
+            : 'v' +
+              saved +
+              ' · ' +
+              (complete
+                ? '任务与反思均已填写，内容仍须人工核对。'
+                : '尚缺 ' +
+                  [
+                    ...missing.map((t) => t.title),
+                    ...(!g.work.reflection.trim() ? ['小组共同反思'] : []),
+                  ].join('、'));
+        });
+        const report = el('p');
+        report.setAttribute('role', 'status');
+        content.append(report);
+        work.oninput = () => {
+          report.textContent = '成果已编辑，请保存新版后重新核对。';
+        };
+      }
+      if (i === 3) {
+        content.append(
+          el(
+            'p',
+            complete
+              ? '请对照评价依据核对当前版本。修订后全组需重新确认。'
+              : '先补齐任务和反思，核对后由成员分别确认。',
+          ),
+        );
+        if (cfg) content.append(el('p', '评价依据 · ' + cfg.rubric));
+        const reviewed = data.rows.find(
+          (row) => row.id === g.latest_submission_id && row.score != null,
+        );
+        if (reviewed) {
+          content.append(
+            el('h4', '教师评价 · 成果 v' + reviewed.work_revision),
+            el('p', reviewed.feedback),
+          );
+          if (String(reviewed.work_revision) !== String(saved))
+            content.append(el('p', '共同成果已修订，本次评价只对应原提交。'));
+          action('核对已评价作品', () => go('submission', g.id + ':' + reviewed.id));
+        }
+        const reflection = work.querySelector('[aria-label="小组共同反思"]');
+        if (reflection) action('反思与全员确认', () => focus(reflection));
+        action('查看提交与评价', () => focus(history));
+        const transfer = Array.from(exchange.querySelectorAll('button')).find(
+          (b) => b.textContent.includes('迁移') && b.textContent !== '延迟迁移反思',
+        );
+        if (transfer) action('进入个人迁移', () => openExchange(transfer));
+      }
+      if (i < 3)
+        action('下一步 · ' + stages[i + 1], () => {
+          show(i + 1);
+          buttons[i + 1].focus();
+        });
+    }
+    show(complete ? 3 : missing.length < items.length ? 2 : 0);
+  }
+
+  function simulation(parent, action, items, editor, focus) {
+    const lab = el('section', undefined, 'pbl-lab');
+    lab.append(el('h4', '模拟读数核查'), el('p', '仅用于方法练习，不自动提交或计分。'));
+    const mode = pick(lab, '记录来源', [
+      ['A', '同一编号 A'],
+      ['B', '第二次来自 B'],
+    ]);
+    const units = pick(lab, '读数单位', [
+      ['same', '单位一致'],
+      ['scale', '首次为 V，第二次为 mV（差值用 V）'],
+      ['incompatible', '首次为 V，第二次为 A'],
+    ]);
+    const values = ['首次读数', '第二次读数', '预计差值（第二次减首次）'].map((name, i) => {
+      const f = labelled(lab, name, field(name, ['18', '22', ''][i], 'number'));
+      f.step = 'any';
+      f.min = '-1000000';
+      f.max = '1000000';
+      return f;
+    });
+    const result = el('output');
+    let record = '';
+    let append;
+    lab.oninput = (e) => {
+      if (e.target !== mode && e.target !== units && !values.includes(e.target)) return;
+      if (append) append.disabled = true;
+      record = '';
+      result.textContent = '条件已变化，请重新验证。';
+    };
+    action(
+      '运行模拟',
+      () => {
+        if (values.some((f) => !f.value || !f.validity.valid)) {
+          result.textContent = '请填写三个有效数值（±1000000 以内）。';
+          return;
+        }
+        const [a, b, expected] = values.map((f) => f.valueAsNumber);
+        const converted = units.value === 'scale' ? b / 1000 : b;
+        const difference = converted - a;
+        result.textContent =
+          mode.value !== 'A'
+            ? '编号不同，不能据此判断同一设备变化。请先核对来源。'
+            : units.value === 'incompatible'
+              ? '电压与电流不能相减，请检查测量对象。'
+              : (units.value === 'scale' ? b + ' mV = ' + converted + ' V · ' : '') +
+                'A → A · 实际差值 ' +
+                Number(difference.toPrecision(12)) +
+                ' · ' +
+                (Math.abs(expected - difference) <=
+                Number.EPSILON * Math.max(Math.abs(a), Math.abs(converted), Math.abs(expected)) * 2
+                  ? '与预期一致。请再换一个条件。'
+                  : '与预期不同，请检查顺序和单位。');
+        record =
+          '模拟练习 · A ' +
+          a +
+          ' → ' +
+          mode.value +
+          ' ' +
+          b +
+          '，' +
+          units.selectedOptions[0].textContent +
+          '，预计差值 ' +
+          expected +
+          '。' +
+          result.textContent;
+        if (append) append.disabled = false;
+      },
+      lab,
+    );
+    lab.append(result);
+    if (items.length) {
+      const dest = pick(
+        lab,
+        '记录到任务草稿',
+        items.map((t) => [t.id, t.title]),
+      );
+      dest.selectedIndex = items.length - 1;
+      append = action(
+        '追加模拟记录',
+        () => {
+          if (!record) return;
+          const area = editor(dest.value);
+          const updated = [area.value, record].filter(Boolean).join('\n');
+          if (updated.length > area.maxLength) {
+            result.textContent = '该任务剩余字数不足，请先精简内容。';
+            return;
+          }
+          area.value = updated;
+          area.dispatchEvent(new Event('input', { bubbles: true }));
+          append.disabled = true;
+          result.textContent = '已追加到输入框。请补充观察和判断，保存共享成果后全组可见。';
+          focus(area);
+        },
+        lab,
+      );
+      append.disabled = true;
+    }
+    parent.append(lab);
+  }
+  const stagesNow = {
+    START: '开始项目',
+    PRACTICE: '动手实践',
+    SUBMITTED: '提交后',
+    FEEDBACK: '收到评价',
+    RETRY: '修改作品',
+  };
+  const dayOf = (at) => new Date(at + 28800000).toISOString().slice(0, 10);
+  const heatmap = (parent, title, rows, dimensions, personal, today) => {
+    const figure = el('section', undefined, 'pbl-heat');
+    figure.append(
+      el('h3', title),
+      el(
+        'p',
+        personal
+          ? '近 30 天 · 北京时间。自评取当天最后一次，1–5 表示程度。琥珀色越深，难度越高。下三行是次数。— 表示无记录。点按色块查看当天详情。'
+          : '近 30 天 · 北京时间。颜色越深次数越多，5 次起同色。— 表示当天无记录。求助分类计入总数，点击色块查看次数。',
+        'pbl-note',
+      ),
+    );
+    parent.append(figure);
+    if (!rows.length) {
+      figure.append(el('p', '还没有记录。'));
+      return;
+    }
+    const dates = new Map(rows.map((r) => [r.day, r]));
+    const calendar = [];
+    for (let i = 0; i < 31; i++) {
+      const day = new Date(Date.parse(today + 'T00:00:00Z') - i * 86400000)
+        .toISOString()
+        .slice(0, 10);
+      if (i >= (personal ? 7 : 14) && day < rows[0].day) break;
+      calendar.push(dates.get(day) ?? { day, empty: true });
+    }
+    const area = el('div'),
+      table = el('table'),
+      head = el('tr'),
+      detail = el('output');
+    area.tabIndex = 0;
+    area.setAttribute('role', 'region');
+    area.setAttribute('aria-label', title);
+    table.setAttribute('aria-label', title);
+    head.append(el('th', '日期'));
+    for (const row of calendar) head.append(el('th', row.day.slice(5)));
+    table.append(head);
+    for (const [key, label] of dimensions) {
+      const tr = el('tr'),
+        th = el('th', label);
+      th.scope = 'row';
+      tr.append(th);
+      for (const row of calendar) {
+        if (row.empty) {
+          const blank = el('td', '—', 'pbl-unobserved');
+          tr.append(blank);
+          continue;
+        }
+        const value = row[key] ?? '—',
+          cell = el('td');
+        const count = !['confidence', 'mood', 'difficulty'].includes(key);
+        const text =
+          row.day + ' · ' + label + ' ' + value + (value === '—' ? '' : count ? ' 次' : ' / 5');
+        const tile = el('button', String(value));
+        tile.type = 'button';
+        tile.dataset.metric = key;
+        tile.dataset.level = String(Math.min(5, Number(value) || 0));
+        tile.setAttribute('aria-label', text);
+        tile.onclick = () => {
+          detail.textContent = text + (row.note ? ' · ' + row.note : '');
+        };
+        cell.append(tile);
+        tr.append(cell);
+      }
+      table.append(tr);
+    }
+    area.append(table);
+    figure.append(area, detail);
+  };
+  const teamHeat = (parent, trend) => {
+    heatmap(
+      parent,
+      '班级韧性热力图 · 学习支持事件',
+      trend.rows,
+      [
+        ['requests', '主动求助'],
+        ['learning', '理解与方法'],
+        ['timing', '时间安排'],
+        ['team', '协作'],
+        ['tools', '工具与资源'],
+        ['late', '逾期提交'],
+        ['stuck', '仍有困难'],
+        ['resumed', '自报恢复'],
+        ['reviewed', '复核确认'],
+      ],
+      false,
+      dayOf(trend.asOf),
+    );
+    const total = (offset) =>
+      trend.rows
+        .filter(
+          (r) =>
+            r.day >= dayOf(trend.asOf - (offset + 6) * 86400000) &&
+            r.day <= dayOf(trend.asOf - offset * 86400000),
+        )
+        .reduce((n, r) => n + r.stuck, 0);
+    parent.append(
+      el(
+        'p',
+        `近 7 天“仍有困难”反馈 ${total(0)} 次，前 7 天 ${total(7)} 次。只统计本班项目事件，不包含私人自评。请结合本组求助和后续作品逐项复核，不按次数给学生定级。`,
+        'pbl-note',
+      ),
+    );
+  };
+  const momentPanel = (data, parent) => {
+    const m = data.moments;
+    if (!m || teacher) return;
+    const section = el('section', undefined, 'pbl-now'),
+      stage = stagesNow[m.stage];
+    parent.append(section);
+    section.append(
+      el('h3', '此刻学习感受 · ' + stage),
+      el(
+        'p',
+        '自愿填写，默认仅本人可见。每个阶段每天一次，本组每天最多三次。跳过不影响学习、评价和求助。',
+        'pbl-note',
+      ),
+    );
+    if (m.open && ['OPEN', 'ACTIVE'].includes(m.status)) {
+      const form = el('form');
+      const labels = {
+        confidence: '对下一步的把握',
+        mood: '此刻的心情',
+        difficulty: '当前任务难度',
+      };
+      const anchors = {
+        confidence: '没把握 → 很有把握',
+        mood: '低落 → 愉快',
+        difficulty: '容易 → 很难',
+      };
+      for (const [key, title] of Object.entries(labels)) {
+        const set = el('fieldset');
+        set.append(el('legend', title + ' · ' + anchors[key]));
+        for (let i = 1; i <= 5; i++) {
+          const l = el('label'),
+            input = field(title + ' ' + i, String(i), 'radio');
+          input.name = key;
+          input.required = true;
+          l.append(input, String(i));
+          set.append(l);
+        }
+        form.append(set);
+      }
+      form.onchange = () => {
+        form.dataset.started = 'yes';
+      };
+      const save = async (decision) => {
+        if (
+          dirty ||
+          sharedWorkDirty ||
+          pending ||
+          root.querySelector('form[data-study-dirty],.pbl-exchange[data-editing]')
+        ) {
+          note.textContent = '请先保存其他编辑，再记录此刻感受。';
+          return;
+        }
+        const ratings =
+          decision !== 'ANSWER'
+            ? null
+            : Object.fromEntries([...new FormData(form)].map(([k, v]) => [k, Number(v)]));
+        await send({
+          type: 'LEARNING_MOMENT',
+          id: data.group.id,
+          token: m.token,
+          decision,
+          ratings,
+        });
+        await load();
+      };
+      if (m.status === 'OPEN') {
+        form.replaceChildren();
+        button('开始即时自评', () => save('BEGIN'), form);
+        form.append(el('span', '可选 · 开始后 15 分钟内填写，作品更新或跨日即结束。', 'pbl-note'));
+      } else {
+        const expires = el(
+          'p',
+          '请按当下感受填写，本次截止 ' +
+            new Date(Date.now() + m.remainingMs).toLocaleTimeString() +
+            '（以服务器时间为准）。',
+          'pbl-note',
+        );
+        form.prepend(expires);
+        sampleTimer = setTimeout(() => {
+          if (form.isConnected) {
+            form.replaceChildren(el('p', '本次自评已到期，不再补填。'));
+            delete form.dataset.started;
+          }
+        }, m.remainingMs);
+
+        const submitNow = el('button', '记录此刻');
+        submitNow.type = 'submit';
+        form.append(submitNow);
+        form.onsubmit = (e) => {
+          e.preventDefault();
+          void run(() => save('ANSWER'));
+        };
+      }
+      button('今天跳过', () => save('SKIP'), form);
+      section.append(form);
+    } else
+      section.append(
+        el(
+          'p',
+          m.open
+            ? {
+                EXPIRED: '本次自评已结束，未填写不计分。',
+                DONE: '本阶段今天已记录。',
+                LIMIT: '今天已达到三次上限。',
+                SKIPPED: '今天已跳过。',
+              }[m.status]
+            : '当前项目已关闭。',
+        ),
+      );
+    if (m.next && m.open) {
+      const suggestions = {
+        TEACHER: '连续两次感觉困难或把握不大，可请教师一起拆解这一步。',
+        PAUSE: '可以先休息，回来后只做一个小步骤。',
+        TUTOR: '感觉有困难或把握不大，可先看示例或选择 AI 辅导。',
+        PRACTICE: '试着独立完成一个小步骤，再核对成果。',
+      };
+      section.append(el('p', suggestions[m.next] + ' 仅供参考，求助不会附带分值。'));
+      for (const [key, label] of [
+        ['TUTOR', '选择 AI 辅导'],
+        ['TEACHER', '请教师帮助'],
+      ]) {
+        const option = button(
+          label,
+          async () => {
+            const choice = parent.querySelector('.pbl-support select[aria-label="希望获得的帮助"]');
+            if (!choice) return;
+            choice.closest('details').open = true;
+            choice.value = option.dataset.preference;
+            choice.closest('form').querySelector('textarea').focus();
+          },
+          section,
+        );
+        option.dataset.preference = key;
+      }
+    }
+    const byDay = new Map(m.activity.map((r) => [r.day, r]));
+    for (const r of [...m.rows].reverse()) {
+      const day = dayOf(r.at),
+        row = byDay.get(day) || { day, edits: 0, requests: 0, submitted: 0 };
+      const time = new Date(r.at + 28800000).toISOString().slice(11, 16);
+      row.note =
+        (row.note ? row.note + '；' : '') +
+        time +
+        ' ' +
+        stagesNow[r.stage] +
+        ' · 作品 v' +
+        r.work +
+        ' ' +
+        (r.ratings
+          ? `把握 ${r.ratings.confidence}、心情 ${r.ratings.mood}、难度 ${r.ratings.difficulty}`
+          : { ACTIVE: '填写中', EXPIRED: '到期未填', SKIP: '主动跳过' }[r.status]);
+      Object.assign(row, r.ratings);
+      byDay.set(day, row);
+    }
+    const history = el('details');
+    history.append(
+      el('summary', '我的学习韧性热力图'),
+      el(
+        'p',
+        '自评与行为并列展示，不推断心理状态，不计算韧性分数。小组提交不等于个人贡献。',
+        'pbl-note',
+      ),
+    );
+    const saved = m.rows.filter((r) => r.ratings);
+    const missing = m.rows.filter((r) => r.status === 'EXPIRED').length;
+    history.append(
+      el(
+        'p',
+        `已答 ${saved.length} / 已开始 ${saved.length + missing + m.rows.filter((r) => r.status === 'ACTIVE').length} · 到期未填 ${missing} · 跳过 ${m.rows.filter((r) => r.status === 'SKIP').length}。未开始不计入，难度 1 表示很容易。`,
+      ),
+    );
+    if (saved.length > 1) {
+      const [latest, prior] = saved;
+      history.append(
+        el(
+          'p',
+          `最近两次 · 把握 ${prior.ratings.confidence} → ${latest.ratings.confidence}，心情 ${prior.ratings.mood} → ${latest.ratings.mood}，难度 ${prior.ratings.difficulty} → ${latest.ratings.difficulty}。`,
+        ),
+      );
+    }
+    section.append(history);
+    heatmap(
+      history,
+      '自评与实践记录',
+      [...byDay.values()].sort((a, b) => a.day.localeCompare(b.day)),
+      [
+        ['confidence', '把握'],
+        ['mood', '心情'],
+        ['difficulty', '难度'],
+        ['edits', '本人编辑'],
+        ['requests', '本人求助'],
+        ['submitted', '小组提交'],
+      ],
+      true,
+      m.day,
+    );
+  };
   const loadGroup = async () => {
     const data = await api(
       '?' +
@@ -2223,7 +3032,10 @@
       }
       box.append(list);
     }
+    momentPanel(data, box);
     await window.zhibanPblStudy({
+      moments: data.moments,
+      stagesNow,
       parent: box,
       group: g.id,
       api,
@@ -2239,6 +3051,7 @@
       offering,
       hasOtherEdits: () => nonSupportDirty || sharedWorkDirty || !!pending,
     });
+    let work;
     if (g.work) handover(box, data);
     await supportPanel(data, box);
     if (g.work) {
@@ -2248,7 +3061,7 @@
         'pbl-note',
       );
       box.append(status);
-      const work = panel('共同成果', box);
+      work = panel('共同成果', box);
       tasks(work, v.design, data.canEdit ? null : g.work.answers);
       if (data.canEdit) {
         const form = el('form'),
@@ -2346,6 +3159,7 @@
     }
     if (teacher) await groupForm(data.project, g, data.members);
     const history = panel('正式共同提交与评价');
+    if (work) projectBoard(data, box, work, history);
     for (const s of data.rows) {
       const item = panel('', history);
       item.append(
@@ -2546,10 +3360,12 @@
   };
   async function load() {
     if (dead) return;
+    clearTimeout(sampleTimer);
     dirty = false;
     nonSupportDirty = false;
     syncDirty();
     note.textContent = '';
+    allProjects.hidden = teacher && current.kind === 'projects';
     if (current.kind === 'projects') await loadProjects();
     else if (current.kind === 'project') await loadProject();
     else if (current.kind === 'group') await loadGroup();
@@ -2579,6 +3395,7 @@
     syncDirty();
     for (const r of requests) r.abort();
     clearInterval(poll);
+    clearTimeout(sampleTimer);
     channel?.close();
   };
   const channel =
@@ -2620,7 +3437,9 @@
       !dirty &&
       !pending &&
       !root.contains(document.activeElement) &&
-      !root.querySelector('details[open] > form,.pbl-exchange[open]') &&
+      !root.querySelector(
+        '.pbl-now [data-started],.pbl-now details[open],details[open] > form,.pbl-exchange[open],.pbl-board[data-active]',
+      ) &&
       !document.hidden &&
       current.kind === 'group'
     )

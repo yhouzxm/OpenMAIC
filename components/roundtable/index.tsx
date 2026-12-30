@@ -1,5 +1,7 @@
 'use client';
 
+import type { ChatInputAttribution } from '@/lib/types/chat';
+
 import { DockResizeHandle, useDockBox } from '@/components/classroom/dock-box';
 import { dockBubbleVars } from '@/lib/edit/dock-height';
 import {
@@ -98,7 +100,8 @@ interface RoundtableProps {
   readonly softCloseDeadline?: number;
   readonly isTopicPending?: boolean;
   readonly canSendMessage?: () => boolean;
-  readonly onMessageSend?: (message: string) => void;
+  readonly onMessageSend?: (message: string, attribution?: ChatInputAttribution) => void;
+  readonly transcriptionFields?: Readonly<Record<string, string>>;
   readonly onDiscussionStart?: (request: DiscussionAction) => void;
   readonly onDiscussionSkip?: () => void;
   readonly onStopDiscussion?: () => void;
@@ -187,6 +190,7 @@ export function Roundtable({
   softCloseDeadline,
   isTopicPending,
   onMessageSend,
+  transcriptionFields,
   canSendMessage,
   onDiscussionStart,
   onDiscussionSkip,
@@ -402,60 +406,83 @@ export function Roundtable({
   const teacherName = teacherParticipant?.name || t('roundtable.teacher');
   const userAvatar = userParticipant?.avatar || DEFAULT_USER_AVATAR;
 
+  const transcriptionCalls = useRef<string[]>([]);
+  const hasSpeechInput = useRef(false);
+  useEffect(() => {
+    if (!inputValue.trim()) {
+      transcriptionCalls.current = [];
+      hasSpeechInput.current = false;
+    }
+  }, [inputValue]);
+
   // Audio recording
-  const {
-    isStarting,
-    isRecording,
-    isProcessing,
-    recordingTime,
-    maxRecordingSeconds,
-    startRecording,
-    stopRecording,
-    cancelRecording,
-  } = useAudioRecorder({
-    onTranscription: (text) => {
-      if (!text.trim()) {
-        toast.info(t('roundtable.noSpeechDetected'));
-        setIsVoiceOpen(false);
-        return;
-      }
-      if (mobile) {
-        const transcript = text.trim();
-        setInputValue((draft) => {
-          const separator = draft && !/\s$/.test(draft) ? ' ' : '';
-          return draft + separator + transcript;
+  const { isStarting, isRecording, isProcessing, startRecording, stopRecording, cancelRecording } =
+    useAudioRecorder({
+      transcriptionFields,
+      onTranscription: (text, attribution) => {
+        if (!text.trim()) {
+          toast.info(t('roundtable.noSpeechDetected'));
+          setIsVoiceOpen(false);
+          return;
+        }
+        if (mobile) {
+          hasSpeechInput.current = true;
+          if (attribution?.callId) transcriptionCalls.current.push(attribution.callId);
+          const transcript = text.trim();
+          setInputValue((draft) => {
+            const separator = draft && !/\s$/.test(draft) ? ' ' : '';
+            return draft + separator + transcript;
+          });
+          setIsVoiceOpen(false);
+          return;
+        }
+        // Block if in send cooldown (e.g. text was sent while voice was processing)
+        if (isSendCooldownRef.current) {
+          setIsVoiceOpen(false);
+          return;
+        }
+        hasSpeechInput.current = true;
+        // Desktop replaces the draft; only mobile appends successive transcripts.
+        transcriptionCalls.current = attribution?.callId ? [attribution.callId] : [];
+        if (canSendMessage?.() === false) {
+          setInputValue(text);
+          setIsInputOpen(true);
+          setIsVoiceOpen(false);
+          return;
+        }
+        showLocalUserMessage(text);
+        onMessageSend?.(text, {
+          inputSource: 'speech',
+          ...(transcriptionCalls.current.length
+            ? { transcriptionCallIds: [...transcriptionCalls.current] }
+            : {}),
         });
+        transcriptionCalls.current = [];
+        hasSpeechInput.current = false;
+        setIsSendCooldown(true);
+        isSendCooldownRef.current = true;
         setIsVoiceOpen(false);
-        return;
-      }
-      // Block if in send cooldown (e.g. text was sent while voice was processing)
-      if (isSendCooldownRef.current) {
+      },
+      onError: (error) => {
+        toast.error(error);
         setIsVoiceOpen(false);
-        return;
-      }
-      if (canSendMessage?.() === false) {
-        setInputValue(text);
-        setIsInputOpen(true);
-        setIsVoiceOpen(false);
-        return;
-      }
-      showLocalUserMessage(text);
-      onMessageSend?.(text);
-      setIsSendCooldown(true);
-      isSendCooldownRef.current = true;
-      setIsVoiceOpen(false);
-    },
-    onError: (error) => {
-      toast.error(error);
-      setIsVoiceOpen(false);
-    },
-  });
+      },
+    });
 
   const handleSendMessage = () => {
     if (!inputValue.trim() || isSendCooldown || canSendMessage?.() === false) return;
 
     showLocalUserMessage(inputValue);
-    onMessageSend?.(inputValue);
+    if (hasSpeechInput.current)
+      onMessageSend?.(inputValue, {
+        inputSource: 'speech',
+        ...(transcriptionCalls.current.length
+          ? { transcriptionCallIds: [...transcriptionCalls.current] }
+          : {}),
+      });
+    else onMessageSend?.(inputValue);
+    transcriptionCalls.current = [];
+    hasSpeechInput.current = false;
     setIsSendCooldown(true);
     isSendCooldownRef.current = true;
     setInputValue('');
@@ -964,8 +991,6 @@ export function Roundtable({
                   processing={isProcessing}
                   onToggle={handleToggleVoice}
                   panelClassName={overStagePanelClass}
-                  recordingTime={recordingTime}
-                  maxRecordingSeconds={maxRecordingSeconds}
                 />
               </motion.div>
             )}
@@ -1606,22 +1631,12 @@ export function Roundtable({
                         className="text-[10px] font-bold tracking-widest text-purple-600 dark:text-purple-400 uppercase bg-white/90 dark:bg-gray-800/90 backdrop-blur-sm px-2 py-0.5 rounded-full shadow-sm border border-purple-100/50 dark:border-purple-800/50 mr-1"
                       >
                         {isProcessing ? t('roundtable.processing') : t('roundtable.listening')}
-                        {isRecording && maxRecordingSeconds
-                          ? ` ${recordingTime}/${maxRecordingSeconds}s`
-                          : ''}
                       </motion.div>
                     </div>
 
-                    <button
-                      type="button"
-                      aria-label={
-                        isRecording ? t('roundtable.stopRecording') : t('roundtable.startRecording')
-                      }
-                      className="pointer-events-auto relative group cursor-pointer bg-transparent border-none p-0"
-                      onClick={(event) => {
-                        event.stopPropagation();
-                        handleToggleVoice();
-                      }}
+                    <div
+                      className="pointer-events-auto relative group cursor-pointer"
+                      onClick={handleToggleVoice}
                     >
                       <div className="relative w-16 h-16 rounded-full bg-gradient-to-br from-purple-600 to-indigo-700 dark:from-purple-500 dark:to-indigo-600 shadow-[0_4px_20px_rgba(147,51,234,0.3)] flex items-center justify-center z-20 group-hover:scale-105 transition-transform duration-300 border border-white/20 dark:border-white/10">
                         <Mic className="w-6 h-6 text-white" />
@@ -1629,7 +1644,7 @@ export function Roundtable({
                       <div className="absolute inset-0 rounded-full border-2 border-purple-500 dark:border-purple-400 opacity-40 animate-[ping_2s_ease-in-out_infinite] z-10" />
                       <div className="absolute inset-0 rounded-full border border-indigo-400 dark:border-indigo-300 opacity-20 animate-[ping_3s_ease-in-out_infinite_0.5s] z-10" />
                       <div className="absolute inset-0 bg-purple-600 dark:bg-purple-500 blur-2xl opacity-20 group-hover:opacity-40 transition-opacity z-0" />
-                    </button>
+                    </div>
                   </motion.div>
                 )}
               </AnimatePresence>
@@ -2328,9 +2343,6 @@ export function Roundtable({
                 ) : (
                   <>
                     <button
-                      aria-label={
-                        asrEnabled ? t('roundtable.voiceInput') : t('roundtable.voiceInputDisabled')
-                      }
                       onClick={(e) => {
                         e.stopPropagation();
                         if (asrEnabled) handleToggleVoice();
@@ -2352,7 +2364,6 @@ export function Roundtable({
                       )}
                     </button>
                     <button
-                      aria-label={t('roundtable.textInput')}
                       onClick={(e) => {
                         e.stopPropagation();
                         handleToggleInput();

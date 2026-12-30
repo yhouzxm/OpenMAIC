@@ -1,0 +1,28 @@
+{
+  "status": "DEPLOYED",
+  "scope": "3489_PG18_ACTUAL_BACKUP_ISOLATED_MIGRATION_RESTORE_AND_ROLE_LOGIN",
+  "provider": "v1.7.0",
+  "upstreamSha": "a9f1023e2680259401fa2202938f0e43353941ea",
+  "previousPin": "01de546557b37b5947ee6111c67475ac355b0abdc5aed311a78f6a1a3c412b00",
+  "currentPin": "b79e1b16d3873e647342281517fc11701f64f2afafcfea9640fdc1d3487a405d",
+  "evidenceOrigin": "LOCAL",
+  "githubActions": false,
+  "historicalTables": 330,
+  "historicalRows": 5158,
+  "operationalExclusion": "zhiban_identity.admission_gate",
+  "roleAcceptance": "isolated restored database using synthetic tenant-admin teacher student; original system-admin read-only check",
+  "liveAcceptance": [
+    "signed runtime verified",
+    "admin login and institution query",
+    "logout invalidates session",
+    "9 served assets byte-matched",
+    "375 and 1440 browser login",
+    "7 protected anonymous routes refused"
+  ],
+  "externalNotTested": [
+    "paid model calls",
+    "programming sandbox",
+    "teaching effects"
+  ],
+  "privateRecoveryDirectory": "/home/zxm/.local/state/zhiban170-delivery.fX8pWNir"
+}

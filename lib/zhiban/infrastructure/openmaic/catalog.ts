@@ -22,16 +22,22 @@ export const official150 = Object.freeze({
   dsl: '0.13.0',
   renderer: '0.2.4',
 });
-export const official = Object.freeze({
+export const official160 = Object.freeze({
   sha: 'acdcf4e0094d4143687c0100ff52224b4c959274',
   storage: '0.39.5',
   dsl: '0.13.0',
   renderer: '0.2.5',
 });
+export const official = Object.freeze({
+  sha: 'a9f1023e2680259401fa2202938f0e43353941ea',
+  storage: '0.39.8',
+  dsl: '0.14.0',
+  renderer: '0.2.8',
+});
 /** The installed host must never start newer SDKs against an older provider receipt. */
 export function assertReviewedHostSource() {
   if (
-    sourceVersion !== '1.6.0' ||
+    sourceVersion !== '1.7.0' ||
     storageVersion !== official.storage ||
     dslVersion !== official.dsl ||
     rendererVersion !== official.renderer

@@ -1,0 +1,80 @@
+{
+  "status": "PASS",
+  "environment": "3489 LAN HTTP",
+  "role": "责任教师本人登录",
+  "course": "机电一体化系统",
+  "publishedDirectoryVersion": 2,
+  "checks": [
+    "课程卡显示编辑课程结构与待批作业",
+    "目录草稿与学生可见 v2 分开显示",
+    "目录保存发布工具区 sticky top 56px",
+    "原章进入 AI 备课携带目标章节并可返回同一原章",
+    "手工编辑讲义能展开课程资源区",
+    "成绩默认待评分且筛选默认收起",
+    "筛选展开后刷新保留，作品只读打开后可返回",
+    "375px scrollY=0 时打开评分按钮底部 732.03px，高度44px，无根页面溢出",
+    "成绩簿可切换，旧入口刷新后全局返回链接保留",
+    "课堂刷新与新建按钮均44px，新建仅展开表单，未创建",
+    "课堂375px无根页面溢出"
+  ],
+  "analytics": [
+    {
+      "alerts": 0,
+      "overflow": false,
+      "title": "课程活动",
+      "view": "课程活动",
+      "width": 1366
+    },
+    {
+      "alerts": 0,
+      "overflow": false,
+      "title": "学习目标复盘",
+      "view": "学习目标复盘",
+      "width": 1366
+    },
+    {
+      "alerts": 0,
+      "overflow": false,
+      "title": "教师待跟进名单",
+      "view": "待跟进名单",
+      "width": 1366
+    },
+    {
+      "alerts": 0,
+      "overflow": false,
+      "title": "人工跟进记录与结案",
+      "view": "跟进记录与结案",
+      "width": 1366
+    },
+    {
+      "alerts": 0,
+      "overflow": false,
+      "title": "课程活动",
+      "view": "课程活动",
+      "width": 375
+    },
+    {
+      "alerts": 0,
+      "overflow": false,
+      "title": "学习目标复盘",
+      "view": "学习目标复盘",
+      "width": 375
+    },
+    {
+      "alerts": 0,
+      "overflow": false,
+      "title": "教师待跟进名单",
+      "view": "待跟进名单",
+      "width": 375
+    },
+    {
+      "alerts": 0,
+      "overflow": false,
+      "title": "人工跟进记录与结案",
+      "view": "跟进记录与结案",
+      "width": 375
+    }
+  ],
+  "businessWrites": false,
+  "realProviderCalls": false
+}

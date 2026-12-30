@@ -15,15 +15,17 @@
   const authoringEntry = path?.[1] === 'teacher' && path?.[3] === 'agents';
   const toolsEntry = path?.[1] === 'student' && path?.[3] === 'tools';
   const surface = document.body.dataset.courseSurface;
-  const embedded = !!path || input.has('course') || input.has('role');
-  const role = path?.[1] ?? input.get('role');
-  const course = path?.[2] ?? input.get('course');
+  const resultEntry = surface === 'course-results';
+  const embedded = resultEntry || !!path || input.has('course') || input.has('role');
+  let role = path?.[1] ?? input.get('role');
+  let course = path?.[2] ?? input.get('course');
   const tenant = input.get(path ? 'space' : 'tenant');
   const offering = input.get('offering');
   const section =
     path?.[3] ??
     {
       content: 'resources',
+      'course-results': 'course-results',
       grading: 'grades',
       analytics: 'analytics',
       progress: 'grades',
@@ -176,7 +178,11 @@
           ]
             .sort()
             .join(',')
-        : 'course,offering,role,tenant';
+        : resultEntry
+          ? uuid.test(input.get('attempt') ?? '')
+            ? 'attempt,offering,tenant'
+            : 'offering,tenant'
+          : 'course,offering,role,tenant';
       if (
         gradeCourse !== null &&
         (!path ||
@@ -239,8 +245,8 @@
             : [['progress', 'reminder'].includes(surface) ? 'student' : 'teacher'];
       if (
         keys !== expected ||
-        !expectedRole.includes(role) ||
-        ![tenant, offering, course].every((x) => uuid.test(x ?? '')) ||
+        (!resultEntry && (!expectedRole.includes(role) || !uuid.test(course ?? ''))) ||
+        ![tenant, offering].every((x) => uuid.test(x ?? '')) ||
         (path?.[4] && !uuid.test(path[4]))
       )
         throw new Error('课程地址无效，请从课程列表进入。');
@@ -260,6 +266,15 @@
             : '当前课程不可访问，或课程关系已变化。',
         );
       const data = await response.json();
+      // The original results URL carries only the offering. Use the current authorized roster.
+      if (resultEntry && data.mode === 'MEMBER') {
+        const current = data.rows.find(
+          (row) => row.id === offering && ['TEACHER', 'STUDENT'].includes(row.mode),
+        );
+        course = current?.course_id;
+        role = current?.mode.toLowerCase();
+        if (!role || !uuid.test(course ?? '')) throw new Error('当前课程不可访问。');
+      }
       const o =
         data.mode === 'MEMBER' &&
         data.rows.find(
@@ -538,6 +553,23 @@
     authoringEntry,
     href,
     setDirty,
+    observationTabs(enrollment, active) {
+      const nav = el('nav', undefined, 'observation-tabs');
+      nav.setAttribute('aria-label', '学生观察');
+      for (const [part, text] of [
+        ['learning-profile', '观察记录'],
+        ['evidence-profile', '学习证据与 EMA'],
+        ['analytics', '返回待跟进'],
+      ]) {
+        const a = el('a', text);
+        a.href =
+          href(part) +
+          (part === 'analytics' ? '#followups' : enrollment ? '#student-' + enrollment : '');
+        if (part === active) a.setAttribute('aria-current', 'page');
+        nav.append(a);
+      }
+      return nav;
+    },
     get info() {
       return authorizedInfo;
     },
@@ -618,6 +650,19 @@
           );
           const article = el('article', undefined, 'outline-lecture-page');
           article.append(el('h2', unit.title), el('p', '文字模式 · 图片需切回原版查看'));
+          if (window.zhibanWorkspace?.activityMoment && preview.pages?.length) {
+            const sample = el('button', '即时自评', 'button secondary');
+            sample.type = 'button';
+            sample.onclick = () =>
+              window.zhibanWorkspace.activityMoment(tenant, {
+                source: resource.interactive ? 'INTERACTIVE' : 'LECTURE',
+                offering_id: offering,
+                id: unit.target,
+                version: Number(resource.publication.publication_no),
+                title: unit.title,
+              });
+            article.append(sample);
+          }
           if (!preview.pages?.length)
             article.append(el('p', '本课件没有可用的文字讲义，请切回原版。'));
           else

@@ -1,0 +1,7 @@
+PASS teacher preview and student chapter reader, next/previous, mobile tree and return
+PASS responsive teacher course settings, refresh and course-outline entry
+{"course":"机电入门","chapter":"值班交接：比较两次巡检记录","chapterVersion":1,"offering":"01a236ff-ddd1-7505-8d1a-ad582f4548eb","attempt":"01a23700-098e-770f-be2e-6fd2c07704b5","submission":"01a23700-1b25-76b7-a869-2d35ec08e9a3","submissionVersions":[1,2],"feedbackForVersion":1,"mobileViewport":390,"desktopViewport":1366,"result":"PASS"}
+PASS chapter publication, cross-device draft and receipt, published feedback and resubmission
+Exit status: final chapter journey 0. Earlier reader/settings passed before the keyboard-only follow-up.
+ESLint: changed JS and journey passed. Resource editor: 58 pre-existing diagnostics, no added diagnostics.
+git diff --check: passed.

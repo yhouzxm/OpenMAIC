@@ -27,7 +27,10 @@ import { supportedLocaleOf } from '@/lib/i18n/types';
 import {
   contextBudgetCopyKey,
   contextBudgetHintKey,
+  contextBudgetReason,
 } from '@/lib/agent/runtime/context-budget-error';
+import { SESSION_INTERRUPT_REASONS, SESSION_RESUME_REASONS } from '@/lib/agent-runtime/lifecycle';
+import { pageInsertCallsIn, PAGE_GENERATION_TOOLS } from './page-insert';
 import { isSkillLoadTool, skillLoadId } from './skill-load';
 import {
   defaultWorkbenchTranslator,
@@ -36,6 +39,7 @@ import {
 } from '@/lib/i18n/workbench';
 import { parseElementRefs, type ElementRef } from './element-refs';
 import { parseCourseRefs, type CourseRef } from './course-refs';
+import type { QuestionAnswer } from './question-answer';
 import { appendCourseSighting, courseSightingsOf } from './run-courses';
 import {
   isWorkbenchMaterialMime,
@@ -129,8 +133,12 @@ export interface ChatNode {
   text: string;
   /** Product-owned copy resolved at render time; `text` is the zh fallback. */
   copyKey?: WorkbenchCopyKey;
-  /** User nodes only: display names from `user_message.data.materials`. */
-  materials?: string[];
+  /**
+   * User nodes only: what `user_message.data.materials` attached, by display
+   * name, with the library id and type when the record carries them (older
+   * records hold the name only).
+   */
+  materials?: SentMaterial[];
   /**
    * User nodes only: the slide elements the message pointed at, from
    * `user_message.data.elementRefs`. Read from the durable event so a replayed
@@ -188,6 +196,8 @@ export interface ChatNode {
   endedAt?: number;
   /** Tool cards only. */
   toolCallId?: string;
+  /** The call is still being written by the model; execution has not started. */
+  toolStreaming?: boolean;
   toolName?: string;
   /**
    * The call's arguments as the STRUCTURE the agent sent, not a truncated JSON
@@ -319,6 +329,19 @@ export function sessionBuildsCourse(
 /** The fold's half of the store: everything `foldEvent` may read or write. */
 export interface WorkbenchFold {
   status: SessionStatus;
+  /**
+   * The conversation is over: a run ended because its history is too large
+   * even to be summarized (`CONTEXT_BUDGET_EXCEEDED:summary_input_too_large`).
+   * A resend only adds to that history, so no resend can succeed: the
+   * composer closes and the failure notice offers a new chat instead. The
+   * other context-budget failures are not this: the next message can still
+   * get through (it adds a cut point, or retries a failed summary request),
+   * so the composer stays open beside the same notice. Assigned on EVERY
+   * terminal `session_end` — a later end that is not the block (another
+   * client ran after a model switch, say) clears it — which is what keeps the
+   * flag a pure function of the applied event prefix, replaying exactly.
+   */
+  contextBlocked: boolean;
   lastEventId: number;
   error: string | null;
   courseTitle: string | null;
@@ -411,7 +434,7 @@ export interface WorkbenchFold {
   runCourseStageIds: readonly string[];
   /**
    * The page order the agent is generating right now, folded from the
-   * `generate_scene` tool card. The course pane reads it to mark that page as
+   * page generation tool card. The course pane reads it to mark that page as
    * in-progress.
    */
   generatingOrder: number | null;
@@ -618,6 +641,7 @@ export function createInitialSessionState(): WorkbenchSessionState {
     // not arrived yet is presumed running, so the button does not flash SEND
     // before flipping to STOP.
     status: 'idle',
+    contextBlocked: false,
     lastEventId: 0,
     error: null,
     epoch: 0,
@@ -831,12 +855,14 @@ function assistantIndex(chat: ChatNode[], key: string | null): number {
   return streamingAssistantIndex(chat);
 }
 
-/** The index of the tool card that is running right now, or -1. */
+/**
+ * The index of the tool card that is running right now, or -1. A card still
+ * being written by the model has not started, so nothing is attributed to it.
+ */
 function runningToolIndex(chat: ChatNode[]): number {
-  for (let i = chat.length - 1; i >= 0; i -= 1) {
-    if (chat[i].kind === 'tool' && chat[i].toolState === 'running') return i;
-  }
-  return -1;
+  return chat.findLastIndex(
+    (node) => node.kind === 'tool' && node.toolState === 'running' && !node.toolStreaming,
+  );
 }
 
 /** Close any streaming thinking bars — text starting means the reasoning ended. */
@@ -968,6 +994,49 @@ function skillLoadCallsIn(message: unknown): { id: string; args: { path: string 
   });
 }
 
+/**
+ * Draw the card of a page the agent is writing while its arguments stream.
+ *
+ * The cards exist only between the message's updates and its execution:
+ * `tool_execution_start` takes them over by call id, and `message_end` drops
+ * those whose message failed or left the call out, so none can keep spinning.
+ */
+function withStreamingPageInserts(
+  chat: ChatNode[],
+  message: unknown,
+  ts: number,
+  ended: boolean,
+): ChatNode[] {
+  const stopped = (message as { stopReason?: string } | undefined)?.stopReason;
+  const failed = ended && (stopped === 'error' || stopped === 'aborted');
+  const calls = failed ? [] : pageInsertCallsIn(assistantBlocks(message));
+  if (calls.length === 0 && !chat.some((node) => node.toolStreaming)) return chat;
+  const byId = new Map(calls.map((call) => [call.id, call]));
+  const kept = chat.flatMap((node) => {
+    if (!node.toolStreaming) return [node];
+    const call = byId.get(node.toolCallId ?? '');
+    if (call) return [{ ...node, toolArgs: call.args }];
+    return ended ? [] : [node];
+  });
+  const drawn = new Set(kept.flatMap((node) => (node.toolCallId ? [node.toolCallId] : [])));
+  const added = calls
+    .filter((call) => !drawn.has(call.id))
+    .map(
+      (call): ChatNode => ({
+        key: `page-insert-${call.id}`,
+        kind: 'tool',
+        text: '',
+        toolCallId: call.id,
+        toolName: 'edit_deck',
+        toolArgs: call.args,
+        toolState: 'running',
+        toolStreaming: true,
+        toolStartedAt: ts,
+      }),
+    );
+  return added.length > 0 ? [...settleStreamingThinking(kept, ts), ...added] : kept;
+}
+
 function settleRunningToolCards(
   chat: ChatNode[],
   options: {
@@ -984,7 +1053,7 @@ function settleRunningToolCards(
   return chat.map((node) => {
     if (node.kind !== 'tool' || node.toolState !== 'running') return node;
     if (onlyCallIds && (!node.toolCallId || !onlyCallIds.has(node.toolCallId))) return node;
-    if (node.toolName === 'generate_scene') onGeneratingCardSettled?.();
+    if (PAGE_GENERATION_TOOLS.has(node.toolName ?? '')) onGeneratingCardSettled?.();
     return {
       ...node,
       toolState: 'failed' as const,
@@ -1094,7 +1163,13 @@ export function foldEvent(state: WorkbenchFold, event: WorkbenchEvent): Workbenc
       // A follow-up-driven new run (continuous chat): the user's bubble is
       // already on the timeline from the `user_message` event and the header
       // carries the working state, so the run restart itself is not a row.
-      if (data.reason === 'follow_up') {
+      // A clean step-boundary handoff is the same shape: the previous run
+      // parked at a step boundary mid-answer, nothing failed, and the new
+      // instance simply continues generating — no "resumed" notice either.
+      if (
+        data.reason === SESSION_RESUME_REASONS.followUp ||
+        data.reason === SESSION_RESUME_REASONS.cleanHandoff
+      ) {
         // A new run: do not keep writing into the previous reply.
         next.thinkingKey = null;
         next.assistantKey = null;
@@ -1156,8 +1231,15 @@ export function foldEvent(state: WorkbenchFold, event: WorkbenchEvent): Workbenc
       // handoff / lease lost). The row stays `running`; another instance will
       // claim it and append `session_resumed`. One quiet line is the right
       // register — the user did nothing and needs to do nothing.
+      //
+      // A clean step-boundary handoff is silent: the previous step finished
+      // normally, the next instance will continue seamlessly, and there is
+      // nothing for the user to notice or act on.
       closeWaiting(next);
       next.waitingArmed = false;
+      if ((data as { reason?: string }).reason === SESSION_INTERRUPT_REASONS.cleanHandoff) {
+        break;
+      }
       next.chat = [
         ...next.chat,
         {
@@ -1186,17 +1268,11 @@ export function foldEvent(state: WorkbenchFold, event: WorkbenchEvent): Workbenc
         !messageText.trim() &&
         state.chat.some((node) => node.kind === 'question' && !node.questionAnswered);
       const steer = data.delivery === 'steer' && !blockedByQuestion;
-      // Two shapes exist in the durable log: structured {path, originalName}
-      // and the first PR4 build's string form `materials/x.pdf (display name)`.
+      // Two shapes exist in the durable log: structured {materialId,
+      // originalName, mime} (or the older {path, originalName}) and the first
+      // PR4 build's string form `materials/x.pdf (display name)`.
       const attachments = Array.isArray(data.materials)
-        ? (data.materials as unknown[]).map((m) => {
-            if (typeof m === 'string') {
-              const match = /^([\s\S]+?)（([\s\S]*)）$/.exec(m);
-              return match ? match[2] : m;
-            }
-            const obj = m as { path?: unknown; originalName?: unknown };
-            return obj.originalName ? String(obj.originalName) : String(obj.path ?? '');
-          })
+        ? (data.materials as unknown[]).map(parseSentMaterial)
         : [];
       // Slide elements the message pointed at. The control plane validates and
       // persists this field; replay still treats the durable log as untrusted so
@@ -1377,7 +1453,14 @@ export function foldEvent(state: WorkbenchFold, event: WorkbenchEvent): Workbenc
       if (!isAssistantMessage(data.message)) break;
       const thinking = assistantThinking(data.message);
       const text = assistantText(data.message);
-      if (!thinking && !text) break;
+      if (!thinking && !text) {
+        const drawn = withStreamingPageInserts(next.chat, data.message, event.ts, false);
+        if (drawn !== next.chat) {
+          next.chat = drawn;
+          closeWaiting(next);
+        }
+        break;
+      }
       const canCreate =
         state.generationOpen ||
         next.generationOpen ||
@@ -1444,7 +1527,7 @@ export function foldEvent(state: WorkbenchFold, event: WorkbenchEvent): Workbenc
           next.assistantKey = key;
         }
       }
-      next.chat = chat;
+      next.chat = withStreamingPageInserts(chat, data.message, event.ts, false);
       next.thinkingKey = thinkingKey;
       break;
     }
@@ -1569,7 +1652,7 @@ export function foldEvent(state: WorkbenchFold, event: WorkbenchEvent): Workbenc
       } else if (text && canCreate) {
         chat = [...chat, { key, kind: 'assistant', text, at: event.ts }];
       }
-      next.chat = chat;
+      next.chat = withStreamingPageInserts(chat, data.message, event.ts, true);
       next.thinkingKey = null;
       next.assistantKey = null;
       next.generationOpen = false;
@@ -1583,7 +1666,7 @@ export function foldEvent(state: WorkbenchFold, event: WorkbenchEvent): Workbenc
       const toolName = String(data.toolName ?? 'tool');
       // Which page is being written right now, folded from the call's own
       // arguments so it survives a replay like everything else here.
-      if (toolName === 'generate_scene') {
+      if (PAGE_GENERATION_TOOLS.has(toolName)) {
         const order = (data.args as { order?: unknown } | undefined)?.order;
         if (typeof order === 'number') next.generatingOrder = order;
       }
@@ -1608,7 +1691,12 @@ export function foldEvent(state: WorkbenchFold, event: WorkbenchEvent): Workbenc
       if (existingIndex >= 0) {
         next.chat = next.chat.map((node, index) =>
           index === existingIndex
-            ? { ...node, toolName, toolArgs: toolArgsOf(data.args) ?? node.toolArgs }
+            ? {
+                ...node,
+                toolName,
+                toolArgs: toolArgsOf(data.args) ?? node.toolArgs,
+                toolStreaming: undefined,
+              }
             : node,
         );
         break;
@@ -1631,7 +1719,7 @@ export function foldEvent(state: WorkbenchFold, event: WorkbenchEvent): Workbenc
     case 'tool_execution_end': {
       const id = String(data.toolCallId ?? '');
       const ended = state.chat.find((n) => n.kind === 'tool' && n.toolCallId === id);
-      if (ended?.toolName === 'generate_scene') next.generatingOrder = null;
+      if (PAGE_GENERATION_TOOLS.has(ended?.toolName ?? '')) next.generatingOrder = null;
       const result = data.result as { details?: unknown } | undefined;
       next.chat = state.chat.map((node) =>
         node.kind === 'tool' && node.toolCallId === id
@@ -1705,11 +1793,8 @@ export function foldEvent(state: WorkbenchFold, event: WorkbenchEvent): Workbenc
         if (sceneId) {
           const sceneStageId =
             typeof data.stageId === 'string' && data.stageId ? data.stageId : undefined;
-          const lastRunningIdx = [...next.chat]
-            .reverse()
-            .findIndex((n) => n.kind === 'tool' && n.toolState === 'running');
-          if (lastRunningIdx >= 0) {
-            const idx = next.chat.length - 1 - lastRunningIdx;
+          const idx = runningToolIndex(next.chat);
+          if (idx >= 0) {
             next.chat = next.chat.map((n, i) =>
               i === idx ? { ...n, sceneId, ...(sceneStageId ? { sceneStageId } : {}) } : n,
             );
@@ -1805,6 +1890,13 @@ export function foldEvent(state: WorkbenchFold, event: WorkbenchEvent): Workbenc
     case 'session_end': {
       const status = (data.status as SessionStatus) ?? 'succeeded';
       next.status = status;
+      // Assigned on EVERY terminal end, not only the failure: a later clean
+      // end (another client ran after a model switch) must lift the block.
+      {
+        const cause = status === 'failed' ? (data.error ? String(data.error).trim() : '') : '';
+        next.contextBlocked =
+          status === 'failed' && contextBudgetReason(cause) === 'summary_input_too_large';
+      }
       // A run ending is not a conversation ending. Success leaves no mark:
       // the next user bubble is the break. Cancel is a small centered note.
       // Failure stays loud so it cannot be scrolled past.
@@ -2276,6 +2368,8 @@ export async function postWorkbenchMessage(
   materials: WorkbenchMaterial[] = [],
   elementRefs: readonly ElementRef[] = [],
   courseRefs: readonly CourseRef[] = [],
+  /** Set when the message answers an `ask_user` question (`question-answer.ts`). */
+  questionAnswer?: QuestionAnswer,
 ): Promise<{ elementRefsAccepted: boolean; courseRefsAccepted: boolean }> {
   const res = await fetch(`/api/agent/sessions/${encodeURIComponent(sessionId)}/messages`, {
     method: 'POST',
@@ -2288,6 +2382,7 @@ export async function postWorkbenchMessage(
       ...(elementRefs.length ? { elementRefs } : {}),
       ...(courseRefs.length ? { courseRefs } : {}),
       ...interfaceLocale(),
+      ...(questionAnswer ? { questionAnswer } : {}),
     }),
   });
   if (!res.ok) {
@@ -2305,6 +2400,43 @@ export async function postWorkbenchMessage(
 }
 
 /** A durable material asset selected in a workbench composer. */
+/** A file a sent message carried, as its bubble shows it. */
+export interface SentMaterial {
+  name: string;
+  /** The library material, when the record names it: its original can be shown. */
+  materialId?: string;
+  mime?: string;
+}
+
+/** One entry of `user_message.data.materials`, in any shape the durable log holds. */
+export function parseSentMaterial(entry: unknown): SentMaterial {
+  if (typeof entry === 'string') {
+    const match = /^([\s\S]+?)（([\s\S]*)）$/.exec(entry);
+    return { name: match ? match[2] : entry };
+  }
+  const obj = (entry && typeof entry === 'object' ? entry : {}) as {
+    path?: unknown;
+    originalName?: unknown;
+    materialId?: unknown;
+    mime?: unknown;
+  };
+  const name = obj.originalName ? String(obj.originalName) : String(obj.path ?? '');
+  return {
+    name,
+    ...(typeof obj.materialId === 'string' && obj.materialId ? { materialId: obj.materialId } : {}),
+    ...(typeof obj.mime === 'string' && obj.mime ? { mime: obj.mime } : {}),
+  };
+}
+
+/** What the bubble of a message about to be sent shows for a staged material. */
+export function sentMaterialOf(material: WorkbenchMaterial): SentMaterial {
+  return {
+    name: material.name,
+    materialId: material.materialId,
+    ...(material.mimeType ? { mime: material.mimeType } : {}),
+  };
+}
+
 export interface WorkbenchMaterial {
   materialId: string;
   name: string;
@@ -2363,6 +2495,18 @@ export class WorkbenchMaterialUploadError extends Error {
     return limit === undefined
       ? t('workbench.material.fileTooLarge')
       : t('workbench.material.fileTooLargeWithLimit', { limit });
+  }
+
+  /** `userMessage` in a few words, for a line too narrow for the sentence. */
+  briefMessage(t: WorkbenchTranslator, locale: string): string {
+    if (this.status === 415) return t('workbench.material.briefUnsupportedType');
+    if (this.status === 429) return t('workbench.material.briefQuotaExceeded');
+    if (this.status === 507) return t('workbench.material.briefStorageFull');
+    if (this.status !== 413) return this.message;
+    const limit = formatMaterialUploadLimit(this.maxBytes, locale);
+    return limit === undefined
+      ? t('workbench.material.briefTooLarge')
+      : t('workbench.material.briefTooLargeWithLimit', { limit });
   }
 }
 

@@ -1,0 +1,191 @@
+<!doctype html>
+<html lang="zh-CN">
+  <meta charset="UTF-8" /><meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>江南青 · 智伴创学 R7 业务页面</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      margin: 0;
+      background: #f5f8f6;
+      color: #172e2e;
+      font:
+        16px/1.6 'PingFang SC',
+        'Microsoft YaHei',
+        sans-serif;
+    }
+    main {
+      max-width: 1580px;
+      margin: auto;
+      padding: 24px 3vw;
+    }
+    header,
+    .top,
+    nav {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    header,
+    .top {
+      justify-content: space-between;
+    }
+    h1 {
+      font-size: clamp(22px, 3vw, 32px);
+      margin: 0.25em 0;
+    }
+    h2 {
+      font-size: 20px;
+      margin: 0.6em 0;
+    }
+    a {
+      color: #09685c;
+      text-underline-offset: 4px;
+    }
+    p {
+      color: #49665f;
+      margin: 0 0 18px;
+    }
+    header a {
+      margin-right: 16px;
+    }
+    button {
+      font: inherit;
+      font-size: 15px;
+      color: inherit;
+      cursor: pointer;
+      border: 0;
+      background: white;
+      min-height: 44px;
+      padding: 6px 15px;
+      border-radius: 8px;
+    }
+    button:hover {
+      background: #deeee8;
+    }
+    button[aria-pressed='true'] {
+      background: #09685c;
+      color: white;
+    }
+    button:focus-visible,
+    a:focus-visible {
+      outline: 3px solid #076b98;
+    }
+    figure {
+      margin: 12px 0 0;
+      display: grid;
+      grid-template-columns: minmax(0, 3.85fr) minmax(225px, 1fr);
+      gap: 18px;
+    }
+    figure a {
+      min-width: 0;
+    }
+    img {
+      display: block;
+      width: 100%;
+      border: 1px solid #d2e2dd;
+      border-radius: 10px;
+    }
+    small {
+      display: block;
+      margin-bottom: 6px;
+      color: #48665e;
+    }
+    #range {
+      color: #09685c;
+    }
+    @media (max-width: 850px) {
+      figure {
+        grid-template-columns: 1fr;
+      }
+      figure a + a {
+        grid-row: 1;
+        max-width: 390px;
+        justify-self: center;
+      }
+      main {
+        padding: 18px;
+      }
+      nav {
+        flex-wrap: nowrap;
+        overflow: auto;
+      }
+      button {
+        flex: none;
+      }
+    }
+  </style>
+  <main>
+    <header>
+      <h1>智伴·创学 <span style="color: #09685c"> / 江南青</span></h1>
+      <div>
+        <a href="compare.html">原稿对照</a> <a href="README.md">实施记录</a
+        ><a href="../r7-review/start.html">原设计稿</a>
+      </div>
+    </header>
+    <p>R7 业务页面 · 隔离环境的合成课程与账号。点击图片打开原尺寸截图。</p>
+    <nav aria-label="选择验收页面"></nav>
+    <div class="top">
+      <h2 aria-live="polite"></h2>
+      <span id="range"></span>
+    </div>
+    <figure>
+      <a><small></small><img alt="" /></a><a><small></small><img alt="" /></a>
+    </figure>
+  </main>
+  <script>
+    const scenes = [
+      ['student', '学习首页', '从今天的任务继续，按日期查看学习安排'],
+      ['student-list', '教师反馈', '只显示已公开的反馈，保留原活动入口'],
+      ['reader', '讲义阅读', '暖白纸面、衬线正文与原文定位'],
+      ['teacher', '教学工作台', '汇总授权教学班，优先显示待评分班级'],
+      ['teacher-list', '逐份批改', '从跨班队列打开原作评分'],
+      ['queue', '待评分', '直接打开作品，按需展开评分筛选'],
+      ['gradebook', '成绩簿', '核对提交版本、评分与公开状态'],
+      ['editor', '章节编排', '从有管理权的教学班进入目录草稿'],
+      ['preparation', 'AI 备课', '打开讲义编辑与材料选择'],
+      ['classroom', '课堂派发', '新建课堂表单与任务操作'],
+      ['objectives', '目标复盘', '课程暂时没有可复盘的活动时说明需要哪些材料'],
+      ['teachers', '课程教师', '从任教关系查看课程成员'],
+      ['member', '成员详情', '当前教师的任教信息'],
+      ['learners', '选课学生', '手机纵向阅读机构、教学班与课程角色'],
+      ['classes', '教学班', '主动查询后展示教学班及操作'],
+      ['admin', '查询前', '先确定查询范围，保留原有创建入口'],
+      ['platform', '机构管理', '系统管理员按机构核对操作范围'],
+      ['permissions', '用户管理', '先选择机构，再查找用户'],
+      ['login', '登录', '江南山水与翻页书标识'],
+    ];
+    const nav = document.querySelector('nav');
+    for (const [id, name] of scenes) {
+      const button = document.createElement('button');
+      button.textContent = name;
+      button.onclick = () => (location.hash = id);
+      nav.append(button);
+    }
+    function render() {
+      const scene = scenes.find((s) => s[0] === location.hash.slice(1)) || scenes[0];
+      const [id, name, text] = scene;
+      Array.from(nav.children).forEach((b, i) =>
+        b.setAttribute('aria-pressed', String(scenes[i] === scene)),
+      );
+      document.querySelector('h2').textContent = name;
+      document.getElementById('range').textContent = text;
+      document.querySelectorAll('figure a').forEach((a, i) => {
+        const width = i
+          ? 375
+          : ['reader', 'gradebook', 'queue', 'preparation', 'classroom', 'objectives'].includes(id)
+            ? 1366
+            : 1440;
+        a.href = 'screenshots/' + id + '-' + width + '.png';
+        a.querySelector('small').textContent = (i ? '手机' : '桌面') + ' · ' + width + ' px';
+        const img = a.querySelector('img');
+        img.alt = name + ' ' + width + ' 像素';
+        img.src = a.href;
+      });
+    }
+    window.onhashchange = render;
+    render();
+  </script>
+</html>

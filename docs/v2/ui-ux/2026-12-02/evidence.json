@@ -1,0 +1,59 @@
+{
+  "date": "2026-12-02",
+  "head": "091c705f",
+  "workingTree": "Pre-existing dirty candidates preserved; audit describes current source, not a clean committed release",
+  "method": "Read-only source inventory and representative teacher browser checks; not all routes run",
+  "localDirectFiles": 176,
+  "sourceBaselineFilesChecked": 3628,
+  "businessFilesChangedThisTask": [],
+  "newBusinessFiles": [],
+  "metrics": {
+    "workspaceCssLines": 7890,
+    "workspaceCssBytes": 201805,
+    "navSelectorSubstringCount": 40,
+    "maxWidth800MediaQueries": 32
+  },
+  "browserCoverage": [
+    {
+      "surface": "Teacher course chapters",
+      "method": "DOM navigation inventory",
+      "width": 1280
+    },
+    {
+      "surface": "Teacher analytics overview",
+      "method": "AX and screenshot",
+      "width": 1280,
+      "pageHorizontalOverflow": false,
+      "unlabelledButtonsBasicDomCheck": 0
+    },
+    {
+      "surface": "Teacher resources",
+      "method": "AX; multiple h1 observed",
+      "width": 1280
+    },
+    {
+      "surface": "Teacher grades",
+      "method": "AX; internal UUID display and duplicate h1 observed",
+      "widths": [
+        1280,
+        390
+      ],
+      "mobilePageHorizontalOverflow": false
+    }
+  ],
+  "limitations": [
+    "No real administrator or student session test",
+    "No real AI generation, writes, imports, publishing, grading, or submission",
+    "No screen-reader, performance, full keyboard or all-route audit",
+    "A simple unlabeled-button check is not a full accessibility assessment"
+  ],
+  "scopeChecks": {
+    "databaseMigration": false,
+    "apiChange": false,
+    "authChange": false,
+    "dependencyInstall": false,
+    "runtimeUpdate": false,
+    "deployment": false,
+    "CI": false
+  }
+}

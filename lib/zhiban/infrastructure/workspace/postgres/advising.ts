@@ -186,7 +186,7 @@ WHERE b.tenant_id=$1 AND b.offering_id=$2 AND b.status='PUBLISHED' ORDER BY v.pu
     const issues = r.support
       ? (
           await this.db.query(
-            `SELECT 'HELP' kind,state,updated_at FROM zhiban_learner.activity_support WHERE tenant_id=$1 AND offering_id=$2 AND membership_id=$3 AND enrollment_id=$4 AND enrolled_at=$5
+            `SELECT 'HELP' kind,state,updated_at FROM zhiban_learner.activity_support WHERE activity_id IS NOT NULL AND tenant_id=$1 AND offering_id=$2 AND membership_id=$3 AND enrollment_id=$4 AND enrolled_at=$5
 UNION ALL SELECT 'CASE',state,updated_at FROM zhiban_followup.cases WHERE tenant_id=$1 AND offering_id=$2 AND membership_id=$3 AND enrollment_id=$4 AND created_at>=$5 ORDER BY updated_at DESC`,
             params,
           )

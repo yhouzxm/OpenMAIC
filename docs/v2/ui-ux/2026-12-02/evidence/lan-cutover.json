@@ -1,0 +1,28 @@
+{
+  "status": "LAN_PASS",
+  "origin": "http://192.168.1.40:3489",
+  "release": "/home/zxm/.local/state/zhiban-shell-browser.ZisUIC/release",
+  "backup": "/home/zxm/.local/state/zhiban-shell-browser.ZisUIC/backup",
+  "profilePin": "290fc36e56f6a29b9acda7e983ea006bd9ec4c892886f0e4976615d76f07d6fe",
+  "backupVerified": true,
+  "installedRuntimeVerified": true,
+  "staticAssetsMatched": true,
+  "schemaMigration": false,
+  "liveTeachingWrites": false,
+  "browser": "Logged-in responsibility teacher; read-only checks passed",
+  "runtime3489Updated": true,
+  "checks": [
+    "Course title 24px; arrangement text 16px",
+    "Skip link focuses course content",
+    "Grades one h1 and no visible membership UUID",
+    "Existing submission opens feedback form, then closed without save",
+    "Rebuilt resource bundle: resource heading h2, one h1",
+    "390px embedded menu above content; click closes menu; no horizontal overflow",
+    "My courses return and course-card reentry",
+    "Temporary viewport reset; actual course left open"
+  ],
+  "boundaries": [
+    "No live submission, grading, feedback publication, or student account changes",
+    "Full student save/feedback/resubmission remains the prior isolated journey evidence"
+  ]
+}

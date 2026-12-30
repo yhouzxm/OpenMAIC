@@ -22,6 +22,8 @@ async function main() {
       execFileSync('pnpm', ['--filter', `@openmaic/${name}`, 'build'], { stdio: 'inherit' });
   await build({
     entryPoints: ['app/zhiban/local/content-client.tsx'],
+    // Use the workspace browser build for the SDK's PPTX dependency.
+    alias: { '#pptxgenjs': 'pptxgenjs' },
     outfile: 'app/zhiban/local/content-client.js',
     bundle: true,
     platform: 'browser',

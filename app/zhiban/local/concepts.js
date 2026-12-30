@@ -333,6 +333,7 @@
       state.value = filter;
       form.append(label('纠错状态', state));
     }
+    form.className = 'zb-record-query';
     const submit = el('button', '查询');
     submit.type = 'submit';
     form.append(submit);

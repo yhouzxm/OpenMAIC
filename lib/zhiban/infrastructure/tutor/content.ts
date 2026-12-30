@@ -1,3 +1,4 @@
+import { structuredSlideText } from '../../domain/tutor/slide-text';
 import { readLecturePage } from '@/lib/zhiban/domain/content/lecture';
 import { courseSourceTools } from './course-tools';
 import { AuthoringSnapshots } from '../authoring/snapshot';
@@ -60,6 +61,10 @@ export function tutorContent(service: ContentService): TutorContent {
             const e = raw as { type?: string; content?: string; elements?: unknown[] };
             if (e.type === 'text' && typeof e.content === 'string')
               chunks.push(proseToPlainText(e.content));
+            if (index?.knowledge) {
+              const visible = structuredSlideText(e);
+              if (visible) chunks.push(visible);
+            }
             if (Array.isArray(e.elements)) extract(e.elements);
           }
         };
@@ -69,7 +74,7 @@ export function tutorContent(service: ContentService): TutorContent {
             const start = chunks.length;
             chunks.push(scene.title);
             extract(scene.content.canvas.elements);
-            if (index?.knowledge) {
+            if (index) {
               const slide = chunks.slice(start).filter(Boolean).join('\n\n');
               if (slide) {
                 index.pages.push({ page: i + 1, offset: slideOffset });
@@ -93,6 +98,7 @@ export function tutorContent(service: ContentService): TutorContent {
             ).rows[0];
         if (shared) {
           sharedResultId = shared.id;
+          if (index) index.pages.push({ offset: slideOffset, page: 0 });
           chunks.push(
             '教师显式共享课堂小结：' + shared.summary,
             ...(Array.isArray(shared.whiteboard) ? shared.whiteboard : []),

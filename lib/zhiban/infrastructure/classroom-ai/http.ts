@@ -10,7 +10,6 @@ import { NextRequest } from 'next/server';
 import type { Pool } from 'pg';
 import * as persistence from '@/app/api/persistence/[...path]/route';
 import * as chat from '@/app/api/chat/pi/route';
-import * as visibility from '@/app/api/chat/pi/whiteboard-visibility/route';
 import * as modelConfig from '@/app/api/model-config/route';
 import * as capabilities from '@/app/api/generate-classroom/capabilities/route';
 import * as tts from '@/app/api/generate/tts/route';
@@ -358,14 +357,16 @@ export function classroomAiHttp(
           'thinkingConfig',
         ])
           delete (v as unknown as Record<string, unknown>)[k];
-        v.apiKey = '';
         payload = new TextEncoder().encode(JSON.stringify(v)).buffer;
         handler = chat.POST;
       } else if (path === '/api/chat/pi/whiteboard-visibility' && request.method === 'POST') {
         const v = (await body(request, 4096, 3000)) as { stageId: unknown };
         requireContent(v.stageId === binding.stage, 'FORBIDDEN', 403);
         payload = new TextEncoder().encode(JSON.stringify(v)).buffer;
-        handler = visibility.POST;
+        return json(
+          { error: { code: 'CLASSROOM_REFRESH_REQUIRED', message: '请刷新课堂以使用新版白板。' } },
+          410,
+        );
       } else if (path === '/api/quiz-grade' && request.method === 'POST') {
         const v = (await body(request, 32768, 3000)) as { question: string; userAnswer: string };
         const question = doc.scenes

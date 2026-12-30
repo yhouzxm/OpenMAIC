@@ -224,7 +224,10 @@
   const setContext = (data) => {
     if (data.enrollment) {
       enrollmentId = data.enrollment.id;
-      studentName = data.enrollment.studentName;
+      studentName =
+        data.enrollment.studentName === '历史成员' && currentView === 'OVERVIEW'
+          ? '姓名待核对'
+          : data.enrollment.studentName;
     }
   };
   const restart = () => {
@@ -232,18 +235,18 @@
     page = 0;
   };
   function header(title) {
-    root.append(
-      el('h1', title),
-      el(
-        'p',
-        '这里保留可追溯证据、教师发布与本人纠错。六维分类及 EMA 在课程“六维证据与 EMA”查看，不计算能力分或排名。',
-        'notice',
-      ),
-    );
-    if (studentName) root.append(el('h2', studentName + ' · 本次入班记录'));
+    if (mode === 'TEACHER') {
+      root.append(
+        el('h1', '学生观察'),
+        window.zhibanCoursePage.observationTabs(enrollmentId, 'learning-profile'),
+      );
+      if (!['选择本班学生', '学习证据画像'].includes(title)) root.append(el('h2', title));
+    } else root.append(el('h1', title), el('p', '观察记录不用于能力评分或排名。', 'muted'));
+    if (studentName && currentView !== 'OVERVIEW')
+      root.append(el('h2', studentName + ' · 本次入班记录'));
     const nav = el('nav', undefined, 'actions');
     nav.setAttribute('aria-label', '学习证据画像视图');
-    if (mode === 'TEACHER')
+    if (mode === 'TEACHER' && enrollmentId)
       button(
         '选择学生',
         () => {
@@ -261,12 +264,13 @@
         ['DISPUTES', '本人纠错记录'],
       ])
         button(n, () => show(v, true), nav);
-    link(
-      '六维证据与 EMA',
-      href('evidence-profile') + (enrollmentId ? '#student-' + enrollmentId : ''),
-      nav,
-    );
-    root.append(nav);
+    if (mode === 'STUDENT')
+      link(
+        '六维证据与 EMA',
+        href('evidence-profile') + (enrollmentId ? '#student-' + enrollmentId : ''),
+        nav,
+      );
+    if (nav.childElementCount) root.append(nav);
   }
   function sourceCard(kind, s, parent = root) {
     const box = el('section', undefined, 'evidence');
@@ -364,7 +368,7 @@
     root.append(nav);
   }
   function filters(view) {
-    const form = el('form'),
+    const form = el('form', undefined, 'observation-query'),
       q = textControl(120);
     q.required = false;
     q.value = queryText;
@@ -386,6 +390,7 @@
       kind.value = kindFilter;
       form.append(label('证据类型', kind));
     }
+    form.className = 'zb-record-query';
     const b = el('button', '查询');
     b.type = 'submit';
     form.append(b);
@@ -432,20 +437,20 @@
       setContext(data);
       if (view === 'OVERVIEW') {
         root.append(el('h2', studentName + ' · 可核对的证据范围'));
+        const counts = el('dl', undefined, 'observation-counts');
         for (const [k, n] of Object.entries(kinds)) {
           const r = data.rows.find((r) => r.kind === k);
-          root.append(el('p', `${n}：${r?.count ?? 0} 条当前可用来源`));
+          const row = el('div');
+          row.append(el('dt', n), el('dd', (r?.count ?? 0) + ' 条'));
+          counts.append(row);
         }
         root.append(
+          counts,
           el(
             'p',
             `已发布学习观察 ${data.observations.published} 条；已撤回 ${data.observations.withdrawn} 条。`,
           ),
-          el(
-            'p',
-            '没有证据表示当前没有可引用记录，不代表能力不足；教师观点与正式记录分开呈现。',
-            'notice',
-          ),
+          el('p', '无记录不代表能力不足。观察不计入正式成绩。', 'muted'),
         );
         button('查看学习观察', () => show('NOTES', true));
         button('查看来源证据', () => show('EVIDENCE', true));
@@ -464,7 +469,13 @@
         for (const r of data.rows) {
           const card = el('section', undefined, 'card');
           if (view === 'ROSTER') {
-            card.append(el('h2', r.student_name), el('p', r.membership_id));
+            card.classList.add('observation-person');
+            card.append(el('h2', r.student_name || '姓名待核对'));
+            if (
+              !r.student_name ||
+              data.rows.some((other) => other !== r && other.student_name === r.student_name)
+            )
+              card.append(el('small', r.student_name ? '同名，请核对选课名单' : '请核对选课名单'));
             button(
               '查看证据画像',
               () => {
@@ -481,11 +492,27 @@
             if (mode === 'TEACHER') button('引用撰写学习观察', () => edit(null, [r]), card);
           }
           if (view === 'NOTES') {
+            if (mode === 'TEACHER')
+              card.append(
+                el(
+                  'strong',
+                  r.state === 'PUBLISHED'
+                    ? '已向本人发布'
+                    : r.state === 'DRAFT'
+                      ? '草稿 · 仅教师可见'
+                      : '已撤回',
+                  'muted',
+                ),
+              );
             card.append(
               el('h2', r.title),
               el('p', `${states[r.state]} · 版本 ${r.revision} · ${confidences[r.confidence]}`),
               el('p', r.body, 'prose'),
-              el('p', r.evidence.fresh ? '引用仍有效' : '引用依据已变化', 'notice'),
+              el(
+                'p',
+                r.evidence.fresh ? '引用仍有效' : '引用依据已变化',
+                r.evidence.fresh ? 'muted' : 'notice',
+              ),
             );
             button('查看学习观察', () => note(r.id), card);
           }

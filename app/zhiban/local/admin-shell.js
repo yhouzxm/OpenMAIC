@@ -101,49 +101,53 @@
         button.onclick = fn;
         return button;
       };
-      if (options.page > 1)
-        nav.append(action('< 上一页', () => void jump(options.page - 1), 'pagination-link'));
-      const end =
-        last ||
-        Math.max(options.knownPages || options.page, options.page + (options.hasNext ? 1 : 0));
-      const pages = new Set([1]);
-      if (!last) pages.add(end);
-      for (
-        let page = Math.max(1, options.page - 1);
-        page <= Math.min(end, options.page + 1);
-        page++
-      )
-        pages.add(page);
-      let previous = 0;
-      for (const page of [...pages].sort((a, b) => a - b)) {
-        if (last && page === last) continue;
-        if (page - previous > 1) nav.append(node('span', '…', 'pagination-gap'));
-        const item = action(String(page), () => void jump(page), 'pagination-page');
-        item.setAttribute('aria-label', `第 ${page} 页`);
-        if (page === options.page) item.setAttribute('aria-current', 'page');
-        nav.append(item);
-        previous = page;
+      const compact = options.compactCount !== undefined && options.page === 1 && !options.hasNext;
+      if (compact) nav.append(node('span', '本页 ' + options.compactCount + ' 人'));
+      else {
+        if (options.page > 1)
+          nav.append(action('< 上一页', () => void jump(options.page - 1), 'pagination-link'));
+        const end =
+          last ||
+          Math.max(options.knownPages || options.page, options.page + (options.hasNext ? 1 : 0));
+        const pages = new Set([1]);
+        if (!last) pages.add(end);
+        for (
+          let page = Math.max(1, options.page - 1);
+          page <= Math.min(end, options.page + 1);
+          page++
+        )
+          pages.add(page);
+        let previous = 0;
+        for (const page of [...pages].sort((a, b) => a - b)) {
+          if (last && page === last) continue;
+          if (page - previous > 1) nav.append(node('span', '…', 'pagination-gap'));
+          const item = action(String(page), () => void jump(page), 'pagination-page');
+          item.setAttribute('aria-label', `第 ${page} 页`);
+          if (page === options.page) item.setAttribute('aria-current', 'page');
+          nav.append(item);
+          previous = page;
+        }
+        if (!last && options.hasNext) {
+          const gap = node('span', '…', 'pagination-gap');
+          gap.title = '后续页按实际读取结果显示';
+          nav.append(gap);
+        }
+        const next = action('下一页 >', () => void jump(options.page + 1), 'pagination-link');
+        next.disabled = !options.hasNext;
+        next.setAttribute('aria-disabled', String(!options.hasNext));
+        if (last) {
+          if (last - previous > 1) nav.append(node('span', '…', 'pagination-gap'));
+          const finalPage = action(
+            String(last),
+            () => void jump(last),
+            'pagination-page pagination-last',
+          );
+          finalPage.setAttribute('aria-label', `最后一页，第 ${last} 页`);
+          if (last === options.page) finalPage.setAttribute('aria-current', 'page');
+          nav.append(finalPage);
+        }
+        nav.append(next);
       }
-      if (!last && options.hasNext) {
-        const gap = node('span', '…', 'pagination-gap');
-        gap.title = '后续页按实际读取结果显示';
-        nav.append(gap);
-      }
-      const next = action('下一页 >', () => void jump(options.page + 1), 'pagination-link');
-      next.disabled = !options.hasNext;
-      next.setAttribute('aria-disabled', String(!options.hasNext));
-      if (last) {
-        if (last - previous > 1) nav.append(node('span', '…', 'pagination-gap'));
-        const finalPage = action(
-          String(last),
-          () => void jump(last),
-          'pagination-page pagination-last',
-        );
-        finalPage.setAttribute('aria-label', `最后一页，第 ${last} 页`);
-        if (last === options.page) finalPage.setAttribute('aria-current', 'page');
-        nav.append(finalPage);
-      }
-      nav.append(next);
       if (options.size && options.resize) {
         const size = node('select');
         size.setAttribute('aria-label', label + '每页条数');
@@ -159,6 +163,7 @@
         };
         nav.append(size, node('span', '项/页'));
       }
+      if (compact) return;
       const caption = node('label', '页码:');
       const input = node('input');
       input.type = 'number';
@@ -662,7 +667,10 @@
           vector(['book', 'grid', 'folder', 'bot'][i % 4], 'course-stat-vector'),
         );
     });
-    const courseRole = /^\/zhiban\/(teacher|student)\/courses\//.exec(location.pathname)?.[1];
+    const resultShell = document.body.dataset.courseSurface === 'course-results';
+    const courseRole = resultShell
+      ? window.zhibanCoursePage?.info?.mode?.toLowerCase()
+      : /^\/zhiban\/(teacher|student)\/courses\//.exec(location.pathname)?.[1];
     for (const nav of document.querySelectorAll('.course-inner-nav')) {
       if (nav.dataset.referenceLayout || !courseRole) continue;
       nav.dataset.referenceLayout = 'true';
@@ -675,6 +683,7 @@
         courseRole === 'teacher'
           ? [
               ['', '章节'],
+              ['agents', 'AI 备课'],
               ['classrooms', '课堂与互动'],
               ['resources', '课程资源'],
               ['grades', '学生成绩'],
@@ -682,6 +691,7 @@
             ]
           : [
               ['', '章节'],
+              ['learning-center', '学习中心'],
               ['coursework', '学习活动'],
               ['resources', '课程资源'],
               ['discussions', '课程讨论'],
@@ -690,6 +700,64 @@
               ['remediation', '补救任务'],
             ];
       const primary = new Set([...order.map(([k]) => k), 'settings']);
+      const space = new URLSearchParams(location.search).get(resultShell ? 'tenant' : 'space');
+      if (space) {
+        const routes =
+          courseRole === 'teacher'
+            ? [
+                ['教学工作台', ''],
+                ['我的课程', 'courses'],
+                ['待批作业', 'reviews'],
+                ['学生求助', 'support'],
+              ]
+            : [
+                ['学习首页', ''],
+                ['学习计划', 'week'],
+                ['教师反馈', 'feedback'],
+              ];
+        for (const [title, view] of routes) {
+          const jump = el('a', title, 'course-global-link');
+          const params = new URLSearchParams({ space });
+          if (view) params.set('view', view);
+          jump.href = '/zhiban?' + params;
+          nav.append(jump);
+        }
+        nav.append(el('span', '课程工具', 'course-group-label'));
+      }
+      if (courseRole === 'teacher') {
+        const remaining = new Set(anchors);
+        const groups = [
+          ['备课与发布', ['', 'agents', 'resources', 'learning-center', 'tutor']],
+          ['教学与实践', ['classrooms', 'classroom-plan', 'pbl', 'discussions', 'course-results']],
+          ['成绩与反馈', ['grades', 'auto-grading', 'attainment']],
+          [
+            '学习分析与支持',
+            [
+              'analytics',
+              'evidence-profile',
+              'remediation',
+              'risk',
+              'concepts',
+              'learning-profile',
+            ],
+          ],
+          ['人员与设置', ['teachers', 'students', 'settings']],
+        ];
+        for (const [caption, keys] of groups) {
+          const group = el('details', undefined, 'course-more-tools teacher-group');
+          group.append(el('summary', caption));
+          for (const k of keys) {
+            const anchor = anchors.find((a) => key(a) === k);
+            if (!anchor) continue;
+            if (anchor.matches('[aria-current="page"],.active')) group.open = true;
+            group.append(anchor);
+            remaining.delete(anchor);
+          }
+          if (group.children.length > 1) nav.append(group);
+        }
+        nav.append(...remaining);
+        continue;
+      }
       for (const [k, title] of order) {
         const a = anchors.find((a) => key(a) === k);
         if (a) {
@@ -784,6 +852,18 @@
       }
       const account = top.querySelector('.header-account');
       if (account && tenant) void accountMenu(account, tenant);
+      // A sidebar remount creates a new control bound to the new frame.
+      // Topbar controls outlive the old frame, so prefer the incoming binding.
+      const controls = new Map();
+      for (const toggle of document.querySelectorAll('.nav-toggle[aria-controls]')) {
+        const target = toggle.getAttribute('aria-controls');
+        const prior = controls.get(target);
+        if (prior && top.contains(toggle)) toggle.remove();
+        else {
+          prior?.remove();
+          controls.set(target, toggle);
+        }
+      }
       for (const toggle of document.querySelectorAll('.nav-toggle')) {
         if (!toggle.dataset.hamburger) {
           toggle.dataset.hamburger = 'true';
@@ -855,6 +935,12 @@
           操作历史: 'calendar',
           个人资料与账户: 'account',
           我的课程: 'book',
+          学习首页: 'grid',
+          教学工作台: 'grid',
+          待批作业: 'document',
+          学生求助: 'chat',
+          学习计划: 'calendar',
+          教师反馈: 'chat',
           测评与成绩: 'document',
           学生成绩: 'document',
           学习档案: 'folder',
@@ -981,14 +1067,18 @@
         .forEach((toggle) => setAdminNavigation(toggle, true));
   };
   mobileNavigation.addEventListener('change', resetNavigation);
-  window.addEventListener(
-    'pagehide',
-    () => mobileNavigation.removeEventListener('change', resetNavigation),
-    { once: true },
-  );
   const presentation = new MutationObserver(decorate);
   presentation.observe(document.body, { childList: true, subtree: true });
-  window.addEventListener('pagehide', () => presentation.disconnect(), { once: true });
+  window.addEventListener('pagehide', () => {
+    mobileNavigation.removeEventListener('change', resetNavigation);
+    presentation.disconnect();
+  });
+  window.addEventListener('pageshow', (event) => {
+    if (!event.persisted) return;
+    mobileNavigation.addEventListener('change', resetNavigation);
+    presentation.observe(document.body, { childList: true, subtree: true });
+    decorate();
+  });
   const labels = {
     offerings: '教学班',
     courses: '课程',
@@ -1277,6 +1367,14 @@
     ];
     const space = params.get('space') || params.get('tenant');
     if (page || !main || !memberPages.includes(main.id) || !uuid.test(space || '')) return;
+    // Embedded certificates use course-page.js. Only the standalone ledger needs member navigation.
+    if (
+      main.id === 'attainment' &&
+      (params.has('course') ||
+        params.has('role') ||
+        /^\/zhiban\/(teacher|student)\/courses\//.test(location.pathname))
+    )
+      return;
     try {
       const headers = { 'x-zhiban-request': 'identity-v1' };
       const response = await read(`/api/zhiban/workspace/${space}/courses?limit=10`, {
@@ -1355,6 +1453,7 @@
         if (location.pathname === path) a.setAttribute('aria-current', 'page');
         nav.append(a);
       }
+      window.zhibanDesign?.taskNavigation?.(nav, role.toUpperCase());
       side.append(nav);
       const panel = el('div', undefined, 'role-main');
       const toggle = el('button', '展开角色导航', 'button secondary nav-toggle');

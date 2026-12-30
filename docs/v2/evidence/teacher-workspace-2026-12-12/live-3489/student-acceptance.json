@@ -1,0 +1,20 @@
+{
+  "status": "PASS",
+  "environment": "3489 LAN HTTP",
+  "course": "机电一体化系统",
+  "widths": [
+    375,
+    1366
+  ],
+  "publishedResourceVersion": 1,
+  "publishedDirectoryVersion": 2,
+  "checks": [
+    "本人课程列表与每页条数可见",
+    "目录固定发布讲义可读且可返回原章",
+    "375px 与 1366px 讲义无根页面横向溢出",
+    "手机菜单在文档流中嵌入并在切换栏目后收起",
+    "学习成绩可直达既有提交 v1 与回执",
+    "学生访问教师备课页被拒绝"
+  ],
+  "businessWrites": false
+}

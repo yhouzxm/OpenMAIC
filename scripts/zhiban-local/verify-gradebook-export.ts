@@ -131,7 +131,7 @@ export async function verifyGradebookExport(input: Input) {
       await page.getByLabel('密码', { exact: true }).fill(teacher.password);
       await page.getByRole('button', { name: '登录', exact: true }).click();
       await expect(page.getByRole('button', { name: '退出登录', exact: true })).toBeVisible();
-      await page.goto(trial.urls.grading.replace('#queue', ''));
+      await page.goto(trial.urls.grading.split('#')[0] + '#book');
       await page.getByLabel('成绩簿学生每页条数', { exact: true }).selectOption('10');
       await page.getByRole('button', { name: '查询成绩簿', exact: true }).click();
       await expect(page.getByRole('rowheader')).toHaveCount(10);
@@ -141,6 +141,7 @@ export async function verifyGradebookExport(input: Input) {
       await expect(page.getByRole('columnheader')).toHaveCount(6);
       // Unsubmitted input must not narrow the already queried (empty) filter.
       await page.getByLabel('搜索成绩簿学生', { exact: true }).fill('未查询的输入');
+      await page.locator('.grades-export summary').click();
       const pending = page.waitForEvent('download');
       await page.getByRole('button', { name: '按查询条件跨页导出 CSV', exact: true }).click();
       const downloaded = await pending;
@@ -153,6 +154,7 @@ export async function verifyGradebookExport(input: Input) {
       await page.getByLabel('搜索成绩簿学生', { exact: true }).fill('陈同学');
       await page.getByRole('button', { name: '查询成绩簿', exact: true }).click();
       await expect(page.getByRole('rowheader')).toHaveCount(1);
+      await page.locator('.grades-export summary').click();
       const filtered = page.waitForEvent('download');
       await page.getByRole('button', { name: '按查询条件跨页导出 CSV', exact: true }).click();
       assert.equal(records(await readFile((await (await filtered).path())!)).length, 12);

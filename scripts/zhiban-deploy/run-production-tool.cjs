@@ -31,6 +31,7 @@ try {
     packages: 'external',
     logLevel: 'silent',
     alias: {
+      '@': process.cwd(),
       // This bundle runs in Node outside the Next server-component compiler.
       'server-only': path.resolve('node_modules/server-only/empty.js'),
       '@openmaic/dsl/schema/scene.schema.json': path.resolve(

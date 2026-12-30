@@ -17,6 +17,7 @@ export async function buildHost() {
     logLevel: 'silent',
     define: { 'process.env.ZHIBAN_BUILT_HOST_ENTRY': '"true"' },
     alias: {
+      '@': resolve('.'),
       // This bundle runs in Node outside the Next server-component compiler.
       'server-only': resolve('node_modules/server-only/empty.js'),
       '@openmaic/dsl/schema/scene.schema.json': resolve(

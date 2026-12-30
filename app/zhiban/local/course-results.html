@@ -4,14 +4,21 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
     <title>智伴 · 课堂成果</title>
+    <link rel="stylesheet" href="/zhiban/style.css" />
     <link rel="stylesheet" href="/zhiban/course-results.css" />
     <link rel="stylesheet" href="/zhiban/workspace.css" />
     <script src="/zhiban/design-system.js" defer></script>
     <script src="/zhiban/admin-shell.js" defer></script>
+    <script defer src="/zhiban/course-page.js"></script>
     <script defer src="/zhiban/course-results.js"></script>
     <link rel="stylesheet" href="/zhiban/design-system.css" />
   </head>
-  <body class="zb-ui" data-zb-page="course-results">
-    <div id="course-results-root"></div>
+  <body data-course-surface="course-results">
+    <header class="topbar">
+      <a class="brand" href="/zhiban">智伴·创学</a><span class="local">课堂结果</span>
+    </header>
+    <main hidden>
+      <div id="course-results-root"></div>
+    </main>
   </body>
 </html>

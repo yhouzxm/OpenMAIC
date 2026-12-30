@@ -251,6 +251,7 @@ export class AuthoringSnapshots {
   }
   async published(x: ContentContext, resource: string, publication: string) {
     const p = await this.content.preview(x, resource, 'published', undefined, publication);
+    requireContent('publicationId' in p && p.publicationId === publication, 'INVALID_STATE', 409);
     const pin = parseMarker(p);
     const result = await this.pool.query(
       'SELECT document,assets,digest FROM zhiban_authoring_snapshots WHERE id=$1 AND tenant_id=$2 AND offering_id=$3',

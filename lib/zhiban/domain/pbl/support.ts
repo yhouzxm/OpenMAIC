@@ -1,9 +1,11 @@
+import { parseMoment, type Moment } from './moments';
 import { category, recoveryCommand } from './recovery';
 import { academicId, academicRevision, requireAcademic } from '../academic/model';
 import { exact } from '../quiz/model';
 import { discussionText } from '../discussion/model';
 
 export const supportTypes = [
+  'LEARNING_MOMENT',
   'RECOVERY_STEP',
   'REQUEST_SUPPORT',
   'REPLY_SUPPORT',
@@ -17,6 +19,7 @@ export function isSupportType(type: unknown): boolean {
   return supportTypes.includes(type as (typeof supportTypes)[number]);
 }
 export type SupportCommand =
+  | Moment
   | ReturnType<typeof recoveryCommand>
   | {
       type: 'SET_SUPPORT_POLICY';
@@ -76,6 +79,7 @@ export type SupportCommand =
     };
 export function supportCommand(x: Record<string, unknown>): SupportCommand {
   const type = x.type;
+  if (type === 'LEARNING_MOMENT') return parseMoment(x);
   if (type === 'RECOVERY_STEP') return recoveryCommand(x);
   if (type === 'SET_SUPPORT_POLICY') {
     exact(x, ['type', 'id', 'revision', 'enabled', 'stuckThreshold']);

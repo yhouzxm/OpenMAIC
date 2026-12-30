@@ -1,0 +1,30 @@
+PASS student reading, receipt, cross-device saved draft and resubmission
+PLAN release timer elapsed 60415 ms retained CLOSED
+PLAN release visibility elapsed 1729 ms retained CLOSED
+PLAN release lecture marker reloaded true calendar 2026-12-30，0 项安排 week 暂无复习或作答安排。可从任务中安排时间。
+PLAN candidate visibility elapsed 1718 ms retained CLOSED
+PLAN candidate lecture marker reloaded true calendar 2026-12-30，0 项安排 week 本周暂无安排，可选择任务安排时间。
+R7_LAYOUT login
+R7_NAV student 0
+R7_NAV student 1
+R7_NAV student 2
+R7_LAYOUT student
+R7_LAYOUT student-list
+R7_LAYOUT week
+R7_LAYOUT feedback
+R7_LAYOUT courses
+R7_NAV teacher 0
+R7_NAV teacher 1
+R7_NAV teacher 2
+R7_LAYOUT teacher
+R7_LAYOUT teacher-list
+R7_LAYOUT reviews
+R7_LAYOUT editor
+R7_LAYOUT teachers
+R7_LAYOUT member
+R7_LAYOUT learners
+R7_LAYOUT admin
+R7_LAYOUT classes
+R7_LAYOUT platform
+R7_LAYOUT permissions
+PASS R7 role dashboards and teaching-class query

@@ -27,6 +27,11 @@
       if (!response.ok) throw Error('当前账户无法读取这份研究参与记录，请确认登录身份。');
       const data = await response.json();
       root.replaceChildren(el('h1', '研究参与管理'), el('h2', data.study.title));
+      if (data.mode === 'STUDENT') {
+        const back = el('a', '返回学习中心');
+        back.href = '/zhiban?' + new URLSearchParams({ space: tenant, offering });
+        root.append(back, el('p', '研究自愿参与。退出研究不影响正常学习与成绩。'));
+      }
       if (data.mode !== 'STUDENT' || !data.participant.consented) {
         root.append(el('p', '当前账户没有本轮研究参与记录。'));
         return;

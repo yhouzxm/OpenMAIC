@@ -34,8 +34,59 @@ export async function verifyStudentExperience(
       await page.getByRole('button', { name: '登录', exact: true }).click();
       const card = page.locator('.course-list-card').first();
       await expect(card).toBeVisible();
+      const capture = async (name: string) => {
+        if (!evidence) return;
+        await page.screenshot({ path: join(evidence, name + '-' + width + '.png') });
+        assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), name);
+      };
+      await expect(page.locator('.desk-tabs')).toBeVisible();
+      await capture('home');
+      await page
+        .getByRole('link', { name: /查看计划/ })
+        .first()
+        .click();
+      await expect(page.locator('.desk-focused')).toBeVisible();
+      assert.equal(new URL(page.url()).searchParams.get('view'), 'week');
+      await capture('week');
+      const selectedDay = page.locator('.hub-day').last();
+      await selectedDay.click();
+      await expect(selectedDay).toHaveAttribute('aria-pressed', 'true');
+      await expect(page.locator('.desk-results-title')).toContainText('的安排');
+      await page.getByRole('button', { name: '整周', exact: true }).click();
+      await expect(page.locator('.desk-results-title')).toHaveText('本周任务');
+      await page.goto(origin + '/zhiban?space=' + tenant + '&view=feedback');
+      const feedback = page.locator('.desk-read-feedback').first();
+      await expect(feedback).toBeVisible();
+      await capture('feedback');
+      const more = page
+        .locator('.hub-row')
+        .filter({ has: page.locator('.desk-read-feedback') })
+        .first()
+        .locator('summary')
+        .first();
+      await more.click();
+      await expect(
+        page
+          .locator('.hub-row details[open]')
+          .getByRole('link', { name: '课程资源', exact: true })
+          .first(),
+      ).toBeVisible();
+      await more.click();
+      await feedback.click();
+      await expect(page).toHaveURL(/\/grades\?.+#feedback-/);
+      await expect(
+        page.locator('.personal-activity[tabindex="-1"] .published-feedback'),
+      ).toBeVisible();
+      // The home now presents a resume action and tasks first. Verify the course list on its own route.
+      await page.goto(origin + '/zhiban?space=' + tenant + '&view=courses');
+      await expect(card).toBeVisible();
       if (width === 375) assert((await card.locator('h3').boundingBox())!.y < 650);
-      if (evidence) await page.screenshot({ path: join(evidence, `catalog-${width}.png`) });
+      await capture('catalog');
+      if (evidence) {
+        await card.locator('.course-enter-link').click();
+        await expect(page.locator('.course-outline .outline-chapter').first()).toBeVisible();
+        await capture('chapters');
+      }
       await page.goto(course + '/learning-center' + query);
       await expect(page.locator('.outline-lecture-page')).toContainText('记录观察事实');
       await expect(page.locator('.learning-center > article')).not.toContainText(
@@ -60,7 +111,14 @@ export async function verifyStudentExperience(
           console.log('PASS published last page mobile to desktop');
         }
       }
-      if (evidence) await page.screenshot({ path: join(evidence, `reader-${width}.png`) });
+      if (width === 375) {
+        const toggle = page.locator('.student-unit-toggle');
+        await toggle.click();
+        await expect(page.locator('.learning-unit-list [aria-current]')).toBeVisible();
+        await toggle.click();
+        await expect(page.locator('.learning-unit-list')).toBeHidden();
+      }
+      await capture('reader');
       assert(
         await page
           .locator('.lecture-preview')
@@ -115,9 +173,13 @@ export async function verifyStudentExperience(
       await expect(editor).not.toHaveAttribute('open');
       const receipt = page.locator('.learning-activity').first();
       await expect.poll(async () => (await receipt.boundingBox())!.y).toBeLessThan(400);
-      if (evidence) await page.screenshot({ path: join(evidence, `receipt-${width}.png`) });
+      await capture('receipt');
       await editor.locator(':scope > summary').click();
       const answer = editor.locator('textarea');
+      if (evidence) {
+        await editor.evaluate((e) => e.scrollIntoView({ block: 'center' }));
+        await capture('editor');
+      }
       const draft =
         '交接记录：第一时段20件20脉冲，第二时段20件18脉冲，差2个脉冲。待下一班核对原始记录。';
       if (width === 375) {

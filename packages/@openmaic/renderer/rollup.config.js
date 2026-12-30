@@ -47,6 +47,7 @@ const entries = {
   'quiz/index': 'src/quiz/index.tsx',
   'elements/index': 'src/elements/index.ts',
   'types/index': 'src/types/index.ts',
+  'utils/element': 'src/utils/element.ts',
   'snapshot/index': 'src/snapshot/index.ts',
 };
 

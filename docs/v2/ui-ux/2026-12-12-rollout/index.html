@@ -1,0 +1,442 @@
+<!doctype html>
+<html lang="zh-CN">
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>智伴·创学 ｜ 工作区视觉验收</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    :root {
+      color-scheme: light;
+      --ink: #162f34;
+      --brand: #096960;
+      --muted: #52676c;
+      --line: #d5e1df;
+    }
+    body {
+      margin: 0;
+      background: #f4f7f6;
+      color: var(--ink);
+      font:
+        16px/1.65 'PingFang SC',
+        'Microsoft YaHei',
+        'Noto Sans CJK SC',
+        system-ui,
+        sans-serif;
+    }
+    header {
+      background: white;
+      border-bottom: 1px solid var(--line);
+    }
+    .wrap {
+      max-width: 1740px;
+      margin: auto;
+      padding-inline: clamp(16px, 3.6vw, 64px);
+    }
+    header .wrap,
+    .bar,
+    .switch,
+    .controls,
+    .brand,
+    footer {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    header .wrap,
+    .bar,
+    footer {
+      justify-content: space-between;
+      flex-wrap: wrap;
+    }
+    header .wrap {
+      padding-block: 13px;
+    }
+    .brand {
+      font-size: 19px;
+      font-weight: 700;
+      letter-spacing: 0.03em;
+      gap: 8px;
+    }
+    .brand svg {
+      width: 33px;
+      height: 33px;
+    }
+    a {
+      color: var(--brand);
+      text-underline-offset: 4px;
+    }
+    header a {
+      font-size: 14px;
+      display: inline-flex;
+      align-items: center;
+      min-height: 44px;
+    }
+    main {
+      padding-block: 30px;
+    }
+    h1 {
+      font-size: clamp(24px, 2vw, 32px);
+      line-height: 1.4;
+      margin: 0 0 6px;
+    }
+    p {
+      margin: 0;
+      color: var(--muted);
+    }
+    .bar {
+      margin-bottom: 24px;
+      gap: 18px;
+    }
+    .controls {
+      flex-wrap: wrap;
+      gap: 14px;
+    }
+    select,
+    button {
+      min-height: 44px;
+      border-radius: 7px;
+      background: white;
+      font: inherit;
+      font-weight: 500;
+      color: var(--ink);
+      border: 1px solid #798f8c;
+      cursor: pointer;
+      padding: 6px 14px;
+    }
+    select {
+      max-width: 100%;
+      font-size: 15px;
+    }
+    button:hover,
+    select:hover {
+      background: #e3f2ef;
+    }
+    button:disabled {
+      opacity: 0.44;
+      cursor: default;
+    }
+    .switch {
+      gap: 0;
+    }
+    .switch button {
+      font-size: 15px;
+      border-radius: 7px 0 0 7px;
+    }
+    .switch button + button {
+      border-radius: 0 7px 7px 0;
+      border-left: 0;
+    }
+    button[aria-pressed='true'] {
+      color: white;
+      background: var(--brand);
+      border-color: var(--brand);
+    }
+    :focus-visible {
+      outline: 3px solid #076b98;
+      outline-offset: 4px;
+    }
+    section {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+      padding-block: 14px;
+      border-top: 1px solid var(--line);
+    }
+    section strong {
+      color: var(--brand);
+      font-variant-numeric: tabular-nums;
+      font-size: 14px;
+    }
+    section p {
+      color: var(--ink);
+      font-size: 15px;
+    }
+    #comparison {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: clamp(12px, 2vw, 28px);
+    }
+    figure {
+      margin: 0;
+      min-width: 0;
+    }
+    figcaption {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 15px;
+      margin-bottom: 8px;
+    }
+    figcaption b {
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      gap: 9px;
+    }
+    figcaption b:before {
+      content: '';
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: #829492;
+    }
+    figure + figure b:before {
+      background: var(--brand);
+    }
+    figcaption span {
+      font-size: 13px;
+      color: var(--muted);
+    }
+    figure a {
+      display: block;
+      cursor: zoom-in;
+    }
+    img {
+      width: 100%;
+      height: auto;
+      display: block;
+      border-radius: 8px;
+      box-shadow:
+        0 0 0 1px var(--line),
+        0 6px 20px #1436350a;
+    }
+    #comparison.mobile {
+      max-width: 840px;
+      margin-inline: auto;
+    }
+    footer {
+      margin-top: 24px;
+      padding-block: 18px;
+      border-top: 1px solid var(--line);
+      font-size: 14px;
+    }
+    footer nav {
+      display: flex;
+      gap: 8px;
+    }
+    footer button {
+      font-size: 15px;
+    }
+    .notes {
+      font-size: 14px;
+      line-height: 1.85;
+    }
+    .notes a {
+      display: inline-block;
+      margin-right: 18px;
+      line-height: 44px;
+    }
+    @media (max-width: 820px) {
+      main {
+        padding-block: 18px;
+      }
+      header .wrap {
+        padding-block: 5px;
+      }
+      .bar {
+        margin-bottom: 16px;
+      }
+      .controls {
+        width: 100%;
+        gap: 10px;
+      }
+      .controls select {
+        flex: 1 1 100%;
+        height: 46px;
+      }
+      .switch,
+      .switch button {
+        flex: 1;
+      }
+      h1 {
+        font-size: 23px;
+      }
+      p {
+        font-size: 14px;
+      }
+      section {
+        gap: 6px;
+      }
+      #comparison {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 20px;
+      }
+      #comparison.mobile {
+        max-width: 375px;
+      }
+    }
+  </style>
+  <header>
+    <div class="wrap">
+      <div class="brand">
+        <svg viewBox="0 0 40 40" aria-hidden="true">
+          <path d="M2 10Q12 10 18 17V36Q12 30 2 30Z" fill="#11635f" />
+          <path d="M21 17Q29 9 38 10V30Q28 30 21 36Z" fill="#13867e" />
+          <path d="M21 23Q29 15 38 15V19Q28 20 21 27Z" fill="#77c3ad" />
+          <circle cx="19.5" cy="8" r="5" fill="#d89036" /></svg
+        >智伴·创学
+      </div>
+      <a href="VISUAL-QA.md">验收记录 ↗</a>
+    </div>
+  </header>
+  <main class="wrap">
+    <div class="bar">
+      <div>
+        <h1>课程与管理工作区 · 视觉对照</h1>
+        <p>4 类角色　14 个场景　56 张截图　2026.12.12</p>
+      </div>
+      <div class="controls">
+        <select id="pick" aria-label="查看场景"></select>
+        <div class="switch" role="group" aria-label="截图尺寸">
+          <button id="wide" aria-pressed="true">桌面</button
+          ><button id="narrow" aria-pressed="false">手机</button>
+        </div>
+      </div>
+    </div>
+    <section aria-live="polite">
+      <strong id="counter"></strong>
+      <p id="caption"></p>
+    </section>
+    <div id="comparison">
+      <figure>
+        <figcaption><b>改造前</b><span></span></figcaption>
+        <a target="_blank" rel="noopener"><img alt="改造前截图" /></a>
+      </figure>
+      <figure>
+        <figcaption><b>新版</b><span></span></figcaption>
+        <a target="_blank" rel="noopener"><img alt="新版截图" /></a>
+      </figure>
+    </div>
+    <footer>
+      <p>点击截图打开原图。画面来自本地隔离测试班，未使用真实师生资料。</p>
+      <nav aria-label="切换场景">
+        <button id="prev">← 上一项</button><button id="next">下一项 →</button>
+      </nav>
+    </footer>
+    <div class="notes">
+      <p>
+        Playwright · Chromium
+        实际渲染。左侧为本轮接入前的页面，包含第一阶段已完成的优化。右侧为本轮统一后的页面。
+      </p>
+      <a href="DESIGN-SYSTEM.md">设计规范</a><a href="PAGE-INVENTORY.md">页面与组件</a
+      ><a href="IMPLEMENTATION.md">实施说明</a>
+    </div>
+    <noscript
+      >请启用 JavaScript 切换对照，或通过 <a href="screenshots/">截图目录</a>查看原图。</noscript
+    >
+  </main>
+  <script>
+    const scenes = [
+      [
+        's-coursework',
+        '01　学生 · 学习活动',
+        '从活动查询到反馈修改，查询与刷新并排，教师意见靠近要修改的作品。',
+      ],
+      [
+        's-grades',
+        '02　学生 · 学习成绩',
+        '把当前成绩、历史作答和课程总评放在同级标签下。按活动查看教师反馈与对应版本。',
+      ],
+      [
+        's-settings',
+        '03　学生 · 个人设置',
+        '基本信息、可修改资料与账户安全分区。头像与姓名沿用当前身份。',
+      ],
+      [
+        't-chapters',
+        '04　教师 · 章节',
+        '从课程目录带着章节进入备课，展开更多课程工具时保留当前位置。',
+      ],
+      [
+        't-agents',
+        '05　教师 · AI 备课',
+        '左侧写要求与查看字数，右侧查看生成进度。服务不可用时突出手工编辑。',
+      ],
+      [
+        't-resources',
+        '06　教师 · 课程资源',
+        '在教学讲义、资料和互动内容之间切换，区分编辑草稿和查看发布版本。',
+      ],
+      [
+        't-classrooms',
+        '07　教师 · 课堂与互动',
+        '区分刷新与发起课堂。没有派发任务时保留可执行入口。',
+      ],
+      ['t-analytics', '08　教师 · 学习分析', '对齐指标与活动进度，保留复盘及跟进记录入口。'],
+      ['t-settings', '09　教师 · 课程设置', '分区查看课程、教学班和教学工具，沿用当前任教权限。'],
+      ['a-accounts', '10　机构 · 成员账户', '集中查询条件、批量核验和成员状态，保留单行修改入口。'],
+      [
+        'a-courses',
+        '11　机构 · 课程管理',
+        '搜索后展示课程，普通操作与删除分别标识。小屏按字段阅读。',
+      ],
+      [
+        'a-services',
+        '12　机构 · 服务与运行',
+        '按状态、配置和用量切换，连接检查保留真实的服务前置条件。',
+      ],
+      [
+        'p-organizations',
+        '13　平台 · 机构管理',
+        '机构编码与状态同屏显示。修改、停用和删除在行内分级。',
+      ],
+      [
+        'p-users',
+        '14　平台 · 用户管理',
+        '先选择机构，再在当前范围内查询用户。同名机构附加区分标识。',
+      ],
+    ];
+    const id = (k) => document.getElementById(k),
+      pick = id('pick');
+    scenes.forEach(([key, title]) => pick.add(new Option(title, key)));
+    function show(key, phone) {
+      let n = scenes.findIndex((s) => s[0] === key);
+      if (n < 0) n = 0;
+      const [name, title, tip] = scenes[n],
+        w = phone ? 375 : 1440,
+        h = phone ? 812 : 900;
+      pick.selectedIndex = n;
+      id('caption').textContent = tip;
+      id('counter').textContent = n + 1 + ' / ' + scenes.length;
+      id('wide').setAttribute('aria-pressed', String(!phone));
+      id('narrow').setAttribute('aria-pressed', String(phone));
+      id('comparison').classList.toggle('mobile', phone);
+      document.querySelectorAll('figure').forEach((f, i) => {
+        const a = f.querySelector('a'),
+          img = f.querySelector('img');
+        f.querySelector('span').textContent = w + ' × ' + h;
+        img.width = w;
+        img.height = h;
+        img.alt = title + (i ? ' 新版' : ' 改造前') + (phone ? '手机' : '桌面') + '截图，打开原图';
+        a.href = img.src =
+          'screenshots/' + name + '-' + (i ? 'after' : 'before') + '-' + w + '.png';
+      });
+      id('prev').disabled = n === 0;
+      id('next').disabled = n === scenes.length - 1;
+    }
+    function change(name, phone) {
+      location.hash = name + (phone ? '-mobile' : '');
+    }
+    function route() {
+      const key = location.hash.slice(1);
+      show(key.replace(/-mobile$/, ''), key.endsWith('-mobile'));
+    }
+    const isMobile = () => id('narrow').getAttribute('aria-pressed') === 'true';
+    pick.onchange = () => change(pick.value, isMobile());
+    id('wide').onclick = () => change(pick.value, false);
+    id('narrow').onclick = () => change(pick.value, true);
+    for (let [key, delta] of [
+      ['next', 1],
+      ['prev', -1],
+    ])
+      id(key).onclick = () => {
+        change(scenes[pick.selectedIndex + delta][0], isMobile());
+        window.scrollTo(0, 0);
+      };
+    window.addEventListener('hashchange', route);
+    route();
+  </script>
+</html>

@@ -1,0 +1,46 @@
+{
+  "status": "LOCAL_PASS",
+  "live3489Changed": false,
+  "scope": "Preparation controls, native manual adoption/publication, classroom experiment and grading UI",
+  "modelGeneration": "NOT_RUN_NO_PROVIDER_CONFIG",
+  "nativeFixture": "MANUALLY_AUTHORED_SLIDE_NOT_AI_GENERATED",
+  "database": "PG18 disposable production-host installation",
+  "legacyCatalog": "Standalone historical reference checker skipped; installed production host retains source/install validation; RLS and late transaction rollback checks run",
+  "knownObservation": "Earlier capability GET once returned 503 UNAVAILABLE; final run passed without retry; root cause unconfirmed",
+  "postJourneyStyleAdjustment": "Moved basic-classroom danger style to stylesheet actually loaded by that route; syntax/source verified only",
+  "sources": {
+    "app/zhiban/local/lesson.js": "9a3ce810bfebde1b200f73ccb8c6cc1cebd5eb4598de79ee147140ec3ad573cf",
+    "app/zhiban/local/lesson.css": "0bb9ff83936d43563049546440a93cd9aa819acd9b8f3b539c5dc09f717965a6",
+    "app/zhiban/local/classrooms.js": "bef36d9187fa815139fc1cb58796977a7f8c0e2040663914d8ffc180248e0b35",
+    "app/zhiban/local/flow.js": "b3d602a1ae29e393a4cd96a4d49dfeaa2ac15d03975c5417aed9836f3e5dd8e2",
+    "app/zhiban/local/flow.css": "148607be5827ee132442bc9d4f91a8e3bc5c4f1a7996bd9e96bb0127b9704c03",
+    "app/zhiban/local/workspace.css": "d5cb8951e6c4db561f968ac738fe01b85192a6f60044dc49bd3a05b3713cd861",
+    "app/zhiban/local/native-workbench.tsx": "ef67ad35a7649289caa29ff3cd37af822a0fecf2d19b7b84372a20bc51e8f7a0",
+    "app/zhiban/local/native-workbench.css": "4b3eb88f736c3a51dd7344cb69e819c3a88b3688fab53daae738fee40b0eb400",
+    "app/zhiban/local/native-review.tsx": "bdba447533996114a90d63db7f6f30fa847a8d74471b63c6354436d4125030b2",
+    "app/zhiban/local/native-review.css": "c9d7274d9bcd81f34844fc49a8c6d676242f4ca1503aaf0a854c140a7a8d96e9"
+  },
+  "generatedOutputs": {
+    "app/zhiban/local/native-workbench.bundle.js": "70ddec3f4e96c6f4e0ec9052805a667747f5f2d8fb933b7633de516c937183f0",
+    "app/zhiban/local/native-workbench.bundle.css": "ae7dc43415a773dd422f31ced0988095dc5f6cd222de3bc96a70891c909e4c53",
+    "app/zhiban/local/course-results.bundle.js": "d222cebbcec59f2f77e2bf0822bc6c50c465e4755d03cf977a3fb33755d8a178",
+    "app/zhiban/local/admin-services.bundle.js": "24f3df97111c44e0f895da919bdf4c01488a2de2dfa19c11ae4c2c1de2699064",
+    "app/zhiban/local/native-services.bundle.js": "7afdb1fdc7e78ab514dd32872a3f1500191cfcbb90e5ef4bb9aff406120543f6",
+    "app/zhiban/local/native-archive.bundle.js": "c329326ddf60719e6ab21954d0d3aae158ad7e0e2b91c961b8c663bb837fd3c4",
+    "app/zhiban/local/native-classroom.bundle.js": "aba8b7eddf490a03835c756049f774d03c7c698243a1f06507ba686dfdefe606",
+    "app/zhiban/local/native-classroom.bundle.css": "6a4ae9eba269adaac99387be9630f9730ccf8545c5f44ba84ae53dbcfbda6f08",
+    "app/zhiban/local/native-review.js": "5c5e4137d6687fd419a2fc65c22119f4b829f877a8e3b123e02660619e4d096c",
+    "app/zhiban/local/native-published.js": "76d70489f5640ed58863f2de793bc1a8150da5141265a52938136a5dda8d7bee",
+    "app/zhiban/local/native-theme.css": "708a3a924f89cdc077c26c21a5f296a1261877bf813436f46bca41a37bfee4e2"
+  },
+  "evidence": {
+    "preparation-desktop.png": "6611a2f18626957002ff52b68a8597e5fcdee2387cc13ee01244e4ae4f2feaf0",
+    "native-adoption-mobile.png": "51885b19866ac41b2d7e918f84a9aaf34013e8458136781cb53672d3eb61ec1b",
+    "preparation-mobile.png": "4e58e367a22cd7a3be60de66e500815b877c5a4cc47f8f1197333d4a023e2767",
+    "zhiban-flow-journey-local.json": "cf88e43ca19b812b2526fd0d6c95f3bc47afdaa4a1c57583137c9ca1a984dd91",
+    "zhiban-flow-teacher-local.png": "234d1c943e722a69e6ebc607514b8dd86b39f744e163216088c92c59cad8c0f7",
+    "zhiban-flow-student-local.png": "524a3970deb659ed7fb383b3d58ce18e2f17b7f2952985c9e75b3bcf63e45aff",
+    "native-review-mobile.png": "c543e64957730c22acba2b8899e95c40fd71da83c7cb03adc374282429565d11",
+    "verification.txt": "30950890a76ffb54bb14229abeca70377d9d926a5414f179b1fcc39e28075c56"
+  }
+}

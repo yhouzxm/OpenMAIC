@@ -1,0 +1,23 @@
+{
+  "model": "glm:glm-5.3",
+  "providerHost": "open.bigmodel.cn",
+  "status": "ACTIVE_VERIFIED",
+  "schemaChange": false,
+  "oldProfile": "9fba7a0ce71bb0751a29d8fc4de38561fe4679ea66f5e336d39ac2379c0e90c6",
+  "slots": "PASS_OUTLINE_SLIDE_ACTIONS_RESOLVED",
+  "providerChecks": [
+    {
+      "model": "glm-5.3",
+      "status": 429,
+      "code": "1113",
+      "reason": "余额不足或无可用资源包,请充值。"
+    },
+    {
+      "model": "glm-5.4",
+      "status": 429,
+      "code": "1113",
+      "reason": "余额不足或无可用资源包,请充值。"
+    }
+  ],
+  "journey": "BLOCKED_PROVIDER_BALANCE_1113"
+}

@@ -18,12 +18,12 @@ const ALLOWLIST: Record<string, { kind: 'render-calls' | 'reviewed'; reason: str
     reason: 'agent whiteboard tool',
   },
   'lib/edit/slide-edit-elements.ts': { kind: 'render-calls', reason: 'slide latex elements' },
-  'lib/export/latex-to-omml.ts': { kind: 'render-calls', reason: 'PPTX export via Temml' },
-  'lib/zhiban/infrastructure/lesson/formula.ts': {
+  'lib/export/latex-to-omml.ts': { kind: 'render-calls', reason: 'legacy PPTX export via Temml' },
+  'packages/@openmaic/exporter/src/latex-to-omml.ts': {
     kind: 'render-calls',
-    reason: 'project MathML to plain lesson text',
+    reason: 'PPTX export via Temml',
   },
-  'packages/@openmaic/renderer/src/quiz/math-text.ts': {
+  'lib/quiz/math-text.ts': {
     kind: 'render-calls',
     reason: 'quiz math (also the standalone player)',
   },

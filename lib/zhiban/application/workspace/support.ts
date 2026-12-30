@@ -1,3 +1,4 @@
+import { parseMoment } from '../../domain/pbl/moments';
 import { academicId, requireAcademic } from '../../domain/academic/model';
 
 import { difficulties } from '../../domain/pbl/recovery';
@@ -18,6 +19,7 @@ export type SupportEvidence = {
   submission: string | null;
   version: number | null;
   practice: number | null;
+  impact?: number;
 };
 export interface SupportStep {
   action: string;
@@ -26,10 +28,19 @@ export interface SupportStep {
 export function supportCommand(input: unknown) {
   requireAcademic(input && typeof input === 'object' && !Array.isArray(input));
   const x = input as Record<string, unknown>;
+  const source = x.source;
+  requireAcademic(
+    source === undefined ||
+      source === 'LECTURE' ||
+      source === 'INTERACTIVE' ||
+      source === 'CLASSROOM',
+  );
   const exact = (fields: string[]) =>
     requireAcademic(
       Object.keys(x).sort().join('|') ===
-        ['action', 'offering', 'activity', 'version', ...fields].sort().join('|'),
+        ['action', 'offering', 'activity', 'version', ...(source ? ['source'] : []), ...fields]
+          .sort()
+          .join('|'),
     );
   const text = (s: unknown, max: number) => {
     requireAcademic(
@@ -42,6 +53,10 @@ export function supportCommand(input: unknown) {
     return s.trim();
   };
   const action = text(x.action, 12);
+  if (action === 'TREND' || action === 'DECISIONS') {
+    requireAcademic(Object.keys(x).sort().join('|') === 'action|offering');
+    return { trend: true as const, action, offering: academicId(x.offering) };
+  }
   const version = x.version;
   requireAcademic(typeof version === 'number' && Number.isSafeInteger(version) && version > 0);
   const base = {
@@ -49,13 +64,39 @@ export function supportCommand(input: unknown) {
     offering: academicId(x.offering),
     activity: academicId(x.activity),
     version,
-  };
+    source,
+  } as const;
+  if (action === 'MOMENT') {
+    if (x.decision === 'VIEW') {
+      exact(['decision']);
+      return { ...base, source, sampling: null } as const;
+    }
+    exact(['decision', 'token', 'ratings']);
+    return {
+      ...base,
+      source,
+      sampling: parseMoment({
+        type: 'LEARNING_MOMENT',
+        id: base.activity,
+        decision: x.decision,
+        token: x.token,
+        ratings: x.ratings,
+      }),
+    } as const;
+  }
   if (action === 'CONTEXT') {
     exact([]);
     return base;
   }
+  const impactFields = Object.hasOwn(x, 'impact') ? ['impact'] : [];
+  const impact = x.impact;
+  if (impactFields.length)
+    requireAcademic(
+      typeof impact === 'number' && Number.isInteger(impact) && impact >= 1 && impact <= 5,
+    );
+  const report = typeof impact === 'number' ? { impact } : {};
   if (action === 'SEND') {
-    exact(['confirmed', 'token', 'difficulty', 'message']);
+    exact(['confirmed', 'token', 'difficulty', 'message', ...impactFields]);
     requireAcademic(
       x.confirmed === true &&
         (x.difficulty === null ||
@@ -63,6 +104,7 @@ export function supportCommand(input: unknown) {
     );
     return {
       ...base,
+      ...report,
       token: text(x.token, 64),
       difficulty: x.difficulty,
       message: text(x.message, 800),
@@ -87,8 +129,8 @@ export function supportCommand(input: unknown) {
     return { ...cmd, token: text(x.token, 64), message: text(x.message, 800) };
   }
   if (action === 'MORE') {
-    exact([...keys, 'message']);
-    return { ...cmd, message: text(x.message, 800) };
+    exact([...keys, 'message', ...impactFields]);
+    return { ...cmd, ...report, message: text(x.message, 800) };
   }
   requireAcademic(['RECEIVED', 'ADOPTED', 'RESOLVED'].includes(action));
   exact(keys);
@@ -151,4 +193,28 @@ export function advanceSupport(
     'CONFLICT',
   );
   return action === 'RECEIVED' ? state : 'REVIEW';
+}
+
+// Operational ordering of open requests, never a score for a person.
+// Columns count distinct Beijing dates with explicit requests on the same thread.
+export const supportBands = [
+  [1, 1, 1, 2, 2],
+  [1, 1, 2, 2, 3],
+  [2, 2, 2, 3, 3],
+  [2, 3, 3, 4, 4],
+  [3, 3, 4, 4, 4],
+] as const;
+export function supportPriority(state: SupportState, days: number, impact: number | null) {
+  if (
+    !['PENDING', 'MORE'].includes(state) ||
+    !Number.isInteger(days) ||
+    days < 1 ||
+    !impact ||
+    !Number.isInteger(impact) ||
+    impact < 1 ||
+    impact > 5
+  )
+    return null;
+  const column = days === 1 ? 0 : days === 2 ? 1 : days <= 4 ? 2 : days <= 7 ? 3 : 4;
+  return { column, row: impact - 1, level: supportBands[impact - 1][column] };
 }

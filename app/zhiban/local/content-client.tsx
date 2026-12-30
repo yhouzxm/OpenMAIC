@@ -96,6 +96,8 @@ async function lectureImagePng(file: File): Promise<File> {
 type DraftSlide = import('@/lib/zhiban/infrastructure/content/model').Draft['slides'][number];
 type CanvasElement = EditorHistory['present']['canvas']['elements'][number];
 type ResourceRow = {
+  publication?: { publication_no: number } | null;
+  revision?: string;
   id: string;
   title: string;
   state: string;
@@ -1821,7 +1823,11 @@ function App({ composer, reader }: { composer?: ChapterComposer; reader?: Chapte
           {library && !current && (
             <>
               <div className="resource-list-toolbar">
-                <h3>讲义列表 {listed && <span>{libraryItems.length} 份</span>}</h3>
+                <h3>
+                  {listed && libraryItems.length
+                    ? '教学讲义 · ' + libraryItems.length + ' 份'
+                    : '教学讲义'}
+                </h3>
                 <div className="resource-actions">
                   <button
                     type="button"
@@ -1897,6 +1903,16 @@ function App({ composer, reader }: { composer?: ChapterComposer; reader?: Chapte
                       </span>
                       <div className="resource-row-copy">
                         <h4>{r.title}</h4>
+                        {r.teacher && (
+                          <small>
+                            {[
+                              r.revision && '草稿 v' + r.revision,
+                              r.publication && '发布 v' + r.publication.publication_no,
+                            ]
+                              .filter(Boolean)
+                              .join(' · ')}
+                          </small>
+                        )}
                         <span
                           className="resource-state"
                           data-state={r.quarantined ? 'REVIEW' : r.state}
@@ -1949,7 +1965,6 @@ function App({ composer, reader }: { composer?: ChapterComposer; reader?: Chapte
                     <BookOpen size={22} aria-hidden="true" />
                   </span>
                   <h4>{list.canEdit ? '还没有讲义' : '暂无可查看的讲义'}</h4>
-                  {list.canEdit && <p>点击「新建讲义」开始整理本课程的教学内容。</p>}
                 </div>
               )}
             </>

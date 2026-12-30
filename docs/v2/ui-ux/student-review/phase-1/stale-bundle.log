@@ -1,0 +1,11 @@
+locator.click: Timeout 30000ms exceeded.
+Call log:
+[2m  - waiting for locator('.student-unit-toggle')[22m
+
+    at verifyStudentExperience (/home/zxm/openmaic/zhiban/.zhiban-production-run-nHRlSz/tool.mjs:40311:22)
+    at async ownedCluster.owner (/home/zxm/openmaic/zhiban/.zhiban-production-run-nHRlSz/tool.mjs:49930:18)
+    at async ownedCluster (/home/zxm/openmaic/zhiban/.zhiban-production-run-nHRlSz/tool.mjs:28275:5)
+    at async main (/home/zxm/openmaic/zhiban/.zhiban-production-run-nHRlSz/tool.mjs:49415:5) {
+  log: [ "  - waiting for locator('.student-unit-toggle')" ],
+  name: 'TimeoutError'
+}

@@ -1,0 +1,17 @@
+{
+  "date": "2026-12-12",
+  "origin": "ISOLATED_PG18_SIGNED_HOST",
+  "model": "glm:glm-5.3",
+  "thinkingEffort": "low",
+  "providerGeneration": "PASS_REAL_OUTLINE_CONTENT_ACTIONS",
+  "teacherReviewAdoption": "PASS",
+  "chapterDraft": "PASS_EXACT_ORIGINAL_CHAPTER_AFTER_RELOAD",
+  "duplicateAdoptionAttachment": "PASS",
+  "unsavedEditorGuard": "PASS",
+  "staleDirectoryRevision": "PASS_REJECTED",
+  "studentBeforePublish": "DIRECTORY_V1_NO_NEW_HANDOUT",
+  "studentAfterPublish": "DIRECTORY_V2_HANDOUT_V1",
+  "publishedDocumentBinding": "PASS_SAME_PUBLICATION_ID",
+  "source": "REAL_PROVIDER_NOT_FIXTURE",
+  "live3489ExistingCourse": "PENDING_LOGIN"
+}

@@ -25,7 +25,7 @@
   const heading = el('header');
   heading.className = 'lesson-heading';
   const intro = el('div');
-  intro.append(el('h2', 'AI 备课'), el('p', '为本课程起草讲义或测验，审核后再发布。'));
+  intro.append(el('h2', 'AI 备课'));
   const chapterContext = el('p');
   if (chapterId) {
     const back = el('a', '← 返回原章');
@@ -135,7 +135,7 @@
     root.scrollIntoView({ block: 'start' });
     root.querySelector('input,button')?.focus({ preventScroll: true });
   };
-  actions.append(start, manual);
+  actions.append(start);
 
   const kb = el('details'),
     keyInput = el('input'),
@@ -203,6 +203,23 @@
           syncSelected();
         };
         output.append(el('strong', ref), el('p', s.text), adopt);
+        if (Number.isSafeInteger(s.page) && s.page > 0 && ['LECTURE', 'NATIVE'].includes(s.kind)) {
+          const link = el('a', '核对第 ' + s.page + ' 页');
+          const args = new URLSearchParams({
+            tenant: p.get('tenant'),
+            offering: p.get('offering'),
+          });
+          if (s.kind === 'NATIVE') {
+            args.set('resource', s.id);
+            args.set('publication', s.publication);
+            link.href = '/zhiban/native-published?' + args + '#scene-' + s.page;
+          } else
+            link.href =
+              '/zhiban/content?' + args + '#lecture-' + s.id + '-' + s.publication + '-p' + s.page;
+          link.target = '_blank';
+          link.rel = 'noopener noreferrer';
+          output.append(link);
+        }
       }
     } catch {
       output.textContent = '资料读取失败，请核对任教权限后重试。';
@@ -220,7 +237,7 @@
   usePlan.type = 'button';
   usePlan.className = 'button secondary';
   usePlan.hidden = true;
-  controls.append(kindLabel, usePlan, label, kb, citations, notice, actions);
+  controls.append(kindLabel, usePlan, label, kb, citations, actions);
   const studio = el('details');
   studio.className = 'lesson-design';
   const legend = el('summary', '教学设计 · 从课程材料起草');
@@ -518,41 +535,58 @@
     candidate,
     editor,
   );
-  controls.insertBefore(studio, notice);
-  const workflow = el('ol');
-  workflow.className = 'preparation-workflow';
-  workflow.setAttribute('aria-label', '备课流程');
-  for (const text of ['确认大纲', '审核草稿', '编辑并发布']) workflow.append(el('li', text));
+  controls.insertBefore(studio, actions);
+  const launch = el('div');
+  launch.className = 'lesson-launch';
+  const destination = el('div');
+  destination.className = 'lesson-destination';
+  if (chapterId) destination.append(chapterContext);
+  else {
+    const choose = el('a', '选择章节');
+    choose.href = course.href() + '#edit-outline';
+    destination.append(el('strong', '保存到课程资源'), choose);
+  }
+  const create = el('button', '新建备课任务');
+  create.className = 'button secondary';
+  create.type = 'button';
+  launch.append(create, manual);
+  if (chapterId) manual.title = '手工讲义保存在课程资源，可从原章选用';
+
   const columns = el('div');
   columns.className = 'lesson-columns';
   const composer = el('section');
   composer.className = 'lesson-composer';
-  composer.append(el('h3', '新建备课任务'), controls);
+  composer.id = 'lesson-create';
+  create.setAttribute('aria-controls', composer.id);
+  function showComposer(open) {
+    composer.hidden = !open;
+    create.setAttribute('aria-expanded', String(open));
+    create.textContent = open ? '收起备课表单' : '新建备课任务';
+  }
+  showComposer(!course.authoringEntry);
+  create.onclick = () => {
+    initial = false;
+    showComposer(composer.hidden);
+    if (!composer.hidden) brief.focus();
+  };
+  composer.append(controls);
   const queue = el('section');
   queue.className = 'lesson-queue';
   const queueHeader = el('header');
   queueHeader.append(el('h3', '备课任务'), refresh);
-  const empty = el('p', '暂无备课任务。生成后可在这里确认大纲、审核并采用草稿。');
+  const empty = el('p', '暂无备课任务。');
   empty.className = 'lesson-empty';
   empty.hidden = true;
   queue.append(queueHeader, status, empty, list);
-  if (!chapterId) {
-    const context = el(
-      'p',
-      '本次草稿先保存在本课程资源中；需要放进某一章时，请从该章的 AI 备课入口进入。',
-    );
-    context.className = 'teacher-authoring-context';
-    composer.prepend(context);
-  }
   columns.append(composer, queue);
-  heading.after(workflow, columns, adoptedEditors);
+  heading.after(destination, launch, notice, columns, adoptedEditors);
+  let initial = true;
   let busy = false,
     pending = null;
   const errors = {
     DESIGN_TOO_LONG: '设计与引用过长，请精简设计或减少引用。',
     DESIGN_LIMIT: '设计调用已达上限，请稍后再试。可继续编辑已有方案。',
-    MODEL_CONFIGURATION_REQUIRED:
-      '尚未配置生成模型。请由维护人员配置 openmaic.yml 后重启；现有手工备课不受影响。',
+    MODEL_CONFIGURATION_REQUIRED: 'AI 生成暂不可用，可继续手工编辑。',
     CHAPTER_REMOVED: '原章节已移除。请返回课程目录选择章节，已生成的任务可在课程 AI 备课中查看。',
     FORBIDDEN: '任教资格或登录状态已变化，请重新进入课程。',
     UNAUTHENTICATED: '登录已失效，请返回工作台。',
@@ -677,15 +711,24 @@
     list.replaceChildren();
     notice.dataset.modelReady = String(v.capability.ready);
     notice.textContent = v.capability.ready
-      ? '生成会调用已配置的模型，可能产生费用。'
-      : '尚未配置生成模型。仍可手工编辑讲义。';
+      ? '生成内容将使用模型额度，可能产生费用。'
+      : 'AI 生成暂不可用，可继续手工编辑。';
     start.disabled = !v.capability.ready;
     manual.classList.toggle('primary', !v.capability.ready);
     manual.classList.toggle('secondary', v.capability.ready);
     start.classList.toggle('primary', v.capability.ready);
     start.classList.toggle('secondary', !v.capability.ready);
     start.title = v.capability.ready ? '' : errors.MODEL_CONFIGURATION_REQUIRED;
-    for (const run of v.runs) {
+    const needsReview = (run) => ['awaiting_outline_confirmation', 'completed'].includes(run.state);
+    const reviewCount = v.runs.filter(needsReview).length;
+    if (initial) {
+      showComposer(!course.authoringEntry || (v.capability.ready && !reviewCount));
+      initial = false;
+    }
+    queueHeader.firstChild.textContent = reviewCount
+      ? '备课任务 · ' + reviewCount + ' 项待审核'
+      : '备课任务';
+    for (const run of [...v.runs].sort((a, b) => Number(needsReview(b)) - Number(needsReview(a)))) {
       const item = el('article');
       item.append(
         el(
@@ -701,6 +744,7 @@
           `${states[run.state] ?? run.state} · ${run.progress.scenesCompleted}/${run.progress.scenesTotal} 页`,
         ),
       );
+      if (!run.chapterId) item.append(el('p', '保存到课程资源'));
       if (run.chapterId)
         item.append(el('p', run.chapterTitle ? '目标章节 · ' + run.chapterTitle : '原章节已移除'));
       for (const s of run.courseSources || [])
@@ -727,6 +771,7 @@
             run.input.requirement.split('教师要求：\n')[1]?.split('\n教师核定的设计')[0] ||
             '请根据已有方案继续备课。';
           updateLength();
+          showComposer(true);
           openDesign(run.design, chosen());
           studio.scrollIntoView({ block: 'start' });
         });

@@ -1,0 +1,29 @@
+{
+  "status": "PASS",
+  "project": "01a25af2-d7e7-7361-b1da-f74af272bca6",
+  "group": "01a25af2-df65-71bd-a099-0f4dba11ddb4",
+  "request": "01a25af2-e586-73ac-b259-7dc0f9108a42",
+  "submission": "01a25af2-eda4-738e-abc0-8c768d2bb462",
+  "browserErrors": [],
+  "evidenceOrigin": "LOCAL",
+  "githubActions": false,
+  "postgresMajor": 16,
+  "databaseScope": "FRESH_OWNED_ISOLATED_COPY",
+  "journey": "反馈后求助→教师回应→本人反馈→共同重交→教师对照复核",
+  "checks": [
+    "student mobile browser self-report and progress feedback",
+    "teacher browser native project adoption and support read",
+    "baseline and subsequent submission source binding",
+    "other group members cannot read personal support",
+    "foreign tenant denied",
+    "student cannot reply as teacher or review another learner",
+    "one winner for concurrent teacher replies",
+    "same key replay deduplicated",
+    "different key duplicate unresolved request denied",
+    "optional self-report does not block shared submission",
+    "teacher course authorization removed through guarded management commands",
+    "revoked teacher read and successful command replay denied",
+    "390px mobile page has no horizontal overflow"
+  ],
+  "live3489Updated": false
+}

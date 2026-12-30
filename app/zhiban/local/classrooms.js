@@ -99,7 +99,8 @@
       const list = el('div', undefined, 'classroom-session-list'),
         tools = el('div', undefined, 'classroom-tools');
       const heading = el('header', undefined, 'classroom-section-heading');
-      heading.append(el(classroomHub ? 'h3' : 'h2', '课堂派发'), tools);
+      if (!classroomHub) heading.append(el('h2', '课堂派发'));
+      heading.append(tools);
       const newClassroom = el('div', undefined, 'classroom-create');
       newClassroom.id = 'classroom-create-form';
       newClassroom.hidden = true;
@@ -109,6 +110,8 @@
       toggleCreate.setAttribute('aria-expanded', 'false');
       function showCreate(open) {
         newClassroom.hidden = !open;
+        list.hidden = open;
+        if (classroomHub) heading.classList.toggle('creating', open);
         toggleCreate.setAttribute('aria-expanded', String(open));
         toggleCreate.textContent = open ? '收起表单' : '新建课堂';
       }
@@ -146,13 +149,8 @@
           history.replaceChildren(
             el('h3', data.mode === 'TEACHER' ? '课堂结果汇总' : '我的课堂历史'),
           );
-          history.append(
-            el(
-              'p',
-              '按每次派发记录；提交与成绩均取该次尝试的最新提交及其已发布成绩。进入互动不代表完成。',
-              'muted',
-            ),
-          );
+          if (data.rows.length)
+            history.append(el('p', '按派发记录显示最近提交和已发布成绩。', 'muted'));
           if (!data.rows.length) history.append(el('p', '暂无课堂记录。'));
           for (const row of data.rows) {
             const card = el('article', undefined, 'card');
@@ -236,17 +234,20 @@
         const headers = { 'x-zhiban-request': 'identity-v1' };
         try {
           if (command) {
-            const r = await fetch('/api/zhiban/identity/csrf', {
-              headers,
-              cache: 'no-store',
-              signal: c.signal,
-            });
+            const r = await (window.zhibanMemberPresentation?.read || fetch)(
+              '/api/zhiban/identity/csrf',
+              {
+                headers,
+                cache: 'no-store',
+                signal: c.signal,
+              },
+            );
             if (!r.ok) throw Error('登录已失效，请重新登录。');
             headers['x-zhiban-csrf'] = (await r.json()).csrfToken;
             headers['x-zhiban-command'] = key;
             headers['content-type'] = 'application/json';
           }
-          const r = await fetch(path, {
+          const r = await (command ? fetch : window.zhibanMemberPresentation?.read || fetch)(path, {
             headers,
             cache: 'no-store',
             signal: c.signal,
@@ -311,6 +312,9 @@
             showCreate(false);
           }
           notice.textContent = '课堂操作已保存。';
+          setTimeout(() => {
+            if (notice.textContent === '课堂操作已保存。') notice.textContent = '';
+          }, 2000);
           if (op.command.type === 'ENTER_TASK') {
             if (result.labNotebookId) {
               location.assign(href('classroom-plan') + '#notebook-' + result.labNotebookId);
@@ -393,7 +397,32 @@
       const save = el('button', '创建课堂草稿', 'button primary');
       save.type = 'submit';
       create.append(save);
-      if (classroomHub) newClassroom.append(create);
+      if (classroomHub) {
+        const optional = el('details');
+        optional.append(
+          el('summary', '说明与开放时间（可选）'),
+          description.parentElement,
+          opens.parentElement,
+          closes.parentElement,
+        );
+        const cancel = el('button', '取消', 'button secondary');
+        cancel.type = 'button';
+        cancel.onclick = () => {
+          if (
+            [title, description, opens, closes].some((n) => n.value) &&
+            !confirm('放弃这份新课堂草稿？')
+          )
+            return;
+          create.reset();
+          optional.open = false;
+          showCreate(false);
+          toggleCreate.focus();
+        };
+        const controls = el('div', undefined, 'session-actions');
+        controls.append(cancel, save);
+        create.append(optional, controls);
+        newClassroom.append(el('h3', '新建课堂 · ' + offering.name), create);
+      }
       create.onsubmit = (e) => {
         e.preventDefault();
         void act({
@@ -417,7 +446,10 @@
           }
           try {
             await load();
-            notice.textContent = '已同步最新课堂任务。';
+            notice.textContent = '已更新';
+            setTimeout(() => {
+              if (notice.textContent === '已更新') notice.textContent = '';
+            }, 2000);
           } catch (e) {
             notice.textContent = e.message;
             value = null;
@@ -426,7 +458,7 @@
           }
         });
         tools.append(refresh);
-        if (pending) {
+        if (pending && !busy) {
           const retry = button('重试同一课堂操作', send);
           retry.disabled = busy;
           tools.append(retry);
@@ -447,8 +479,7 @@
             classroomHub && window.zhibanMemberPresentation?.icon?.('book', 'classroom-empty-icon');
           if (icon) empty.append(icon);
           empty.append(el('p', value.mode === 'TEACHER' ? '暂无课堂' : '当前没有开放的课堂。'));
-          if (classroomHub && canCreate)
-            empty.append(el('p', '创建课堂后，可向本班派发已发布的讲义或活动。', 'muted'));
+
           list.append(empty);
         }
         value.sessions.forEach((s) => {
@@ -504,13 +535,7 @@
               const e = editors.get(s.id),
                 form = el('form', undefined, 'outline-add');
               form.setAttribute('aria-label', label);
-              form.append(
-                el(
-                  'p',
-                  '时间按北京时间填写；留空表示不限。未结束课堂可调整已过期窗口；已有作答、提交和成绩保持。',
-                  'muted',
-                ),
-              );
+              form.append(el('p', '北京时间，留空不限。调整时间保留已有作答和成绩。', 'muted'));
               const bind = (text, key, type = 'text') => {
                 const input = field(form, text, type);
                 input.value = e[key];
@@ -604,6 +629,18 @@
                   notice.textContent = '请选择已发布目录中的任务；尚无选项时先发布内容和目录。';
                   return;
                 }
+                if (
+                  classroomHub &&
+                  !confirm(
+                    [
+                      offering.name,
+                      s.title,
+                      select.selectedOptions[0].textContent,
+                      '确认向本班派发？',
+                    ].join('\n'),
+                  )
+                )
+                  return;
                 return act({
                   type: 'DISPATCH_TASK',
                   id: s.id,
@@ -648,6 +685,19 @@
                   }
                   const resource = value.choices[Number(interactive.value)],
                     target = value.choices[Number(activity.value)];
+                  if (
+                    classroomHub &&
+                    !confirm(
+                      [
+                        offering.name,
+                        s.title,
+                        interactive.selectedOptions[0].textContent,
+                        activity.selectedOptions[0].textContent,
+                        '确认联合派发？',
+                      ].join('\n'),
+                    )
+                  )
+                    return;
                   return act({
                     type: 'DISPATCH_JOINT_TASK',
                     id: s.id,
@@ -658,11 +708,7 @@
                     activityVersion: target.version,
                   });
                 }),
-                el(
-                  'p',
-                  '固定当前互动与活动版本；学生进入时建立真实作答，重复进入沿用同一次尝试。',
-                  'muted',
-                ),
+                el('p', '进入后开始作答，再次进入将续答。', 'muted'),
               );
               card.append(pair);
             }
@@ -721,6 +767,24 @@
                   act({ type: 'ENTER_TASK', id: s.id, revision: s.revision, dispatchId: d.id }),
                 ),
               );
+            if (
+              role === 'student' &&
+              !teacher &&
+              d.state === 'ACTIVE' &&
+              d.available &&
+              window.zhibanWorkspace?.activityMoment
+            )
+              task.append(
+                button('课堂即时自评', () =>
+                  window.zhibanWorkspace.activityMoment(tenant, {
+                    source: 'CLASSROOM',
+                    offering_id: offering.id,
+                    id: d.id,
+                    version: Number(d.target_version),
+                    title: d.title,
+                  }),
+                ),
+              );
             if (canManage && d.joint) {
               const records = el('a', '查看联合任务可信记录', 'button secondary');
               records.href = `/api/zhiban/content/${tenant}/offerings/${offering.id}/resources/${d.joint.resourceId}/records`;
@@ -752,7 +816,8 @@
                   `教案环节 ${d.flow.position + 1} · ${d.flow.state === 'PAUSED' ? '流程已暂停' : d.flow.state === 'RUNNING' ? '流程进行中' : '流程已结束'}；统一流程控制位于教案与实验页。`,
                 ),
               );
-            card.append(task);
+            if (classroomHub && d.state === 'ACTIVE') titleRow.after(task);
+            else card.append(task);
           });
           list.append(card);
         });
@@ -764,7 +829,7 @@
       }
       try {
         await load();
-        notice.textContent = '已同步课堂任务。';
+        notice.textContent = value?.mode === 'TEACHER' ? '' : '已同步课堂任务。';
       } catch (e) {
         notice.textContent = e.message;
       }

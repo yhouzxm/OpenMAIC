@@ -99,6 +99,22 @@ export async function verifyTeachingWorklist({
     await login(teacherPage, teacher);
     const analytics = course('teacher', 'analytics');
     const capture = async (name: string) => {
+      const evidence = process.env.ZHIBAN_TEACHER_AUDIT_SCREENSHOTS;
+      if (process.env.ZHIBAN_TEACHER_PHASE_FOUR === '1' && evidence) {
+        for (const width of [320, 768, 375, 1366]) {
+          await teacherPage.setViewportSize({ width, height: 812 });
+          await teacherPage.evaluate(() => window.scrollTo(0, 0));
+          assert(
+            await teacherPage.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
+            name + width,
+          );
+          if ([375, 1366].includes(width))
+            await teacherPage.screenshot({
+              path: join(evidence, name + '-' + width + '.png'),
+              animations: 'disabled',
+            });
+        }
+      }
       const dir = process.env.ZHIBAN_ANALYTICS_SCREENSHOTS;
       if (dir) {
         await teacherPage.evaluate(() => window.scrollTo(0, 0));

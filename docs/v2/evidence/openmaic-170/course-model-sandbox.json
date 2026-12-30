@@ -1,0 +1,111 @@
+{
+  "recordedAt": "2026-12-19T22:57:07.890997+00:00",
+  "release": "OpenMAIC 1.7.0 / installed provider b79e1b16",
+  "scope": "RESTORED_3489_COPY_WITH_SYNTHETIC_COURSE_AND_REAL_DEPLOYMENT_MODEL_CONFIGURATION",
+  "model": {
+    "status": "PASS",
+    "student": {
+      "model": "glm-5.3",
+      "calls": 1,
+      "elapsed": 8869,
+      "sourcePins": [
+        "0f52061548468c0b43176d7ff3b49fc33ea84c929ca9cb0b588f8b5699b76a4f"
+      ]
+    },
+    "teacher": {
+      "model": "glm-5.3",
+      "calls": 1,
+      "elapsed": 15586
+    },
+    "planner": {
+      "minutes": 15,
+      "elapsed": 8857
+    },
+    "unauthorized": 403,
+    "syntheticOnly": true
+  },
+  "modelProviderTransports": 3,
+  "exitCode": 0,
+  "sandbox": {
+    "status": "BLOCKED_EXTERNAL_CONFIGURATION",
+    "code": "SANDBOX_DISABLED",
+    "enabled": false,
+    "remoteCalls": 0,
+    "scope": "actual deployment configuration; isolated execution",
+    "nativeSandboxExecution": "NOT_RUN"
+  },
+  "sandboxCourseProxy": {
+    "state": "NOT_CONNECTED",
+    "evidence": "lib/zhiban/infrastructure/authoring/routes.ts",
+    "verification": "source inspection; no sandbox execution claimed"
+  },
+  "realCourseBrowser": {
+    "state": "TEACHER_STUDENT_READ_ONLY_VERIFIED",
+    "entry": "http://192.168.0.103:3489/zhiban",
+    "writesAllowed": false,
+    "role": "RESPONSIBLE_TEACHER",
+    "courses": [
+      {
+        "name": "计算机应用基础",
+        "offering": "01a1fdef-de9d-7772-9121-a1db94d7c87b",
+        "outline": "NOT_PUBLISHED",
+        "lectureCount": 0,
+        "knowledgeQuery": "计算机基础",
+        "knowledgeResult": "本班暂无匹配原文。"
+      },
+      {
+        "name": "机电一体化系统",
+        "offering": "01a1fb2d-4273-75fd-81f6-c6ab2a9683e0",
+        "outlineVersion": 2,
+        "chapters": 1,
+        "activities": 2,
+        "lectureVersion": 1,
+        "lectureTitle": "传感器两次读数的核对与交接",
+        "lectureOpened": true,
+        "readingReturnToChapter": true,
+        "knowledgeQuery": "传感器",
+        "knowledgeSource": "传感器两次读数的核对与交接 · v1 · 第 1 页 · 第 1 段",
+        "chapterPreparationContext": true,
+        "preparationReturnHash": true,
+        "publishedAssignmentReadable": true,
+        "classrooms": "NONE",
+        "materialFiles": "NONE",
+        "interactiveResources": "NONE"
+      }
+    ],
+    "responsiveReading": [
+      {
+        "width": 1440,
+        "height": 900,
+        "documentWidth": 1440
+      },
+      {
+        "width": 375,
+        "height": 812,
+        "documentWidth": 375
+      }
+    ],
+    "viewportRestored": true,
+    "consoleErrorsObserved": 0,
+    "scopeLimits": [
+      "PPT absent in inspected course content; playback not accepted.",
+      "Current lecture is short; long-text pagination not accepted.",
+      "No course production, publication, grading, assignment attempts or paid model calls performed in the live teacher session.",
+      "Browser screenshots were inspected in tool output; no exported screenshot files are claimed."
+    ],
+    "student": {"catalogVersion":2,"lectureVersion":1,"sections":5,"assignmentLink":true,"returnedToChapter":true,"submissionTested":false}
+  },
+  "production": {
+    "applicationChanged": false,
+    "teachingDataWritten": false,
+    "secretsChanged": false,
+    "httpEntryStatus": 200
+  },
+  "evidenceDirectory": "/home/zxm/.local/state/zhiban170-delivery.fX8pWNir/model-review",
+  "boundaries": [
+    "No sandbox credentials, endpoint or template are configured.",
+    "Knowledge quality and teaching efficacy need teacher review.",
+    "API model verification does not replace real-course browser acceptance.",
+    "No PG16 rerun: no business/schema changes in this task."
+  ]
+}

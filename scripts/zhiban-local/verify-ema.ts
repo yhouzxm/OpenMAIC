@@ -312,12 +312,8 @@ export async function verifyEma(input: Input) {
   try {
     const tp = await pageFor(teacher, 'teacher'),
       sp = await pageFor(student, 'student');
-    await expect(
-      tp.getByRole('heading', { name: '六维证据画像与 EMA', exact: true }),
-    ).toBeVisible();
-    await expect(
-      sp.getByRole('heading', { name: '六维证据画像与 EMA', exact: true }),
-    ).toBeVisible();
+    await expect(tp.getByRole('heading', { name: '学生观察', exact: true })).toBeVisible();
+    await expect(sp.getByRole('heading', { name: '学习反馈与自评', exact: true })).toBeVisible();
     await expect(sp.getByRole('button', { name: 'EMA 分析作业', exact: true })).toHaveCount(0);
     await sp.getByRole('button', { name: '查看技能应用', exact: true }).click();
     await expect(sp.getByRole('heading', { name: text.title, exact: true })).toBeVisible();

@@ -355,6 +355,7 @@ export async function serveApplication(input: {
           '/zhiban/course-page.js': ['course-page.js', 'text/javascript'],
           '/zhiban/workspace.js': ['workspace.js', 'text/javascript'],
           '/zhiban/workspace.css': ['workspace.css', 'text/css'],
+          '/zhiban/jiangnan.svg': ['jiangnan.svg', 'image/svg+xml'],
           '/zhiban/design-system.css': ['design-system.css', 'text/css'],
           '/zhiban/design-system.js': ['design-system.js', 'text/javascript'],
           '/zhiban/relationships': ['relationships.html', 'text/html'],

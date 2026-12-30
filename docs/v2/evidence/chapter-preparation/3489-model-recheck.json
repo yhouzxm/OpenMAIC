@@ -1,0 +1,16 @@
+{
+  "date": "2026-12-11",
+  "configuration": "PASS_GLM_5_3_DEFAULT_AND_MODEL_LIST_AGREE",
+  "duplicateDefinitions": false,
+  "keyChangedSincePreviousCheck": true,
+  "providerCheck": {
+    "model": "glm-5.3",
+    "status": 200,
+    "result": "连接成功",
+    "finishReason": "stop",
+    "elapsedMs": 6047
+  },
+  "live3489": "ACTIVE_NEW_CREDENTIAL_AND_VERIFIED_RECEIPT",
+  "nativeJourney": "OUTLINE_GENERATED_AND_CONFIRMED_CONTENT_STILL_GENERATING_AT_240_SECONDS",
+  "liveStudentNewPublication": "PENDING"
+}

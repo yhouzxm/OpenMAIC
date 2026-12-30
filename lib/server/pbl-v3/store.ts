@@ -15,8 +15,9 @@ import type { PblSessionState } from '@/lib/pbl/v3/domain/orchestration/types';
 import type { AgentRole } from '@/lib/pbl/v3/domain/project/project-schema';
 import { SandboxError, sandboxConflict } from '@/lib/sandbox/errors';
 import type { PBLV3Reference } from '@openmaic/dsl';
-import type { InstalledProject } from './catalog';
-import { resolveStudyProject } from './project-resolver';
+import { installedProject, type InstalledProject } from './catalog';
+import { resolveProject, resolveStudyProject } from './project-resolver';
+import { authorPublication, sceneBinding } from './publication-study';
 import { fenceOwnerWrite } from '@/lib/persistence/owner-merges';
 import { assetPrincipalForOwner } from '@/lib/persistence/owner-assets';
 import type { ArchiveFailure, ArchiveDiscard } from '@/lib/pbl/v3/types';
@@ -30,8 +31,13 @@ export interface Study extends Record<string, unknown> {
   project_id: string;
   project_version: string;
   project_reference?: PBLV3Reference | null;
+  /** Original sandbox template when a preceding presentation edit was served by the gateway. */
+  workspace_reference?: PBLV3Reference | null;
+  publishedFrontend?: string;
   /** Hydrated from durable template bytes on every read, never persisted with learner state. */
   project?: InstalledProject;
+  /** Set only on a scene entrance with a compatible published presentation. */
+  previewChecksum?: string;
   revision: number;
   is_reset: boolean;
   onboarding_completed_at?: Date | null;
@@ -83,8 +89,6 @@ export interface RoleBinding extends Record<string, unknown> {
   stage_key: string;
   feedback_seq: number;
   turn_started_at: Date;
-  guided: import('./guided-review').GuidedSkillState | null;
-  completion: { stageKey: string; feedbackSeq: number; userMessageSeq: number } | null;
 }
 
 const admitted = new WeakMap<Pool, number>();
@@ -110,16 +114,81 @@ export class LearningStore {
     const row = result.rows[0];
     if (row.project_reference?.assetId)
       row.project = await resolveStudyProject(ownerId, row.stage_id, row.project_reference, row.id);
+    if (row.project && row.workspace_reference) {
+      const original = await resolveStudyProject(
+        ownerId,
+        row.stage_id,
+        row.workspace_reference,
+        row.id,
+      );
+      const path = original.application?.frontendPath;
+      const milestone = original.definition.milestones[0]!.id;
+      const guard = original.evaluations[milestone]?.cases[0];
+      const evaluation = row.project.evaluations[milestone];
+      if (
+        !path ||
+        path !== row.project.application?.frontendPath ||
+        guard?.id !== 'protected' ||
+        evaluation?.cases[0]?.id !== 'protected'
+      )
+        throw sandboxConflict('The project workspace is incompatible.');
+      // The gateway serves the new HTML. Recovery and integrity checks must
+      // keep using the protected bytes in the learner's unchanged workspace.
+      row.publishedFrontend = row.project.files[path];
+      row.project.files = original.files;
+      evaluation.cases[0] = guard;
+    }
+    // Studies created before per-step openings may contain explicit model approvals.
+    // On resume, carry only the witnessed current step into the new gate.
+    const collected = row.state.collected[row.state.position.milestoneId ?? ''];
+    if (
+      row.state.status !== 'completed' &&
+      !row.state.journey &&
+      collected &&
+      collected.openedStages === undefined &&
+      (collected.teachingCompleted ||
+        collected.recapCompleted ||
+        collected.planReviewCompleted ||
+        collected.codeReviewCompleted)
+    ) {
+      const source =
+        row.project ?? installedProject({ id: row.project_id, version: row.project_version });
+      const milestone = source.definition.milestones[row.state.position.milestoneIndex];
+      const stage = milestone?.stages[row.state.position.stageIndex];
+      const approved =
+        stage?.kind === 'mentor_say'
+          ? stage.agent === 'discussion'
+            ? collected.teachingCompleted
+            : collected.recapCompleted
+          : stage?.kind === 'produce' &&
+            (stage.writes === 'plan'
+              ? collected.plan && collected.planReviewCompleted
+              : collected.code && collected.codeReviewCompleted);
+      if (milestone?.stages.length === 7 && approved)
+        collected.openedStages = [row.state.position.stageIndex];
+    }
     return row;
   }
   async findForScene(ownerId: string, stageId: string, sceneId: string): Promise<Study | null> {
-    const result = await this.pool.query<{ id: string }>(
-      `SELECT s.id FROM pbl_v3_studies s JOIN stage_meta m ON m.stage_id=s.stage_id
-       WHERE s.owner_id=$1 AND s.stage_id=$2 AND s.scene_id=$3 AND NOT s.is_reset
-         AND m.owner_id=$1 AND m.deleted_at IS NULL`,
-      [ownerId, stageId, sceneId],
+    const binding = await sceneBinding(this.pool, ownerId, stageId, sceneId);
+    if (!binding) return null;
+    const study = await this.get(binding.id, ownerId);
+    if (binding.preview) study.previewChecksum = binding.preview.checksum;
+    return study;
+  }
+
+  /** Resolve only the protected HTML. All evaluation and recovery still use the pinned files. */
+  async previewDocument(row: Study, path: string) {
+    const binding = await sceneBinding(this.pool, row.owner_id, row.stage_id, row.scene_id);
+    if (binding?.id !== row.id || !binding.preview) return row.publishedFrontend;
+    const project = await resolveProject(
+      row.owner_id,
+      row.stage_id,
+      binding.preview,
+      undefined,
+      row.scene_id,
     );
-    return result.rows[0] ? this.get(result.rows[0].id, ownerId) : null;
+    if (project.application?.frontendPath === path) return project.files[path];
   }
   async binding(sessionId: string): Promise<RoleBinding | null> {
     return (
@@ -148,10 +217,10 @@ export class LearningStore {
             AND e.actor='learner' AND e.kind IN ('file-edit','workspace-run'))
           OR EXISTS (SELECT 1 FROM pbl_v3_events e WHERE e.study_id=s.id
             AND e.event->>'type' NOT IN
-              ('session.started','milestone.entered','stage.entered','agent.activated','state.persisted'))
+              ('session.started','milestone.entered','stage.entered','stage.opened','agent.activated','state.persisted'))
           OR EXISTS (SELECT 1 FROM pbl_v3_roles r JOIN agent_session_events e ON e.session_id=r.session_id
             WHERE r.study_id=s.id AND e.type='user_message'
-              AND e.data->>'pblOpening' IS DISTINCT FROM 'true')
+              AND e.data->>'pblOpening' IS DISTINCT FROM 'true' AND e.data->>'pblRepairEvaluationId' IS NULL)
         )
       ) AS seen`,
       [ownerId],
@@ -445,6 +514,7 @@ export class LearningStore {
   ) {
     return this.transaction(async (db) => {
       const ref = input.projectRef;
+      let publication = '';
       if (ref?.assetId) {
         await fenceOwnerWrite(db, input.ownerId);
         const classroom = await db.query(
@@ -458,10 +528,19 @@ export class LearningStore {
             404,
             'The owning classroom is unavailable.',
           );
+        // Serialize admission with publication under the document lock.
+        const current = await db.query<{ checksum: string }>(
+          `SELECT checksum FROM (${authorPublication}) pub`,
+          [input.ownerId, input.stageId, input.sceneId, null],
+        );
+        publication = current.rows[0]?.checksum ?? '';
+        if (publication && publication !== ref.checksum)
+          throw sandboxConflict('The project changed. Reopen the current publication.');
       }
       const inserted = await db.query<Study>(
-        `INSERT INTO pbl_v3_studies(id,owner_id,stage_id,scene_id,project_id,project_version,state,project_reference)
-        VALUES($1,$2,$3,$4,$5,$6,$7,$8) ON CONFLICT(owner_id,stage_id,scene_id) DO NOTHING RETURNING *`,
+        `INSERT INTO pbl_v3_studies(id,owner_id,stage_id,scene_id,project_id,project_version,state,project_reference,publication_checksum)
+        VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9)
+        ON CONFLICT(owner_id,stage_id,scene_id,publication_checksum) DO NOTHING RETURNING *`,
         [
           randomUUID(),
           input.ownerId,
@@ -471,14 +550,15 @@ export class LearningStore {
           input.version,
           JSON.stringify(initial.state),
           JSON.stringify(input.projectRef ?? null),
+          publication,
         ],
       );
       const row =
         inserted.rows[0] ??
         (
           await db.query<Study>(
-            'SELECT * FROM pbl_v3_studies WHERE owner_id=$1 AND stage_id=$2 AND scene_id=$3',
-            [input.ownerId, input.stageId, input.sceneId],
+            'SELECT * FROM pbl_v3_studies WHERE owner_id=$1 AND stage_id=$2 AND scene_id=$3 AND publication_checksum=$4',
+            [input.ownerId, input.stageId, input.sceneId, publication],
           )
         ).rows[0]!;
       if (row.project_id !== input.projectId || row.project_version !== input.version)
@@ -513,12 +593,15 @@ export class LearningStore {
             404,
             'The pinned project is unavailable or the scene changed before admission.',
           );
-        await retainDocumentAssets(db, {
-          stageId: row.stage_id,
-          referenceId: row.id,
-          assetIds: [pinned.assetId!],
-          principals: [assetPrincipalForOwner(input.ownerId).key],
-        });
+        // A concurrent admission may return an existing study. Its retained
+        // set can also include earlier reports and the original workspace.
+        if (inserted.rows.length)
+          await retainDocumentAssets(db, {
+            stageId: row.stage_id,
+            referenceId: row.id,
+            assetIds: [pinned.assetId!],
+            principals: [assetPrincipalForOwner(input.ownerId).key],
+          });
       }
       if (inserted.rows.length) await this.events(db, row.id, initial);
       return row;
@@ -616,8 +699,13 @@ export class LearningStore {
   }
 
   /** Interactive work waits briefly for maintenance; no connection is held between attempts. */
-  async waitForExclusive<T>(id: string, fn: () => Promise<T>, signal?: AbortSignal): Promise<T> {
-    const deadline = Date.now() + 5_000;
+  async waitForExclusive<T>(
+    id: string,
+    fn: () => Promise<T>,
+    signal?: AbortSignal,
+    waitMs = 5_000,
+  ): Promise<T> {
+    const deadline = Date.now() + waitMs;
     for (;;) {
       signal?.throwIfAborted();
       let entered = false;

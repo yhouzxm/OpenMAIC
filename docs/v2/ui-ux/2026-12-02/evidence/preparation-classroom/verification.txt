@@ -1,0 +1,5 @@
+
+> openmaic@1.5.0 verify:zhiban:production /home/zxm/openmaic/zhiban
+> node scripts/zhiban-deploy/run-production-tool.cjs verify-install --side-by-side --preparation-classroom
+
+PASS preparation workspace, keyless generation feedback and classroom laboratory teaching loop

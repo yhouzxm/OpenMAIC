@@ -1,0 +1,129 @@
+R7 3489 · 2026-12-24 / OpenMAIC 1.7.0 unchanged / no schema change
+PG18 side-by-side --r7-surfaces --teacher-workspace --teacher-interfaces exit 0
+R7_LAYOUT login
+R7_LAYOUT student
+R7_LAYOUT student-list
+R7_LAYOUT week
+R7_LAYOUT feedback
+R7_LAYOUT courses
+R7_LAYOUT teacher
+R7_LAYOUT teacher-list
+R7_LAYOUT reviews
+R7_LAYOUT editor
+R7_LAYOUT teachers
+R7_LAYOUT member
+R7_LAYOUT learners
+R7_LAYOUT admin
+R7_LAYOUT classes
+R7_LAYOUT platform
+R7_LAYOUT permissions
+PASS R7 role dashboards and teaching-class query
+Chapter acceptance uses completed native result fixture without provider call.
+Chapter handoff PASS: directory v1 excluded draft, directory v2 opened published handout v1, exact chapter survived refresh.
+PASS teacher chapter preparation, publication, grading and responsive teaching workspaces
+TEACHER_LAYOUT 我的课程
+TEACHER_LAYOUT 个人设置
+TEACHER_LAYOUT 学生成绩
+TEACHER_LAYOUT 学习分析
+TEACHER_LAYOUT AI 备课
+TEACHER_LAYOUT 风险预警
+TEACHER_LAYOUT 教学工作台
+TEACHER_LAYOUT 待批作业
+TEACHER_LAYOUT 章节
+TEACHER_LAYOUT AI 备课
+TEACHER_LAYOUT 课堂与互动
+TEACHER_LAYOUT 课程资源
+TEACHER_LAYOUT 学生成绩
+TEACHER_LAYOUT 学生成绩 · 待评分列表
+TEACHER_LAYOUT 学生成绩 · 课程总评
+TEACHER_LAYOUT 学习分析
+TEACHER_LAYOUT 学习分析 · 课程活动
+TEACHER_LAYOUT 学习分析 · 学习目标复盘
+TEACHER_LAYOUT 学习分析 · 待跟进名单
+TEACHER_LAYOUT 学习分析 · 跟进记录与结案
+TEACHER_LAYOUT 教案与实验
+TEACHER_LAYOUT PBL 项目
+TEACHER_LAYOUT 课堂结果
+TEACHER_LAYOUT 学习中心
+TEACHER_LAYOUT 课程讨论
+TEACHER_LAYOUT 课程教师
+TEACHER_LAYOUT 选课学生
+TEACHER_LAYOUT AI 评分管理
+TEACHER_LAYOUT 六维证据与 EMA
+TEACHER_LAYOUT 校内证书
+TEACHER_LAYOUT 学习支持
+TEACHER_LAYOUT 风险审阅
+TEACHER_LAYOUT 概念纠错
+TEACHER_LAYOUT 学习观察
+TEACHER_LAYOUT AI 学习辅导
+TEACHER_LAYOUT 课程设置
+PASS teacher portal, course navigation and responsive discussion draft
+Focused final rerun after task page refinement --r7-surfaces --teacher-workspace exit 0
+R7_LAYOUT login
+R7_LAYOUT student
+R7_LAYOUT student-list
+R7_LAYOUT week
+R7_LAYOUT feedback
+R7_LAYOUT courses
+R7_LAYOUT teacher
+R7_LAYOUT teacher-list
+R7_LAYOUT reviews
+R7_LAYOUT editor
+R7_LAYOUT teachers
+R7_LAYOUT member
+R7_LAYOUT learners
+R7_LAYOUT admin
+R7_LAYOUT classes
+R7_LAYOUT platform
+R7_LAYOUT permissions
+PASS R7 role dashboards and teaching-class query
+Chapter acceptance uses completed native result fixture without provider call.
+Chapter handoff PASS: directory v1 excluded draft, directory v2 opened published handout v1, exact chapter survived refresh.
+PASS teacher chapter preparation, publication, grading and responsive teaching workspaces
+Earlier learning hub: individual PASS records only. Combined process terminated 143 during shutdown.
+PASS disconnected draft not reported as success, reconnect and retry
+PASS published last page mobile to desktop
+PASS mobile bookmark to desktop, voluntary issue, peer isolation, staff reply race, closure
+PASS quiz projection, personal plan CAS, cancellation tombstone, scope and official deadline conflict
+PASS personal schedule browser 375
+PASS personal schedule browser 1366
+PASS mobile task plan, local intent filters, teacher review and return, published feedback
+Scoped tsc + ESLint passed. Vitest 31/31.
+PASS 10 desktop and mobile comparison pairs, 40 images decoded
+LAN 3489 · profile b79e1b16d387 → 3b4cdbf5bb81 · backup /home/zxm/.local/state/r7-3489.S0fJn0CP/base and /home/zxm/.local/state/r7-3489.S0fJn0CP/cutover
+{"status":"PASS","mode":"capture","tableCount":333,"rowCount":5174,"operationalExclusion":"zhiban_identity.admission_gate"}
+{"status":"PASS","mode":"compare","tableCount":333,"rowCount":5174,"operationalExclusion":"zhiban_identity.admission_gate"}
+expired 403 [ 'error' ]
+PASS: HTTP page, administrator login and platform authorization
+Browser 375 PASS
+Platform authorization, organization and user navigation, logout PASS
+Browser 1440 PASS
+No live teacher or student session used.
+
+2026-12-25 · 3489 教师登录后只读复核（不留存学生作品、姓名和分数）
+机电一体化系统 v2 → 章节 → AI 备课 → 返回原章 PASS
+学习分析 → 课程活动 / 学习目标复盘 / 待跟进名单 / 跟进记录与结案 PASS
+学生成绩 → 待评分列表 → 打开评分 → 返回待评分列表 PASS
+评分作品 / 反馈栏 1440px 并排（各约 504px），375px 纵向（各 298px），浏览器错误 0。未写入成绩。
+独立待批作业返回时误入首页。隔离首测发现查询参数不符合既有地址校验，未上线该候选。改为评分锚点后缀，旧链接保留。
+PG18 隔离复验 --r7-surfaces PASS（17 个状态，包含两条返回断言），最终 ESLint PASS。
+3489 仅替换 workspace.js 与 grading.js。PG18 停写比对 333 表 5188 行一致，排除运行门控 admission_gate，无迁移。
+3489 平台管理员登录、机构和用户导航、退出 PASS，375 / 1440 PASS。
+3489 实际教师刷新后，教学工作台、独立待批作业分别打开评分，均能看到得分框并返回原入口，逐份批改筛选保留。控制台错误 0。真实学生账号待复核。
+
+2026-12-25 · 学生入口与工作台菜单
+原页面在切回标签页及每分钟身份复核时重建工作台，顶栏持有已卸载侧栏的按钮。只清理指向 workspace-navigation 的旧 nav-toggle，保留桌面折叠功能。
+PG18 --r7-surfaces 首三轮分别遇到快捷区、标题、导航等待超时。最终按上一轮串行读取结束后再刷新，师生各 3 次，逐次检查旧按钮卸载、新导航与任务区，375px 开合成功。17 状态 × 5 个宽度 PASS，退出 0。未验证高频连续切换时的延迟上限。
+3489 第一次签发误用新部署编号，宿主拒绝启动，旧版自动恢复。复用原登记编号后重新签验，增加切换前编号一致性检查。第二次停写备份验证通过，333 表 5203 行比对一致（排除 admission_gate），无迁移。HTTP 资源逐字节一致，平台管理员登录及权限核验通过。
+真实学生 639px 菜单展开 → 学习计划 → 教师反馈 → 我的课程，选择栏目后均收起。机电一体化系统 → 选做练习 → 已提交第 1 版 → 我的课程 → 学习首页。当前暂无已公开反馈。未重交作品或修改成绩。
+
+2026-12-26 · 3489 公共顶栏
+修复同目标导航重复、角色加载期蓝色旧栏、历史缓存返回后监听未恢复。PG18 --r7-surfaces 退出 0，师生各 3 次重新挂载，核对加载期背景、单一工作台按钮和开合，17 项布局状态通过。ESLint 通过。
+实例原处于 RUNTIME_LOCK_LOST，停机备份后经 resume 核验，更新过期扫描库至 28222，原宿主启动后再备份切换。无数据库迁移。333 表 5237 行比对通过（排除 admission_gate）。实际 HTTP 三个文件逐字节一致，管理员 375/1440 登录与平台导航通过。真实教师刷新另验。
+受限证据与恢复说明位于 ~/.local/state/r7-3489.S0fJn0CP/teacher-return/nav-fix/header/（STATE、RECOVERY、cold、base、cutover、test.log、switch.log、browser.log）。
+3489 真实责任教师只读复验 PASS（639px）。教学工作台 → 我的课程 → 机电一体化系统 → 浏览器连续后退两次。实测课程加载、工作台定时刷新中及刷新后顶栏均为白色。观察到工作台标题卸载再恢复，刷新中及完成后均只有一个可见导航按钮，重新开合成功，控制台错误 0。
+3489 真实学生只读复验 PASS（639px）。学习首页 → 我的课程 → 机电一体化系统 → 浏览器连续后退两次。约 59 秒后捕获学习任务标题卸载及恢复。跨页、返回、刷新中及恢复后采样顶栏均为白色，未见重复三横按钮。自然刷新前后菜单均可开合，控制台错误 0。未进行逐帧录像。
+3489 系统管理员（375/639/1440）：机构→用户→账号→连续后退→重载，静置65秒无定时重建。线上菜单最多1个，首绘出现 #176ccc。仅浏览器替换候选 design-system.css 后逐帧白底、菜单0→1，重载/返回/开合通过。脚本总退出1，唯一控制台错误为登录前 identity/me 401。候选未部署。
+3489 机构管理员 639px：教学班→课程→学期→刷新→连续后退两次，开合正常，返回后连续约66秒五次采样白底、可见导航1个，未捕获标题卸载，不能断言触发自动刷新或排除瞬时闪帧。
+3489 roles 切换后复验（2026-12-26 至 27）：首次启动因 libc6 更新触发扫描器指纹保护，校验系统包并重签恢复，第二次冷备切换成功，333 表 5278 行比对通过。证据 ~/.local/state/r7-3489.S0fJn0CP/teacher-return/nav-fix/header/roles/{STATE,switch.log,test.log,RECOVERY}。
+系统管理员 375/639/1440 逐帧白底、菜单最多一个，重载/后退及静置65秒正常，无定时重建，退出后的身份查询401导致控制台断言退出1。机构管理员639教学班→课程→学期→刷新→两次返回，静置73秒未捕获标题卸载。教师、学生639均捕获首页及课程列表定时重绘，机电一体化系统连续返回及重载白底，菜单加载中0或1、稳定后1；教师首次列表回首页一次未复现。学生列表刷新保留view=courses，开合正常，控制台错误0。内嵌浏览器仅采样，不能排除帧间闪烁。

@@ -26,7 +26,11 @@ export async function verifyCollection(
     assert.equal(
       result.status,
       200,
-      String(cmd?.action || cmd?.type || 'GET') + ' ' + path.split('/').at(-1),
+      String(cmd?.action || cmd?.type || 'GET') +
+        ' ' +
+        path.split('/').at(-1) +
+        ' ' +
+        JSON.stringify(result.json).slice(0, 400),
     );
     return result.json as Row;
   }

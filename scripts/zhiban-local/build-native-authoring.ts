@@ -91,7 +91,7 @@ export async function buildNativeAuthoring(
   };
   const common: BuildOptions = {
     plugins: [actionBridge],
-    external: ['undici'],
+    external: ['undici', 'node:fs', 'node:https'],
     metafile: true,
     bundle: true,
     platform: 'browser',

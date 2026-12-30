@@ -1,0 +1,39 @@
+2026-12-28 · isolated synthetic teaching only · learner 0011
+PG16 · exit 0 for each script
+r72-heat-catalog-pg16.sh
+PASS PG16 heat catalog: 52 active enrollments across pages, 53 owner offerings, 1 assigned, empty class, closed, nonmember and withdrawn denied
+r71-context-pg16.sh
+PASS PG16 context support: no automatic request, separate tokens, explicit impact, duplicate rejection, peer/role denial, suspension, version isolation, withdrawal and rejoin
+PG16 PASS context moments: authorization, unlisted, token separation, replay, privacy, class stage, suspended bridge, replacement, withdrawal, re-enrollment, RLS
+r72-decisions-pg16.sh
+PASS PG16 decisions: days, same-day repeat, missing impact, roles, revocation, withdrawal, rejoin, wrong class, version and privacy
+Vitest tests/zhiban/workspace/{support,query,advising}.test.ts · exit 0
+
+ RUN  v4.1.8 /home/zxm/openmaic/zhiban
+
+
+ Test Files  3 passed (3)
+      Tests  24 passed (24)
+   Start at  05:29:35
+   Duration  1.32s (transform 1.28s, setup 650ms, import 1.47s, tests 206ms, environment 1ms)
+
+
+TypeScript scoped --noEmit · exit 0
+ESLint scoped · exit 0
+PG18 verify-install --side-by-side --activity-support · exit 0 (final run)
+PASS private coursework EMA: mobile save, desktop reload, quiz skip, duplicate and conflicting decisions
+PASS ordinary heat mobile and teacher, isolated ratings, authorized follow-up and editable suggestion
+PASS R7.2 teacher matrix -> mobile and desktop trajectory -> reply -> adopted -> revision v2 -> human review and strategy evidence; unauthorized reads denied
+PASS private preview -> authorized inbox -> reply -> receipt -> adoption -> return to original -> immutable revision -> explicit resolution -> reviewed closure
+PASS direct quiz without tutor; blocked tutor network with working human fallback
+PASS LECTURE private EMA -> confirmed help -> matrix -> tailored guidance -> receipt, adoption, resolution -> human closure, version link, peer denial
+PASS INTERACTIVE private EMA -> confirmed help -> matrix -> tailored guidance -> receipt, adoption, resolution -> human closure, version link, peer denial
+PASS reading and live interactive player EMA, iframe state preserved
+PASS CLASSROOM private EMA -> confirmed help -> matrix -> tailored guidance -> receipt, adoption, resolution -> human closure, version link, peer denial
+PASS mobile interactive heat and chapter reopen; classroom quiz skip race isolated from prior dispatch and attendance
+PASS classroom entry and stage change, source-filtered heat, staff privacy and ended task denial
+PASS mobile offering selector: enrollment without tasks, empty heat, switch back to populated course
+PASS authorized cross-class text template preview, draft isolation, rule reset, independent publication and stale source refusal
+PASS duplicate send and reply CAS, follow-up round, cross-class refusal, republication, withdrawal/rejoin and teacher revocation
+SKIP real model: missing ZHIBAN_STUDY_MODEL_CONFIG
+PASS private activity support and review

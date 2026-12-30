@@ -177,36 +177,45 @@
     };
   }
   function header() {
-    root.append(el('h1', mode === 'STUDENT' ? '学习反馈与自评' : '六维证据画像与 EMA'));
-    text(
-      root,
-      '每维只呈现有来源的具体观察。未有观察或证据不足不代表能力不足，不生成能力分、排名或心理诊断。',
-    );
+    if (mode === 'TEACHER') {
+      root.append(
+        el('h1', '学生观察'),
+        window.zhibanCoursePage.observationTabs(selected, 'evidence-profile'),
+      );
+    } else {
+      root.append(el('h1', '学习反馈与自评'));
+      text(
+        root,
+        '每维只呈现有来源的具体观察。未有观察或证据不足不代表能力不足，不生成能力分、排名或心理诊断。',
+      );
+    }
     if (name) root.append(el('h2', name));
     const nav = el('nav');
     nav.className = 'actions';
     if (mode === 'TEACHER' && selected)
       button(nav, '选择学生', () => {
         selected = null;
+        history.replaceState(null, '', location.pathname + location.search);
         name = '';
         cursors = [null];
         page = 0;
         roster();
       });
     if (selected || mode === 'STUDENT') {
-      button(nav, '六维画像', () => show('DIMENSIONS'));
+      button(nav, mode === 'TEACHER' ? '六维证据' : '六维画像', () => show('DIMENSIONS'));
       if (mode === 'TEACHER') {
         button(nav, '新增维度观察', () => editor());
         button(nav, 'EMA 分析作业', () => show('JOBS'));
         button(nav, '新建 EMA 作业', queue);
       }
     }
-    link(
-      nav,
-      '学习观察与本人纠错',
-      href('learning-profile', selected ? '#student-' + selected : ''),
-    ).className = 'button secondary';
-    root.append(nav);
+    if (mode === 'STUDENT')
+      link(
+        nav,
+        '学习观察与本人纠错',
+        href('learning-profile', selected ? '#student-' + selected : ''),
+      ).className = 'button secondary';
+    if (nav.childElementCount) root.append(nav);
   }
   function reset() {
     clearTimeout(timer);
@@ -223,6 +232,7 @@
     root.setAttribute('aria-busy', 'false');
   }
   function pager(data, again) {
+    if (!page && !data.next) return;
     const nav = el('nav');
     nav.className = 'actions';
     if (page)
@@ -269,16 +279,23 @@
       list.append(el('h3', '选择学生'), f);
       root.append(list);
       for (const r of data.rows)
-        button(list, r.student_name, () => {
-          selected = r.id;
-          name = r.student_name;
-          history.replaceState(
-            null,
-            '',
-            location.pathname + location.search + '#student-' + selected,
-          );
-          show('DIMENSIONS');
-        }).className = 'ema-roster-student';
+        button(
+          list,
+          (r.student_name || '姓名待核对') +
+            (data.rows.some((other) => other !== r && other.student_name === r.student_name)
+              ? ' · 同名，请核对'
+              : ''),
+          () => {
+            selected = r.id;
+            name = r.student_name;
+            history.replaceState(
+              null,
+              '',
+              location.pathname + location.search + '#student-' + selected,
+            );
+            show('DIMENSIONS');
+          },
+        ).className = 'ema-roster-student';
       if (!data.rows.length) text(list, '暂无可选的当前学生。');
       pager(data, roster);
       root.setAttribute('aria-busy', 'false');
@@ -302,6 +319,13 @@
     const g = reset();
     header();
     try {
+      if (mode === 'TEACHER' && selected && !name && next === 'DIMENSIONS') {
+        const info = await get({ view: 'OVERVIEW' }, learner);
+        if (g !== generation) return;
+        name = info.enrollment?.studentName;
+        if (name === '历史成员' || !name) name = '姓名待核对';
+        root.querySelector('.observation-tabs').after(el('h2', name));
+      }
       const data = await get({
         view: next,
         ...(d ? { dimension: d } : {}),
@@ -317,15 +341,27 @@
           const card = el('section'),
             count = data.counts.find((c) => c.dimension === d.id);
           card.append(el('h2', d.title));
-          text(card, d.definition);
-          text(
-            card,
-            count?.published
-              ? `${count.published} 条教师已发布观察；请核对引用是否仍有效。`
-              : '尚无教师已发布观察 · 当前不作能力结论',
-          );
+          if (mode === 'TEACHER') {
+            const def = el('details');
+            def.append(el('summary', '维度说明'), el('p', d.definition));
+            card.append(def);
+            text(card, count?.published ? '已发布 ' + count.published + ' 条' : '暂无已发布观察');
+          } else {
+            text(card, d.definition);
+            text(
+              card,
+              count?.published
+                ? `${count.published} 条教师已发布观察；请核对引用是否仍有效。`
+                : '尚无教师已发布观察 · 当前不作能力结论',
+            );
+          }
           button(card, '查看' + d.title, () => show('NOTES', d.id));
           grid.append(card);
+        }
+        if (mode === 'TEACHER') {
+          const scope = el('p', '仅展示可核对的教学证据。没有记录不代表能力不足。');
+          scope.className = 'muted';
+          root.append(scope);
         }
         root.append(grid);
       } else if (next === 'NOTES') {
@@ -349,16 +385,8 @@
         pager(data, () => show(next, d, true));
       } else {
         root.append(el('h2', 'EMA 分析作业'));
-        text(
-          root,
-          '仅分析教师选定的固定公开证据。预约到期后由当前任教教师点击运行；不保存教师凭据或离线代行授权。模型建议和拒绝理由仅任教教师可见。',
-        );
-        text(
-          root,
-          data.capability?.ready
-            ? `真实模型已配置：${data.capability.provider} / ${data.capability.model}`
-            : '真实模型尚未配置，可以准备范围，运行不可用。',
-        );
+        text(root, '仅分析选定的公开证据，建议仅任教教师可见。预约到期后需手动运行。');
+        text(root, data.capability?.ready ? '可运行分析' : '分析服务未配置，暂时只能选择证据。');
         for (const j of data.rows) {
           const card = el('section');
           card.append(el('h3', j.purpose));

@@ -1,0 +1,33 @@
+{
+  "status": "PASS",
+  "group": "01a25b07-daa2-7244-ac87-79b09151a032",
+  "request": "01a25b07-dada-75cd-bcc0-49695e7babe1",
+  "teacher": "01a25b07-3c4f-777a-8b5f-219a664d17a9",
+  "browserErrors": [],
+  "evidenceOrigin": "LOCAL",
+  "postgresMajor": 16,
+  "scope": "ZHIBAN_COURSE_PBL_SUPPORT_ONLY",
+  "githubActions": false,
+  "live3489Updated": false,
+  "checks": [
+    "three explicit support tiers and default-off policy",
+    "private dated learner confidence and progress history",
+    "whole-offering 30-day teacher statistics; absent from student response",
+    "real course Peer private session with learner-selected difficulty draft",
+    "Tutor tier after learner low-confidence report",
+    "teacher escalation after two still-stuck reports",
+    "learner requests teacher after manual dismissal",
+    "teacher browser confirms takeover",
+    "new learner recovery invalidates old teacher review",
+    "learner can decline support",
+    "concurrent policy updates have one winner",
+    "old policy revision rejected without changing request",
+    "other learners denied access to a referenced request",
+    "revoked course teacher denied reads and command replays",
+    "390px mobile no horizontal overflow"
+  ],
+  "aiGenerationScope": "Existing course Tutor reused; this journey verifies private-session creation and question draft, without a generated model answer",
+  "typecheck": "PASS scripts/zhiban-local/tsconfig.pbl.json",
+  "lint": "PASS affected Zhiban files",
+  "unit": "PASS PBL domain and routing"
+}

@@ -1,3 +1,4 @@
+import { personalMoments } from './moments';
 import {
   recovery,
   recoveryChange,
@@ -40,6 +41,11 @@ export class PblSupportPg {
     const rows = await this.rows(
       `SELECT to_char(to_timestamp(created_at/1000.0) AT TIME ZONE 'Asia/Shanghai','YYYY-MM-DD') AS day,
       count(*) FILTER (WHERE action='REQUEST_SUPPORT')::int AS requests,
+      count(*) FILTER (WHERE action='REQUEST_SUPPORT' AND facts->>'category' IN ('KNOWLEDGE','METHOD','REQUIREMENTS'))::int AS learning,
+      count(*) FILTER (WHERE action='REQUEST_SUPPORT' AND facts->>'category'='TIME')::int AS timing,
+      count(*) FILTER (WHERE action='REQUEST_SUPPORT' AND facts->>'category'='TEAM')::int AS team,
+      count(*) FILTER (WHERE action='REQUEST_SUPPORT' AND facts->>'category' IN ('TOOLS','RESOURCES'))::int AS tools,
+      count(*) FILTER (WHERE action='CHECK_SUPPORT' AND facts->>'outcome'='STUCK')::int AS stuck,
       count(*) FILTER (WHERE action='LATE_WORK')::int AS late,
       count(*) FILTER (WHERE action='CHECK_SUPPORT' AND facts->>'outcome'='RESUMED')::int AS resumed,
       count(*) FILTER (WHERE action='REVIEW_SUPPORT' AND facts->>'outcome'='CONFIRMED')::int AS reviewed
@@ -151,7 +157,11 @@ export class PblSupportPg {
     );
     requireAcademic(g, 'NOT_FOUND');
     let request: Row | undefined;
-    if (command.type !== 'REQUEST_SUPPORT' && command.type !== 'SET_SUPPORT_POLICY') {
+    if (
+      command.type !== 'LEARNING_MOMENT' &&
+      command.type !== 'REQUEST_SUPPORT' &&
+      command.type !== 'SET_SUPPORT_POLICY'
+    ) {
       [request] = await this.rows(
         "SELECT * FROM zhiban_pbl.events WHERE tenant_id=$1 AND offering_id=$2 AND group_id=$3 AND id=$4 AND action='REQUEST_SUPPORT'",
         [t, o, g.id, command.request],
@@ -160,6 +170,7 @@ export class PblSupportPg {
     }
     if (
       (intervention && !advising) ||
+      command.type === 'LEARNING_MOMENT' ||
       command.type === 'REQUEST_SUPPORT' ||
       command.type === 'CHECK_SUPPORT' ||
       command.type === 'CHOOSE_SUPPORT'
@@ -192,7 +203,32 @@ export class PblSupportPg {
     requireAcademic(access.offering.status === 'OPEN', 'INVALID_STATE');
     const id = v7();
     let facts: Record<string, unknown>;
-    if (command.type === 'SET_SUPPORT_POLICY') {
+    if (command.type === 'LEARNING_MOMENT') {
+      const m = await personalMoments(this.c, a, o, g, String(access.enrollmentId));
+      requireAcademic(
+        m.token === command.token &&
+          ((m.status === 'OPEN' && command.decision !== 'ANSWER') ||
+            (m.status === 'ACTIVE' && command.decision !== 'BEGIN')),
+        'CONFLICT',
+      );
+      const [project] = await this.rows(
+        'SELECT state FROM zhiban_pbl.projects WHERE tenant_id=$1 AND id=$2',
+        [t, g.project_id],
+      );
+      requireAcademic(project?.state === 'OPEN', 'INVALID_STATE');
+      facts = {
+        edition: 1,
+        prompt: m.status === 'ACTIVE' ? m.rows.find((r) => r.stage === m.stage)?.id : null,
+        stage: m.stage,
+        decision: command.decision,
+        ratings: command.ratings,
+        enrollmentId: access.enrollmentId,
+        membershipRevision: String(g.membership_revision),
+        projectVersion: m.version,
+        workRevision: String(g.work_revision),
+        submission: g.latest_submission_id,
+      };
+    } else if (command.type === 'SET_SUPPORT_POLICY') {
       const policy = await this.policy(t, g.id);
       requireAcademic(policy.revision === command.revision, 'CONFLICT');
       facts = {
@@ -370,7 +406,7 @@ export class PblSupportPg {
     const result = {
       id,
       request:
-        command.type === 'SET_SUPPORT_POLICY'
+        command.type === 'SET_SUPPORT_POLICY' || command.type === 'LEARNING_MOMENT'
           ? null
           : command.type === 'REQUEST_SUPPORT'
             ? id

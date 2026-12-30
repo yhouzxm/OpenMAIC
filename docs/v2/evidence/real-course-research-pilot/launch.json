@@ -1,0 +1,108 @@
+{
+  "status": "READY_FOR_LEARNER_CONFIRMATION",
+  "course": "计算机应用基础",
+  "offering": "计算机应用基础 · 2026春季",
+  "teacher": "张希明",
+  "project": "01a25b71-5a8d-71a0-a8c8-b21308684bdb",
+  "study": {
+    "id": "01a25b73-633c-7125-bbe1-fb874c9bf1bf",
+    "title": "计算机应用基础·学习应对使用试点（首轮）"
+  },
+  "phase": "PRE",
+  "groups": [
+    {
+      "id": "01a25b72-0956-7236-83a4-498dd86d3d2b",
+      "name": "使用试点一组",
+      "project_version": "1",
+      "members": 5,
+      "policy": {
+        "enabled": true,
+        "revision": "1",
+        "stuckThreshold": 2
+      },
+      "arm": "SUPPORT"
+    },
+    {
+      "id": "01a25b77-003d-715f-9496-c1e8191bb61a",
+      "name": "使用试点三组",
+      "project_version": "1",
+      "members": 4,
+      "policy": {
+        "enabled": true,
+        "revision": "1",
+        "stuckThreshold": 2
+      },
+      "arm": "SUPPORT"
+    },
+    {
+      "id": "01a25b76-4389-702f-b166-483a7a1381fe",
+      "name": "使用试点二组",
+      "project_version": "1",
+      "members": 4,
+      "policy": {
+        "enabled": true,
+        "revision": "1",
+        "stuckThreshold": 2
+      },
+      "arm": "SUPPORT"
+    },
+    {
+      "id": "01a25b77-4b9b-73b4-8a90-c6911e1c19bf",
+      "name": "使用试点四组",
+      "project_version": "1",
+      "members": 4,
+      "policy": {
+        "enabled": true,
+        "revision": "1",
+        "stuckThreshold": 2
+      },
+      "arm": "SUPPORT"
+    }
+  ],
+  "eligibleLearners": 17,
+  "consentedLearners": 0,
+  "studentConsentWrittenByAgent": false,
+  "studentSurveyWrittenByAgent": false,
+  "teachingWorkWrittenByAgent": false,
+  "studentBrowserJourney": "PENDING_ACTUAL_LEARNERS",
+  "groupMembershipIntegrity": {
+    "members": 17,
+    "rows": 17,
+    "ready": 17
+  },
+  "events": [
+    {
+      "action": "CREATE_GROUP",
+      "count": 4
+    },
+    {
+      "action": "CREATE_PROJECT",
+      "count": 1
+    },
+    {
+      "action": "CREATE_STUDY",
+      "count": 1
+    },
+    {
+      "action": "PUBLISH_PROJECT",
+      "count": 1
+    },
+    {
+      "action": "SET_STUDY_ARM",
+      "count": 4
+    },
+    {
+      "action": "SET_SUPPORT_POLICY",
+      "count": 4
+    }
+  ],
+  "uiFix": {
+    "profilePin": "5056351f25211519624af6b278292debb25e5dac40c38b12f8f2da8f1ef7ac2c",
+    "formPollingPaused": true,
+    "returnToProjectVerified": true,
+    "backupDirectory": "/home/zxm/.local/state/zhiban-pbl-trial-ui-smr7e2eh/backup",
+    "formOpenBeyondPollingPeriod": true,
+    "testedWithFocusOutsidePbl": true
+  },
+  "restartCommandVerifiedWhileRunning": true
+}

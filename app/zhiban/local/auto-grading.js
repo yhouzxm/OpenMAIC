@@ -20,7 +20,7 @@
       return n;
     },
     text = (p, s) => p.append(el('p', s));
-  let view = 'POLICIES',
+  let view = mode === 'TEACHER' && location.hash === '#jobs' ? 'JOBS' : 'POLICIES',
     timer = null,
     busy = false;
   const abort = new AbortController();
@@ -32,15 +32,20 @@
     },
     { once: true },
   );
-  root.append(el('h1', '受限 AI 正式评分'));
-  text(
-    root,
-    '教师显式启用固定版本、模型和评分规则后，新提交由独立 AI 服务正式评分。仅支持文本作答和含简答的正式测验；不覆盖既有成绩。失败保留人工处理，学生可以申诉，教师更正须填写公开原因。',
-  );
+  const heading = el('div');
+  heading.className = 'policy-heading';
+  heading.append(el('h2', mode === 'TEACHER' ? 'AI 评分管理' : 'AI 评分与申诉'));
+  root.append(heading);
+  const grades = window.zhibanCoursePage.href('grades');
+  const manual = el('a', '前往人工评分');
+  manual.href = grades + '#queue';
   const nav = el('nav'),
     alert = el('p'),
     list = el('div');
   alert.setAttribute('role', 'alert');
+  nav.className = 'result-tabs';
+  nav.setAttribute('aria-label', 'AI 评分视图');
+  list.className = 'policy-list';
   root.append(nav, alert, list);
   async function req(c = null, key = null, args = {}) {
     const h = { 'x-zhiban-request': 'identity-v1' },
@@ -109,6 +114,16 @@
     f.append(b);
     f.onsubmit = async (e) => {
       e.preventDefault();
+      if (
+        !pending &&
+        label === '启用／更新自动正式评分' &&
+        !confirm(
+          '确认启用 ' +
+            parent.dataset.target +
+            ' 的正式 AI 评分？仅用于该版本的新提交，已有成绩保留。教师负责核对、申诉和公开更正。',
+        )
+      )
+        return;
       b.disabled = true;
       try {
         if (!pending) pending = { c: make(i), key: crypto.randomUUID() };
@@ -130,62 +145,92 @@
     ['APPEALS', '申诉记录'],
   ])
     button(nav, title, async () => {
-      view = v;
-      await load();
-    });
-  async function load(cursor = null) {
+      if (!busy) await load(null, v);
+    }).dataset.view = v;
+  if (mode === 'TEACHER') nav.append(manual);
+  async function load(cursor = null, nextView = view) {
     if (busy) return;
     busy = true;
+    root.setAttribute('aria-busy', 'true');
     try {
-      const r = await req(null, null, cursor ? { cursor } : {});
+      const r = await req(null, null, { view: nextView, ...(cursor ? { cursor } : {}) });
+      view = nextView;
+      alert.textContent = '';
+      nav.querySelectorAll('[data-view]').forEach((b) => {
+        if (b.dataset.view === view) b.setAttribute('aria-current', 'page');
+        else b.removeAttribute('aria-current');
+      });
+      if (!cursor) window.zhibanCoursePage.setDirty('auto-form', false);
       if (!cursor) list.replaceChildren();
-      if (view === 'POLICIES' && mode === 'TEACHER')
+      if (!cursor && view === 'POLICIES' && mode === 'TEACHER')
         text(
           list,
           r.capability?.ready
             ? `实际模型：${r.capability.provider} / ${r.capability.model}`
-            : '未配置可用真实模型，不能启用正式评分。',
+            : 'AI 评分暂不可用，可继续人工评分。',
         );
+      if (view === 'JOBS' && mode === 'TEACHER') {
+        const failed = r.rows.filter((x) => x.request_state === 'FAILED').length;
+        text(list, '本批 ' + r.rows.length + ' 项 · 失败待核对 ' + failed + ' 项');
+      }
       for (const x of r.rows) {
         const card = el('section');
-        card.append(el('h2', x.title ?? (view === 'APPEALS' ? '成绩申诉' : '服务任务')));
+        card.append(el('h3', x.title ?? (view === 'APPEALS' ? '成绩申诉' : '服务任务')));
         list.append(card);
         if (view === 'POLICIES') {
           const active = x.enabled && x.activity_version === x.published_version;
-          text(
-            card,
-            active
-              ? `已启用 · ${x.provider} / ${x.model} · 固定版本 ${x.activity_version}`
-              : '未启用／活动版本已变化',
+          const changed = x.policy_id && Number(x.activity_version) !== Number(x.published_version);
+          const state = el(
+            'span',
+            active ? '已启用' : changed ? '版本已变化' : x.enabled === true ? '需核对' : '未启用',
           );
-          if (x.rubric) text(card, '评分规则：' + x.rubric);
+          state.className = 'policy-state';
+          card.append(el('small', '活动 v' + x.published_version), state);
+          if (mode === 'TEACHER' && Number.isInteger(x.manual_count))
+            card.append(el('small', '待人工处理 ' + x.manual_count + ' 份'));
+          const detail = el('details');
+          detail.dataset.target = '《' + x.title + '》v' + x.published_version;
+          detail.append(
+            el('summary', mode === 'TEACHER' && r.capability?.ready ? '配置规则' : '查看规则'),
+          );
+          card.append(detail);
+          if (x.policy_id)
+            text(detail, '规则绑定 v' + x.activity_version + ' · ' + x.provider + ' / ' + x.model);
+          if (x.rubric) text(detail, '评分规则：' + x.rubric);
+          else text(detail, '尚无评分规则。');
           if (
             mode === 'TEACHER' &&
             (x.activity_type === 'TEXT_RESPONSE' || x.mode === 'ASSESSED')
           ) {
-            form(
-              card,
-              '启用／更新自动正式评分',
-              (f) => ({
-                rubric: input(f, '固定评分规则', x.rubric ?? ''),
-                max: input(
-                  f,
-                  '满分',
-                  String((x.max_points ?? x.quiz_max_points ?? 10000) / 100),
-                  'input',
-                ),
-              }),
-              (i) => ({
-                type: 'ENABLE',
-                activityId: x.id,
-                activityVersion: x.published_version,
-                revision: x.revision,
-                rubric: i.rubric.value,
-                maxPoints: Math.round(Number(i.max.value) * 100),
-              }),
-            );
+            if (r.capability?.ready) {
+              text(
+                detail,
+                '仅对本版本的新提交正式计分。已有成绩保留，学生可以申诉，教师更正需公开说明。',
+              );
+              form(
+                detail,
+                '启用／更新自动正式评分',
+                (f) => ({
+                  rubric: input(f, '固定评分规则', x.rubric ?? ''),
+                  max: input(
+                    f,
+                    '满分',
+                    String((x.max_points ?? x.quiz_max_points ?? 10000) / 100),
+                    'input',
+                  ),
+                }),
+                (i) => ({
+                  type: 'ENABLE',
+                  activityId: x.id,
+                  activityVersion: x.published_version,
+                  revision: x.revision,
+                  rubric: i.rubric.value,
+                  maxPoints: Math.round(Number(i.max.value) * 100),
+                }),
+              );
+            }
             if (x.enabled)
-              button(card, '停用自动评分', async () => {
+              button(detail, '停用自动评分', async () => {
                 await req(
                   { type: 'DISABLE', activityId: x.id, revision: x.revision },
                   crypto.randomUUID(),
@@ -195,7 +240,23 @@
           }
         } else if (view === 'JOBS' && mode === 'TEACHER') {
           const state = x.request_state === 'PENDING' ? 'PENDING' : (x.state ?? x.request_state);
-          text(card, `${x.student_name} · ${state} ${x.failure ?? ''}`);
+          card.dataset.jobState = state;
+          text(
+            card,
+            x.student_name +
+              ' · ' +
+              ({
+                PENDING: '等待评分',
+                RUNNING: '评分中',
+                FAILED: '失败，请核对',
+                APPLIED: '已正式评分',
+                DONE: '已处理',
+                SUCCEEDED: '已完成',
+                PUBLISHED: '已发布',
+                CANCELLED: '已取消',
+                EXPIRED: '已过期',
+              }[state] ?? '待核对'),
+          );
           if (x.model) text(card, `实际模型：${x.model.provider} / ${x.model.model}`);
           if (state === 'RUNNING')
             button(card, '取消本次服务任务', async () => {
@@ -210,8 +271,8 @@
               await req({ type: 'RETRY', submissionId: x.id }, crypto.randomUUID());
               await load();
             });
-          const a = el('a', '原人工评分与更正');
-          a.href = `/zhiban/teacher/courses/${p.get('course')}/grades?space=${tenant}&offering=${offering}&submission=${x.id}`;
+          const a = el('a', '人工评分与更正');
+          a.href = grades + '#hub-review-' + x.id + '-auto';
           card.append(a);
         } else if (view === 'JOBS') {
           text(
@@ -254,14 +315,19 @@
         }
       }
       if (!r.rows.length) text(list, '暂无记录。');
-      if (r.next) button(list, '更多', () => load(r.next));
-      root.setAttribute('aria-busy', 'false');
+      if (r.next) {
+        const more = button(list, '更多', async () => {
+          await load(r.next);
+          if (!alert.textContent) more.remove();
+        });
+      }
     } catch (e) {
       alert.textContent = e.message;
     } finally {
+      root.setAttribute('aria-busy', 'false');
       busy = false;
     }
   }
-  button(nav, '刷新', () => load());
+  button(heading, '刷新', () => load());
   await load();
 })();

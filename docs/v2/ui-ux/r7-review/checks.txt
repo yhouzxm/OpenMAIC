@@ -1,0 +1,8 @@
+viewport 1440 checked 72
+viewport 375 checked 72
+viewport 768 checked 72
+viewport 1366 checked 72
+viewport 1920 checked 72
+journeys 375 pass
+journeys 1440 pass
+total 360 errors []

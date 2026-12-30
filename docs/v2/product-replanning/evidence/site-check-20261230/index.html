@@ -1,0 +1,377 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer"><title>基层开放大学全站功能检查 · 智伴创学</title>
+<style>
+:root{--ink:#102e31;--muted:#526c71;--line:#dbe4e2;--teal:#00665b;--paper:#fff;--light:#e6f3ef}
+*{box-sizing:border-box}body{margin:0;background:#f6f8f7;color:var(--ink);font:16px/1.74 system-ui,"PingFang SC","Microsoft YaHei",sans-serif}a{color:var(--teal);text-underline-offset:4px}
+:focus-visible{outline:3px solid #c26d0e;outline-offset:3px}button,input,select{font:inherit;color:inherit}button,select,summary{cursor:pointer}button{background:none;border:none}main,.wrap{max-width:1180px;margin:0 auto;padding:0 32px}header{background:white;border-bottom:1px solid var(--line)}.mast,nav,.top{display:flex;align-items:center;gap:18px}.mast{min-height:66px;justify-content:space-between}.brand{display:flex;align-items:center;gap:10px;font-weight:750;color:var(--teal);font-size:19px}.stamp,.date,.count{color:var(--muted);font-size:14px;font-variant-numeric:tabular-nums}.mast a{text-decoration:none}.top{justify-content:space-between;margin:28px 0 14px;flex-wrap:wrap}.top h1{font-size:clamp(23px,2.3vw,32px);letter-spacing:.01em;margin:0}
+nav{gap:32px}nav button{position:relative;padding:12px 0;min-height:48px;color:var(--muted);font-weight:600}nav button[aria-pressed=true]{color:var(--teal);box-shadow:0 3px var(--teal)}[hidden]{display:none!important}
+.note{margin:0 0 18px;color:var(--muted);font-size:15px}.summary{display:grid;grid-template-columns:repeat(3,1fr);border:1px solid var(--line);background:white;border-radius:10px;margin:18px 0 24px}.summary div{padding:18px 22px}.summary div+div{border-left:1px solid var(--line)}.summary span{font-size:13px;font-weight:600;letter-spacing:.05em;color:var(--teal)}.summary b{display:block;font-size:18px;margin:3px 0}.summary p{margin:3px 0 0;font-size:15px;color:var(--muted)}.summary :first-child>span{color:#984611}
+.controls{display:grid;grid-template-columns:1fr auto auto auto;gap:10px;align-items:end}.controls label{display:grid;gap:5px;font-size:14px;font-weight:600;min-width:0}.controls input,select,.clear{min-width:0;border-radius:6px;border:1px solid #bdcecc;padding:7px 12px;background:#fff;font-size:16px;font-weight:400;height:44px}.clear{background:var(--teal);color:white;border-color:var(--teal)}.count{display:flex;justify-content:space-between;gap:10px;padding:14px 0 10px;flex-wrap:wrap}.count a{font-weight:600}
+.list{border:1px solid var(--line);border-radius:8px;background:white;overflow:hidden}.row,summary{display:grid;grid-template-columns:60px minmax(0,1fr) 126px minmax(0,2fr) 18px;gap:16px;align-items:center;padding:15px 20px;font-size:15px}summary{list-style:none}summary::-webkit-details-marker{display:none}summary:after{content:'';width:7px;height:7px;border:solid var(--teal);border-width:0 1.7px 1.7px 0;transform:rotate(45deg);justify-self:end}details[open]>summary:after{transform:rotate(225deg)}summary:hover,details[open]>summary{background:#f2f8f6}.row{background:#edf2f0;color:#446063;padding-top:11px;padding-bottom:11px;font-size:14px}.id{font:600 14px/1.4 ui-monospace,monospace;color:var(--teal)}summary b{font-size:16px}summary small{font-size:13px;color:var(--muted);display:block}.status{font-size:13px;justify-self:start;color:#0b5952;border-radius:5px;padding:2px 9px;background:var(--light);white-space:nowrap}.status[data-kind="外部条件"]{background:#fff1d9;color:#88450a}.status[data-kind="本地证据"],.status[data-kind="兼容入口"]{background:#edf0f5;color:#395373}
+details{border-top:1px solid var(--line)}dl{margin:0;display:grid;grid-template-columns:100px 1fr;gap:7px 15px;padding:16px 35px 22px 96px;font-size:15px}dt{font-weight:550;color:var(--muted)}dd{margin:0;overflow-wrap:anywhere}#none{text-align:center;padding:36px}.doc{background:white;padding:28px 40px;border:1px solid var(--line);border-radius:8px;overflow-wrap:anywhere}.doc h1,.doc h1+p{display:none}.doc h2{font-size:23px;margin-top:38px;border-top:1px solid var(--line);padding-top:22px}.doc h3{font-size:18px;margin-top:24px}.doc li{margin:.45em 0}.doc ul,.doc ol{padding-left:1.45em}.doc pre{white-space:pre-wrap;word-break:break-all;background:#f0f5f3;padding:14px}.table{overflow:auto}table{width:100%;border-collapse:collapse;font-size:15px}td,th{text-align:left;vertical-align:top;border:1px solid var(--line);padding:10px;min-width:108px}th{background:#edf4f1;white-space:nowrap}footer{color:var(--muted);font-size:14px;margin:26px 0 40px;display:flex;justify-content:space-between;gap:15px;flex-wrap:wrap}
+.photos{display:grid;gap:20px;grid-template-columns:repeat(2,minmax(0,1fr))}.photos section{background:white;border:1px solid var(--line);padding:12px;border-radius:8px}.photos h3{margin:0 0 10px;font-size:16px}.duo{display:grid;grid-template-columns:minmax(0,3.45fr) minmax(0,1fr);align-items:start;gap:8px}.photos img{display:block;width:100%;border:1px solid var(--line)}
+@media(max-width:900px){.summary,.photos{grid-template-columns:1fr}.summary div{padding:13px 16px}.summary div+div{border:0;border-top:1px solid var(--line)}.controls{grid-template-columns:1fr 1fr 74px}.controls label:first-child{grid-column:1/-1}.row{display:none}summary{grid-template-columns:42px 1fr auto 16px;gap:8px;padding:14px}summary:after{grid-column:4;grid-row:1}.advice{grid-column:1/-1}.doc{padding:12px 18px}dl{padding:14px;grid-template-columns:82px 1fr;gap:6px}.stamp{display:none}}
+@media(max-width:580px){main,.wrap{padding:0 14px}.mast{min-height:52px}.brand{font-size:17px}nav{justify-content:space-between;gap:8px}nav button{font-size:15px}.top{margin:18px 0 10px}.controls{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}.controls label:first-child{grid-column:1}.controls button{grid-column:2;grid-row:1}.controls select{width:100%;padding-left:6px;font-size:15px}summary{grid-template-columns:1fr auto 15px}summary:after{grid-column:3}.id{grid-column:1}.status{grid-column:2;grid-row:1}summary>span:nth-child(2){grid-column:1/-1}summary small{display:inline;margin-left:6px}dl{grid-template-columns:1fr}dt:not(:first-child){margin-top:6px}.doc h2{font-size:20px}.doc{padding:8px 12px}.photos{gap:12px}}
+@media print{header,.controls,.count,footer,.summary,#inventory,#shots,.doc h1+p{display:none}#report{display:block!important}body,.doc{background:white;font-size:11pt}.doc,main{padding:0;border:none}tr{break-inside:avoid}td,th{min-width:0;white-space:normal;font-size:10pt}}
+
+@media screen and (max-width:680px){
+.doc .table:not(:has(th:nth-child(5))) :is(table,tbody,tr,td){display:block;min-width:0;width:100%}
+.doc .table:not(:has(th:nth-child(5))) thead{position:absolute;overflow:hidden;width:1px;height:1px;clip-path:inset(50%)}
+.doc .table:not(:has(th:nth-child(5))) tr{padding:10px 2px 14px;border-top:1px solid var(--line)}
+.doc .table:not(:has(th:nth-child(5))) td{border:none;padding:3px 0}
+.doc .table:not(:has(th:nth-child(5))) td:first-child{font-size:17px;font-weight:650;color:var(--teal)}
+.doc .table:not(:has(th:nth-child(5))) td:not(:first-child):before{content:attr(data-key);display:block;color:var(--muted);font-size:13px;font-weight:600}
+.doc .table:has(th:nth-child(5)) :is(td,th){min-width:0;width:20%;padding:6px 2px;font-size:13px;white-space:normal;text-align:center}
+}
+</style></head>
+<body id="top">
+<header><div class="wrap"><div class="mast"><div class="brand"><svg width="29" height="29" viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="6" r="3.5" fill="#d68b23"/><path fill="currentColor" d="M2 9q8 0 13 6v5q-6-5-13-5zm28 0q-8 0-13 6v5q6-5 13-5zM2 17q7 0 13 6v6q-6-6-13-6zm28 0q-7 0-13 6v6q6-6 13-6z"/></svg>智伴 · 创学<span class="stamp">教学与教务运行检查</span></div><span class="date">2026.12.30</span></div>
+<nav aria-label="查看内容"><button data-pane="report" aria-pressed="true">主要发现</button><button data-pane="inventory" aria-pressed="false">逐项核查 · 136</button><button data-pane="shots" aria-pressed="false">界面实录 · 34</button></nav></div></header>
+<main><div class="top"><h1>基层开放大学全站功能检查</h1><span class="stamp">3489 公开入口　/　隔离 PG18　/　四类角色</span></div>
+<div id="report" class="pane">
+<div class="summary"><div><span>优先修复 · 实测</span><b>让个人学习安排可靠</b><p>填写时自动刷新会关掉弹窗。讲义已保存，周历仍可能为零。</p></div><div><span>开学前 · 教务</span><b>建班后再核对能否开课</b><p>集中列出缺任教、名单异常及学生找不到首项学习任务的班级。</p></div><div><span>期末前 · 教师</span><b>分开待发布与未达标</b><p>前者交给教师核对，后者经确认再安排补学，避免误催。</p></div></div>
+<article class="doc"><h1>智伴·创学｜基层开放大学全站功能检查</h1>
+<p>2026-12-30 · 3489 局域网入口只读检查 + 当前代码和安装目录对照 + 隔离 PG18 四角色浏览器实测</p>
+<p><a href="assets.csv">逐项清单 CSV</a>　<a href="public.csv">公开入口及文件</a>　<a href="versions.csv">安装版与工作区差异</a>　<a href="pg18.log">浏览器记录</a>　<a href="tests.log">定向测试</a></p>
+<p><strong>建议校方先抓三件事。</strong> 学员安排过的事，换设备仍找得到。教务建好班后，教师和学生确实能开课。需要教师处理的事和需要学生补学的事能分开。已有的课程、作业、求助、AI 和项目工具足以支撑试点，现阶段最有价值的工作是把这些环节接起来。</p>
+<p>本轮只新增核查资料。未登录真实学生账号，未变更教学记录、权限、数据库结构或 3489 服务。未新增付费模型调用。下列改法和验收条件均为建议。</p>
+<h2>一、学生手机端复现的两个问题</h2>
+<p>两组都使用隔离数据库、合成账号和 375 × 812 的浏览器。第一组在隔离宿主载入 3489 安装目录的工作台、会话、学习脚本及设计样式，第二组使用工作区候选。两组共用隔离后端。未在真实学生账号写入。复现日志见 <a href="pg18.log">PLAN 行</a>。</p>
+<h3>1. 个人安排还没填完，自动刷新关闭弹窗</h3>
+<ul>
+<li><strong>实测</strong>　打开「本周」中的个人安排，在可用分钟填 37，暂不提交。安装版前端约 60.4 秒后正常核验身份，弹窗消失。两组主动派发页面可见性变化事件后均复现。候选未另等一整轮定时器，派发事件也不能代替真机后台挂起。</li>
+<li><strong>定位</strong>　<a href="../../../../../app/zhiban/local/client.js">client.js</a> 第 804–811、900–911、939–952 行对部分页面、已展开求助区和特定编辑表单做保护，<a href="../../../../../app/zhiban/local/workspace.js">workspace.js</a> 第 2085–2147 行的个人安排弹窗未纳入。观察到身份接口成功返回 200，此问题可在没有 503 时发生。</li>
+<li><strong>修复建议</strong>　继续核验登录和选课，只更新未编辑区域。同一身份、班级、任务版本下保留日期、分钟、输入焦点和未保存标记。发生换号、退选、失权或版本过期时禁止沿用旧草稿，不自动代提交。</li>
+<li><strong>验收</strong>　连续两次定时刷新、手机切回和跨页返回后仍能确认原输入；同一保存操作只形成一条安排；注销或切换学号后不可见。另抽查教师长评语和学生求助编辑，当前没有证据说明它们也会丢失。</li>
+</ul>
+<h3>2. 讲义安排已保存，周历却显示 0 项</h3>
+<ul>
+<li><strong>实测</strong>　「本周 → 更多工具 → 跨课日程与学习步骤」，选择开课班、讲义与课件，安排在北京时间当天，保存提示已同步。重开周页，原入口能读回相同的时间，当日日历仍为 0 项。候选文案还提示「本周暂无安排」。两组均复现，未发现已保存的讲义时间丢失。</li>
+<li><strong>定位</strong>　<a href="../../../../../lib/zhiban/infrastructure/workspace/postgres/transaction.ts">工作台查询</a> 第 350–360 行的作答任务限文字作业和测验。工作台另外读取复习和个人步骤，<a href="../../../../../app/zhiban/local/workspace.js">页面汇总</a> 第 2387–2402、2775–2796、4084–4100、4442–4469、4551–4569 行未把上述讲义安排汇入周历。此次直接证实的是讲义，其他活动需要逐类验证。</li>
+<li><strong>修复建议</strong>　复用现有查询，按当前学号、教学班、活动或单元、版本和步骤去重。今日、本周、续学与学习管家使用同一组已授权事实。区分「我计划」「课程截止」「建议复习」。部分来源超时显示未读完，不能报零。只改个人日程，不改变作业期限、完成标准和成绩。</li>
+<li><strong>验收</strong>　用两个班，分别加入同名讲义、作业、测验、课件、课堂、实验、项目和复习任务。手机排期，电脑回读，从周历返回正确活动。验证跨周、改期、取消、版本替换、重复操作、读取失败与退选。空列表只有在所有适用来源读完后才能显示。</li>
+</ul>
+<h2>二、对办学影响最大的改进</h2>
+<p>P0 建议先做，P1 在一轮真实教学中验证，P2 等明确需求或条件具备后推进。优先级只表达这次检查的建议，不更改原里程碑。</p>
+<div class="table" tabindex="0" role="region" aria-label="表格可横向阅读"><table>
+<thead>
+<tr>
+<th>顺序</th>
+<th>发现及证据性质</th>
+<th>实际改法</th>
+<th>能判断是否解决的现场任务</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>P0 学习不中断</td>
+<td>上述两项直接复现。作业跨设备续写和重交则通过隔离验证</td>
+<td>先修输入保持、周历汇总，保留已有草稿、回执和版本链</td>
+<td>轮班学员下班排 15 分钟，次日电脑找到同一讲义，收到反馈后回原稿修订</td>
+</tr>
+<tr>
+<td>P0 开课就绪</td>
+<td>代码允许课程注册新建课程时责任教师为空。班主任未匹配存在提醒路径。导入成功无法保证首个任务可学</td>
+<td>在原导入结果按班生成异常清单，逐项检查学期、学生有效选课、行政班关联、责任教师、辅导分工、已发布首项及资料可读性。区分阻断与可选提醒，直接跳原维护弹窗</td>
+<td>教务用三张表建立一个正常班、一个缺任教班、一个无可读内容班。补正后仅重查异常，名单不重复，不自动授予权限</td>
+</tr>
+<tr>
+<td>P0 期末名单</td>
+<td>导出「未达标成绩名单.csv」同时包含低于及格线和未发布总评，行内已区分。存在误用风险，未发现实际误发</td>
+<td>把「待教师发布」与「已发布未达标」分成两份名单。学生提醒默认只选后者，发送前列明班级、学期、版本、人数并人工确认</td>
+<td>同班放入及格、未达标、待发布和后续更正四例。待发布不能算零分或进入补考提醒，更正后重查剔除</td>
+</tr>
+<tr>
+<td>P0 发布前检查</td>
+<td>3489 与当前源码有差异，磁盘检查时剩约 2.3 GiB。旧课件协议读取条件有调整</td>
+<td>单列学生界面与课件协议变更，先在隔离副本回放旧课件，再验证备份可恢复及可回退；未核准前保持运行版</td>
+<td>旧课件可按合法版本打开、编辑另存、固定版重播，损坏或不支持版本明确拒绝，原作品不变</td>
+</tr>
+<tr>
+<td>P1 教师时间</td>
+<td>跨班待批按提交 ID 倒序，首页只取前三项。未发布分数的作答也可在待办范围内</td>
+<td>首页给「等待最久」「已重交」「已评待发布」「求助待回应」分组，点开回到该份作品。责任教师处理内容发布，辅导教师沿原授权批改。按实际等待时长排序并支持返回原筛选</td>
+<td>多班连续收新稿，最早未处理稿仍找得到。辅导教师没有越权发布课程内容入口。每件事项处理后只从正确队列退出</td>
+</tr>
+<tr>
+<td>P1 弱网与实验</td>
+<td>已有省流量支路；两个大型脚本未压缩。学生有活动深链，课程中实验计划的展示依赖内容管理权</td>
+<td>讲义先显示文字，需要时再加载互动和导出功能。把已派发实验的「继续实验」放回学生任务或章节，保持教师配置独立</td>
+<td>限速下先读文字，断网恢复后返回上次任务；无教师权限的学生只读本人材料、提交本人报告，未派发实验不可见</td>
+</tr>
+<tr>
+<td>P1 开学减负</td>
+<td>模板复用受原班开放、作者与目标草稿状态限制。界面可选「是否本校＝否」，当前服务查询返回空。批量「导入班主任安排」独立入口未启用</td>
+<td>关班前核对模板依赖，保留可用版本。换教师走内容交接审批。校外任教提示先在本机构建立合法任教关系。区分已有行政班导入与单独批量安排入口</td>
+<td>关班、换师、同名教师和无匹配四种情况都说明原因及处理人。目标班独立调整，绝不复制名单、成绩、私人对话或研究同意</td>
+</tr>
+<tr>
+<td>P1 连续支持</td>
+<td>已有私密求助、教师跟进和班主任授权查询。仅看消息已读不能确认问题解决</td>
+<td>优先呈现未回应、已回应待学生行动、已有新作品待复核。教师确认后发送，班主任只看已获批的必要状态，去重提醒</td>
+<td>未填写自评仍能求助；一次联系多人协同可见状态，撤权后无法继续读取；支持事项能回原任务并查看后续证据</td>
+</tr>
+</tbody>
+</table></div>
+<h3>现场证据索引</h3>
+<ul>
+<li>开课与任教见 <a href="../../../../../lib/zhiban/infrastructure/imports/postgres/registrations.ts">课程注册</a> 第 158–167、291–299、350–375 行，<a href="../../../../../app/zhiban/local/imports.js">导入界面</a> 第 1197–1216、1289–1295 行，<a href="../../../../../lib/zhiban/infrastructure/management/postgres/transaction.ts">教师候选查询</a> 第 71 行及 <a href="../../../../../app/zhiban/local/management.js">行政班操作</a> 第 1026–1043 行。</li>
+<li>成绩导出见 <a href="../../../../../app/zhiban/local/management.js">名称与说明</a> 第 9–12、343 行，<a href="../../../../../lib/zhiban/infrastructure/management/postgres/class-gradebook.ts">成绩筛选</a> 第 98 行与 <a href="../../../../../lib/zhiban/application/management/class-gradebook.ts">列值</a> 第 118 行。待办见 <a href="../../../../../lib/zhiban/infrastructure/workspace/postgres/transaction.ts">查询</a> 第 395–414 行和 <a href="../../../../../app/zhiban/local/workspace.js">首页预览</a> 第 4797–4816 行。模板限制见 <a href="../../../../../lib/zhiban/infrastructure/workspace/postgres/assets.ts">资产复用</a> 第 331–349、371–375、415–428 行。</li>
+<li>实验入口见 <a href="../../../../../app/zhiban/local/course-page.js">课程页</a> 第 383–392 行、<a href="../../../../../app/zhiban/local/classrooms.js">课堂</a> 第 320、508 行和工作台查询第 343–348 行。此处建议提高可发现性，没有据此判断学生必然无法做实验。</li>
+<li>课件兼容性见 <a href="../../../../../lib/zhiban/infrastructure/openmaic/content.ts">内容读取</a> 第 174 行与 <a href="../../../../../lib/zhiban/infrastructure/authoring/snapshot.ts">保存校验</a>。尚未复现旧资料读取失败，列为上线前验证项。</li>
+</ul>
+<h2>三、按基层学校的一学期组织现有功能</h2>
+<h3>学生和教师各少走一步</h3>
+<div class="table" tabindex="0" role="region" aria-label="表格可横向阅读"><table>
+<thead>
+<tr>
+<th>时点</th>
+<th>成人学员直接看到</th>
+<th>教师、班主任或教务承担</th>
+<th>建议收起或暂缓</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>入学与换设备</td>
+<td>当前学号、课程、一次可完成的入门任务、遇到困难找谁</td>
+<td>机构管理员提供核身和密码恢复路径，学号切换后重查名单</td>
+<td>不凭共享手机号自动合并学号。HTTP 入口不承诺短信找回</td>
+</tr>
+<tr>
+<td>平时学习</td>
+<td>优先继续上次、截止将近、教师反馈。个人档案、错题、笔记可以从本人入口直达并筛课程</td>
+<td>教师按课程目标复用微课、讲义、测验，先给一条可用的异步路径</td>
+<td>学习记录入口避免先选课再找跨课档案。无需新增通用聊天页或另建日程系统</td>
+</tr>
+<tr>
+<td>实践与协作</td>
+<td>可用合成案例、分时交接、个人贡献、网络中断后恢复</td>
+<td>责任教师设定证据与量规，辅导教师聚焦作品改进，未按时组队可咨询替代安排</td>
+<td>实体设备、同时在线或外部沙箱不做所有课程前提。替代考核须另获批准</td>
+</tr>
+<tr>
+<td>作业与困难</td>
+<td>能看见是哪一版、保存结果、教师改进意见和重交位置。可以直接找人</td>
+<td>相同问题整理成脱敏的教师审定答疑，私人个案不公开。班主任处理联系与转介</td>
+<td>AI 建议可编辑、可拒绝、可转人工。模型不可用仍可读、写、交、问</td>
+</tr>
+<tr>
+<td>考试与结课</td>
+<td>已发布成绩、申诉期限及入口、经授权可携带的成果</td>
+<td>教师清理未发布，教务核对异常、权限交接和下期复用</td>
+<td>正式学位英语、学分转换、微证书和职业资质须按学校批准范围办理</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>平台分工建议。</strong> 每门课开课前明确哪边登记正式作业、成绩和考勤。已有校方平台承担的任务，在智伴标明办理地点和返回方式；没有获批的对接就保留「外部结果未核实」。优先把智伴用在下班后短时学习、真实岗位练习、教师反馈重交、困难转介。不要要求同一份作品在两边重复提交，也不把校外链接点击计作完成。</p>
+<p><strong>P2 建议暂缓。</strong> 先不扩建独立资源市场、第二套证书或题库、全自动备课发布、自动替人认定学分、全校强制多智能体辅导。暂不把长课视频批量生成设为开课前提。班级规模小，优先沿用同一份讲义和分班反馈；大班优先做草稿暂存、跨班待批、共性错误补讲及名单复核。只有在真实试用显示重复工作仍然集中、已有能力不能消化时，再增加服务或流程。</p>
+<p><strong>管理与运行。</strong> 机构管理员重点看缺任教、名单冲突、未发布、待交接。系统管理员重点看受影响机构、服务状态、容量、备份核验、机构归档与账号永久删除的差别。批量操作先预览范围、失败项允许单独重试。身份失效时清除旧身份的数据，网络暂时失败时说明哪些内容尚未加载，禁止自动重放成绩、发布、开户等写操作。</p>
+<h2>四、EMA、热力图和支持决策</h2>
+<p><strong>已实现不同用途的视图。</strong> <a href="../r71-integration.md">R7.1</a> 和 <a href="../r72-integration.md">R7.2 含 0011</a> 记录了实现、合成业务验证和历史真实只读复验。使用前建议让教师先看下表，防止把颜色当成学生的固定属性。</p>
+<div class="table" tabindex="0" role="region" aria-label="表格可横向阅读"><table>
+<thead>
+<tr>
+<th>工具</th>
+<th>已有证据支持的用途</th>
+<th>建议改进</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>学生私人即时自评和本人热力图</td>
+<td>普通作业、测验、讲义、交互课件、课堂活动按学习事件触发；PBL 有自己的情境。可跳过，未填写保留缺失</td>
+<td>称为「我的学习感受」，解释只有本人可见。与另行确认发给教师的困难说明分开。没有证据表明已做全天随机追踪</td>
+</tr>
+<tr>
+<td>班级动态热力图</td>
+<td>近 30 天按日或七天分组显示已有事件、次数和最近状态，点击查看得到授权的记录</td>
+<td>图例区分未派任务、无记录、已有行动、需要教师回应、等待复核。用文字加符号，适配手机与色觉差异</td>
+</tr>
+<tr>
+<td>二维学习支持优先级矩阵</td>
+<td>纵轴为学生主动向教师说明的影响，横轴为同一事项在近 30 天的求助日数。当天多次只算一天。待核实另列</td>
+<td>把「优先回应谁」放在图前面。保留首次严重困难人工置顶，说明排序理由。缺测不能当作低风险，不按颜色群发</td>
+</tr>
+<tr>
+<td>干预和复核</td>
+<td>学生求助、教师回应、收到、采用、再次求助、自报解决、后续新作品、教师复核可区分</td>
+<td>让教师从某一格回到原活动，并排看前后两版，选择继续观察、补学或结案。普通教学不需要研究同意，研究另行自愿授权</td>
+</tr>
+</tbody>
+</table></div>
+<p>历史记录中两门真实课程的矩阵当时均为 0 人。只代表当时没有进入矩阵的事项。讲义、课件、课堂三条完整填写和干预路径有合成证据，不能推断真实困难人数、学习韧性提升或干预有效。班主任跨课读取沿用<a href="../r2-teaching.md">按机构、行政班、有效任职和授权逐项核验</a>的边界，默认不扩权，不提供私人自评、对话、笔记和研究数据。</p>
+<h2>五、核查范围与运行限制</h2>
+<h3>数量如何解读</h3>
+<p>以<a href="../../feature-inventory.json">功能资产</a>的 70 个功能和 66 个候选编号，与 <a href="../r63-assets.csv">R6.3 逐项证据</a>比对。候选编号也可能已有可用实现。135 项属于 R1–R6，F66 另列为兼容入口，保留旧书签。下表只反映原证据层次，不能折算成当前生产可用率或教育成效。</p>
+<div class="table" tabindex="0" role="region" aria-label="表格可横向阅读"><table>
+<thead>
+<tr>
+<th>原阶段</th>
+<th style="text-align:right">条目</th>
+<th style="text-align:right">集成证据</th>
+<th style="text-align:right">本地证据</th>
+<th style="text-align:right">仍需外部条件</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>R1</td>
+<td style="text-align:right">27</td>
+<td style="text-align:right">23</td>
+<td style="text-align:right">2</td>
+<td style="text-align:right">2</td>
+</tr>
+<tr>
+<td>R2</td>
+<td style="text-align:right">36</td>
+<td style="text-align:right">32</td>
+<td style="text-align:right">3</td>
+<td style="text-align:right">1</td>
+</tr>
+<tr>
+<td>R3</td>
+<td style="text-align:right">18</td>
+<td style="text-align:right">16</td>
+<td style="text-align:right">2</td>
+<td style="text-align:right">0</td>
+</tr>
+<tr>
+<td>R4</td>
+<td style="text-align:right">22</td>
+<td style="text-align:right">21</td>
+<td style="text-align:right">1</td>
+<td style="text-align:right">0</td>
+</tr>
+<tr>
+<td>R5</td>
+<td style="text-align:right">17</td>
+<td style="text-align:right">16</td>
+<td style="text-align:right">0</td>
+<td style="text-align:right">1</td>
+</tr>
+<tr>
+<td>R6</td>
+<td style="text-align:right">15</td>
+<td style="text-align:right">15</td>
+<td style="text-align:right">0</td>
+<td style="text-align:right">0</td>
+</tr>
+<tr>
+<td>合计</td>
+<td style="text-align:right">135</td>
+<td style="text-align:right">123</td>
+<td style="text-align:right">8</td>
+<td style="text-align:right">4</td>
+</tr>
+</tbody>
+</table></div>
+<ul>
+<li><strong>8 项原清单为本地证据</strong>。F10 行政班关系、F16 附件扫描、F17 完成规则、F28 媒体生成、F30 跨课导航、F34 语音视觉、F63 原生 PBL v3、T6 辅助反馈。开课前按实际采用范围定向验证，尤其是真实扫描器、设备、模型账单与老项目兼容。</li>
+<li><strong>4 项需外部条件</strong>。F07 短信找回需要 HTTPS、绑定和通道实收，当前 <a href="../../../../../app/zhiban/local/sms-recovery.js">HTTP 入口不挂载</a>。L9 延期或替代考核可咨询转介，正式办理需校方规则。F62 需独立研究批准、适用量表、真实配对和失访说明。F65 云端与校外系统接入留在 R8，需目标环境与授权。</li>
+<li><strong>集成验证仍有边界</strong>。F44 正式 AI 首评、G5–G8 行业认定与证书、N2 学位英语须按明确校方范围启用。可先用合成英语练习、课程能力映射和本人作品积累。P6 复用<a href="../r63-final.md">同版本七路真实模型验证</a>，不据此推断现时模型可用、外部沙箱可用或教学有效。长课媒体渲染容量另验。</li>
+</ul>
+<h3>本轮实际做了什么</h3>
+<div class="table" tabindex="0" role="region" aria-label="表格可横向阅读"><table>
+<thead>
+<tr>
+<th>检查</th>
+<th>结果</th>
+<th>不能推出的结论</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>3489 只读</td>
+<td>对清单中 48 个 HTML 入口、98 个直接引用的脚本和样式、1 个按需脚本发起公开读取。147 个地址均返回 200，99 个静态文件与安装目录一致</td>
+<td>没有逐个用真实账号执行 135 项操作，页面可取不能证明账号有权或资料可读</td>
+</tr>
+<tr>
+<td>源码和数据依据</td>
+<td>基于 0f2af5a5 与既有工作区修改。核对 50 个前端路径、47 个服务路径、37 个直接标注的页面路径及运维命令。安装宿主可查到 35 个 API 前缀，79 个关联表名在既有交付比对清单中可查</td>
+<td>只核对路径、前缀和结构名称。未查询真实学生行、逐接口请求或新做恢复演练。编号直接标注的前缀为 32 个，academic、directory、account-opening 属横跨多项的入口，建议补显式映射</td>
+</tr>
+<tr>
+<td>隔离 PG18 + Chromium</td>
+<td>学生、教师、机构管理员、系统管理员合成登录。阅读、查看已发布反馈、手机保存、电脑续写和重交、教学班查询等通过。17 个页面状态各验 375、768、1366、1440、1920 五种宽度，留存 34 张截图</td>
+<td>这里是桌面浏览器模拟视口，未覆盖不同手机系统、真实网络切换、大班高峰或全部弹窗</td>
+</tr>
+<tr>
+<td>定向测试</td>
+<td>34 个文件，196 项通过，退出码 0。隔离验收脚本退出码 0；另加的观察明确记录了两项异常</td>
+<td>两项观察尚未纳入原套件的失败断言，不能用退出码抵消。未重跑无关 CI、PG16 或全量历史套件</td>
+</tr>
+<tr>
+<td>历史 503</td>
+<td><a href="../../../ui-ux/teacher-review/3489-DELIVERY.md">前次交付</a>记录隔离并发 503 从 23/64 降至 0/64，真实教师两种宽度共 12 次页面复验未见 503</td>
+<td>本轮没有做持续可用性监测。需要保留按端点汇总的错误率，区分会话失效、临时服务失败与页面重绘，避免记录个人内容</td>
+</tr>
+</tbody>
+</table></div>
+<p><strong>运行复核。</strong> 12 月 30 日 17:02 再次只读确认 3489 入口可访问。应用、网络监视、代理和 PostgreSQL 四项服务均为 active，应用目录仍为 session-503-3489-20261230/release。所在分区占用 97%，可用约 2.3 GiB。未据此推断已有足够空间升级。</p>
+<p><strong>安装差异。</strong> 在 app/zhiban/local 与 lib/zhiban 中对比 JS、TS、TSX、CSS、HTML、SQL，有 13 个差异文件。其中直接通过 3489 获取的 5 个文件与工作区不同，分别是 design-system.css、learning.js、workspace.js、tutor.js、content-client.js。<a href="../../../ui-ux/student-review/phase-1/QA.md">学生端首批页面验收</a>属于本地候选。按<a href="versions.csv">差异清单</a>分别核对工作台、课件读取与导出、导师资料抽取与调用计数。P7 交付前预留备份、隔离恢复和回退并存空间，不删除现有恢复点。</p>
+<p><strong>流量专项。</strong> 在 3489 请求允许 gzip 时，两项资源均为 identity 和 no-store。下值按原始字节换算，gzip 仅为本地压缩估算。两种资源触发场景不同，不能相加当成每次登录开销。</p>
+<div class="table" tabindex="0" role="region" aria-label="表格可横向阅读"><table>
+<thead>
+<tr>
+<th>资源</th>
+<th style="text-align:right">本次响应</th>
+<th style="text-align:right">本地 gzip 6 估算</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>content-client.js</td>
+<td style="text-align:right">12.87 MiB</td>
+<td style="text-align:right">2.77 MiB</td>
+</tr>
+<tr>
+<td>native-classroom.bundle.js</td>
+<td style="text-align:right">24.32 MiB</td>
+<td style="text-align:right">6.06 MiB</td>
+</tr>
+</tbody>
+</table></div>
+<p><a href="../../../../../app/zhiban/local/course-page.js">现有阅读页</a>第 582–603 行已有低流量分支。优先让用户在下载前选择纯文字；按需加载播放器与导出，评估只压缩带版本标识的公开资源，个人内容与鉴权响应不做共享缓存。另测限速下首段文字出现时间、播放就绪和下载失败后的恢复，再决定是否更改交付策略。</p>
+<p><strong>复核方法。</strong> 本次用临时构建入口在隔离 verify-install 的 --side-by-side、--student-experience、--r7-surfaces 两项业务检查间加入第一节所列观察，未改仓库验收脚本。原检查见 <a href="../../../../../scripts/zhiban-local/verify-student-experience.ts">学生体验</a> 和 <a href="../../../../../scripts/zhiban-local/verify-r7-surfaces.ts">四角色页面</a>。只运行原脚本不会产生 PLAN 行。截图为合成数据，经 WebP 编码供查看。</p>
+<pre><code class="language-bash">node_modules/.bin/vitest run --maxWorkers=2 tests/zhiban/{workspace,assessment,management,progress,learner,reminder,risk,curriculum,pbl,ema,tutor} tests/zhiban/bridge/content.test.ts tests/zhiban/imports/csv.test.ts
+</code></pre>
+<h2>六、试用与验收顺序</h2>
+<ol>
+<li><strong>先在隔离副本修复并加回归断言。</strong> 安排不丢、同一任务不漏不重、失权后不展示，三条同时满足。再核对期末名单分类和新学期开课异常清单。保留现有成绩、版本与申诉合同。</li>
+<li><strong>再由校方选择自愿试用班。</strong> 《计算机应用基础》用合成表格练习排序，手机读任务、电脑保存和提交、根据反馈纠正整列错位。《机电一体化系统》用两组模拟读数做交接记录，分时协作，换一组数据独立复核。均保留纯文字和人工求助路径，不要求企业真实资料。</li>
+<li><strong>比较同类任务的改前改后差异。</strong> 学生记录首次找到下一步用时、中断后成功回到原任务人数／实际尝试人数、读到反馈后有清晰修订的作品数／获准重交且收到反馈的作品数。教师记录每百份作业处理时间、中位和最长等待时长、重复催办数。教务核对开课时阻断班数、名单误分数。保留未完成和缺失数量，按班级与任务类型解读，不给学生或教师排名。</li>
+<li><strong>依据结果决定推广。</strong> 误发、越权、错误改分或保存后不可找回，均应先解决。是否开启短信、外部同步、替代考核、证书签发和正式研究分别决策。常规教学试用与独立研究分开。</li>
+</ol>
+</article></div>
+<div id="inventory" class="pane" hidden>
+<p class="note">135 项原阶段功能及 1 个兼容入口。证据列沿用 R6.3 范围，展开后可见本次检查、原有边界和后续增量。集成证据不能证明已经正式启用。</p>
+<div class="controls"><label>搜索<input id="query" type="search" placeholder="编号、角色或功能"></label><label>业务流程<select id="group"><option value="">全部流程</option></select></label><label>原证据类别<select id="state"><option value="">全部类别</option></select></label><button class="clear" type="button">清空筛选</button></div>
+<div class="count"><span aria-live="polite" id="qty"></span><a href="assets.csv" download>下载完整 CSV</a></div>
+<div class="list"><div class="row"><span>编号</span><span>功能与阶段</span><span>原证据类别</span><span>针对基层校的建议</span></div><div id="data"></div><div id="none" hidden>未找到符合条件的功能，请更换关键词或清空筛选。</div></div></div>
+<div id="shots" class="pane" hidden><p class="note">合成数据，17 个页面状态。点击图片查看大图。桌面 1440 × 900，手机模拟视口 375 × 812。截图来自工作区隔离测试，不能代表 3489 已部署相同界面。</p><div class="photos"><section><h3>账号登录</h3><div class="duo"><a href="screens/login-1440.webp"><img loading="lazy" alt="账号登录，宽 1440 像素" src="screens/login-1440.webp"></a><a href="screens/login-375.webp"><img loading="lazy" alt="账号登录，宽 375 像素" src="screens/login-375.webp"></a></div></section><section><h3>学生工作台</h3><div class="duo"><a href="screens/student-1440.webp"><img loading="lazy" alt="学生工作台，宽 1440 像素" src="screens/student-1440.webp"></a><a href="screens/student-375.webp"><img loading="lazy" alt="学生工作台，宽 375 像素" src="screens/student-375.webp"></a></div></section><section><h3>学生任务</h3><div class="duo"><a href="screens/student-list-1440.webp"><img loading="lazy" alt="学生任务，宽 1440 像素" src="screens/student-list-1440.webp"></a><a href="screens/student-list-375.webp"><img loading="lazy" alt="学生任务，宽 375 像素" src="screens/student-list-375.webp"></a></div></section><section><h3>个人周计划</h3><div class="duo"><a href="screens/week-1440.webp"><img loading="lazy" alt="个人周计划，宽 1440 像素" src="screens/week-1440.webp"></a><a href="screens/week-375.webp"><img loading="lazy" alt="个人周计划，宽 375 像素" src="screens/week-375.webp"></a></div></section><section><h3>教师反馈</h3><div class="duo"><a href="screens/feedback-1440.webp"><img loading="lazy" alt="教师反馈，宽 1440 像素" src="screens/feedback-1440.webp"></a><a href="screens/feedback-375.webp"><img loading="lazy" alt="教师反馈，宽 375 像素" src="screens/feedback-375.webp"></a></div></section><section><h3>我的课程</h3><div class="duo"><a href="screens/courses-1440.webp"><img loading="lazy" alt="我的课程，宽 1440 像素" src="screens/courses-1440.webp"></a><a href="screens/courses-375.webp"><img loading="lazy" alt="我的课程，宽 375 像素" src="screens/courses-375.webp"></a></div></section><section><h3>教学工作台</h3><div class="duo"><a href="screens/teacher-1440.webp"><img loading="lazy" alt="教学工作台，宽 1440 像素" src="screens/teacher-1440.webp"></a><a href="screens/teacher-375.webp"><img loading="lazy" alt="教学工作台，宽 375 像素" src="screens/teacher-375.webp"></a></div></section><section><h3>教学待办</h3><div class="duo"><a href="screens/teacher-list-1440.webp"><img loading="lazy" alt="教学待办，宽 1440 像素" src="screens/teacher-list-1440.webp"></a><a href="screens/teacher-list-375.webp"><img loading="lazy" alt="教学待办，宽 375 像素" src="screens/teacher-list-375.webp"></a></div></section><section><h3>待批作品</h3><div class="duo"><a href="screens/reviews-1440.webp"><img loading="lazy" alt="待批作品，宽 1440 像素" src="screens/reviews-1440.webp"></a><a href="screens/reviews-375.webp"><img loading="lazy" alt="待批作品，宽 375 像素" src="screens/reviews-375.webp"></a></div></section><section><h3>章节编辑</h3><div class="duo"><a href="screens/editor-1440.webp"><img loading="lazy" alt="章节编辑，宽 1440 像素" src="screens/editor-1440.webp"></a><a href="screens/editor-375.webp"><img loading="lazy" alt="章节编辑，宽 375 像素" src="screens/editor-375.webp"></a></div></section><section><h3>课程教师</h3><div class="duo"><a href="screens/teachers-1440.webp"><img loading="lazy" alt="课程教师，宽 1440 像素" src="screens/teachers-1440.webp"></a><a href="screens/teachers-375.webp"><img loading="lazy" alt="课程教师，宽 375 像素" src="screens/teachers-375.webp"></a></div></section><section><h3>教师详情</h3><div class="duo"><a href="screens/member-1440.webp"><img loading="lazy" alt="教师详情，宽 1440 像素" src="screens/member-1440.webp"></a><a href="screens/member-375.webp"><img loading="lazy" alt="教师详情，宽 375 像素" src="screens/member-375.webp"></a></div></section><section><h3>选课学生</h3><div class="duo"><a href="screens/learners-1440.webp"><img loading="lazy" alt="选课学生，宽 1440 像素" src="screens/learners-1440.webp"></a><a href="screens/learners-375.webp"><img loading="lazy" alt="选课学生，宽 375 像素" src="screens/learners-375.webp"></a></div></section><section><h3>教学班查询前</h3><div class="duo"><a href="screens/admin-1440.webp"><img loading="lazy" alt="教学班查询前，宽 1440 像素" src="screens/admin-1440.webp"></a><a href="screens/admin-375.webp"><img loading="lazy" alt="教学班查询前，宽 375 像素" src="screens/admin-375.webp"></a></div></section><section><h3>教学班查询后</h3><div class="duo"><a href="screens/classes-1440.webp"><img loading="lazy" alt="教学班查询后，宽 1440 像素" src="screens/classes-1440.webp"></a><a href="screens/classes-375.webp"><img loading="lazy" alt="教学班查询后，宽 375 像素" src="screens/classes-375.webp"></a></div></section><section><h3>机构管理</h3><div class="duo"><a href="screens/platform-1440.webp"><img loading="lazy" alt="机构管理，宽 1440 像素" src="screens/platform-1440.webp"></a><a href="screens/platform-375.webp"><img loading="lazy" alt="机构管理，宽 375 像素" src="screens/platform-375.webp"></a></div></section><section><h3>用户与权限</h3><div class="duo"><a href="screens/permissions-1440.webp"><img loading="lazy" alt="用户与权限，宽 1440 像素" src="screens/permissions-1440.webp"></a><a href="screens/permissions-375.webp"><img loading="lazy" alt="用户与权限，宽 375 像素" src="screens/permissions-375.webp"></a></div></section></div></div>
+<footer><span>仅供校内评估　·　未改动运行服务及真实教学数据</span><a href="#top">回到顶部 ↑</a></footer></main>
+<script>
+for(const table of document.querySelectorAll('table')){const keys=[...table.querySelectorAll('th')].map(h=>h.innerText);for(const r of table.tBodies[0].rows)for(const c of r.cells)c.dataset.key=keys[c.cellIndex]}
+const rows=[["F01", "登录与空间", "R1", "账号与身份", "集成证据", "隔离：角色入口或列表抽查，不覆盖全部操作", "登录后直接给出上次课程或今日事项，身份失效时允许核验后找回原页。", "原登录与空间重试保留当前路由", "弱网重试须核对路径，禁止跳到其他学号", "上一轮并发核验修复已部署，详见 teacher-review/3489-DELIVERY.md，未做持续监测。", "evidence/r1-continuity.md", "全员", "/zhiban"], ["F02", "机构隔离与任教范围", "R1", "账号与身份", "集成证据", "路径与证据核对，未单独复跑该资产", "用课程、教学班和任职期限说明当前能做什么，转岗后重查。", "课程任教、选课、租户隔离沿原校验，新日程读取再次核权", "不授予额外班主任权限", "上一轮并发核验修复已部署，详见 teacher-review/3489-DELIVERY.md，未做持续监测。", "evidence/r1-continuity.md", "系统、责任、辅导", "/zhiban/relationships"], ["F03", "机构与开户委派", "R1", "账号与身份", "集成证据", "路径与证据核对，未单独复跑该资产", "区分机构建成、管理员已任命、允许直接开户三种状态。", "沿用受托开户，历史双机构、撤权后拒绝和重放验证", "本次不变更机构授权", "", "evidence/r1-continuity.md", "系统、机构", "/zhiban/platform"], ["F04", "普通开户及首次设密", "R1", "账号与身份", "集成证据", "路径与证据核对，未单独复跑该资产", "首登提供改密与核对资料的短路径，不在通知里展示出生日期或初始口令。", "沿用开户批次防重和初密不回显", "不重设既有账号", "", "evidence/r1-continuity.md", "机构、成员", "/zhiban/admin/onboarding"], ["F05", "成员目录与个人资料", "R1", "账号与身份", "集成证据", "路径与证据核对，未单独复跑该资产", "以学工号和姓名定位，联系方式默认脱敏，明确资料由谁维护。", "复用成员目录与个人资料白名单，反馈不返回姓名、作答及私聊", "身份资料仅走原授权接口", "", "evidence/r1-continuity.md", "机构、学生", "/zhiban/profile"], ["F06", "同人多学号及撤销", "R1", "账号与身份", "集成证据", "路径与证据核对，未单独复跑该资产", "一人多学号在切换前显示学期和课程范围，切换后清空旧身份的未保存输入。", "学号切换保留只读租约，每个学号独立读取课程与成绩", "不允许使用关联身份代交作业", "", "evidence/r1-continuity.md", "学生、机构", "/zhiban"], ["F07", "手机号验证与密码找回", "R1", "账号与身份", "外部条件", "外部条件尚未满足，详见报告第五节", "HTTP 先给人工核身渠道。HTTPS、验证绑定与短信实收通过后再开放自助找回。", "过期验证码拒绝，重置后旧会话失效", "测试发送器，正式短信通道与实名手机号需运营配置", "", "evidence/r1-continuity.md", "师生", "/zhiban"], ["F08", "成员角色及管理交接", "R1", "账号与身份", "集成证据", "路径与证据核对，未单独复跑该资产", "岗位交接前预览影响范围，离岗即复核所有未结事项。", "沿用成员邀请、角色、最后管理员保护", "未改变交接授权", "", "evidence/r1-continuity.md", "机构", "/zhiban/admin/members"], ["F09", "学期、课程、教学班与任教", "R2", "教务与开课", "集成证据", "隔离：角色入口或列表抽查，不覆盖全部操作", "任课人分为责任教师和辅导教师，开课前分别检查，不能代填授权。", "保留主数据关联约束。停用学期或行政班拒绝新增开班，核对停用并发锁和原开班数。", "本轮为表结构切片，引用课程拒删与历史作品沿用管理和转班证据。", "", "evidence/r2-teaching.md", "机构", "/zhiban/management"], ["F10", "行政班与班主任关系", "R2", "教务与开课", "本地证据", "代码或历史证据重点复核，见报告及原始边界", "单列班主任未匹配、同名缺工号和任期冲突，复用已有人工选择。", "复用课程注册的教师解析，两个同名教师以 001、002 分开，错误姓名和缺工号拒绝，其他机构同号不参与。", "历史姓名不唯一须人工选择，班主任关系不增加读取权。", "", "evidence/r2-teaching.md", "机构、班主任", "/zhiban/management"], ["F11", "三表导入与历史", "R2", "教务与开课", "集成证据", "代码或历史证据重点复核，见报告及原始边界", "导入结束给一页开课检查和原表行号，按失败项补录后重试。", "复用三表预览、班级映射、工号及学号校对和重复注册跳过。", "学期实际日期仍须提供，未在真实名册重放。", "", "evidence/r2-teaching.md", "机构", "/zhiban/admin/import"], ["F12", "学生名单与转班", "R2", "教务与开课", "集成证据", "路径与证据核对，未单独复跑该资产", "转班预览原作业保留范围及新班可见内容，防止重复报读。", "复用转班、退选和历史窗口，核对旧课程直达拒绝，另验提醒预览与发送。", "退选不删除曾交作品。", "", "evidence/r2-teaching.md", "机构", "/zhiban/roster"], ["F13", "课程卡与继续作答", "R1", "学习计划与续学", "集成证据", "隔离：角色入口或列表抽查，不覆盖全部操作", "续学入口指出具体活动与已存时间，别让学员猜进入课程后去哪。", "任务读取与课程卡独立翻页，合并作业与测验", "非作答类日程不计入正式待交数", "", "evidence/r1-continuity.md", "学生、教师", "/zhiban"], ["F14", "章节安排与讲义阅读", "R1", "学习计划与续学", "集成证据", "隔离：阅读、已发布反馈、草稿与新版本提交路径抽查", "目录保留讲义页和课件场景，区分已打开、已存位置与正式完成。", "沿用长讲义及原章导航，增设本人阅读位置", "讲义页级，原生播放器独立", "", "evidence/r1-continuity.md", "学生", "/zhiban"], ["F15", "草稿、续写与版本回执", "R1", "学习计划与续学", "集成证据", "隔离：阅读、已发布反馈、草稿与新版本提交路径抽查", "手机、电脑显示最后一次服务器回执，冲突时提供比对，不自动覆盖。", "复用草稿并发保护、回执和重交历史", "未改正式版本语义", "", "evidence/r1-continuity.md", "学生", "/zhiban"], ["F16", "附件扫描与受控下载", "R1", "学习计划与续学", "本地证据", "代码或历史证据重点复核，见报告及原始边界", "上传前展示格式与限制，保留扫描中和未通过的处理办法。", "复用附件隔离扫描、提交和下载门禁", "真实扫描器仍按宿主配置", "", "evidence/r1-continuity.md", "师生", "/zhiban"], ["F17", "先修、进度与完成证据", "R1", "学习计划与续学", "本地证据", "路径与证据核对，未单独复跑该资产", "在被锁活动旁只列未满足的先修项及可执行入口。", "先修检查沿用当前发布版本及正式完成证据", "个人步骤无权抵扣", "", "evidence/r1-continuity.md", "师生", "/zhiban/progress"], ["F18", "讨论与异步回复", "R4", "项目与协作", "集成证据", "路径与证据核对，未单独复跑该资产", "保留异步讨论，公开发送前提示可见范围并提供私下求助。", "学生读取时屏蔽已隐藏正文、作者与父帖关联，隐藏后不能新增引用。", "仅指授权后的再次读取，不控制已下载内容。", "", "evidence/r4-cooperation.md", "师生", "/zhiban"], ["F19", "章节草稿、预览与发布", "R2", "课程与资源", "集成证据", "路径与证据核对，未单独复跑该资产", "按章节显示未发布差异、学生将看到的版本和返回位置。", "保留草稿、学生预览和独立发布。跨学期复用后目标学生只能读已发布内容。", "不复制运行配置与名单。", "", "evidence/r2-teaching.md", "责任教师", "/zhiban"], ["F20", "替换单元与恢复目录", "R2", "课程与资源", "集成证据", "路径与证据核对，未单独复跑该资产", "换版前列出受影响的活动与知识引用，明确历史提交不会回滚。", "替换和恢复写入目录草稿，重新发布前保持学生原版，失效引用拒绝恢复。", "目录恢复不回滚提交、评分和资源字节。", "", "evidence/r2-teaching.md", "责任教师", "/zhiban"], ["F21", "图文、PPTX与单场景采用", "R2", "课程与资源", "集成证据", "路径与证据核对，未单独复跑该资产", "提供资源体积和移动预览，复杂媒体不能播放时回到授权原件。", "复用正文、原生课件和按场景裁剪素材。历史师生混合课件单场景与本轮带图原生模板互补。", "未重放每种编码及复杂 PPTX 媒体。", "", "evidence/r2-teaching.md", "责任教师", "/zhiban/content"], ["F22", "教学资料解析与版本", "R2", "课程与资源", "集成证据", "路径与证据核对，未单独复跑该资产", "解析失败保留原文件与教师补充说明，引用必须能打开具体版本。", "保留正式资料版本与下载范围，核对解析失败回退及目标班附件引用。", "文本、PDF 与已扫描附件有证据，其他供应商见 F23。", "", "evidence/r2-teaching.md", "师生", "/zhiban/content"], ["F23", "旧 Office、OCR 与音视频解析", "R2", "课程与资源", "集成证据", "代码或历史证据重点复核，见报告及原始边界", "先保障常用文件，按实际文件失败率决定是否增加 OCR 或转码服务。", "复用旧 Office 转换、原文摘要校验和教师审阅，历史真实转换与解析可追溯。", "现有转换器及 OCR、ASR 依赖供应商配置，历史采样不代表当前可用性。", "", "evidence/r2-teaching.md", "责任教师", "/zhiban/native-services"], ["F24", "章节 AI 起草到采用", "R2", "课程与资源", "集成证据", "路径与证据核对，未单独复跑该资产", "保留教师核对依据和采用动作，未采用内容不对学员可见。", "复用单字段候选、手编与独立审核发布，教师确认后保留来源，模板不复制私人生成过程。", "真实 GLM 沿用既有记录，本轮未调用模型。", "课件结构化检索、导出与运行统计有版本差异，参看版本核对。", "evidence/r2-teaching.md", "责任教师", "/zhiban/content"], ["F25", "原生备课编辑和资产", "R2", "课程与资源", "集成证据", "路径与证据核对，未单独复跑该资产", "从章节进入备课后原路带回选中场景和来源，避免重复选班。", "跨班课件采用检查双侧责任资格。已发布目标仍独立，撤权后预览、复用和重试被拒。", "原生备课所有权不授予其他班访问权。", "", "evidence/r2-teaching.md", "责任教师", "/zhiban/native-workbench"], ["F26", "课件归档与恢复", "R2", "课程与资源", "集成证据", "路径与证据核对，未单独复跑该资产", "先做一次跨学期恢复演练，再安排跨教师资源交接。", "复用内容归档与当前所有者恢复，核对拒绝授权、媒体及失败回退。", "静态导出不恢复交互状态或授权。", "", "evidence/r2-teaching.md", "责任教师", "/zhiban/native-archive"], ["F27", "个人模型与机构服务", "R3", "AI 服务与辅导", "集成证据", "路径与证据核对，未单独复跑该资产", "区分机构提供与个人配置，列出可用性和失败退路，不展示密钥。", "复核个人模型设置读写脱敏与机构策略，保留密钥替换语义。", "未轮换正式密钥。", "", "evidence/r3-tutoring.md", "教师、机构", "/zhiban/admin/services"], ["F28", "图像、视频生成及语音", "R3", "AI 服务与辅导", "本地证据", "路径与证据核对，未单独复跑该资产", "教学文字和图示先交付，付费媒体按必要性、授权和成本单独启用。", "新增满 100 个任务时拒绝调用的测试，复核结果不明禁止付费重试、成功重放不重生成。", "验证调用边界，未核对厂商账单。", "", "evidence/r3-tutoring.md", "责任教师", "/zhiban/native-services"], ["F29", "课程 AI 策略与教师提示", "R2", "AI 服务与辅导", "集成证据", "路径与证据核对，未单独复跑该资产", "课程负责人设置允许的帮助层次，正式任务保留不代答与人工接手。", "课程设置改验责任教师修改提示、刷新回读、旧修订与学生和辅导教师写入拒绝。", "仅合成教学班，不改变任何正式策略。", "", "evidence/r2-teaching.md", "责任教师、学生", "/zhiban/course-administration"], ["F30", "跨课工具及选课导航", "R2", "AI 服务与辅导", "本地证据", "路径与证据核对，未单独复跑该资产", "同一人只选一次课程，深链失效时保留学期与返回来源。", "保留全局工具原路由与筛选。跨班待办沿用按待批量排序，重返时从本次授权列表还原课程或班名。", "只恢复准确匹配的名称，不缓存自由搜索文本。", "", "evidence/r2-teaching.md", "师生", "/zhiban/global-support"], ["F31", "课堂排期、派发与跟随", "R4", "课堂与实验", "集成证据", "路径与证据核对，未单独复跑该资产", "课堂派发同时准备可异步完成的等价练习，出勤规则独立。", "复用排期、命令去重、并发派发及重入时沿用首次作答。", "离线拒绝、限速重入同场景、同一次派发通过。仅模拟网络，未测运营商丢包。", "", "evidence/r4-cooperation.md", "师生", "/zhiban"], ["F32", "固定课件播放与交互网页", "R4", "课堂与实验", "集成证据", "路径与证据核对，未单独复跑该资产", "原生播放器保留，先加载文字说明，按需进入交互。", "核对交互脚本沙箱、固定发布版本和伪造完成事件拒绝。", "仅限受支持的交互内容。", "课件结构化检索、导出与运行统计有版本差异，参看版本核对。", "evidence/r4-cooperation.md", "师生", "/zhiban/native-published"], ["F33", "AI 课堂、白板和角色讨论", "R3", "课堂与实验", "集成证据", "路径与证据核对，未单独复跑该资产", "课后留下一条可回看的解释和一个独立任务，减少同步到场要求。", "复核课堂开关与角色绑定，关闭后阻断新的模型调用。", "已发送的外部请求不能保证撤销计费。", "", "evidence/r3-tutoring.md", "师生", "/zhiban/native-classroom"], ["F34", "课堂语音及视觉", "R3", "课堂与实验", "本地证据", "路径与证据核对，未单独复跑该资产", "语音或摄像不可用时保证文字可参与，不把设备作为完成条件。", "新增拒绝麦克风后继续文字发送验证，复核录音锁和视觉输入边界。", "模拟拒绝权限，无真实麦克风采集。", "", "evidence/r3-tutoring.md", "师生", "/zhiban/native-classroom"], ["F35", "教师控制共享与视频导出", "R4", "课堂与实验", "集成证据", "路径与证据核对，未单独复跑该资产", "优先文字小结与静态材料，长课渲染另测容量。", "复用教师共享控制、私有载荷拒绝、导出授权与视频下载证据。", "共享私有载荷与导出权限回归，历史 H264/AAC 成片 3 秒。20 分钟渲染未取得合格成片，容量待复验。", "", "evidence/r4-cooperation.md", "师生", "/zhiban/native-classroom"], ["F36", "教案、实验与报告", "R4", "课堂与实验", "集成证据", "代码或历史证据重点复核，见报告及原始边界", "在学生课程内显式提供我的实验，按原权限定位草稿、报告和教师反馈。", "复用原始报告定位、来源标识及教师回看。", "当前 PG18 已重跑报告与复核。手工录入不作为设备实测。", "", "evidence/r4-cooperation.md", "师生", "/zhiban/flow"], ["F37", "固定模型仿真", "R4", "课堂与实验", "集成证据", "路径与证据核对，未单独复跑该资产", "用模拟读数检验判断和复核方法，明确不授予实操资质。", "复核固定模型输入边界、服务端重算和结果来源。", "不代表实物设备验证。", "", "evidence/r4-cooperation.md", "师生", "/zhiban/flow"], ["F38", "课堂成果、共享小结", "R4", "课堂与实验", "集成证据", "路径与证据核对，未单独复跑该资产", "把已交报告、课堂小结与下一步放到同一回看路径，保留个人与小组边界。", "复核服务端完成事件、客观题重算、撤回与改稿后成绩可见范围。", "不改变正式评价口径。", "", "evidence/r4-cooperation.md", "师生", "/zhiban/course-results"], ["F39", "测验、练习及复用", "R2", "评分与反馈", "集成证据", "路径与证据核对，未单独复跑该资产", "复用低风险自测与等价复练，正式题目按原发布策略保护。", "在原练习模板基础上验证计分测验复制。目标题号重建，学生投影无答案，独立提交。", "独立题库运营与双向同步不由测验复制提供。", "", "evidence/r2-teaching.md", "师生", "/zhiban"], ["F40", "待批、人工评分和反馈重交", "R2", "评分与反馈", "集成证据", "隔离：阅读、已发布反馈、草稿与新版本提交路径抽查", "跨班可按等待时长和重交筛选，批完保留页码和下一份定位。", "复用最新作答队列、教师反馈、二次提交和原作对照。新提交不会继承旧成绩。", "原作反馈只作对照，不变成新作评分。", "", "evidence/r2-teaching.md", "辅导、学生", "/zhiban/grading"], ["F41", "成绩簿与明细导出", "R2", "评分与反馈", "集成证据", "代码或历史证据重点复核，见报告及原始边界", "在导出前按班、学期、课程核对范围与上限，大班分批留回执。", "复用全筛选快照、当页导出和超限拒绝逻辑。历史验证全量 144 格，筛选 12 格，当页 5 格。", "导出不含答案或评语，超限需缩小范围。", "", "evidence/r2-teaching.md", "教师", "/zhiban/grading"], ["F42", "总评、申诉与更正", "R2", "评分与反馈", "集成证据", "代码或历史证据重点复核，见报告及原始边界", "总评待发布分给任课人，已发布未达标才进入学生支持候选。", "复用已发布总评快照、旧依据冲突、更正版本和不可覆盖的申诉答复。", "不改成绩口径。", "", "evidence/r2-teaching.md", "师生", "/zhiban/grading"], ["F43", "简答 AI 评分建议", "R2", "评分与反馈", "集成证据", "路径与证据核对，未单独复跑该资产", "只给引用依据的反馈建议，由教师核对后发送。", "保留教师采用、拒绝及草稿发布分离，另验仅追加评语。", "真实模型拒绝后无分数沿用历史证据。", "", "evidence/r2-teaching.md", "教师", "/zhiban/grading"], ["F44", "受限 AI 正式首评", "R2", "评分与反馈", "集成证据", "代码或历史证据重点复核，见报告及原始边界", "未获学校批准时不启用正式自动首评，保留申诉和人工改判。", "复用受限首评委托、版本及既有发布检查，保留撤权与过期拒绝。", "已有隔离验证，校方未批准本次正式首评启用。", "", "evidence/r2-teaching.md", "教师、学生", "/zhiban/auto-grading"], ["F45", "校内证书与跨班学分", "R6", "成长与成果", "集成证据", "路径与证据核对，未单独复跑该资产", "成果展示保留签发主体、有效性、撤销与学分依据。", "复用校内签发、重复拒绝、学分并发与撤销后查询", "不修改正式学分和签发规则", "", "evidence/r6-integration.md", "学生、机构、教师", "/zhiban/attainment"], ["F46", "课程分析与目标复盘", "R2", "诊断与复习", "集成证据", "路径与证据核对，未单独复跑该资产", "按共同错误定位要补讲的一节，回到原章后对照新旧作品。", "复盘补充无配对人数和配对未完成双侧评分人数，显示在班与完整评分分母。", "得分率变化只作复核线索。", "", "evidence/r2-teaching.md", "教师", "/zhiban/analytics"], ["F47", "待跟进名单与人工结案", "R2", "支持与干预", "集成证据", "路径与证据核对，未单独复跑该资产", "给跟进事项标负责人和复查时间，已联系不等于已解决。", "跟进与结案保持独立事件。提醒时重新校验提交和选课，结案不回写成绩。", "结案不表示已完成课程。", "", "evidence/r2-teaching.md", "辅导教师", "/zhiban/analytics"], ["F48", "站内提醒与确认", "R1", "支持与干预", "集成证据", "路径与证据核对，未单独复跑该资产", "发送前按授权对象去重，注明站内可见，不假设短信已送达。", "原站内提醒保留发送校验和本人确认", "未改发送权限", "", "evidence/r1-continuity.md", "师生", "/zhiban/reminders"], ["F49", "巩固任务与补救效果回看", "R5", "支持与干预", "集成证据", "路径与证据核对，未单独复跑该资产", "从反馈直达一项可完成的小练习，回到原作品复核。", "复用补救任务、学员自报与正式发布证据快照，复核不能补分", "不调整正式截止和评分", "", "evidence/r5-integration.md", "师生", "/zhiban/remediation"], ["F50", "可解释规则与私有审阅", "R5", "支持与干预", "集成证据", "代码或历史证据重点复核，见报告及原始边界", "将临期未交与已公布未达标分开核实，缺测不计低分。", "复用规则版本、关停后清空当前命中、旧证据失效", "仅有权任课人员审阅", "", "evidence/r5-integration.md", "教师", "/zhiban/risk"], ["F51", "概念错误与解释修订", "R5", "诊断与复习", "集成证据", "路径与证据核对，未单独复跑该资产", "只归纳有依据且可复核的共同错误，学生能更正解释。", "复用正式来源、本人解释、教师评定与撤回历史", "不公开草稿或他人解释", "", "evidence/r5-integration.md", "师生", "/zhiban/concepts"], ["F52", "学习观察及本人纠错", "R5", "支持与干预", "集成证据", "路径与证据核对，未单独复跑该资产", "本人可查看来源与提交异议，未发布观察不用于催办。", "复用本人异议、原子修订与撤回，核查当前事务分支", "旧验收与当前事务文件摘要不同，未重跑全套旧浏览器", "", "evidence/r5-integration.md", "师生", "/zhiban/learning-profile"], ["F53", "六维描述与 EMA 复核", "R5", "观察与研究", "集成证据", "复核 R7.1 与 R7.2 的既有验收记录，本轮未采集或代填自评。", "教师证据审核与学生自愿即时自评分开命名，避免混作诊断。", "复用六维描述的教师核准和未采用草稿隔离", "无量表效度或模型质量结论", "R7.1/7.2 增加自愿 EMA 生态瞬时评估及个人热力图。已覆盖普通作业、测验、讲义、交互课件、课堂活动，另有 PBL 的阶段采样。", "evidence/r5-integration.md", "教师、学生", "/zhiban/ema"], ["F54", "课程导师与来源工具", "R3", "AI 服务与辅导", "集成证据", "代码或历史证据重点复核，见报告及原始边界", "回答可定位到页，不能确认时回原文或联系教师。", "核查固定版本、原文位置、退选及任教终止后拒绝来源与历史集合。", "不承诺复杂图表推理。", "课件结构化检索、导出与运行统计有版本差异，参看版本核对。", "evidence/r3-tutoring.md", "学生", "/zhiban/tutor"], ["F55", "私人 AI 学习伙伴", "R3", "AI 服务与辅导", "集成证据", "路径与证据核对，未单独复跑该资产", "学员确认后才把选定摘要交给教师，不共享私人对话。", "复用私人学习伙伴、关闭检查及私聊隔离。", "未在本轮重新调用私人伙伴模型。", "", "evidence/r3-tutoring.md", "学生", "/zhiban/tutor"], ["F56", "原生自主项目与情境演练", "R4", "项目与协作", "集成证据", "路径与证据核对，未单独复跑该资产", "先用可手工完成的自主项目，外部沙箱缺失时不设置必做执行环节。", "复用原生自主项目与情境演练，隔离客户端评价和正式总评。", "合成自主项目与情境演练均有真实响应，未核定教学质量。", "", "evidence/r4-cooperation.md", "学生", "/zhiban/native-classroom"], ["F57", "小组项目、固定版与分组", "R4", "项目与协作", "集成证据", "路径与证据核对，未单独复跑该资产", "给轮班学生错峰认领、短交接和个人替代路径，保留小组固定版本。", "核对固定版本、同班小组与跨班独立草稿，研究拒绝不影响交接。", "复用班需重设资料、调用上限、期限和重交策略。", "", "evidence/r4-cooperation.md", "师生", "/zhiban/pbl"], ["F58", "共同编辑、确认及公开评价", "R4", "项目与协作", "集成证据", "路径与证据核对，未单独复跑该资产", "共同作品先核对成员确认与个人贡献，反馈不替代本人作答。", "复核共同编辑、双人确认、改稿重交、教师评价与修订对照。", "工作分配不替代任何一人的确认。", "", "evidence/r4-cooperation.md", "师生", "/zhiban/pbl"], ["F59", "个人困难自报与教师回应", "R5", "支持与干预", "集成证据", "复核 R7.1 与 R7.2 的既有验收记录，本轮未采集或代填自评。", "降低求助负担，允许不填困难类别，教师能直接回到相关任务。", "个人困难可以跳过分类或更正，教师回应与组内协作分离", "不强迫自报，不展示给同组同学", "自愿 EMA 后可转到私人求助，学生自行确认，教师不自动收到自评分值。", "evidence/r5-integration.md", "师生", "/zhiban/pbl"], ["F60", "变化时间线及三级支持", "R5", "支持与干预", "集成证据", "复核 R7.1 与 R7.2 的既有验收记录，本轮未采集或代填自评。", "以求助、恢复与作品变化组织时间线，避免把缺勤解释为心理特征。", "三级建议与教师接手，按轮次显示中断、恢复和调策", "模型关闭时可继续人工处理", "学生可回看本人 EMA 热力图，教师查看班级事件动态热力图，学生私人自评不进入教师矩阵。", "evidence/r5-integration.md", "师生", "/zhiban/pbl"], ["F61", "自愿研究、前后测及撤回", "R5", "观察与研究", "集成证据", "复核 R7.1 与 R7.2 的既有验收记录，本轮未采集或代填自评。", "参加、拒绝和撤回与正常教学平行，不把科研同意放入必修清单。", "研究单独同意，拒绝、撤回、教务退班分列，旧导出重放被拒", "无法远程收回已下载文件", "EMA 科研使用须走独立研究条件与同意流程，普通教学支持不自动纳入研究。", "evidence/r5-integration.md", "参与者、教师", "/zhiban/research"], ["F62", "真实研究效果与量表适用性", "R5", "观察与研究", "外部条件", "外部条件尚未满足，详见报告第五节", "研究审批、量表许可、配对和失访条件满足后另行研究，禁止推断疗效。", "统计仅前测、仅后测、两次均缺及配对数，排除退出者", "正式研究授权、量表适用性与真实有效配对样本尚缺", "EMA 科研使用须走独立研究条件与同意流程，普通教学支持不自动纳入研究。", "evidence/r5-integration.md", "研究参与者", "/zhiban/pbl"], ["F63", "PBL v3 导师讲解板与恢复", "R4", "项目与协作", "本地证据", "路径与证据核对，未单独复跑该资产", "原生项目与课程项目标明边界，旧项目恢复和讲解板按原权限保留。", "隔离验证旧项目读取、v2 持久化、v3 包导入、讲解板工具开关及所有权。", "原生与课程分域，不把旧项目自动转换成 v3，也不向课程放开自主工具。", "", "evidence/r4-cooperation.md", "学生、教师", "/zhiban/native-classroom"], ["F64", "安装、三库备份与恢复", "R2", "运维与交付", "集成证据", "代码或历史证据重点复核，见报告及原始边界", "设置磁盘预警、异盘备份验证和恢复责任人，先演练再做大版本切换。", "复用三库备份、隔离恢复及管理员、教师、学生核验。", "恢复沿用既有记录。本轮仅隔离安装，未操作 3489。", "", "evidence/r2-teaching.md", "运维", "运维 CLI"], ["F65", "云端部署与校方外部接入", "R2", "运维与交付", "外部条件", "外部条件尚未满足，详见报告第五节", "正式云端部署由学校网络、运维及数据授权决定，3489 不替代生产验收。", "原属 R2，交付责任转至 R8，保留 P7 的恢复和租户隔离要求。", "未获得校方目标环境与外部接入授权，未做远端操作。", "", "evidence/r2-teaching.md", "运维、机构", "运维 CLI"], ["F66", "重复的全局选课中转页", "R7", "兼容入口", "兼容入口", "待查旧书签，保留", "保留旧书签，先核对实际使用和返回位置再决定合并。", "本轮未新增实现", "映射全 URL、返回状态和使用量后才考虑退场", "", "待兼容核对", "师生", "/zhiban/global-grades"], ["F67", "管理重置与全局状态", "R2", "账号与身份", "集成证据", "代码或历史证据重点复核，见报告及原始边界", "分清普通账号重置与管理员恢复，按机构核验并验证原会话失效。", "复用密码重置权限、全局状态、凭证版本与旧会话失效。", "不重置真实用户，不授予管理员间互相重置权。", "", "evidence/r2-teaching.md", "机构、系统", "/zhiban/directory"], ["F68", "操作审计与变更回查", "R2", "账号与身份", "集成证据", "路径与证据核对，未单独复跑该资产", "日志按对象、操作类型、时间和结果检索，记录批次但不展示原始敏感内容。", "复用操作历史范围、时间筛选、事件游标和受限投影；历史记录覆盖时间戳并列与跨页。", "服务变更记录与教务历史分别按原范围读取。", "", "evidence/r2-teaching.md", "机构、系统", "/zhiban/management"], ["F69", "多空间身份和登录标识", "R1", "账号与身份", "集成证据", "路径与证据核对，未单独复跑该资产", "在多空间切换器明确学校和身份，切换后重新授权。", "成员授权独立于登录名，支持多空间切换", "不以同手机号合并账户", "", "evidence/r1-continuity.md", "成员", "/zhiban/login-identifiers"], ["F70", "微课下载与离线材料", "R6", "成长与成果", "集成证据", "代码或历史证据重点复核，见报告及原始边界", "文字优先并显示资料版本，提交与 AI 必须联网，离线包按原权限下载。", "复验明确下载许可、撤回拒绝、PPTX 正文与断网 HTML", "文字、静态课件及原授权附件。下载后无法远程收回，提交和 AI 必须联网", "课件结构化检索、导出与运行统计有版本差异，参看版本核对。", "evidence/r6-integration.md", "学生、教师", "/zhiban/content"], ["L1", "跨课程统一学习任务", "R1", "学习计划与续学", "集成证据", "隔离复现讲义安排已保存但未汇入周历，其他非作答活动待逐类验证。", "周历合并作业、讲义、课件、课堂、实验、项目、巩固，保留各自原始状态。", "合并各班讲义、课堂、实验、项目、巩固与作业测验个人日程", "按各来源可见范围聚合，部分来源失败显式提示，步骤不计正式完成", "", "evidence/r1-continuity.md", "学生，必要时由任课教师协助", "/zhiban | /zhiban/progress | /zhiban/global-support | /zhiban/reminders"], ["L2", "今日学习计划", "R1", "学习计划与续学", "集成证据", "与周历汇总及个人安排相关，未单独判定本功能失败。", "用户安排优先于系统推荐，今日空闲与部分来源未读完分开显示。", "按当日可用分钟选择，保留无匹配时的准备建议", "时长沿用章级说明，未估算个人速度", "", "evidence/r1-continuity.md", "学生，必要时由任课教师协助", "/zhiban | /zhiban/progress"], ["L3", "个性化每周学习计划", "R1", "学习计划与续学", "集成证据", "隔离复现两项问题。自动刷新关闭编辑中的弹窗，已安排的讲义未汇入周历。", "安排弹窗跨核身保留输入，手机排的讲义在电脑周历可见。", "当前范围按北京时间合计本周已排分钟，输入个人预算可比对差额", "预算仅本次比较，已确认的个人安排跨端保存", "", "evidence/r1-continuity.md", "学生，必要时由任课教师协助", "/zhiban | /zhiban/progress | /zhiban/remediation"], ["L4", "学习计划动态调整", "R1", "学习计划与续学", "集成证据", "与周历汇总及个人安排相关，未单独判定本功能失败。", "对排班变化给出改期预览，学生确认后只改个人安排。", "保留安排冲突、自主改排与取消，其他内容可清空时间", "正式截止不变", "", "evidence/r1-continuity.md", "学生，必要时由任课教师协助", "/zhiban | /zhiban/progress | /zhiban/remediation"], ["L5", "跨设备断点续学", "R1", "学习计划与续学", "集成证据", "隔离验证文字作业的手机保存和电脑续写，未逐类验证其他接续点。", "接续点同时标出最近阅读位置和最后保存的作答版本。", "本人可按发布版本保存讲义页，换端继续，换版提示重新定位", "不恢复原生播放器时间或历史版正文", "", "evidence/r1-continuity.md", "学生，必要时由任课教师协助", "/zhiban"], ["L6", "碎片化学习", "R1", "学习计划与续学", "集成证据", "路径与证据核对，未单独复跑该资产", "将十分钟内可完成的具体步骤标时，避免用整章时长代替单步。", "准备、看要求、阅读、尝试、核对五个自记阶段，恢复时说明下一步", "不代表学习完成或掌握程度", "", "evidence/r1-continuity.md", "学生，必要时由任课教师协助", "/zhiban"], ["L7", "低带宽学习", "R1", "学习计划与续学", "集成证据", "路径与证据核对，未单独复跑该资产", "学生可在拉取大包前选择省流量阅读，服务故障保留文字材料。", "发布版文字模式跳过完整课件包，复用离线讲义，断网不冒报已提交", "离线不允许正式提交", "", "evidence/r1-continuity.md", "学生，必要时由任课教师协助", "/zhiban | /zhiban/content"], ["L8", "学习中断恢复", "R1", "学习计划与续学", "集成证据", "隔离验证文字作业的手机保存和电脑续写，未逐类验证其他接续点。", "中断后先回到一件未完事项，告知保存状态和可求助对象。", "接着写、原回执、版本提示、学习求助与跨端个人步骤", "重交和期限按原规则", "", "evidence/r1-continuity.md", "学生，必要时由任课教师协助", "/zhiban | /zhiban/progress | /zhiban/remediation"], ["L9", "个别延期、补学及替代任务", "R1", "支持与干预", "外部条件", "外部条件尚未满足，详见报告第五节", "允许申请与人工转介，获批前不变更正式截止时间或考核条件。", "个人按班提出延期、补学、替代任务办理咨询，教师可告知办理路径，保留事件", "仅转介。未取得学校批准，不能实际改变个人期限或替代正式任务", "", "evidence/r1-continuity.md", "学生，必要时由任课教师协助", "/zhiban/progress | /zhiban/grading | /zhiban/remediation"], ["A1", "AI 个人学习管家", "R3", "学习计划与续学", "集成证据", "路径与证据核对，未单独复跑该资产", "学习管家基于统一日程推荐一件任务，解释依据，由学生选择。", "学习管家建议直达课程导师和人工求助，保留自然语言筛选、原任务和授权依据。", "模型只从有限候选选取，未承诺覆盖每种自然语言表达。", "", "evidence/r3-tutoring.md", "学生，必要时由任课教师协助", "/zhiban | /zhiban/tutor"], ["A2", "AI 学习规划", "R3", "学习计划与续学", "集成证据", "路径与证据核对，未单独复跑该资产", "只提议不直接改计划，冲突先提示课程硬期限。", "核对时段建议、自主调整和拒绝路径，未确认不写计划。", "不读取私人日历，不代改正式期限。", "", "evidence/r3-tutoring.md", "学生，必要时由任课教师协助", "/zhiban | /zhiban/tutor"], ["A3", "AI 专业辅导", "R3", "AI 服务与辅导", "集成证据", "路径与证据核对，未单独复跑该资产", "给同一概念提供基础解释和工作示例，来源优先。", "复验多资料答疑、来源位置、无依据与模型不可用退路。", "专业准确性待教师抽查。", "课件结构化检索、导出与运行统计有版本差异，参看版本核对。", "evidence/r3-tutoring.md", "学生，必要时由任课教师协助", "/zhiban/course-administration | /zhiban/tutor"], ["A4", "AI 分层讲解", "R3", "AI 服务与辅导", "集成证据", "路径与证据核对，未单独复跑该资产", "从轻提示到分步解释，学生可随时改选或停止。", "强化岗位类比、进阶迁移与反例引导，可收起解释继续作答。", "未逐模式评定真实讲解质量。", "", "evidence/r3-tutoring.md", "学生，必要时由任课教师协助", "/zhiban/tutor"], ["A5", "AI 苏格拉底式引导", "R3", "AI 服务与辅导", "集成证据", "路径与证据核对，未单独复跑该资产", "需要时用一个追问引出本人依据，避免长轮次反问。", "先自述依据，再选线索与原文，真实辅导后收起并换题，迁移阶段拒绝请求练习提示。", "独立仅指本次练习未给提示，不能排除站外帮助。", "", "evidence/r3-tutoring.md", "学生，必要时由任课教师协助", "/zhiban/tutor | /zhiban/native-classroom"], ["A6", "AI 阶段性提示", "R3", "AI 服务与辅导", "集成证据", "路径与证据核对，未单独复跑该资产", "先让学员尝试，再给下一步提示，不预先暴露答案。", "目标练习和普通文字作业、测验可选追问、线索、情境或自检，收起后不转发。", "普通活动四模式使用合成响应，真实调用验证目标练习。", "", "evidence/r3-tutoring.md", "学生，必要时由任课教师协助", "/zhiban/native-classroom | /zhiban/pbl"], ["A7", "学前知识诊断", "R3", "诊断与复习", "集成证据", "路径与证据核对，未单独复跑该资产", "自愿短测后具体说明应补哪一项，不做固定水平标签。", "复用非计分自测、跳过入口及原文回看，核对正式活动不受影响。", "合规练习需教师提供四道不同单选题，等价性由教师判断。", "", "evidence/r3-tutoring.md", "学生，必要时由任课教师协助", "/zhiban | /zhiban/concepts"], ["A8", "个性化学习路径", "R3", "诊断与复习", "集成证据", "路径与证据核对，未单独复跑该资产", "将补学建议直接指向授权活动与返回位置。", "按当前自测、巩固、迁移和延迟结果推荐下一步，只读建议不锁定必修。", "不改正式先修和完成条件。", "", "evidence/r3-tutoring.md", "学生，必要时由任课教师协助", "/zhiban/progress | /zhiban/remediation | /zhiban/concepts"], ["A9", "知识薄弱点识别", "R3", "诊断与复习", "集成证据", "路径与证据核对，未单独复跑该资产", "以可检查的作答依据和知识点说明薄弱处，允许纠错。", "更改初测错因后清除旧支架选择，按最近作答调整建议，保留历史错题。", "不推断长期能力。", "", "evidence/r3-tutoring.md", "学生，必要时由任课教师协助", "/zhiban/analytics | /zhiban/concepts | /zhiban/learning-profile"], ["A10", "智能错题", "R6", "诊断与复习", "集成证据", "路径与证据核对，未单独复跑该资产", "错题按可复练和已纠正分组，旧版标明需重核。", "本人按每次错答标记检索，保留未标记状态。可选题、去重、调整顺序和移除考前复习项。教师和默认概览不读取私人标签", "当前关联的自主练习，每项最近 100 次错答。清单限本次打开期间，授权前不共享", "", "evidence/r6-integration.md", "学生，必要时由任课教师协助", "/zhiban | /zhiban/concepts"], ["A11", "间隔复习", "R6", "诊断与复习", "集成证据", "路径与证据核对，未单独复跑该资产", "到期练习进入同一周历，允许暂停和取消，不形成正式欠交。", "暂停、取消、未来预约和已纠正的练习退出当前推荐。到期可再次候选，历史错题仍可回看", "首次迁移与后续四题轮换分开，预约需要本人确认", "", "evidence/r6-integration.md", "学生，必要时由任课教师协助", "/zhiban | /zhiban/concepts"], ["A12", "自我调节学习支持", "R3", "学习计划与续学", "集成证据", "路径与证据核对，未单独复跑该资产", "个人复盘只问下一步，保留跳过与自主管理。", "学习策略及迁移后复盘可选保存与清空，教师和计划摘要不可见。", "个人自述，未向模型开放。", "", "evidence/r3-tutoring.md", "学生，必要时由任课教师协助", "/zhiban | /zhiban/remediation | /zhiban/pbl"], ["A13", "AI 向教师转介", "R3", "支持与干预", "集成证据", "路径与证据核对，未单独复跑该资产", "转交前预览活动和问题摘要，不发送完整对话。", "复核教师求助摘要需本人确认，支持跳过 AI 和故障后直接求助。", "接收范围为当前任教团队。", "", "evidence/r3-tutoring.md", "学生，必要时由任课教师协助", "/zhiban/tutor | /zhiban/pbl"], ["P1", "工作情境项目", "R4", "项目与协作", "集成证据", "路径与证据核对，未单独复跑该资产", "使用脱敏岗位案例，提供不需要企业数据的替代材料。", "复用模拟传感器记录与仓储案例，无需提供企业资料。", "未验证真实岗位能力。", "", "evidence/r4-cooperation.md", "学生与任课教师", "/zhiban/flow | /zhiban/pbl"], ["P2", "个性化项目选择", "R4", "项目与协作", "集成证据", "路径与证据核对，未单独复跑该资产", "允许选择与经历相关的题目，也提供无经验起步题。", "基础、挑战、自拟情境共享目标和评价依据。", "实际等价性由教师判断。", "", "evidence/r4-cooperation.md", "学生与任课教师", "/zhiban/native-classroom | /zhiban/pbl"], ["P3", "项目难度分层", "R4", "项目与协作", "集成证据", "路径与证据核对，未单独复跑该资产", "同目标不同支架，难度选择不用于身份标签。", "示例、分步、轻提示与独立尝试自由切换。", "不持久化能力分层。", "", "evidence/r4-cooperation.md", "学生与任课教师", "/zhiban/native-classroom | /zhiban/pbl"], ["P4", "异步小组协作", "R4", "项目与协作", "集成证据", "路径与证据核对，未单独复跑该资产", "交接只写已完成、待确认和下一步，允许错峰回应。", "新增接班时间与替代安排，教师说明原因后释放当前认领，成员自愿接替。", "文字描述时段，不自动排班或代签。", "", "evidence/r4-cooperation.md", "学生与任课教师", "/zhiban/pbl"], ["P5", "个人贡献证据", "R4", "项目与协作", "集成证据", "路径与证据核对，未单独复跑该资产", "从本人操作、提交与口头或文字说明核对贡献。", "本人贡献更正关联原事件和作品版本，教师按成员筛选，学生可筛本人。", "筛选限已加载记录，贡献自述需人工核实。", "", "evidence/r4-cooperation.md", "学生与任课教师", "/zhiban/pbl"], ["P6", "多智能体协同指导", "R4", "项目与协作", "集成证据", "路径与证据核对，未单独复跑该资产", "默认一个合适角色，必要时接续，随时退出并保留人工路线。", "展示指导顺序，核对七种路径、上下文限制、调用预算、取消和双角色接续。", "教师专业复核、正式运行与教学成效另验", "R6.3 同版七路验证见 r63-final.md。专业评价单列。", "evidence/r63-final.md", "学生与任课教师", "/zhiban/native-classroom"], ["P7", "项目困难自主报告", "R4", "项目与协作", "集成证据", "路径与证据核对，未单独复跑该资产", "能从当前项目直接联系教师，保留项目与普通活动的不同可见范围。", "复核困难自报可跳过、个人求助组员不可见、教师可回应。", "不把私聊内容转入求助。", "自愿 EMA 后可转到私人求助，学生自行确认，教师不自动收到自评分值。", "evidence/r4-cooperation.md", "学生与任课教师", "/zhiban/pbl"], ["P8", "学习支架动态调整", "R4", "项目与协作", "集成证据", "路径与证据核对，未单独复跑该资产", "用学生选定的困难匹配支架，效果不佳由教师改选。", "复核拒绝、采用、暂停、恢复后旧建议失效和再次主动求助。", "未评估支架教学效果。", "", "evidence/r4-cooperation.md", "学生与任课教师", "/zhiban/remediation | /zhiban/pbl"], ["P9", "过程性评价", "R4", "项目与协作", "集成证据", "路径与证据核对，未单独复跑该资产", "核对过程证据后再评价，AI 次数和在线时长不作评分。", "复核原任务标准、工作修订、贡献更正与教师反馈分离。", "无自动贡献分或权重变动。", "", "evidence/r4-cooperation.md", "学生与任课教师", "/zhiban/grading | /zhiban/analytics | /zhiban/pbl"], ["P10", "知识迁移与工作应用", "R4", "项目与协作", "集成证据", "路径与证据核对，未单独复跑该资产", "更换数据做个人迁移，延迟复练后再看是否保持。", "教师评价后换情境解释，满 24 小时可改变数据和顺序再次解释，绑定原提交。", "明确记录支架自述，不能据此认证独立性。", "", "evidence/r4-cooperation.md", "学生与任课教师", "/zhiban/flow | /zhiban/pbl"], ["S1", "多来源学习过程证据", "R5", "支持与干预", "集成证据", "复核 R7.1 与 R7.2 的既有验收记录，本轮未采集或代填自评。", "教师只看合法证据，明确事件来源、版本及观察窗口。", "分轮显示求助、建议版本、自报、作品与教师复核的来源和时间，注明可见范围", "不拼接其他课程或私人会话", "学生可回看本人 EMA 热力图，教师查看班级事件动态热力图，学生私人自评不进入教师矩阵。", "evidence/r5-integration.md", "学生与任课教师", "/zhiban | /zhiban/analytics | /zhiban/pbl"], ["S2", "学习困难识别", "R5", "支持与干预", "集成证据", "路径与证据核对，未单独复跑该资产", "展示观察到的事实和待核实问题，避免猜测原因。", "按固定版本截止时间独立统计实际小组晚交和主动求助，未交不计晚交", "正式路径阻止过期提交，未制造违规晚交", "R7.2 学习支持优先级矩阵按本人说明的影响和近 30 天求助天数定位。待核实单列，不推断心理特征。", "evidence/r5-integration.md", "学生与任课教师", "/zhiban/analytics | /zhiban/risk | /zhiban/pbl"], ["S3", "学习状态动态表征", "R5", "支持与干预", "集成证据", "复核 R7.1 与 R7.2 的既有验收记录，本轮未采集或代填自评。", "用时间轴呈现变化，缺测、无任务和未读到数据分开处理。", "展示有依据的状态变化，区分无自报、无作品、无复核和中断", "不评分或推断心理状态", "学生可回看本人 EMA 热力图，教师查看班级事件动态热力图，学生私人自评不进入教师矩阵。", "evidence/r5-integration.md", "学生与任课教师", "/zhiban/learning-profile | /zhiban/pbl"], ["S4", "可解释的风险预警", "R5", "支持与干预", "集成证据", "代码或历史证据重点复核，见报告及原始边界", "显示求助影响、实际求助天数及规则，不预测心理风险。", "复用来源摘要、规则解释和 NO_ACTION 人工驳回", "不自动干预", "R7.2 学习支持优先级矩阵按本人说明的影响和近 30 天求助天数定位。待核实单列，不推断心理特征。", "evidence/r5-integration.md", "学生与任课教师", "/zhiban/risk"], ["S5", "分级支持策略", "R5", "支持与干预", "集成证据", "复核 R7.1 与 R7.2 的既有验收记录，本轮未采集或代填自评。", "支持策略由教师确认，允许转人工和调整。", "拒绝不触发通知，暂停、停止或换方案使旧建议及审核失效", "自动通道保持关闭", "R7.2 学习支持优先级矩阵按本人说明的影响和近 30 天求助天数定位。待核实单列，不推断心理特征。", "evidence/r5-integration.md", "学生与任课教师", "/zhiban/pbl"], ["S6", "学生自主求助", "R1", "支持与干预", "集成证据", "复核 R7.1 与 R7.2 的既有验收记录，本轮未采集或代填自评。", "普通求助允许跳过 AI、自评和困难分类。", "沿用作业草稿旁私密求助，预览后可修改或放弃", "已发记录与未发送草稿不同", "自愿 EMA 后可转到私人求助，学生自行确认，教师不自动收到自评分值。", "evidence/r1-continuity.md", "学生与任课教师", "/zhiban | /zhiban/pbl"], ["S7", "教师跟进", "R2", "支持与干预", "集成证据", "复核 R7.1 与 R7.2 的既有验收记录，本轮未采集或代填自评。", "合并待办索引，保留原件和最近联系，降低重复触达。", "首次打开跟进详情显示最近站内联系、确认状态与下一步。", "联系只指站内提醒，不推断线下沟通。", "R7.2 从班级动态热力图下钻，跟进后区分收到、采用、后续提交及教师复核。", "evidence/r2-teaching.md", "学生与任课教师", "/zhiban/analytics | /zhiban/reminders | /zhiban/remediation"], ["S8", "学习恢复计划", "R5", "支持与干预", "集成证据", "复核 R7.1 与 R7.2 的既有验收记录，本轮未采集或代填自评。", "约定一件恢复任务，学生可主动反馈能否继续。", "本人分步安排可回读改写，保留各轮记录，返回任务继续尝试", "不自动修改个人计划或考核日期", "R7.2 从班级动态热力图下钻，跟进后区分收到、采用、后续提交及教师复核。", "evidence/r5-integration.md", "学生与任课教师", "/zhiban/remediation | /zhiban/pbl"], ["S9", "支持效果评估", "R5", "支持与干预", "集成证据", "复核 R7.1 与 R7.2 的既有验收记录，本轮未采集或代填自评。", "区分收到、采用、恢复学习、提交修订与教师复核。", "采用后的修订与自报分开，复核绑定新作品，旧版意见与当前待核分开", "共同提交不能代表个人进步", "R7.2 从班级动态热力图下钻，跟进后区分收到、采用、后续提交及教师复核。", "evidence/r5-integration.md", "学生与任课教师", "/zhiban/remediation | /zhiban/research | /zhiban/pbl"], ["S10", "学习策略动态优化", "R5", "支持与干预", "集成证据", "路径与证据核对，未单独复跑该资产", "从实际反馈选择下一次策略，不自动优化或替教师决策。", "仍有困难或要求跟进时给出调策理由，教师手工确认发送，下一轮重新选择", "不自动执行或宣称最优", "R7.2 从班级动态热力图下钻，跟进后区分收到、采用、后续提交及教师复核。", "evidence/r5-integration.md", "学生与任课教师", "/zhiban/analytics | /zhiban/pbl | /zhiban/research"], ["G1", "个人学习档案", "R6", "成长与成果", "集成证据", "路径与证据核对，未单独复跑该资产", "让侧栏学习档案直达本人跨课程成果，同时保留分课观察。", "按当前学号展示自测轮次、提交修订及各版公开反馈，复验结课和退选", "保留原项目与证书入口，未复制课程账本", "", "evidence/r6-integration.md", "学生、获授权的认定人员", "/zhiban/attainment | /zhiban/learning-profile"], ["G2", "能力证据档案", "R6", "成长与成果", "集成证据", "路径与证据核对，未单独复跑该资产", "证据标注独立完成、协作与 AI 协助，允许本人提出更正。", "保存时按本人、选课、任务版本和提交标识逐项核查，不再受首屏记录数限制。撤回后旧审核不能继续", "个人文字成果及贡献说明，不认定独立职业能力", "", "evidence/r6-integration.md", "学生、获授权的认定人员", "/zhiban/concepts | /zhiban/learning-profile | /zhiban/ema"], ["G3", "学习成果作品集", "R6", "成长与成果", "集成证据", "路径与证据核对，未单独复跑该资产", "默认私有，按件分享与撤回，共同成果先核对权属。", "提交按时间和标识翻页，可回查更早作品，跨课排序、分享与撤回沿用原合同", "仅本人文字作品，分享限有权教师。没有小组许可时禁止外发", "", "evidence/r6-integration.md", "学生、获授权的认定人员", "/zhiban | /zhiban/attainment | /zhiban/pbl"], ["G4", "个人成长记录", "R6", "成长与成果", "集成证据", "路径与证据核对，未单独复跑该资产", "用修订前后和本人反思展示成长，不排名。", "同一任务按提交版本回看反馈。按练习版本分别显示自测、巩固、迁移和多轮延迟结果", "不跨任务比较能力，不把重练当独立迁移", "", "evidence/r6-integration.md", "学生、获授权的认定人员", "/zhiban/learning-profile | /zhiban/pbl"], ["G5", "岗位能力与课程知识关联", "R6", "成长与成果", "集成证据", "路径与证据核对，未单独复跑该资产", "将岗位要求标作课程实践映射，须教师核准。", "复核岗位情境、知识依据、任务与本人作品的版本关联，目标班独立重选", "课程实践示例，无行业资质认定", "", "evidence/r6-integration.md", "学生、获授权的认定人员", "/zhiban/analytics | /zhiban/pbl"], ["G6", "微证书", "R6", "成长与成果", "集成证据", "路径与证据核对，未单独复跑该资产", "区分演示和真实凭证，正式规则需校方批准。", "复验模板、标准、拟签发单位、作品、模拟签核及撤销核验", "校内模拟，签发规则和主体待学校批准", "", "evidence/r6-integration.md", "学生、获授权的认定人员", "/zhiban/attainment"], ["G7", "先前学习成果认定支持", "R6", "成长与成果", "集成证据", "路径与证据核对，未单独复跑该资产", "仅提供材料、建议和审批记录，不自动认定学分。", "合成证明摘要、个人送审、教师意见、独立审批、越权与退选拒绝", "正式材料核验、审批职位与学分转换待学校批准", "", "evidence/r6-integration.md", "学生、获授权的认定人员", "/zhiban/attainment"], ["G8", "终身学习成果积累", "R6", "成长与成果", "集成证据", "路径与证据核对，未单独复跑该资产", "按本学号积累并由本人选择导出，不按姓名或手机号合并。", "本人多课排序导出与重新核对，拒绝他人、失效版本和篡改，保留结课班授权检查", "限定同一学号。跨身份汇集未授权，导出说明不具备签名鉴真效力", "", "evidence/r6-integration.md", "学生、获授权的认定人员", "/zhiban | /zhiban/attainment | /zhiban/learning-profile"], ["T1", "跨课程教学待办", "R2", "评分与反馈", "集成证据", "隔离：角色入口或列表抽查，不覆盖全部操作", "跨班待办呈现最久待批、首次求助和待复核，点击回到原件。", "逐份批改返回时按原页重新获取游标，保留授权内班级筛选，失去范围后清空旧列表。", "每次返回重新读取，已完成作品从队列移除。原宿主去重见 R1。", "", "evidence/r2-teaching.md", "责任教师、辅导教师", "/zhiban/global-support | /zhiban/grading | /zhiban/analytics"], ["T2", "跨课程学生学情汇总", "R2", "支持与干预", "集成证据", "代码或历史证据重点复核，见报告及原始边界", "分班按需加载，最小授权下只看已发布结果，转班复查。", "行政班和本人选课逐条核权，按生跨课汇总必修进度、提交状态、已公布成绩及授权内支持状态。", "身份、岗位、班级、班员和选课须同时有效。未部署，正式范围待校方逐项批准。", "", "evidence/r2-teaching.md", "责任教师、辅导教师、班主任（范围待审）", "/zhiban/analytics"], ["T3", "班主任学习支持工作台", "R2", "支持与干预", "集成证据", "代码或历史证据重点复核，见报告及原始边界", "先做权限自检和按人去重预览，未授权不得显示学生记录。", "工作台提供班级预警、个人明细、批量站内提醒、联系及跟进标记、恢复建议、学生回执与受限 AI 策略选择。", "仅结构化联系，不传私人内容。模型分支为合同测试，未验证真实模型或支持成效。", "", "evidence/r2-teaching.md", "责任教师、辅导教师、班主任（范围待审）", "/zhiban/management | /zhiban/analytics"], ["T4", "精准跟进名单", "R2", "支持与干预", "集成证据", "路径与证据核对，未单独复跑该资产", "展示最新事实与最近动作，同一问题只指定一位牵头人。", "从跨班待办进入本班，逐项列示截止、尝试、提交、最近处理和数据核对时间。", "按真实待办显示，不生成心理标签。", "", "evidence/r2-teaching.md", "责任教师、辅导教师", "/zhiban/analytics | /zhiban/risk"], ["T5", "批量提醒与人工审核", "R2", "支持与干预", "集成证据", "路径与证据核对，未单独复跑该资产", "批次预览跳过已完成和已退选对象，失败只重试可安全重试项。", "本页选择进行中记录，预览时按人去重，人工确认后逐项重验，批次和记录组成命令键，不确定结果原键重试。", "仅站内逾期未交，每案至多一条未确认提醒。不自动新建案件。", "", "evidence/r2-teaching.md", "责任教师、辅导教师", "/zhiban/reminders"], ["T6", "AI 辅助教学反馈", "R2", "评分与反馈", "本地证据", "路径与证据核对，未单独复跑该资产", "先给教师可编辑的共性反馈，再逐份补个人证据，禁止自动发布。", "简答反馈可只追加到已有评语再编辑，不带入建议分数，不自动调用保存。", "本轮为手机组件夹具，实际模型和正式发布权限沿用 F43。", "", "evidence/r2-teaching.md", "责任教师、辅导教师", "/zhiban/grading | /zhiban/auto-grading"], ["T7", "跨班资源复用", "R2", "课程与资源", "集成证据", "代码或历史证据重点复核，见报告及原始边界", "关班前核对模板依赖，跨教师继承必须另行授权。", "复用固定资源、章节和跨学期目录到独立草稿，验证去重、事务回退、撤权、修改后发布、源成绩保护。", "不包含机构市场、独立量规、题库、PBL 与实验运行态克隆。", "", "evidence/r2-teaching.md", "责任教师、辅导教师", "/zhiban/content | /zhiban/native-workbench | /zhiban/native-archive | /zhiban"], ["T8", "教学质量分析", "R2", "诊断与复习", "集成证据", "路径与证据核对，未单独复跑该资产", "按同目标、同口径比较补讲前后作品，报告有效样本量。", "按目标给出缺测人数、配对分母、重复练习与评分变化等替代解释，并提供同量工时对照。", "不排名，不由对照推断效果。", "", "evidence/r2-teaching.md", "责任教师、辅导教师", "/zhiban/analytics | /zhiban/research"], ["T9", "教师工作负担评估", "R2", "诊断与复习", "集成证据", "路径与证据核对，未单独复跑该资产", "用自愿同任务耗时对照衡量教师减负，避免个人绩效追踪。", "同件数前后批次自愿填报，汇总两组中位分钟数和额外联系总次数，可移除样本。", "仅当前页内存，不留个人轨迹，刷新清空。", "", "evidence/r2-teaching.md", "责任教师、辅导教师、班主任（范围待审）", "/zhiban/grading | /zhiban/analytics"], ["N1", "新生学习适应助手", "R1", "学习计划与续学", "集成证据", "路径与证据核对，未单独复跑该资产", "首次只带学员完成找任务、保存和看回执三个动作。", "本人可跳过和重入四步指引，跳到真实任务、草稿、回执和反馈", "指引进度只存本浏览器的身份作用域和步骤号", "", "evidence/r1-continuity.md", "学生", "/zhiban"], ["N2", "学位英语学习支持", "R6", "诊断与复习", "集成证据", "路径与证据核对，未单独复跑该资产", "保留通用英语练习，学位考试范围与评分待学校正式材料。", "六组通用英语练习、写作和翻译入口，逐题纠错、迁移及延迟练习", "合成题。正式学位英语范围、题型、时间及评分标准待校方确认", "", "evidence/r6-integration.md", "学生", "/zhiban | /zhiban/tutor | /zhiban/remediation"], ["N3", "课程智能知识库", "R3", "课程与资源", "集成证据", "代码或历史证据重点复核，见报告及原始边界", "优先引用当前公开材料和教师审定答疑，资料换版进入复核。", "复核审定优先、私稿隔离、来源更换待审和撤回答疑。", "仅覆盖授权可解析材料，未新增语义检索。", "课件结构化检索、导出与运行统计有版本差异，参看版本核对。", "evidence/r3-tutoring.md", "师生", "/zhiban/content | /zhiban/tutor | /zhiban/course-administration"], ["N4", "学习笔记与收藏", "R6", "成长与成果", "集成证据", "路径与证据核对，未单独复跑该资产", "笔记关联章节与版本，授权失效后停止原文读取。", "复核私人笔记和版本锚点，本人可单独下载有效笔记，移除、换版、他人访问及作品导出均有隔离", "仅保存本人记录与定位，不复制原资源或私人对话", "", "evidence/r6-integration.md", "学生", "/zhiban"], ["N5", "AI 微课与异步补学", "R6", "课程与资源", "集成证据", "路径与证据核对，未单独复跑该资产", "每个补学单元配简明材料、一项练习和反馈入口，不折算出勤。", "新增授权讲义分段预览与字幕复核，修改需重审。手机播放无声字幕，媒体不可用仍可读文字、回原活动、反馈重交", "浏览器即时渲染，无配音或独立视频文件，不继承源班播放许可。无出勤或正式考核替代", "", "evidence/r6-integration.md", "学生", "/zhiban/native-classroom | /zhiban/content | /zhiban"], ["N6", "同伴经验分享与互助", "R4", "项目与协作", "集成证据", "路径与证据核对，未单独复跑该资产", "优先有授权的脱敏经验，允许撤回，不公开小组私人内容。", "新增组内脱敏案例、适用条件比较、互评、教师精选及撤回。撤回后关联回复和精选停止展示。", "按固定名单授权，保留审计事件。脱敏由分享者确认。", "", "evidence/r4-cooperation.md", "师生", "/zhiban | /zhiban/pbl"], ["N7", "平台首次使用与反馈", "R1", "学习计划与续学", "集成证据", "路径与证据核对，未单独复跑该资产", "操作障碍可独立报告，区分技术故障与学习困难。", "自愿选择操作障碍，按班教师回应，学生回访、关闭、撤回或重开", "固定选项，不收集自由文本及私聊，不接入研究", "", "evidence/r1-continuity.md", "师生", "/zhiban | /zhiban/analytics"]];
+const $=s=>document.querySelector(s),get=(tag,t)=>{const e=document.createElement(tag);e.textContent=t;return e};
+const q=$('#query'),g=$('#group'),s=$('#state');
+for(const [el,k] of [[g,3],[s,4]])for(const name of new Set(rows.map(r=>r[k])))el.add(new Option(name,name));
+for(const b of document.querySelectorAll('nav button'))b.onclick=()=>{for(const p of document.querySelectorAll('.pane'))p.hidden=p.id!==b.dataset.pane;for(const btn of document.querySelectorAll('nav button'))btn.setAttribute('aria-pressed',String(btn===b));};
+function filter(){
+ const kw=q.value.trim().toLowerCase().split(/\s+/),out=$('#data');out.replaceChildren();
+ for(const r of rows){
+ const [id,title,stage,group,state,observed,advice,scope,boundary,update,proof,role,path]=r;
+ if(g.value&&group!==g.value||s.value&&state!==s.value||!kw.every(k=>r.join(' ').toLowerCase().includes(k)))continue;
+ const e=get('details',''),label=get('summary',''),n=get('span',id),heading=get('span',''),tag=get('span',state),msg=get('span',advice);
+ n.className='id';tag.className='status';tag.dataset.kind=state;msg.className='advice';heading.append(get('b',title),get('small',stage+' · '+group));
+ label.append(n,heading,tag,msg);const dl=get('dl','');
+ for(const [key,val] of [['本次核查',observed],['使用者',role],['原验收范围',scope],['原边界',boundary],['后续增量',update],['入口',path]])if(val)dl.append(get('dt',key),get('dd',val));
+ if(proof.startsWith('evidence/')){const a=get('a','查看原始验收记录'),link=get('dd','');a.href='../../'+proof;link.append(a);dl.append(get('dt','记录'),link)}
+ e.append(label,dl);out.append(e);
+ }
+ $('#qty').textContent='当前 '+out.childElementCount+' 项，共 '+rows.length+' 项';$('#none').hidden=!!out.childElementCount;
+}
+q.oninput=g.onchange=s.onchange=filter;$('.clear').onclick=()=>{q.value=g.value=s.value='';filter();q.focus()};filter();
+</script></body></html>

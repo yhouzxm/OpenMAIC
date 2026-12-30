@@ -57,6 +57,15 @@
   let pending = false;
   const channel =
     typeof BroadcastChannel === 'function' ? new BroadcastChannel('zhiban-session') : null;
+  function resetSupportSession() {
+    document.querySelectorAll('dialog.zb-support[open]').forEach((dialog) => dialog.close());
+    try {
+      for (const key of Object.keys(sessionStorage))
+        if (key.startsWith('zb-hub-support:')) sessionStorage.removeItem(key);
+    } catch {
+      // Browser storage is optional.
+    }
+  }
   class ApiError extends Error {
     constructor(status) {
       super('Identity request failed');
@@ -192,6 +201,7 @@
     return response.ok && (await response.json()).platformAdmin === true;
   }
   function login(notice) {
+    resetSupportSession();
     document.querySelector('.initial-password-reminder')?.remove();
     document.querySelector('.initial-password-dialog')?.remove();
     document
@@ -220,7 +230,7 @@
     const illustration = node('div', undefined, 'zb-login-art');
     illustration.setAttribute('aria-hidden', 'true');
     if (window.zhibanDesign) {
-      illustration.append(window.zhibanDesign.landscape());
+      illustration.classList.add('zb-jiangnan');
       emblem.append(window.zhibanDesign.mark(), node('span', '智伴·创学'));
     }
     illustration.prepend(emblem);
@@ -539,6 +549,10 @@
     );
     header.append(title);
     const top = document.querySelector('.topbar');
+    // admin-shell moves this control outside root. Retire its old shell binding on remount.
+    top.querySelectorAll('.nav-toggle[aria-controls="workspace-navigation"]').forEach((control) => {
+      control.remove();
+    });
     top.querySelector('.topbar-actions')?.remove();
     const topActions = node('div', undefined, 'topbar-actions');
     window.zhibanMemberPresentation?.bindSpaces?.(topActions, spaces);
@@ -679,6 +693,10 @@
           const profile = await response.json();
           if (role !== 'ADMIN' || profileName.textContent === '个人资料')
             profileName.textContent = profile.displayName || profile.formalName || '个人资料';
+          if (role === 'STUDENT' && profileName.textContent !== '个人资料') {
+            const personal = shell.querySelector('.desk-person');
+            if (personal) personal.textContent = profileName.textContent + '，';
+          }
           if (profile.avatar?.png) {
             const image = node('img');
             image.src = `data:image/png;base64,${profile.avatar.png}`;
@@ -774,6 +792,7 @@
           );
         nav.append(item);
       });
+      window.zhibanDesign?.taskNavigation?.(nav, role);
       if (role === 'STUDENT') {
         const a = node('a', '校内证书与学分', 'role-nav-item');
         a.href = '/zhiban/attainment?tenant=' + current.tenantId + '&mode=STUDENT';
@@ -785,7 +804,9 @@
   async function refresh(preserve = false) {
     const preserveLearning =
       preserve === true &&
-      !!root.querySelector('.learning-section[open], .management-root, .course-workspace');
+      !!root.querySelector(
+        '.learning-section[open], .management-root, .course-workspace, .hub-support[open]',
+      );
     const version = ++generation;
     if (!preserveLearning) root.replaceChildren(node('div', '正在加载你的工作台…', 'loading'));
     try {
@@ -877,11 +898,21 @@
             )
           : access.mode === 'ADMIN';
       }
-      if (version === generation && !unchanged) workspace(identity, spaces);
+      if (version !== generation) return;
+      if (!unchanged) {
+        if (renderedContext && contextKey(identity, spaces) !== renderedContext)
+          resetSupportSession();
+        workspace(identity, spaces);
+      } else {
+        // Re-read the authorized inbox and catalog without tearing down active controls.
+        for (const panel of root.querySelectorAll('.hub-support[open]'))
+          panel.dispatchEvent(new Event('workspace-recheck'));
+      }
     } catch (error) {
       if (version !== generation) return;
       if (error instanceof ApiError && error.status === 401) login();
       else {
+        document.querySelectorAll('dialog.zb-support[open]').forEach((dialog) => dialog.close());
         root.replaceChildren(
           node(
             'section',
@@ -895,8 +926,13 @@
   }
   if (channel)
     channel.onmessage = () => {
+      resetSupportSession();
       void refresh();
     };
+  // pagehide disposes the workspace even when the browser caches the document.
+  window.addEventListener('pageshow', (event) => {
+    if (event.persisted) void refresh();
+  });
   window.addEventListener('popstate', () => {
     void refresh();
   });

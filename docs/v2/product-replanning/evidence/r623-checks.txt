@@ -1,0 +1,66 @@
+2026-12-23 | Isolated | R6.1 GLM-5.3 / PG18 (provider configuration messages omitted)
+PASS denied teacher scope / stale pin
+true glm-5.3
+AI 1 1 5075
+0
+PASS teacher review, publication, independent copy, cleared pin recorded output
+  [ 'COACH', 'AI', 'glm-5.3', 1, false, 2645, undefined ],
+  [ 'REVIEW', 'AI', 'glm-5.3', 1, true, 1683, undefined ]
+PASS PG18 mobile 375 → desktop 1440, claim, simulation, save, resume, revision invalidation, confirmation and submit
+browser errors []
+0
+[class2] last line = exit code
+
+ RUN  v4.1.8 /home/zxm/openmaic/zhiban
+
+
+ Test Files  11 passed (11)
+      Tests  134 passed (134)
+   Start at  07:29:29
+   Duration  16.26s (transform 10.78s, setup 1.07s, import 15.01s, tests 5.39s, environment 1.69s)
+
+0
+[r2-advising-browser] last line = exit code
+PASS synthetic mobile component: cancel, same name, mixed batch result, clear on scope loss
+0
+[r2-advising-pg16] last line = exit code
+PASS PG16 current published total, concurrent revocation, scoped grant, no runtime grant write, tenant, expiry, head, transfer, withdrawal, re-enrollment, role and scope revocation
+0
+[r2-feedback-browser] last line = exit code
+PASS UI fixture: feedback appends, editable, unchanged mark, zero writes
+0
+[r2-return-browser] last line = exit code
+PASS teacher UI fixture: exact course filter, second page restored via fresh cursors, no names cached, empty after loss of scope
+0
+[r3-activity-browser] last line = exit code
+PASS four activity hint modes, close and no automatic handoff 390
+PASS four activity hint modes, close and no automatic handoff 1440
+0
+[r5-trend-pg16] last line = exit code
+PASS PG16 trend SQL only: one late group work, distinct request, deadline equality, pinned version, null deadline, window, offering and tenant
+0
+[r62vit] last line = exit code
+
+ RUN  v4.1.8 /home/zxm/openmaic/zhiban
+
+
+ Test Files  16 passed (16)
+      Tests  80 passed (80)
+   Start at  07:32:08
+   Duration  7.44s (transform 2.44s, setup 1.88s, import 4.69s, tests 1.71s, environment 4ms)
+
+0
+[r62lint] last line = exit code
+0
+[journey] last line = exit code
+PASS 375 teacher template gate
+PASS 375 advisor
+PASS 375 student
+PASS 375 withdraw and return
+PASS 1440 teacher template gate
+PASS 1440 advisor
+PASS 1440 student
+PASS 1440 withdraw and return
+0
+Counter({'R2': 36, 'R1': 27, 'R4': 22, 'R3': 18, 'R5': 17, 'R6': 15, 'R7': 1}) Counter({'限定范围冻结': 130, '不冻结': 5, '仅登记兼容入口': 1})
+f634446cbd1adb1992e9a394e08f20874f84b48a202059faf45ed5eebc687370

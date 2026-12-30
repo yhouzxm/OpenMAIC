@@ -176,7 +176,13 @@
           el('h2', row.course_name),
           el('p', `${row.name} · ${row.term_name} · ${row.status === 'OPEN' ? '开放' : '关闭'}`),
           link(
-            kind === 'profile' ? '进入课程学习画像' : '进入课程学习支持',
+            role === 'teacher'
+              ? kind === 'profile'
+                ? '查看学习分析'
+                : '查看风险预警'
+              : kind === 'profile'
+                ? '进入课程学习画像'
+                : '进入课程学习支持',
             `/zhiban/${role}/courses/${row.course_id}/${kind === 'profile' ? (role === 'teacher' ? 'profiles' : 'analysis') : role === 'teacher' ? 'risks' : 'support'}?space=${tenant}&offering=${row.id}${course ? '&hubCourse=' + course : ''}`,
           ),
         );

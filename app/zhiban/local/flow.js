@@ -77,19 +77,28 @@
   error.setAttribute('role', 'alert');
   notice.setAttribute('role', 'status');
   notice.setAttribute('aria-atomic', 'true');
-  root.append(
-    el(window.zhibanCoursePage ? 'h2' : 'h1', '教案、课堂环节与实验'),
-    el(
-      'p',
-      '课堂按固定发布教案逐环节派发。实验可选本人手填或固定模型服务端计算模拟，来源分别标记；正式结果仍由教师评分发布。',
-      'flow-note',
-    ),
-    notice,
-    error,
-  );
+  root.append(el(window.zhibanCoursePage ? 'h2' : 'h1', '教案与实验'), notice, error);
   const toolbar = el('div', undefined, 'flow-toolbar flow-selection'),
     body = el('section'),
     history = el('section', undefined, 'flow-panel');
+  const showPlan = (reports = false) => {
+    if (!teacher) return;
+    toolbar.hidden = body.hidden = reports;
+    history.hidden = !reports;
+    for (const [i, b] of [...views.children].entries())
+      b.setAttribute('aria-pressed', String(reports === (i === 1)));
+  };
+  const views = el('div', undefined, 'practice-tabs');
+  if (teacher) {
+    for (const [index, title] of ['课堂教案', '实验报告'].entries()) {
+      const tab = el('button', title);
+      tab.type = 'button';
+      tab.onclick = () => showPlan(index === 1);
+      views.append(tab);
+    }
+    root.append(views);
+    showPlan(location.hash === '#reports');
+  }
   root.append(toolbar, body, history);
   const classroomSelect = select('选择课堂', [['', '选择课堂']]);
   toolbar.append(
@@ -231,6 +240,7 @@
       selected = hash?.[1] ?? '';
     }
     classroomSelect.value = selected;
+    if (teacher) classroomSelect.parentElement.hidden = !classrooms.length;
     const hash = /^#notebook-([0-9a-f-]{36})$/.exec(location.hash);
     if (hash) await openNotebook(hash[1]);
     else await loadPlan();
@@ -238,7 +248,9 @@
   }
   async function loadPlan() {
     if (!selected) {
-      body.replaceChildren(el('p', '选择课堂查看已发布教案；实验历史仍可在下方查看。'));
+      body.replaceChildren(
+        el('p', classrooms.length ? '选择课堂查看教案。' : '暂无课堂。', 'practice-empty'),
+      );
       return;
     }
     const ticket = ++viewEpoch;
@@ -394,6 +406,14 @@
         drawLab();
       };
       drawLab();
+      const pairField = label('配对互动', interactive),
+        ruleField = label('先修条件', requireKind),
+        percentField = label('先修成绩百分比', percent);
+      const syncPrior = () => {
+        ruleField.hidden = !requirePrior.value;
+        percentField.hidden = !requirePrior.value || requireKind.value !== 'GRADE_AT_LEAST';
+      };
+      requirePrior.onchange = requireKind.onchange = syncPrior;
       const refill = () => {
         const lecture = kinds.value === 'LECTURE';
         target.replaceChildren(
@@ -407,7 +427,7 @@
             .filter((c) => c.kind === 'LECTURE' && c.interactive)
             .map((c) => new Option(c.title, c.target)),
         );
-        interactive.hidden = !['JOINT', 'LAB'].includes(kinds.value);
+        pairField.hidden = !['JOINT', 'LAB'].includes(kinds.value);
         labBox.hidden = kinds.value !== 'LAB';
       };
       kinds.onchange = refill;
@@ -432,6 +452,7 @@
           new Option('不设先修', ''),
           ...draft.filter((s) => s.kind !== 'LECTURE').map((s) => new Option(s.title, s.id)),
         );
+        syncPrior();
         draft.forEach((s, i) => {
           const card = el('article', undefined, 'flow-step');
           card.append(
@@ -459,6 +480,7 @@
               requirePrior.value = s.requires[0]?.stepId ?? '';
               requireKind.value = s.requires[0]?.kind ?? 'SUBMITTED';
               percent.value = String(s.requires[0]?.percent ?? 60);
+              syncPrior();
               if (s.lab) {
                 execution = s.lab.execution ? structuredClone(s.lab.execution) : null;
                 labMode.value = execution?.model ?? 'MANUAL';
@@ -508,11 +530,11 @@
       form.append(
         label('环节类型', kinds),
         label('从已发布目录选择目标', target),
-        label('配对互动（联合环节必选）', interactive),
+        pairField,
         label('环节标题', title),
         label('先修环节', requirePrior),
-        label('先修条件', requireKind),
-        label('先修成绩百分比', percent),
+        ruleField,
+        percentField,
         labBox,
         button('加入或更新环节', async () => {
           const [targetId, version] = target.value.split(':');
@@ -728,6 +750,7 @@
     const ticket = ++viewEpoch;
     const data = await api(base + '?notebook=' + id);
     if (ticket !== viewEpoch || dead) return;
+    showPlan();
     notebook = data;
     labDraft = {
       parameters: structuredClone(data.notebook.parameters),
@@ -1076,7 +1099,7 @@
           await loadHistory();
         }),
       );
-    history.append(controls);
+    if (controls.childElementCount) history.append(controls);
   }
   window.addEventListener('hashchange', () => {
     const n = /^#notebook-([0-9a-f-]{36})$/.exec(location.hash);

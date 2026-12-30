@@ -12,14 +12,21 @@
   function mark() {
     const logo = art('0 0 40 40', 'zb-mark');
     logo.append(
-      svg('path', { d: 'M2 10Q12 10 18 17V36Q12 30 2 30Z', fill: '#11635f' }),
-      svg('path', { d: 'M21 17Q29 9 38 10V30Q28 30 21 36Z', fill: '#13867e' }),
-      svg('path', { d: 'M21 23Q29 15 38 15V19Q28 20 21 27Z', fill: '#77c3ad' }),
-      svg('circle', { cx: 19.5, cy: 8, r: 5, fill: '#d89036' }),
+      svg('circle', { cx: 20, cy: 8, r: 5, fill: '#eb9e39' }),
+      svg('path', {
+        d: 'M2 12Q12 12 18.5 20V36Q12 29 2 28ZM38 12Q28 12 21.5 20V36Q28 29 38 28Z',
+        fill: '#09685c',
+      }),
+      svg('path', {
+        d: 'M6 20q7 1 12 7m16-7q-7 1-12 7',
+        fill: 'none',
+        stroke: 'white',
+        'stroke-width': 1.5,
+      }),
     );
     return logo;
   }
-  // Local vector artwork keeps the same visual language on the sign-in and course covers.
+  // Small course covers retain the existing illustration.
   function landscape() {
     const scene = art('0 0 640 460', 'zb-landscape');
     scene.setAttribute('preserveAspectRatio', 'xMidYMax slice');
@@ -98,7 +105,8 @@
     if (!screen || type === 'login') {
       body.removeAttribute('data-studio');
       top.querySelector('.zb-tools')?.remove();
-      top.querySelector('.zb-mark')?.remove();
+      const brand = top.querySelector('.brand');
+      if (brand && type !== 'login' && !brand.querySelector('.zb-mark')) brand.prepend(mark());
       top.querySelectorAll('.zb-line').forEach((n) => n.remove());
       return;
     }
@@ -150,7 +158,14 @@
           : teacher
             ? '教学工作区'
             : '学习空间';
-    if (tools.lastChild.textContent !== label) tools.lastChild.textContent = label;
+    const current = nav.querySelector('a[aria-current="page"]')?.textContent.trim();
+    const trail =
+      teacher && screen === 'catalog'
+        ? '全部任教班级'
+        : current && current !== label
+          ? label + '　›　' + current
+          : label;
+    if (tools.lastChild.textContent !== trail) tools.lastChild.textContent = trail;
     const account = top.querySelector('.header-account');
     if (account && !account.querySelector('svg')) account.prepend(icon('account', 'zb-line'));
     for (const exit of top.querySelectorAll('.topbar-actions > button,.header-exit'))
@@ -164,5 +179,51 @@
     for (const cell of row.cells)
       cell.dataset.label = heading.cells[cell.cellIndex]?.textContent || '';
   }
-  window.zhibanDesign = { mark, landscape, decorate, labelRow };
+  // Links only select a view. The workspace still determines membership and loads its own rows.
+  function taskNavigation(nav, role) {
+    const course = nav.querySelector('a.role-nav-item');
+    if (!course || !['TEACHER', 'STUDENT'].includes(role)) return;
+    const teacher = role === 'TEACHER';
+    const onHome = course.hasAttribute('aria-current');
+    const start = new URL(course.href);
+    const view = new URLSearchParams(location.search).get('view');
+    const link = (label, scope) => {
+      const a = document.createElement('a');
+      a.className = 'role-nav-item';
+      a.textContent = label;
+      const url = new URL(start);
+      if (scope) url.searchParams.set('view', scope);
+      a.href = url.href;
+      return a;
+    };
+    const home = link(teacher ? '教学工作台' : '学习首页');
+    course.href = link('', 'courses').href;
+    course.before(home);
+    const shortcuts = teacher
+      ? [link('待批作业', 'reviews'), link('学生求助', 'support')]
+      : [link('学习计划', 'week'), link('教师反馈', 'feedback')];
+    course.after(...shortcuts);
+    if (teacher) {
+      const extra = [...nav.querySelectorAll('a.role-nav-item')].filter(
+        (a) => a !== home && a !== course && !shortcuts.includes(a),
+      );
+      if (extra.length) {
+        const tools = document.createElement('details');
+        tools.className = 'teacher-shortcuts';
+        const caption = document.createElement('summary');
+        caption.textContent = '跨班工具';
+        tools.append(caption, ...extra);
+        tools.open = extra.some((a) => a.hasAttribute('aria-current'));
+        nav.querySelectorAll('.zb-nav-group').forEach((n) => n.remove());
+        nav.append(tools);
+      }
+    }
+    if (!onHome) return;
+    course.removeAttribute('aria-current');
+    const current = [course, ...shortcuts].find(
+      (a) => new URL(a.href).searchParams.get('view') === view,
+    );
+    (current || home).setAttribute('aria-current', 'page');
+  }
+  window.zhibanDesign = { mark, landscape, decorate, labelRow, taskNavigation };
 })();

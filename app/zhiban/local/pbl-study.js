@@ -1,6 +1,8 @@
 (() => {
   window.zhibanPblStudy = async ({
     parent,
+    moments,
+    stagesNow,
     group,
     api,
     send,
@@ -238,6 +240,7 @@
         valid();
         const approved = check(plan, '已按获批方案核对研究范围、工具和授权条件');
         approved.required = true;
+        const includeMoments = check(plan, '获批方案允许学员另行逐条捐赠即时自评（默认关闭）');
         const questions = el('div'),
           items = [];
         form.append(questions);
@@ -288,6 +291,7 @@
         form.append(plus);
         save(form, '创建研究轮次', () => ({
           type: 'CREATE_STUDY',
+          ...(includeMoments.checked ? { moments: true } : {}),
           plan: {
             version: version.value,
             dimensions: dimensions.filter(([, n]) => n.checked).map(([k]) => k),
@@ -321,6 +325,96 @@
         el('p', s.invitation, 'pbl-note'),
         el('p', s.instrument, 'pbl-note'),
       );
+      if (s.moments)
+        host.append(
+          el(
+            'p',
+            '即时自评需在参与研究后逐条自愿分享。只按环节汇总把握、心情和难度，退出后排除。不分享也能继续学习和参加其他环节。',
+          ),
+        );
+      if (teacher && data.scaleCheck) {
+        const check = el('details');
+        check.append(
+          el('summary', '问卷质量核查 · 仅限本轮自愿参与数据'),
+          el(
+            'p',
+            s.instrument +
+              ' · ' +
+              s.items.length +
+              ' 题 · 反向计分 ' +
+              s.items.filter((i) => i.reverse).length +
+              ' 题',
+          ),
+          el(
+            'p',
+            '各阶段每人取最后一份完整回答，退出后排除。少于 5 人不展示；单题、恒定题项或总分无变异时不计算内部一致性。',
+          ),
+        );
+        for (const [wave, title] of [
+          ['pre', '前测'],
+          ['post', '后测'],
+        ]) {
+          const r = data.scaleCheck[wave];
+          check.append(
+            el(
+              'p',
+              title +
+                ' · ' +
+                (r
+                  ? r.n +
+                    ' 份完整问卷 · 恒定题项 ' +
+                    r.constant +
+                    ' · Cronbach α ' +
+                    (r.alpha ?? '不可估计')
+                  : '未达到展示条件'),
+            ),
+          );
+        }
+        check.append(
+          el(
+            'p',
+            '仅作探索性核对。解释前请确认量表适用于本群体且题项测量同一构念。内部一致性不能证明量表效度或教学成效，不包含普通课程 EMA。',
+          ),
+        );
+        host.append(check);
+      }
+      if (teacher && data.moments) {
+        host.append(
+          el('h4', '即时自评 · 分阶段描述'),
+          el(
+            'p',
+            '每人每阶段取最后一份分享，至少 5 人才显示均值。不同阶段人员可能不同，不作干预因果判断。',
+          ),
+        );
+        for (const r of data.moments)
+          host.append(
+            el(
+              'p',
+              stagesNow[r.stage] +
+                ' · ' +
+                (r.n
+                  ? r.n +
+                    ' / ' +
+                    data.participants +
+                    ' 名在组参与者 · 把握 ' +
+                    r.confidence +
+                    ' · 心情 ' +
+                    r.mood +
+                    ' · 难度 ' +
+                    r.difficulty
+                  : '未达到展示条件'),
+            ),
+          );
+        const pair = data.pairedMoments;
+        host.append(
+          el(
+            'p',
+            pair
+              ? `同人配对 ${pair.n} 份 · 反馈阶段末次减开始阶段首次，平均变化为把握 ${pair.confidence}、心情 ${pair.mood}、难度 ${pair.difficulty}。仅描述自愿分享样本。`
+              : '开始与反馈阶段同人配对未达到展示条件。',
+          ),
+        );
+      }
       if (s.plan) {
         const p = s.plan;
         host.append(
@@ -588,6 +682,49 @@
           el('p', '本轮研究编号：' + p.code, 'pbl-note'),
           el('p', '原研究安排 ' + armNames[p.assignedArm], 'pbl-note'),
         );
+        if (p.canAnswer && p.canShare && s.moments && s.phase === 'ACTIVE') {
+          const candidates =
+            moments?.rows.filter(
+              (r) => r.ratings && r.at >= Number(p.activeAt) && !p.shared.includes(r.id),
+            ) ?? [];
+          if (candidates.length) {
+            const picker = select(
+              host,
+              '自愿分享单次自评',
+              candidates.map((r) => [
+                r.id,
+                new Date(r.at).toLocaleString() +
+                  ' · ' +
+                  stagesNow[r.stage] +
+                  ' · 把握 ' +
+                  r.ratings.confidence +
+                  ' / 心情 ' +
+                  r.ratings.mood +
+                  ' / 难度 ' +
+                  r.ratings.difficulty,
+              ]),
+              candidates[0].id,
+            );
+            act(
+              '仅分享所选自评',
+              async () => {
+                if (!confirm('确认将本条自评用于本轮研究汇总？可退出研究，不影响教学。')) return;
+                await send({
+                  type: 'STUDY_MOMENT',
+                  confirmed: true,
+                  id: group,
+                  study: s.id,
+                  sample: picker.value,
+                  revision: p.revision,
+                });
+                await reload();
+              },
+              host,
+            );
+          }
+          if (p.shared.length)
+            host.append(el('p', '已自愿分享 ' + p.shared.length + ' 条即时自评。'));
+        }
         if (p.canAnswer && ['PRE', 'POST'].includes(s.phase)) {
           const form = el('form');
           host.append(form);

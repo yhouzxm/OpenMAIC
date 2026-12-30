@@ -1,0 +1,36 @@
+R7.2 · 2026-12-27 · Synthetic only
+Vitest (exit 0)
+
+ RUN  v4.1.8 /home/zxm/openmaic/zhiban
+
+
+ Test Files  4 passed (4)
+      Tests  20 passed (20)
+   Start at  20:52:18
+   Duration  2.74s (transform 3.21s, setup 1.03s, import 4.04s, tests 130ms, environment 2ms)
+
+PG16 decisions (exit 0)
+PASS PG16 decisions: days, same-day repeat, missing impact, roles, revocation, withdrawal, rejoin, wrong class, version and privacy
+PG16 PBL consent and aggregation (exit 0)
+PASS teacher review, publication, independent copy, cleared pin manual
+PASS mobile sample, skip, authorization, teacher heat, explicit donation, rejection, withdrawal and small cell suppression 16
+PASS edit/submit linkage, feedback, repeated difficulty, replay and duplicate guards 16
+PASS study-only consent and reverse scoring, pre/post, closed teacher only, withdrawal suppression
+PASS study aggregate only at close, 5 donors -> withdraw -> 4 suppressed, no individual EMA data in rows
+PASS revoked student and revoked owner blocked; no grade or access rule changed
+PASS PG16 mobile 375 → desktop 1440, claim, simulation, save, resume, revision invalidation, confirmation and submit
+browser errors []
+PG18 --side-by-side --activity-support (exit 0)
+PASS private coursework EMA: mobile save, desktop reload, quiz skip, duplicate and conflicting decisions
+PASS ordinary heat mobile and teacher, isolated ratings, authorized follow-up and editable suggestion
+PASS R7.2 teacher matrix -> mobile and desktop trajectory -> reply -> adopted -> revision v2 -> human review and strategy evidence; unauthorized reads denied
+PASS private preview -> authorized inbox -> reply -> receipt -> adoption -> return to original -> immutable revision -> explicit resolution -> reviewed closure
+PASS direct quiz without tutor; blocked tutor network with working human fallback
+PASS reading and live interactive player EMA, iframe state preserved
+PASS mobile interactive heat and chapter reopen; classroom quiz skip race isolated from prior dispatch and attendance
+PASS classroom entry and stage change, source-filtered heat, staff privacy and ended task denial
+PASS authorized cross-class text template preview, draft isolation, rule reset, independent publication and stale source refusal
+PASS duplicate send and reply CAS, follow-up round, cross-class refusal, republication, withdrawal/rejoin and teacher revocation
+SKIP real model: missing ZHIBAN_STUDY_MODEL_CONFIG
+PASS private activity support and review
+Scoped ESLint (exit 0) and scoped TypeScript --noEmit (exit 0), including final chart-label and browser assertion changes.

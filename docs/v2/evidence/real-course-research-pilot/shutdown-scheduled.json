@@ -1,0 +1,8 @@
+{
+  "servicesStoppedNormally": true,
+  "postgresCleanShutdown": true,
+  "poweroffPending": true,
+  "poweroffTimer": "zhiban-real-pilot-poweroff.timer",
+  "delaySeconds": 45,
+  "finalBackupManifestSha256": "835d7c6c37abbc19df59b4cedd158752634f6623472c7a283bd072d222bf8af5"
+}

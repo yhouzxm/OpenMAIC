@@ -1,0 +1,82 @@
+{
+  "status": "UPGRADED_TEACHER_AND_STUDENT_ACCEPTED",
+  "origin": "http://192.168.0.103:3489",
+  "release": "/home/zxm/.local/state/zhiban-teacher-delivery.8hymrxaz/release",
+  "rollbackRelease": "/home/zxm/.local/state/zhiban-student-delivery.pKULvH/release",
+  "privateBackup": "/home/zxm/.local/state/zhiban-teacher-delivery.8hymrxaz/backup",
+  "backupChecks": [
+    {
+      "file": "pg-data.tar.gz",
+      "sha256": "a239aa9813ba849fd3c48ac635bb0544f80109e5ef2dbe39a6309f6076cbb9f1"
+    },
+    {
+      "file": "instance-data.tar.gz",
+      "sha256": "f4c175487ba7958e5f75781e45178089b0c41149277cadd96e7f22f53efa5eef"
+    },
+    {
+      "file": "private-material.tar.gz",
+      "sha256": "fa2dd97d4238b37fc118ed605e6a5afdb43d082dee8a5fbd98a549c6be464ba1"
+    },
+    {
+      "file": "material-index.json",
+      "sha256": "7e5f1806465c83bb1038abe92339ff7dde22fd955b6ac92f34ee21122a2e6132"
+    },
+    {
+      "file": "manifest.json",
+      "sha256": "9f8348efee982674a1c918b33f035699a3d7f44e0e390ef5b302269cc7d70d17"
+    },
+    {
+      "file": "runtime.json",
+      "sha256": "20299b0c90aaa033f6c920115e68057fd02194570822286a8c5f9c50d026af70"
+    },
+    {
+      "file": "RECEIPT.json",
+      "sha256": "bba8c29a52d8e2fbae846631551f79ebfed3d6663880d04d5f2d6bce1fc3e5e4"
+    },
+    {
+      "file": "INSTALLATION.json",
+      "sha256": "775020d1cbbd96610798bcf8c2dc2573992a9a443d6c9080e2e14c9430b9ba88"
+    }
+  ],
+  "assets": [
+    {
+      "file": "workspace.css",
+      "sha256": "93213e75fd9152af43d4a79b9c57eeb481f35f09ca124fb476a36930a56e09f0",
+      "servedMatchesRelease": true
+    },
+    {
+      "file": "workspace.js",
+      "sha256": "5f649e1c2920a6112fafdc2d7275fda0b3db0bc0c74a3e0b9eedc192824e20af",
+      "servedMatchesRelease": true
+    },
+    {
+      "file": "course-page.js",
+      "sha256": "37b11ad12232ca1afb0eb5e80494ce60e7dc96fc5abf212a4306e6c1336059f8",
+      "servedMatchesRelease": true
+    },
+    {
+      "file": "curriculum.js",
+      "sha256": "1c583b240be9d365318672e592546b0dbc9a27d09727808e023ad30cf4351366",
+      "servedMatchesRelease": true
+    },
+    {
+      "file": "grading.js",
+      "sha256": "45637741027dcd5186fbe8bd9361312ac4e0e0c40b2a374a922fc0e5a795a2d3",
+      "servedMatchesRelease": true
+    },
+    {
+      "file": "gradebook.js",
+      "sha256": "8381e2539997c0c2fa1e487106821e484c1502707ef4ab8855c9fa3f1f4f1d67",
+      "servedMatchesRelease": true
+    },
+    {
+      "file": "lesson.js",
+      "sha256": "0aabe35954d1131609d5721b2320eedba90346b5292a2f027b887829db8abcdc",
+      "servedMatchesRelease": true
+    }
+  ],
+  "databaseMigrations": [],
+  "installation": "VERIFIED",
+  "teacherAcceptance": "PASS",
+  "studentAcceptance": "PASS"
+}

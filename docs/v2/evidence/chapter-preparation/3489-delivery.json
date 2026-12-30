@@ -1,0 +1,31 @@
+{
+  "source": "LOCAL_3489",
+  "stage": "/home/zxm/.local/state/zhiban-chapter-delivery.K6slHE",
+  "origin": "http://192.168.0.103:3489",
+  "backup": "PASS_SHA256_STOPPED_PG_AND_PRIVATE_MATERIAL",
+  "profilePin": "9fba7a0ce71bb0751a29d8fc4de38561fe4679ea66f5e336d39ac2379c0e90c6",
+  "sameSchema": "PASS",
+  "assets": [
+    "curriculum.js",
+    "lesson.js",
+    "lesson.css",
+    "content-client.js",
+    "course-page.js",
+    "workspace.css"
+  ],
+  "browser": "PASS_EXISTING_RESPONSIBLE_TEACHER",
+  "roleJourney": "PASS_LIVE_EXISTING_COURSE_TEACHER_AND_STUDENT",
+  "scanner": "LOCAL_SNAPSHOT_REFRESH_VERIFIED",
+  "teacherCourse": "机电一体化系统",
+  "teacherChapter": "输送线传感器信号与交接记录",
+  "teacherChapterContext": "PASS_CHAPTER_TITLE_AND_CURRENT_DIRECTORY_V1",
+  "teacherReturn": "PASS_ORIGINAL_CHAPTER_HASH_AND_NO_OUTLINE_CHANGES",
+  "preview": "PASS_CURRENT_PUBLICATION_ONLY_TEACHER_CONTROLS_HIDDEN",
+  "actualStudentLogin": "PASS_PUBLISHED_HANDOUT_V1_DIRECTORY_V2",
+  "modelConfiguration": "ACTIVE_GLM_5_3_LOW_ON_THREE_PREPARATION_STAGES",
+  "date": "2026-12-12",
+  "isolatedRealProviderJourney": "PASS_TEACHER_STUDENT_PUBLISHED_DOCUMENT",
+  "scannerRefresh": "VERIFIED_NEW_LIBGCC_LIBSTDCXX_SNAPSHOT",
+  "entry": "PASS_HTTP_200_AND_BROWSER_LOGIN_PAGE",
+  "status": "PASS"
+}

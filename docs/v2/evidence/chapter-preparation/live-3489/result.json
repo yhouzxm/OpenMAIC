@@ -1,0 +1,19 @@
+{
+  "date": "2026-12-12",
+  "origin": "http://192.168.0.103:3489",
+  "course": "机电一体化系统",
+  "chapter": "输送线传感器信号与交接记录",
+  "title": "传感器两次读数的核对与交接",
+  "source": "REAL_GLM_5_3_GENERATION",
+  "teacherFlow": "PASS_GENERATE_REVIEW_SAVE_ATTACH_PUBLISH_RETURN",
+  "studentLogin": "PASS_ACTUAL_ENROLLED_STUDENT",
+  "studentDirectory": "PASS_ORIGINAL_CHAPTER_NEW_LECTURE_VISIBLE",
+  "studentReader": "PASS_HANDOUT_V1_DIRECTORY_V2",
+  "studentBody": "PASS_TEACHER_REVIEWED_CONTENT",
+  "studentRefresh": "PASS_SAME_BODY_AND_VERSIONS",
+  "studentEditingButtons": 0,
+  "studentAdoptionLinks": 0,
+  "studentTeacherEntry": "DENIED_BY_COURSE_ACCESS_GUARD",
+  "publicationId": "01a26748-c83a-75c5-92ba-cad54f4a3cc8",
+  "status": "PASS"
+}

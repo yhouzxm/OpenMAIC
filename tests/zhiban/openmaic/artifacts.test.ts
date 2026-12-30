@@ -16,12 +16,12 @@ const historicalVersions = {
   importer: '0.3.1',
 };
 const currentVersions = {
-  dsl: '0.13.0',
-  storage: '0.39.5',
-  generation: '0.3.35',
-  editor: '0.0.14',
-  renderer: '0.2.5',
-  importer: '0.3.1',
+  dsl: '0.14.0',
+  storage: '0.39.8',
+  generation: '0.3.38',
+  editor: '0.0.16',
+  renderer: '0.2.8',
+  importer: '0.3.3',
 };
 const versions = process.env.B0_FRESH_REQUIRED === '1' ? historicalVersions : currentVersions;
 describe('P01-P06 pinned published artifact evidence', () => {

@@ -1,0 +1,149 @@
+R7 / 隔离安装 · 合成账号 · 2026-12-24
+
+01  课程与工作区  · 从早期组合运行中提取已完成子项，后续教师巡检单列
+PASS scoped read, published feedback only, other role and institution refusal
+PASS original chapter return and throttled text view
+PASS text-only deep link and switch back to published body
+PASS disconnected draft not reported as success, reconnect and retry
+PASS published last page mobile to desktop
+PASS mobile bookmark to desktop, voluntary issue, peer isolation, staff reply race, closure
+PASS updated submission does not inherit prior feedback
+PASS quiz projection, personal plan CAS, cancellation tombstone, scope and official deadline conflict
+PASS transient identity 503 retry preserves original URL
+PASS authorized all-domain schedule read, PBL deadline, classroom window and links
+PASS mobile guide skip/re-entry, feedback receipt and authorized reading step
+PASS short preparation, private support preview and discard
+PASS personal schedule browser 375
+PASS personal schedule browser 1366
+PASS quiz deep link and authorized chapter reading
+PASS mobile task plan, local intent filters, teacher review and return, published feedback
+PASS linked student numbers are distinct task scopes, read-only lease and revocation
+PASS cross-class latest submission replacement and stale grading target refusal
+PASS version change, withdrawal, rejoining without carrying over drafts
+PASS nonempty published remediation and laboratory records, mobile schedule and original detail links
+PASS second page, isolation, stale draft, deadline, mobile and desktop, feedback, queue, new version, withdrawal
+PASS cross-course scoped dashboards
+Chapter acceptance uses completed native result fixture without provider call.
+Chapter handoff PASS: directory v1 excluded draft, directory v2 opened published handout v1, exact chapter survived refresh.
+PASS teacher chapter preparation, publication, grading and responsive teaching workspaces
+
+02  教师布局与讨论草稿 · --teacher-interfaces
+TEACHER_LAYOUT 我的课程
+TEACHER_LAYOUT 个人设置
+TEACHER_LAYOUT 学生成绩
+TEACHER_LAYOUT 学习分析
+TEACHER_LAYOUT AI 备课
+TEACHER_LAYOUT 风险预警
+TEACHER_LAYOUT 章节
+TEACHER_LAYOUT 课堂与互动
+TEACHER_LAYOUT 课程资源
+TEACHER_LAYOUT 学生成绩
+TEACHER_LAYOUT 学生成绩 · 待评分列表
+TEACHER_LAYOUT 学生成绩 · 课程总评
+TEACHER_LAYOUT 学习分析
+TEACHER_LAYOUT 学习分析 · 课程活动
+TEACHER_LAYOUT 学习分析 · 学习目标复盘
+TEACHER_LAYOUT 学习分析 · 待跟进名单
+TEACHER_LAYOUT 学习分析 · 跟进记录与结案
+TEACHER_LAYOUT AI 备课
+TEACHER_LAYOUT 教案与实验
+TEACHER_LAYOUT PBL 项目
+TEACHER_LAYOUT 课堂结果
+TEACHER_LAYOUT 学习中心
+TEACHER_LAYOUT 课程讨论
+TEACHER_LAYOUT 课程教师
+TEACHER_LAYOUT 选课学生
+TEACHER_LAYOUT AI 评分管理
+TEACHER_LAYOUT 六维证据与 EMA
+TEACHER_LAYOUT 校内证书
+TEACHER_LAYOUT 学习支持
+TEACHER_LAYOUT 风险审阅
+TEACHER_LAYOUT 概念纠错
+TEACHER_LAYOUT 学习观察
+TEACHER_LAYOUT AI 学习辅导
+TEACHER_LAYOUT 课程设置
+PASS teacher portal, course navigation and responsive discussion draft
+exit 0
+
+03  登录、工作台、名单与管理端 · --r7-surfaces
+R7_LAYOUT login
+R7_LAYOUT student
+R7_LAYOUT student-list
+R7_LAYOUT teacher
+R7_LAYOUT teacher-list
+R7_LAYOUT editor
+R7_LAYOUT teachers
+R7_LAYOUT member
+R7_LAYOUT learners
+R7_LAYOUT admin
+R7_LAYOUT classes
+R7_LAYOUT platform
+R7_LAYOUT permissions
+PASS R7 role dashboards and teaching-class query
+exit 0
+
+04  返回与筛选 · r2-return-browser.sh
+PASS teacher UI fixture: exact course filter, second page restored via fresh cursors, no names cached, empty after loss of scope
+0
+
+05  定向测试
+ RUN  v4.1.8 /home/zxm/openmaic/zhiban
+
+
+ Test Files  6 passed (6)
+      Tests  31 passed (31)
+   Start at  14:06:38
+   Duration  4.38s (transform 1.54s, setup 1.05s, import 1.99s, tests 572ms, environment 2ms)
+
+0
+ESLint 0 / 复验 0
+TypeScript 0
+
+06  本地截图索引
+PASS gallery 1440
+PASS gallery 375
+0
+
+07 首页原稿对照修正 · --r7-surfaces --learning-hub
+R7_LAYOUT login
+R7_LAYOUT student
+R7_LAYOUT student-list
+R7_LAYOUT courses
+R7_LAYOUT teacher
+R7_LAYOUT teacher-list
+R7_LAYOUT editor
+R7_LAYOUT teachers
+R7_LAYOUT member
+R7_LAYOUT learners
+R7_LAYOUT admin
+R7_LAYOUT classes
+R7_LAYOUT platform
+R7_LAYOUT permissions
+PASS R7 role dashboards and teaching-class query
+PASS scoped read, published feedback only, other role and institution refusal
+PASS original chapter return and throttled text view
+PASS text-only deep link and switch back to published body
+PASS disconnected draft not reported as success, reconnect and retry
+PASS published last page mobile to desktop
+PASS mobile bookmark to desktop, voluntary issue, peer isolation, staff reply race, closure
+PASS updated submission does not inherit prior feedback
+PASS quiz projection, personal plan CAS, cancellation tombstone, scope and official deadline conflict
+PASS transient identity 503 retry preserves original URL
+PASS authorized all-domain schedule read, PBL deadline, classroom window and links
+PASS mobile guide skip/re-entry, feedback receipt and authorized reading step
+PASS short preparation, private support preview and discard
+PASS personal schedule browser 375
+PASS personal schedule browser 1366
+PASS quiz deep link and authorized chapter reading
+PASS mobile task plan, local intent filters, teacher review and return, published feedback
+PASS linked student numbers are distinct task scopes, read-only lease and revocation
+PASS cross-class latest submission replacement and stale grading target refusal
+PASS version change, withdrawal, rejoining without carrying over drafts
+PASS nonempty published remediation and laboratory records, mobile schedule and original detail links
+PASS second page, isolation, stale draft, deadline, mobile and desktop, feedback, queue, new version, withdrawal
+PASS cross-course scoped dashboards
+exit 0
+PASS teacher UI fixture: exact course filter, second page restored via fresh cursors, no names cached, empty after loss of scope
+0
+ESLint 0, TypeScript 0
+PASS compare 1440 / 375, gallery 1440 / 375

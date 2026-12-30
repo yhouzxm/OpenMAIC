@@ -1,0 +1,48 @@
+R7.1 | isolated synthetic acceptance | 2026-12-27 | no 3489 writes or paid calls
+SHA-256 (first 16 hex): initial 3489 release vs candidate, read-only
+app/zhiban/local/pbl.js 49cd0753b54d90d6 0c37b6fc481ab661
+app/zhiban/local/pbl-study.js ac5e9a1d0956af75 f50ed05e0a152b1b
+app/zhiban/local/pbl.css a2df00a456669d5b 27c1abcd0bacf9d4
+lib/zhiban/domain/pbl/model.ts 8a68801422205a13 8a68801422205a13
+lib/zhiban/infrastructure/pbl/postgres/transaction.ts d5dc80b65bca1c31 c768afd6ad031ca0
+lib/zhiban/application/pbl/service.ts 9c7e30d0094ed7c3 dfee70c80c31ce7e
+Vitest tests/zhiban/pbl tests/zhiban/ema --maxWorkers=2 | exit 0 | failed 0 skipped 0
+
+ Test Files  9 passed (9)
+      Tests  47 passed (47)
+   Start at  03:37:59
+   Duration  6.78s (transform 2.84s, setup 1.44s, import 5.98s, tests 1.30s, environment 3ms)
+
+tsc noEmit incremental=false targeted PBL service, PG transaction, moments.test and imported modules | exit 0
+ESLint changed TS and app JS, verify-pbl-cooperation.ts | exit 0
+r5-trend-pg16.sh | exit 0 | PG16 late/equal/null, fixed deadline, time window, tenant and offering
+r71-browser-pg.sh PG16 exit 0
+PASS teacher review, publication, independent copy, cleared pin manual
+PASS mobile sample, skip, authorization, teacher heat, explicit donation, rejection, withdrawal and small cell suppression 16
+PASS edit/submit linkage, feedback, repeated difficulty, replay and duplicate guards 16
+PASS study aggregate only at close, 5 donors -> withdraw -> 4 suppressed, no individual EMA data in rows
+PASS revoked student and revoked owner blocked; no grade or access rule changed
+PASS PG16 mobile 375 → desktop 1440, claim, simulation, save, resume, revision invalidation, confirmation and submit
+browser errors []
+r71-browser-pg.sh PG18 exit 0
+PASS teacher review, publication, independent copy, cleared pin manual
+PASS mobile sample, skip, authorization, teacher heat, explicit donation, rejection, withdrawal and small cell suppression 18
+PASS edit/submit linkage, feedback, repeated difficulty, replay and duplicate guards 18
+PASS study aggregate only at close, 5 donors -> withdraw -> 4 suppressed, no individual EMA data in rows
+PASS revoked student and revoked owner blocked; no grade or access rule changed
+PASS PG18 mobile 375 → desktop 1440, claim, simulation, save, resume, revision invalidation, confirmation and submit
+browser errors []
+PG18 verify-install --side-by-side --r5-recovery | final rerun exit 0 | synthetic users | installed CSS and HTTP routes
+PASS teacher browser design + publication, fixed source, model off and human fallback
+PASS absence relief, denied peer, stale reference refused, voluntary replacement without confirmation
+PASS concurrent claim, replay, objection, supplement, mobile handover, no proxy confirmation
+PASS mobile schedule, evidence amendment, comparison, teacher selection and withdrawn thread
+PASS installed HTTP: optional private EMA before study, mobile heatmap, teacher and peer excluded
+PASS installed HTTP: teacher support heatmap reads actual class events
+PASS independent study, refusal, concurrent correction, teacher suggestion, decline and mobile adoption
+PASS delayed transfer owner and early access denial
+PASS teacher support, two confirmations, evaluation and resubmission, revision contrast, private transfer
+PASS prior and subsequent work, review, independent observation, consent isolation, CSV, withdrawal and rejected replay
+PASS R5 mobile + desktop: prior review, pause invalidation, revised plan, persistent difficulty, teacher approved change, missing report and submission, peer denied
+PASS independent design draft, pinned group, source change, teacher revocation, enrollment withdrawal, class and tenant isolation
+PASS R5 private recovery, intervention comparison and withdrawal (model disabled)

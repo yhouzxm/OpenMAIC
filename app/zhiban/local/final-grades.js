@@ -34,7 +34,10 @@
     controller = null;
   const pagination = window.zhibanPagination.create();
   const notes = {};
-  let notice = '';
+  let notice = '',
+    weightsOpen = false,
+    memberName = '';
+  const studentLabel = (name) => (name && !uuid.test(name) ? name : '姓名待核对');
   const el = (tag, text) => {
     const n = document.createElement(tag);
     if (text !== undefined) n.textContent = text;
@@ -173,7 +176,12 @@
         window.zhibanCoursePage?.setDirty('finalgrade', false, root);
       }
       pending = null;
-      notice = '操作已确认；发布快照及申诉记录已保留。';
+      notice =
+        command.type === 'SAVE_WEIGHTS'
+          ? '已保存权重草稿'
+          : command.type === 'PUBLISH_WEIGHTS'
+            ? '已发布总评权重'
+            : '操作已确认。';
     } catch (e) {
       notice = e.message;
       if (e.status === 409 && pending.command.type === 'SAVE_WEIGHTS') refresh = false;
@@ -211,7 +219,7 @@
     root.append(
       el(
         'p',
-        `已发布权重版本 ${data.ruleVersion}；缺成绩保持待齐。总评须显式发布，后续变更只标记需重算。`,
+        Number(data.ruleVersion) > 0 ? '已发布权重 · 第 ' + data.ruleVersion + ' 版' : '权重未发布',
       ),
     );
     const views = el('div');
@@ -221,100 +229,149 @@
       button('查看成绩申诉', () => navigate(null, 'APPEALS')),
       button('刷新总评与申诉', () => navigate(member, view)),
     );
+    views.classList.add('total-tabs');
+    views.children[view === 'TOTALS' ? 0 : 1].setAttribute('aria-current', 'page');
+    for (const [index, short] of ['总评名单', '成绩申诉', '刷新'].entries()) {
+      const b = views.children[index];
+      b.setAttribute('aria-label', b.textContent);
+      b.textContent = short;
+    }
     root.append(views);
-    if (teacher && data.canManageContent === true && view === 'TOTALS' && !member) {
-      const config = el('section');
-      config.append(el('h3', '教学班总评权重'));
-      config.append(
-        el(
-          'p',
-          '最多20项正式活动，权重合计100%。保存草稿不改变已发布权重；活动换版须重新绑定并发布。',
-        ),
-      );
-      draft.forEach((item, index) => {
-        const r = el('div'),
-          opts = choices.map((a) => [a.id, a.title]);
-        if (!opts.some(([id]) => id === item.activityId))
-          opts.push([item.activityId, '原活动（当前不可用）']);
-        r.className = 'learning-activity';
-        r.append(
-          select('总评活动 ' + (index + 1), opts, item.activityId, (id) => {
-            item.activityId = id;
-            item.version = Number(choices.find((a) => a.id === id).published_version);
-            changed();
-            draw();
-          }),
-        );
-        const n = el('input');
-        n.type = 'number';
-        n.min = '0.01';
-        n.max = '100';
-        n.step = '0.01';
-        n.value = String(item.weightBps / 100);
-        n.oninput = () => {
-          item.weightBps = Math.round(Number(n.value) * 100);
-          changed();
+    if (teacher && view === 'TOTALS' && !member) {
+      if (data.canManageContent === true) {
+        const config = el('details');
+        config.className = 'weight-config';
+        config.open = weightsOpen;
+        config.ontoggle = () => {
+          if (config.isConnected) weightsOpen = config.open;
         };
-        r.append(
-          label('权重百分比 ' + (index + 1), n),
-          el('span', '绑定版本 ' + item.version),
-          button('重新绑定活动 ' + (index + 1), () => {
-            const a = choices.find((a) => a.id === item.activityId);
-            if (a) {
-              item.version = Number(a.published_version);
-              changed();
-              draw();
-            }
-          }),
-          button('移除权重 ' + (index + 1), () => {
-            draft.splice(index, 1);
-            changed();
-            draw();
-          }),
-        );
-        config.append(r);
-      });
-      const actions = el('div');
-      actions.className = 'grades-actions';
-      actions.append(
-        button(
-          '添加总评活动',
-          () => {
-            const a = choices.find((a) => !draft.some((i) => i.activityId === a.id));
-            if (a) {
-              draft.push({
-                activityId: a.id,
-                version: Number(a.published_version),
-                weightBps: 10000,
-              });
-              changed();
-              draw();
-            }
-          },
-          draft.length >= 20 || !choices.some((a) => !draft.some((i) => i.activityId === a.id)),
-        ),
-        button('保存总评权重草稿', () =>
-          send({ type: 'SAVE_WEIGHTS', revision: data.revision, items: draft }),
-        ),
-        button('发布总评权重', () => {
-          if (dirty) {
-            notice = '请先保存权重草稿。';
-            draw();
-            return;
-          }
-          return send({ type: 'PUBLISH_WEIGHTS', revision: data.revision });
-        }),
-      );
-      config.append(actions);
-      root.append(config, el('h3', '选择在班学生预览并发布总评'));
-      const students = el('div');
-      students.className = 'grades-actions';
-      for (const row of data.rows)
-        students.append(
-          button('总评 · ' + (row.name ?? row.membership_id), () =>
-            navigate(row.membership_id, 'TOTALS'),
+        config.append(el('summary', '教学班总评权重'));
+        config.append(
+          el(
+            'p',
+            '最多20项正式活动，权重合计100%。保存草稿不改变已发布权重；活动换版须重新绑定并发布。',
           ),
         );
+        const sum = el('strong');
+        const updateSum = () => {
+          const bps = draft.reduce((a, b) => a + b.weightBps, 0);
+          sum.textContent =
+            '权重合计 ' + (bps / 100).toFixed(2) + '%' + (bps === 10000 ? '' : ' · 合计须为 100%');
+        };
+        config.append(sum);
+        updateSum();
+        draft.forEach((item, index) => {
+          const r = el('div'),
+            opts = choices.map((a) => [a.id, a.title]);
+          if (!opts.some(([id]) => id === item.activityId))
+            opts.push([item.activityId, '原活动（当前不可用）']);
+          r.className = 'learning-activity';
+          r.append(
+            select('总评活动 ' + (index + 1), opts, item.activityId, (id) => {
+              item.activityId = id;
+              item.version = Number(choices.find((a) => a.id === id).published_version);
+              changed();
+              draw();
+            }),
+          );
+          const n = el('input');
+          n.type = 'number';
+          n.min = '0.01';
+          n.max = '100';
+          n.step = '0.01';
+          n.value = String(item.weightBps / 100);
+          n.oninput = () => {
+            item.weightBps = Math.round(Number(n.value) * 100);
+            updateSum();
+            changed();
+          };
+          r.append(
+            label('权重百分比 ' + (index + 1), n),
+            el(
+              'span',
+              Number(choices.find((a) => a.id === item.activityId)?.published_version) ===
+                item.version
+                ? '绑定版本 ' + item.version
+                : '版本已变化，请核对',
+            ),
+            button('重新绑定活动 ' + (index + 1), () => {
+              const a = choices.find((a) => a.id === item.activityId);
+              if (a) {
+                item.version = Number(a.published_version);
+                changed();
+                draw();
+              }
+            }),
+            button('移除权重 ' + (index + 1), () => {
+              draft.splice(index, 1);
+              changed();
+              draw();
+            }),
+          );
+          config.append(r);
+        });
+        const actions = el('div');
+        actions.className = 'grades-actions';
+        actions.append(
+          button(
+            '添加总评活动',
+            () => {
+              const a = choices.find((a) => !draft.some((i) => i.activityId === a.id));
+              if (a) {
+                draft.push({
+                  activityId: a.id,
+                  version: Number(a.published_version),
+                  weightBps: 10000,
+                });
+                changed();
+                draw();
+              }
+            },
+            draft.length >= 20 || !choices.some((a) => !draft.some((i) => i.activityId === a.id)),
+          ),
+          button('保存总评权重草稿', () =>
+            send({ type: 'SAVE_WEIGHTS', revision: data.revision, items: draft }),
+          ),
+          button('发布总评权重', () => {
+            if (dirty) {
+              notice = '请先保存权重草稿。';
+              draw();
+              return;
+            }
+            if (
+              !draft.length ||
+              draft.some((item) => !Number.isInteger(item.weightBps) || item.weightBps <= 0) ||
+              draft.reduce((n, item) => n + item.weightBps, 0) !== 10000
+            ) {
+              notice = '请先保存合计为 100% 的有效权重。';
+              draw();
+              return;
+            }
+            if (!confirm('发布当前教学班的总评权重？已有总评将保留，来源变化后需重新核算。'))
+              return;
+            return send({ type: 'PUBLISH_WEIGHTS', revision: data.revision });
+          }),
+        );
+        config.append(actions);
+        root.append(config);
+      }
+      root.append(el('h3', '学生名单'));
+      const students = el('div');
+      students.className = 'total-students';
+      for (const row of data.rows) {
+        const name = studentLabel(row.name);
+        const title =
+          name === '姓名待核对' || data.rows.some((o) => o !== row && o.name === name)
+            ? name + ' · 标识尾号 ' + row.membership_id.slice(-6)
+            : name;
+        const b = button(title, () => {
+          memberName = title;
+          return navigate(row.membership_id, 'TOTALS');
+        });
+        b.setAttribute('aria-label', '总评 · ' + title);
+        b.append(el('span', '预览 ›'));
+        students.append(b);
+      }
       root.append(students);
     } else if (view === 'APPEALS') {
       root.append(el('h3', teacher ? '教学班成绩申诉' : '我的成绩申诉'));
@@ -330,22 +387,20 @@
         );
         if (teacher)
           card.append(
-            el('p', '学生 ' + appeal.membership_id),
-            button('查看该学生总评', () => navigate(appeal.membership_id, 'TOTALS')),
+            el('p', '学生标识尾号 ' + appeal.membership_id.slice(-6)),
+            button('查看该学生总评', () => {
+              memberName = '学生标识尾号 ' + appeal.membership_id.slice(-6);
+              return navigate(appeal.membership_id, 'TOTALS');
+            }),
           );
         if (appeal.response)
           card.append(
             el('p', '处理说明：' + appeal.response),
-            el(
-              'p',
-              appeal.replacement_id
-                ? '已关联重新发布的总评：' + appeal.replacement_id
-                : '说明处理；不直接修改成绩。',
-            ),
+            el('p', appeal.replacement_id ? '已关联重新发布的总评' : '说明处理；不直接修改成绩。'),
           );
         if (teacher && appeal.state === 'OPEN') {
           card.append(
-            note('reply-' + appeal.id, '申诉处理说明 · ' + appeal.id),
+            note('reply-' + appeal.id, '申诉处理说明 · 第 ' + appeal.total_version + ' 版'),
             button('说明处理并结案', () =>
               send({
                 type: 'RESOLVE_APPEAL',
@@ -375,6 +430,7 @@
         root.append(el('p', '当前来源已变化，已发布总评需重算；旧快照保留。'));
       if (teacher && data.preview) {
         const p = data.preview;
+        root.append(el('strong', memberName || '学生标识尾号 ' + member.slice(-6)));
         root.append(
           el('h3', p.ready ? '总评预览：' + p.scorePoints / 100 + ' / 100' : '总评待齐，不能发布'),
         );
@@ -397,6 +453,13 @@
           button(
             '发布该学生总评',
             () =>
+              confirm(
+                '确认向' +
+                  memberName +
+                  '发布总评 ' +
+                  p.scorePoints / 100 +
+                  ' 分？学生将看到总评及发布说明。',
+              ) &&
               send({
                 type: 'PUBLISH_TOTAL',
                 memberId: member,
@@ -447,7 +510,7 @@
     const nav = el('nav');
     nav.setAttribute('aria-label', view === 'APPEALS' ? '成绩申诉分页' : '课程总评分页');
     nav.inert = busy || !!pending;
-    root.append(nav);
+    if (page || data.next) root.append(nav);
     pagination.render(nav, {
       key: JSON.stringify([member, view]),
       page: page + 1,

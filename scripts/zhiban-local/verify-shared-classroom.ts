@@ -316,6 +316,7 @@ export async function verifySharedClassroom(input: Input) {
     await tp.goto(courseUrl('teacher', 'classrooms'));
     await tp.getByText('新建课堂', { exact: true }).click();
     await tp.getByLabel('新课堂标题', { exact: true }).fill('课堂演示：讲义');
+    await tp.locator('#classroom-create-form details:not([open]) > summary').click();
     await tp.getByLabel('课堂说明', { exact: true }).fill('文本与 PNG 共享讲义');
     await tp.getByRole('button', { name: '创建课堂草稿', exact: true }).click();
     const lectureCard = tp
@@ -327,6 +328,7 @@ export async function verifySharedClassroom(input: Input) {
     await lectureCard
       .getByLabel('课堂 课堂演示：讲义 派发目标')
       .selectOption({ label: `讲义 · ${lecture.title} · v1` });
+    tp.once('dialog', (d) => d.accept());
     await lectureCard.getByRole('button', { name: '派发所选任务', exact: true }).click();
     await expect(
       lectureCard.getByRole('heading', {
@@ -355,6 +357,7 @@ export async function verifySharedClassroom(input: Input) {
     await ac
       .getByLabel('课堂 课堂演示：作答 派发目标')
       .selectOption({ label: `活动 · ${activity.title} · v1` });
+    tp.once('dialog', (d) => d.accept());
     await ac.getByRole('button', { name: '派发所选任务', exact: true }).click();
     await expect(
       ac.getByRole('heading', { name: `活动 · ${activity.title} · v1 · 当前任务`, exact: true }),

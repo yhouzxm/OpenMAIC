@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { createIdentityHttp } from '@/lib/zhiban/infrastructure/identity/http/adapter';
+import { academicSessionAuthentication } from '@/lib/zhiban/infrastructure/academic/session-authentication';
 import { IdentityPortError } from '@/lib/zhiban/application/identity/ports/errors';
 import {
   observeOperation,
@@ -8,6 +9,32 @@ import {
 import { setup, request, login, id, secret, policy, tid, mid } from './fixtures';
 
 describe('D8 route/protocol/private errors/cookies', () => {
+  it('queues spaces behind a course touch and reauthorizes after revocation', async () => {
+    const e = setup(),
+      headers = await login(e);
+    const gate = Promise.withResolvers<void>();
+    const touch = academicSessionAuthentication(async () => gate.promise);
+    const pending = touch(headers.Cookie.split('=')[1]);
+    e.security.authenticate.mockClear();
+    const spaces = e.facade.handle(request('spaces', 'GET', undefined, headers));
+    await new Promise((done) => setImmediate(done));
+    const calls = e.security.authenticate.mock.calls.length;
+    e.security.authenticate.mockImplementationOnce(async () => refuse('SESSION_REJECTED'));
+    gate.resolve();
+    await pending;
+    expect((await spaces).status).toBe(401);
+    expect(calls).toBe(0);
+    expect(e.application.spaces).not.toHaveBeenCalled();
+  });
+  it('retries only a genuine stale touch, never the protected command', async () => {
+    const e = setup(),
+      headers = await login(e);
+    e.security.authenticate.mockClear().mockRejectedValueOnce(new IdentityPortError('STALE_WRITE'));
+    e.application.logout.mockRejectedValueOnce(new IdentityPortError('STALE_WRITE'));
+    expect((await e.facade.handle(request('logout', 'POST', {}, headers))).status).toBe(503);
+    expect(e.security.authenticate).toHaveBeenCalledTimes(2);
+    expect(e.application.logout).toHaveBeenCalledTimes(1);
+  });
   it.each(['reset', 'control', 'signup', 'select-space', 'tenants/x/memberships/y/arbitrary'])(
     'unknown route %s no DB',
     async (p) => {

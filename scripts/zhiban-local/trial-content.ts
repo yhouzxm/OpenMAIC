@@ -305,6 +305,7 @@ async function bindings() {
     'app/zhiban/local/content.css',
     'app/zhiban/local/course-page.js',
     'app/zhiban/local/workspace.css',
+    'app/zhiban/local/jiangnan.svg',
     'app/zhiban/local/design-system.css',
     'app/zhiban/local/design-system.js',
     'app/zhiban/local/style.css',
@@ -490,6 +491,8 @@ export async function installTrialContent(
   const { build } = createRequire(require.resolve('tsx'))('esbuild');
   await build({
     entryPoints: ['app/zhiban/local/content-client.tsx'],
+    // Use the workspace browser build for the SDK's PPTX dependency.
+    alias: { '#pptxgenjs': 'pptxgenjs' },
     outfile: bundlePath,
     bundle: true,
     platform: 'browser',
@@ -695,6 +698,8 @@ export async function upgradeRestoredContent(input: Target & { pool: PoolFactory
   const { build } = createRequire(require.resolve('tsx'))('esbuild');
   await build({
     entryPoints: ['app/zhiban/local/content-client.tsx'],
+    // Use the workspace browser build for the SDK's PPTX dependency.
+    alias: { '#pptxgenjs': 'pptxgenjs' },
     outfile: previous.bundlePath,
     bundle: true,
     platform: 'browser',
@@ -818,6 +823,8 @@ async function issueUpgradedContent(
   const { build } = createRequire(require.resolve('tsx'))('esbuild');
   await build({
     entryPoints: ['app/zhiban/local/content-client.tsx'],
+    // Use the workspace browser build for the SDK's PPTX dependency.
+    alias: { '#pptxgenjs': 'pptxgenjs' },
     outfile: previous.bundlePath,
     bundle: true,
     platform: 'browser',

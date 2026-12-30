@@ -1,0 +1,177 @@
+<!doctype html>
+<html lang="zh-CN">
+  <meta charset="utf-8" /><meta
+    name="viewport"
+    content="width=device-width,initial-scale=1"
+  /><title>智伴·创学 · 教师编辑与发布</title
+  ><style>
+    body {
+      margin: 0;
+      background: #f5f7f7;
+      color: #162f34;
+      font:
+        16px/1.6 system-ui,
+        sans-serif;
+    }
+    main {
+      max-width: 1440px;
+      margin: auto;
+      padding: 28px;
+    }
+    h1 {
+      font-size: 28px;
+    }
+    nav {
+      display: flex;
+      gap: 20px;
+      flex-wrap: wrap;
+      margin-block: 24px;
+    }
+    a {
+      color: #096960;
+    }
+    article {
+      margin-block: 40px;
+    }
+    figure {
+      margin: 0;
+      min-width: 0;
+    }
+    img {
+      width: 100%;
+      height: auto;
+      border: 1px solid #dce5e4;
+    }
+    section {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+    }
+    section.mobile {
+      grid-template-columns: repeat(2, minmax(0, 375px));
+      justify-content: center;
+    }
+    figcaption {
+      margin-block: 8px;
+      color: #52676c;
+    }
+    button {
+      padding: 10px 18px;
+      min-height: 44px;
+      font: inherit;
+      border: 1px solid #7e9491;
+      background: white;
+      color: #096960;
+      border-radius: 8px;
+      cursor: pointer;
+    }
+    button[aria-pressed='true'] {
+      background: #096960;
+      color: white;
+    }
+    a:focus-visible,
+    button:focus-visible {
+      outline: 3px solid #076b98;
+      outline-offset: 3px;
+    }
+    @media (max-width: 650px) {
+      main {
+        padding: 16px;
+      }
+      section,
+      section.mobile {
+        grid-template-columns: minmax(0, 1fr);
+      }
+    }
+  </style>
+  <main>
+    <h1>教师编辑与发布 · 实际页面</h1>
+    <p>沿用智伴·创学 Design System V1.0。全部图片来自隔离教学班的浏览器实拍。</p>
+    <nav>
+      <a href="IMPLEMENTATION.md">实施与验收</a
+      ><a href="../2026-12-12-rollout/DESIGN-SYSTEM.md">设计规范</a
+      ><button id="desktop" aria-pressed="true">桌面</button
+      ><button id="mobile" aria-pressed="false">手机</button>
+    </nav>
+    <article id="outline">
+      <h2>课程编排</h2>
+      <section data-kind="outline">
+        <figure>
+          <figcaption>本轮修改前</figcaption>
+          <a href="screenshots/before-outline-1440.png"
+            ><img
+              alt="课程编排 本轮修改前实际截图"
+              src="screenshots/before-outline-1440.png"
+              data-file="before-outline"
+          /></a>
+        </figure>
+        <figure>
+          <figcaption>新版</figcaption>
+          <a href="screenshots/after-outline-1440.png"
+            ><img
+              alt="课程编排 新版实际截图"
+              src="screenshots/after-outline-1440.png"
+              data-file="after-outline"
+          /></a>
+        </figure>
+      </section>
+    </article>
+    <article id="name">
+      <h2>单元名称</h2>
+      <section data-kind="name">
+        <figure>
+          <figcaption>新版实际界面</figcaption>
+          <a href="screenshots/name-1440.png"
+            ><img alt="单元名称实际截图" src="screenshots/name-1440.png" data-file="name"
+          /></a>
+        </figure>
+      </section>
+    </article>
+    <article id="lecture">
+      <h2>图文编辑</h2>
+      <section data-kind="lecture">
+        <figure>
+          <figcaption>新版实际界面</figcaption>
+          <a href="screenshots/lecture-1440.png"
+            ><img alt="图文编辑实际截图" src="screenshots/lecture-1440.png" data-file="lecture"
+          /></a>
+        </figure>
+      </section>
+    </article>
+    <article id="activity">
+      <h2>考核活动</h2>
+      <section data-kind="activity">
+        <figure>
+          <figcaption>新版实际界面</figcaption>
+          <a href="screenshots/activity-1440.png"
+            ><img alt="考核活动实际截图" src="screenshots/activity-1440.png" data-file="activity"
+          /></a>
+        </figure>
+      </section>
+    </article>
+    <article>
+      <h2>发布核对与历史</h2>
+      <p>发布清单仍执行现有草稿检查与版本校验，学习记录保留原关联。</p>
+      <a href="screenshots/release-list.png">本章发布清单</a> ·
+      <a href="screenshots/history.png">课程发布历史</a>
+    </article>
+    <script>
+      for (const [key, w] of [
+        ['desktop', 1440],
+        ['mobile', 375],
+      ])
+        document.getElementById(key).onclick = () => {
+          document
+            .querySelectorAll('button')
+            .forEach((b) => b.setAttribute('aria-pressed', String(b.id === key)));
+          document
+            .querySelectorAll('section')
+            .forEach((s) => s.classList.toggle('mobile', w === 375));
+          document.querySelectorAll('img[data-file]').forEach((i) => {
+            i.src = 'screenshots/' + i.dataset.file + '-' + w + '.png';
+            i.parentNode.href = i.src;
+          });
+        };
+    </script>
+  </main>
+</html>

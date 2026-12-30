@@ -74,6 +74,7 @@ export class PblService {
           'CONFIRM_WORK',
           'RETRACT_CONFIRMATION',
           'SUBMIT_GROUP',
+          'LEARNING_MOMENT',
           'REQUEST_SUPPORT',
           'RECOVERY_STEP',
           'REPLY_SUPPORT',

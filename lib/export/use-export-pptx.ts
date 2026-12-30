@@ -5,79 +5,30 @@ import { saveAs } from 'file-saver';
 import { toast } from 'sonner';
 import { useStageStore } from '@/lib/store';
 import { useCanvasStore } from '@/lib/store/canvas';
-import { useMediaGenerationStore } from '@/lib/store/media-generation';
 import { useI18n } from '@/lib/hooks/use-i18n';
 import type { Slide } from '@openmaic/dsl';
 import type { Scene, SlideContent } from '@/lib/types/stage';
 import { createLogger } from '@/lib/logger';
-import { inlineHtmlAssets, createAssetFetcher } from './inline-assets';
+import { inlineExportHtmlAssets, createAssetFetcher } from './inline-assets';
 import type { FetchAsset } from './inline-assets';
 import { createProxiedFetch } from './proxied-fetch';
 import {
   listInteractivePages,
   pptxDeckScenes,
   planPptxDeck,
-  slidesOnlyDeck,
   type PptxDeckEntry,
 } from './pptx-scene-placeholders';
 import { classroomPageUrl } from '@/lib/classroom/scene-deep-link';
-import { resolveStoredBytes } from '@/lib/media/resolve-stored-bytes';
-import {
-  isConcreteMediaAddress,
-  renderableMediaUrl,
-  type MediaTaskState,
-} from '@/lib/media/resolve-media-ref';
-import { lookupMediaTask, resolveVideoMediaForElement } from '@/lib/media/media-task-resolution';
-import { buildPptxBlob as buildNativePptx } from './pptx-builder';
-import type { AssetUrlLeaseState } from '@/lib/media/use-asset-url';
-import { MISSING_ASSET_LEASE, resolveMediaRef } from '@/lib/media/resolve-media-ref';
-export {
-  derivePptxMediaReferenceSet,
-  isPptxManifestForeignRef,
-  assertPptxMediaReferenceParity,
-} from './pptx-builder';
+
+import { buildLegacyPptxBlob } from './legacy-pptx';
+import { useExporterSdk } from './exporter-sdk-provider';
+
 const log = createLogger('ExportPPTX');
-export function resolvePptxMediaBinding(
-  ref: string | undefined,
-  task: MediaTaskState | undefined,
-  lease: AssetUrlLeaseState = MISSING_ASSET_LEASE,
-  mediaGenerationDisabled = false,
-) {
-  const resolution = resolveMediaRef(ref, task, lease, mediaGenerationDisabled);
-  return { resolution, src: renderableMediaUrl(resolution) ?? '' };
-}
 
-async function blobToDataUrl(blob: Blob): Promise<string> {
-  return new Promise((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onloadend = () => resolve(reader.result as string);
-    reader.onerror = reject;
-    reader.readAsDataURL(blob);
-  });
-}
-async function resolvePptxEmbeddableSrc(
-  ref: string | undefined,
-  task: MediaTaskState | undefined,
-  stageId?: string,
-): Promise<string> {
-  if (!ref) return '';
-  if (!isConcreteMediaAddress(ref)) {
-    const stored = await resolveStoredBytes(ref, {
-      stageId,
-      resolutionGating: true,
-      loadCompatRow: true,
-      taskUrlFallback: true,
-      fetchPolicy: { requireOk: true, requireNonEmpty: false },
-    });
-    if (stored) return blobToDataUrl(stored);
-  }
-  const tasks = useMediaGenerationStore.getState().tasks;
-  const effectiveTask = task ?? lookupMediaTask(tasks, ref, stageId);
-  return renderableMediaUrl(resolvePptxMediaBinding(ref, effectiveTask).resolution) ?? '';
-}
+export { assertPptxMediaReferenceParity, derivePptxMediaReferenceSet } from './legacy-pptx';
+export { isPptxManifestForeignRef, resolvePptxMediaBinding } from './pptx-media-binding';
 
-/** Preserve the native owner hook contract, supplying its original media paths explicitly. */
-export function buildPptxBlob(
+export async function buildPptxBlob(
   slides: Slide[],
   slideScenes: Scene[],
   viewportRatio: number,
@@ -85,9 +36,11 @@ export function buildPptxBlob(
   ratioPx2Inch: number,
   ratioPx2Pt: number,
   stageId?: string,
-  deck: readonly PptxDeckEntry[] = slidesOnlyDeck(slides.length),
+  deck?: readonly PptxDeckEntry[],
+  useSdk = false,
 ): Promise<Blob> {
-  return buildNativePptx(
+  const build = useSdk ? (await import('./sdk-pptx')).buildSdkPptxBlob : buildLegacyPptxBlob;
+  return build(
     slides,
     slideScenes,
     viewportRatio,
@@ -96,12 +49,6 @@ export function buildPptxBlob(
     ratioPx2Pt,
     stageId,
     deck,
-    false,
-    {
-      resolve: resolvePptxEmbeddableSrc,
-      video: (el, id, elements) =>
-        resolveVideoMediaForElement(useMediaGenerationStore.getState().tasks, el, id, elements),
-    },
   );
 }
 // ── Resource Pack assembly (PPTX + interactive HTML pages as ZIP) ──
@@ -146,6 +93,7 @@ export async function buildResourcePackZip(
     includePlaceholders?: boolean;
     /** Passed through to `inlineHtmlAssets`; tests inject a no-op fetcher. */
     fetcher?: FetchAsset;
+    useExporterSdk?: boolean;
   },
 ): Promise<ResourcePackResult> {
   const JSZip = (await import('jszip')).default;
@@ -163,9 +111,11 @@ export async function buildResourcePackZip(
 
   // 1. Add interactive HTML pages
   for (const page of pages) {
-    const { html: inlinedHtml, report } = await inlineHtmlAssets(page.html, {
-      fetcher: opts.fetcher,
-    });
+    const { html: inlinedHtml, report } = await inlineExportHtmlAssets(
+      page.html,
+      { fetcher: opts.fetcher },
+      opts.useExporterSdk,
+    );
     for (const f of report.failed) {
       if (!failedAssetUrls.includes(f.url)) failedAssetUrls.push(f.url);
     }
@@ -206,6 +156,7 @@ export interface PptxExportChoice {
 
 export function useExportPPTX({ classroomOrigin }: UseExportPPTXOptions = {}) {
   const exporting = useExportBusy('pptx');
+  const useSdk = useExporterSdk();
   const { t } = useI18n();
 
   const scenes = useStageStore((s) => s.scenes);
@@ -278,6 +229,7 @@ export function useExportPPTX({ classroomOrigin }: UseExportPPTXOptions = {}) {
             ratioPx2Pt,
             stage?.id,
             deck,
+            useSdk,
           );
           saveAs(blob, `${fileName}.pptx`);
           toast.success(t('export.exportSuccess'));
@@ -296,6 +248,7 @@ export function useExportPPTX({ classroomOrigin }: UseExportPPTXOptions = {}) {
       viewportRatio,
       ratioPx2Inch,
       ratioPx2Pt,
+      useSdk,
       t,
     ],
   );
@@ -317,6 +270,7 @@ export function useExportPPTX({ classroomOrigin }: UseExportPPTXOptions = {}) {
           ratioPx2Pt,
           fileName,
           fetcher: sharedFetcher,
+          useExporterSdk: useSdk,
           getPptxBlob: () =>
             buildPptxBlob(
               slides,
@@ -331,6 +285,7 @@ export function useExportPPTX({ classroomOrigin }: UseExportPPTXOptions = {}) {
                 classroomUrl,
                 includePlaceholders,
               }),
+              useSdk,
             ),
           includePlaceholders,
         });
@@ -377,6 +332,7 @@ export function useExportPPTX({ classroomOrigin }: UseExportPPTXOptions = {}) {
       viewportRatio,
       ratioPx2Inch,
       ratioPx2Pt,
+      useSdk,
       t,
     ],
   );

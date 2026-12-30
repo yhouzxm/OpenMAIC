@@ -59,6 +59,7 @@ export async function verifyTeacherWorkspace(
       await filters.locator(':scope > summary').click();
       await page.getByRole('button', { name: '打开评分', exact: true }).first().click();
       await expect(page.getByLabel('得分', { exact: true })).toBeVisible();
+      await capture('grade', width);
       await page.getByRole('button', { name: '返回待评分列表', exact: true }).click();
       await expect(
         page.getByRole('button', { name: '打开评分', exact: true }).first(),

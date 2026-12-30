@@ -15,15 +15,17 @@
       location.hash,
     );
   let view =
-    location.hash === '#cases' || /^#followup-case-[0-9a-f-]{36}$/.test(location.hash)
-      ? 'cases'
-      : ['#followups', '#hub-followups'].includes(location.hash)
-        ? 'followups'
-        : location.hash === '#objectives' || objectiveLink
-          ? 'objectives'
-          : location.hash === '#statistics'
-            ? 'statistics'
-            : 'overview';
+    location.hash === '#resilience'
+      ? 'resilience'
+      : location.hash === '#cases' || /^#followup-case-[0-9a-f-]{36}$/.test(location.hash)
+        ? 'cases'
+        : ['#followups', '#hub-followups'].includes(location.hash)
+          ? 'followups'
+          : location.hash === '#objectives' || objectiveLink
+            ? 'objectives'
+            : location.hash === '#statistics'
+              ? 'statistics'
+              : 'overview';
   if (location.hash === '#hub-followups' && /^[0-9a-f-]{36}$/.test(tenant || '')) {
     const back = document.createElement('a');
     back.href = '/zhiban?space=' + tenant + '#hub-work';
@@ -164,31 +166,19 @@
     refresh.onclick = () => void load(state.selected);
 
     const s = state.summary;
-    if (view === 'overview') {
-      const cards = el('section', undefined, 'analytics-cards analytics-overview-cards');
-      cards.setAttribute('aria-label', '学习分析总览');
-      const icon = window.zhibanMemberPresentation?.icon;
-      for (const [name, value, symbol, tone] of [
-        ['在班学生', s.enrolled, 'account', 'gold'],
-        ['当前发布活动', s.publishedActivities, 'book', 'gold'],
-        ['已开始', s.started, 'arrow', 'blue'],
-        ['已提交', s.submitted, 'folder', 'blue'],
-        ['未提交', s.notSubmitted, 'book', 'red'],
-        ['成绩已发布', s.graded, 'chart', 'cyan'],
-        ['待发布成绩', s.awaitingGrade, 'folder', 'red'],
-        ['平均得分率', s.averagePercent === null ? null : s.averagePercent + '%', 'chart', 'cyan'],
-      ]) {
-        const card = el('article', undefined, 'analytics-metric');
-        const badge = el('span', undefined, 'analytics-metric-icon ' + tone);
-        if (icon) badge.append(icon(symbol, 'analytics-symbol'));
-        const copy = el('div');
-        copy.append(el('strong', value === null ? '—' : String(value)), el('span', name));
-        card.append(badge, copy);
-        cards.append(card);
-      }
-      root.append(cards);
+    const scope = el('div', undefined, 'analysis-scope');
+    const group = window.zhibanCoursePage?.info?.name;
+    scope.append(
+      el('strong', group || '当前教学班'),
+      el('span', '在班学生 ' + s.enrolled + ' 人'),
+      el('span', '已发布活动 ' + s.publishedActivities + ' 项'),
+    );
+    if (nestedContext) {
+      const observe = el('a', '学生观察');
+      observe.href = window.zhibanCoursePage.href('learning-profile');
+      scope.append(observe);
     }
-
+    root.append(scope);
     const report = el('section', undefined, 'analytics-report');
     report.append(viewHeading(view === 'overview' ? '活动参与情况' : '课程活动', refresh));
     const controls = el('div', undefined, 'analytics-controls');
@@ -209,6 +199,21 @@
       ),
     );
     if (view === 'overview') {
+      const stats = el('section', undefined, 'analytics-cards analysis-totals');
+      stats.setAttribute('aria-label', '学习分析总览');
+      for (const [title, n] of [
+        ['已开始', s.started + ' / ' + s.enrolled],
+        ['已提交', s.submitted + ' / ' + s.enrolled],
+        ['未提交', s.notSubmitted + ' 人'],
+        ['待发布成绩', s.awaitingGrade + ' 人'],
+        ['平均得分率', s.averagePercent === null ? '—' : s.averagePercent + '%'],
+      ]) {
+        const item = el('div', undefined, 'analytics-metric');
+        item.append(el('span', title), el('strong', n));
+        if (title === '平均得分率') item.append(el('small', '成绩已发布 ' + s.graded + ' 人'));
+        stats.append(item);
+      }
+      report.append(stats, el('h3', '参与分布'));
       const distribution = el('dl', undefined, 'analytics-distribution');
       for (const [key, name] of Object.entries(labels).reverse()) {
         const count = state.students.filter((student) => status(student) === key).length;
@@ -218,7 +223,7 @@
         meter.max = Math.max(1, s.enrolled);
         meter.value = count;
         meter.setAttribute('aria-hidden', 'true');
-        value.append(meter, el('span', count + ' 人'));
+        value.append(meter, el('span', count + ' / ' + s.enrolled + ' 人'));
         row.append(el('dt', name), value);
         distribution.append(row);
       }
@@ -233,7 +238,7 @@
     const input = el('input');
     input.type = 'search';
     input.value = search;
-    input.placeholder = '姓名或成员 ID';
+    input.placeholder = '学生姓名';
     searchLabel.append(input);
     const filterLabel = el('label', '学习状态');
     const statusFilter = el('select');
@@ -250,7 +255,7 @@
     count.setAttribute('aria-live', 'polite');
     report.append(count);
     const table = reportTable(
-      ['学生', '学习状态', '最新尝试／提交', '提交时间', '已发布成绩'],
+      ['学生', '学习状态', '提交时间', '已发布成绩'],
       '学生明细 · ' + state.selected.title + ' · 版本 ' + state.selected.version,
     );
     report.append(table.wrapper);
@@ -260,12 +265,12 @@
       const selected = state.students.filter(
         (r) =>
           (filter === 'ALL' || status(r) === filter) &&
-          ((r.displayName || '') + ' ' + r.membershipId).toLocaleLowerCase().includes(needle),
+          (r.displayName || '').toLocaleLowerCase().includes(needle),
       );
       count.textContent = '显示 ' + selected.length + ' / ' + state.students.length + ' 位学生';
       for (const r of selected) {
         const name = el('td');
-        name.append(el('strong', r.displayName || '未设置姓名'), el('small', r.membershipId));
+        studentIdentity(name, r, state.students);
         const badge = el('span', labels[status(r)], 'analytics-status ' + status(r).toLowerCase());
         const cell = el('td');
         cell.append(badge);
@@ -280,10 +285,10 @@
           r.gradeVersion === null
             ? '—'
             : r.scorePoints / 100 + ' / ' + r.maxPoints / 100 + ' · v' + r.gradeVersion;
+        if (r.attemptNo !== null) cell.append(el('small', '尝试 ' + attempts));
         table.append(
           name,
           cell,
-          el('td', attempts),
           el('td', r.submittedAt === null ? '—' : new Date(r.submittedAt).toLocaleString('zh-CN')),
           el('td', score),
         );
@@ -315,6 +320,7 @@
     ['overview', '总览'],
     ['statistics', '课程活动'],
     ['objectives', '学习目标复盘'],
+    ['resilience', '学习韧性'],
     ['followups', '待跟进名单'],
     ['cases', '跟进记录与结案'],
   ]) {
@@ -344,6 +350,15 @@
   }
   syncView();
   root.prepend(modeBar);
+  function studentIdentity(cell, row, rows) {
+    cell.append(el('strong', row.displayName || '姓名待核对'));
+    if (
+      row.displayName &&
+      rows.some((x) => x.displayName === row.displayName && x.membershipId !== row.membershipId)
+    )
+      cell.append(el('small', '同名，请核对选课名单'));
+  }
+  let returnTop = null;
   function renderFollowups(data) {
     const metadata = el('div', undefined, 'analytics-metadata');
     metadata.append(
@@ -372,17 +387,24 @@
         followCursors = [null];
         void loadFollowups();
       };
-      card.append(el('span', name), el('strong', String(number)));
+      const label =
+        key === 'AWAITING_GRADE' ? '我先批改' : key === 'OVERDUE' ? '需要联系 · 逾期' : name;
+      card.setAttribute(
+        'aria-label',
+        name + ' ' + number + ' 条' + (name === label ? '' : ' · ' + label),
+      );
+      card.append(el('span', label), el('strong', String(number)));
       summary.append(card);
     }
     root.append(summary);
     const form = el('form', undefined, 'analytics-tools');
-    const searchLabel = el('label', '搜索待跟进学生或活动'),
+    const searchLabel = el('label', '学生或活动'),
       input = el('input');
     input.type = 'search';
+    input.setAttribute('aria-label', '搜索待跟进学生或活动');
     input.maxLength = 120;
     input.value = followFilters.q;
-    input.placeholder = '姓名、完整成员 ID 或活动标题';
+    input.placeholder = '学生姓名或活动标题';
     searchLabel.append(input);
     const stateLabel = el('label', '跟进原因'),
       select = el('select');
@@ -405,6 +427,10 @@
       followCursors = [null];
       void loadFollowups();
     };
+    submit.setAttribute('aria-label', submit.textContent);
+    submit.textContent = '查询';
+    refresh.setAttribute('aria-label', refresh.textContent);
+    refresh.textContent = '刷新';
     form.append(searchLabel, stateLabel, submit, refresh);
     form.onsubmit = (e) => {
       e.preventDefault();
@@ -414,15 +440,7 @@
       followCursors = [null];
       void loadFollowups();
     };
-    root.append(
-      workload(),
-      form,
-      el(
-        'p',
-        `匹配 ${data.totalMatches} 条 · 第 ${followPage + 1} 页 · 本页 ${data.rows.length} 条`,
-        'analytics-result-count',
-      ),
-    );
+    root.append(form, el('p', `共 ${data.totalMatches} 条`, 'analytics-result-count'));
     const table = reportTable(
       ['学生', '活动／发布版本', '跟进依据', '发布截止时间', '最新尝试／提交', '处理入口'],
       '当前待跟进事项',
@@ -432,7 +450,7 @@
       const student = el('td'),
         activity = el('td'),
         actions = el('td');
-      student.append(el('strong', r.displayName || '未设置姓名'), el('small', r.membershipId));
+      studentIdentity(student, r, data.rows);
       activity.append(el('strong', r.title), el('small', '发布版本 ' + r.version));
       const context = `space=${tenant}&offering=${offering}`;
       const back = nestedContext ? `/zhiban/teacher/courses/${course}` : null;
@@ -460,16 +478,17 @@
           'button secondary',
         );
         b.type = 'button';
-        b.onclick = () => (r.caseId ? loadCaseDetail(r.caseId) : editCase(r));
+        b.onclick = () => {
+          returnTop = window.scrollY;
+          if (r.caseId) void loadCaseDetail(r.caseId);
+          else editCase(r);
+        };
         actions.append(b);
         if (r.caseUpdatedAt != null)
           actions.append(
             el('small', '最近处理 ' + new Date(Number(r.caseUpdatedAt)).toLocaleString('zh-CN')),
           );
       }
-      actions.append(
-        el('small', '核对时间 ' + new Date(Number(data.asOf)).toLocaleString('zh-CN')),
-      );
       const reason = el('td');
       reason.append(
         el(
@@ -509,7 +528,7 @@
     if (!data.rows.length) table.empty('暂无符合条件的待跟进事项。');
     const pager = el('nav');
     pager.setAttribute('aria-label', '待跟进分页');
-    root.append(pager);
+    root.append(pager, workload());
     followPagination.render(pager, {
       key: JSON.stringify(followFilters),
       page: followPage + 1,
@@ -567,6 +586,10 @@
         return;
       }
       renderFollowups(data);
+      if (returnTop !== null) {
+        window.scrollTo(0, returnTop);
+        returnTop = null;
+      }
     } catch {
       if (current === generation) error('待跟进名单读取失败，请重新打开页面。');
     } finally {
@@ -987,7 +1010,7 @@
         'p',
         (record ? record.activity_title : target.title) +
           ' · ' +
-          (record ? record.student_name : target.displayName || target.membershipId),
+          (record ? record.student_name : target.displayName || '姓名待核对'),
       ),
       el('p', '仅当前任教教师可见。结案只标记人工处理结果，不修改成绩或消除未交事实。', 'muted'),
       message,
@@ -1007,14 +1030,7 @@
       if (caseCursors[casePage]) search.set('cursor', caseCursors[casePage]);
       const data = await caseRequest('?' + search);
       if (current !== generation) return;
-      root.append(
-        viewHeading('人工跟进记录与结案'),
-        el(
-          'p',
-          '包含已结案、旧发布版本和历史选课记录。结案不替代真实提交或成绩发布；当前任教教师可协作处理。',
-          'analytics-note',
-        ),
-      );
+      root.append(viewHeading('人工跟进记录与结案'));
       const form = el('form', undefined, 'analytics-tools'),
         qLabel = el('label', '搜索跟进记录'),
         q = el('input'),
@@ -1049,6 +1065,18 @@
         void loadCases();
       };
       root.append(form);
+      if (!casePage && !data.rows.length) {
+        root.append(
+          el(
+            'p',
+            caseFilters.q || caseFilters.state !== 'ALL'
+              ? '没有匹配的记录，请调整筛选条件。'
+              : '本班还没有跟进记录。',
+            'empty-state',
+          ),
+        );
+        return;
+      }
       const batch = batchReminders();
       if (data.rows.some((r) => r.state === 'OPEN')) root.append(batch.panel);
       const table = reportTable(['学生', '活动', '状态', '最近处理', '操作'], '跟进记录');
@@ -1068,7 +1096,7 @@
           ),
         );
         const updated = el('td', new Date(Number(r.updated_at)).toLocaleString('zh-CN'));
-        updated.append(el('small', '记录版本 ' + r.revision));
+
         const open = el('button', '查看跟进记录', 'button analytics-link-action');
         open.type = 'button';
         open.onclick = () => void loadCaseDetail(r.id);
@@ -1131,7 +1159,6 @@
           'p',
           `创建人：${r.creator_name} · ${new Date(Number(r.created_at)).toLocaleString('zh-CN')}`,
         ),
-        el('p', '关联选课记录：' + r.enrollment_id, 'muted'),
       );
       const evidence = el('details');
       evidence.append(
@@ -1160,9 +1187,8 @@
       worklist.type = 'button';
       worklist.onclick = () => {
         view = 'followups';
+        syncView();
         history.replaceState(null, '', '#followups');
-        followPage = 0;
-        followCursors = [null];
         void loadFollowups();
       };
       const links = el('div', undefined, 'analytics-action-group analytics-back-links');
@@ -1237,13 +1263,19 @@
     const heading = viewHeading('学习目标复盘');
     root.replaceChildren(modeBar, heading);
     if (!data.selected) {
-      root.append(
-        el(
-          'p',
-          '暂无可复盘的活动。请在已发布章节填写学习目标，并关联已发布的正式作业或测验。',
-          'empty-state',
-        ),
+      const list = el('ol');
+      list.append(
+        el('li', '核对已发布章节中是否有学习目标。'),
+        el('li', '核对目标是否关联已发布的正式作业或测验。'),
       );
+      const box = el('section', undefined, 'analysis-check');
+      box.append(el('h3', '暂无可复盘的活动'), list);
+      if (nestedContext && window.zhibanCoursePage?.info?.can_manage_content) {
+        const edit = el('a', '编辑章节', 'button secondary');
+        edit.href = window.zhibanCoursePage.href() + '#edit-outline';
+        box.append(edit);
+      }
+      root.append(box);
       return;
     }
     const selected = data.selected;
@@ -1288,7 +1320,18 @@
       edit.href =
         `/zhiban/teacher/courses/${course}?space=${tenant}&offering=${offering}` +
         `#reteach-${selected.chapterId}-${selected.activityId}-${data.publication}-${selected.version}`;
-      heading.append(edit);
+      const reuse = el('a', '复核与复用教学模板', 'button');
+      reuse.href =
+        '/zhiban/teacher/courses/' +
+        course +
+        '?space=' +
+        tenant +
+        '&offering=' +
+        offering +
+        '#reuse-outline';
+      const actions = el('div', undefined, 'analytics-action-group');
+      actions.append(edit, reuse);
+      heading.append(actions);
     }
     if (data.reteaching) {
       tools.append(
@@ -1371,21 +1414,23 @@
       if (data.remediationAvailable)
         report.append(el('p', `本活动有 ${c.remediation} 位学员关联补救计划。`, 'muted'));
     }
-    report.append(
-      el(
-        'p',
-        (data.comparison
-          ? '缺少前后配对 ' +
-            (c.enrolled - c.paired) +
-            ' 人，已配对但缺双侧评分 ' +
-            (c.paired - c.ratedPairs) +
-            ' 人。'
-          : '') +
-          '作品变化也可能与重复练习、评分调整或参与者变化有关。缺测不计零分，不据此排名或推断因果。',
-        'analytics-note',
-      ),
+    if (data.comparison)
+      report.append(
+        el(
+          'p',
+          `缺少前后配对 ${c.enrolled - c.paired} 人，已配对但缺双侧评分 ${c.paired - c.ratedPairs} 人。`,
+          'muted',
+        ),
+      );
+    const notes = report.querySelectorAll('.analytics-note');
+    const details = el('details', undefined, 'analytics-method');
+    details.append(
+      el('summary', '查看复核依据与统计口径'),
+      ...notes,
+      el('p', '缺测不计零分。作品变化可能受练习或评分调整影响，不能据此推断因果。'),
     );
-    root.append(tools, report, workload());
+    report.append(details);
+    root.append(tools, report);
     if (!data.comparison) root.append(reviewLabel);
 
     function submissionContent(submission, label) {
@@ -1506,7 +1551,7 @@
         else
           changes.textContent = `发布得分率变化 ${learner.scoreChange > 0 ? '+' : ''}${learner.scoreChange} 个百分点`;
         table.append(
-          el('td', learner.name || learner.member),
+          el('td', learner.name || '姓名待核对'),
           cellFor(learner.first, firstLabel),
           latest,
           changes,
@@ -1547,7 +1592,7 @@
       if (!support.childElementCount)
         support.textContent = data.remediationAvailable ? '暂无复核线索' : '补救记录不可用';
       table.append(
-        el('td', learner.name || learner.member),
+        el('td', learner.name || '姓名待核对'),
         cellFor(learner.first, firstLabel),
         latest,
         changes,
@@ -1588,6 +1633,7 @@
       pager.append(prev, el('span', `第 ${objectivePage + 1} 页`), next);
       root.append(pager);
     }
+    root.append(workload());
   }
   async function loadObjectiveReview() {
     const current = ++generation;
@@ -1638,7 +1684,463 @@
       if (current === generation) root.setAttribute('aria-busy', 'false');
     }
   }
+  // The board receives only current teaching events and explicit help requests.
+  // Student ratings and research participation are never part of this response.
+  async function loadDecisions() {
+    const current = ++generation;
+    controller?.abort();
+    controller = new AbortController();
+    const { signal } = controller;
+    clear();
+    root.setAttribute('aria-busy', 'true');
+    const board = el('div', undefined, 'zb-decisions');
+    root.append(board);
+    const workspace = window.zhibanWorkspace;
+    const { impactLabels, strategies, difficulties, supportStates } = workspace.supportLabels;
+    const makeButton = (text, fn) => {
+      const b = el('button', text);
+      b.type = 'button';
+      b.onclick = fn;
+      return b;
+    };
+    const title = el('header'),
+      intro = el('div');
+    const reload = makeButton('刷新证据', read);
+    intro.append(el('h2', '学习韧性与支持'));
+    title.append(intro, reload);
+    const notice = el('p'),
+      content = el('div');
+    notice.setAttribute('role', 'status');
+    board.append(title, notice, content);
+    const columns = ['1 天', '2 天', '3–4 天', '5–7 天', '8 天以上'];
+    const bands = ['待核实', '常规回应', '提供支架', '重点跟进', '优先联系'];
+    const labels = {
+      SEND: '发起求助',
+      MORE: '仍需支持',
+      REPLY: '教师回应',
+      ADOPTED: '采用建议',
+      RESOLVED: '本人反馈解决',
+      REVIEW: '教师复核',
+      CLOSE: '结案',
+      SUBMIT: '首次提交',
+      RETRY: '再次提交',
+      ENTER: '进入课堂任务',
+    };
+    let data,
+      offset = 0,
+      page = 0,
+      weekly = true,
+      cell = '',
+      drawer;
+    const searchBox = el('input');
+    searchBox.type = 'search';
+    searchBox.placeholder = '搜索学生姓名';
+    searchBox.setAttribute('aria-label', '搜索学生姓名');
+    const controls = el('div', undefined, 'decision-tools');
+    const select = (label, options) => {
+      const input = el('select');
+      input.setAttribute('aria-label', label);
+      for (const [key, text] of Object.entries(options)) input.add(new Option(text, key));
+      input.onchange = () => {
+        cell = '';
+        page = 0;
+        paint();
+      };
+      return input;
+    };
+    const status = select('处理状态', {
+      '': '全部状态',
+      OPEN: '待回应与再次求助',
+      ...supportStates,
+    });
+    const category = select('困难类型', { '': '全部困难类型', ...difficulties });
+    searchBox.oninput = () => {
+      page = 0;
+      paint();
+    };
+    controls.append(
+      searchBox,
+      status,
+      category,
+      makeButton('重置', () => {
+        searchBox.value = status.value = category.value = cell = '';
+        page = offset = 0;
+        paint();
+      }),
+    );
+    board.insertBefore(controls, content);
+    async function read() {
+      if (signal.aborted) return;
+      data = null;
+      notice.textContent = '正在核对任教与在班关系…';
+      content.replaceChildren();
+      reload.disabled = true;
+      try {
+        const value = await workspace.decisions(tenant, offering, signal);
+        if (current !== generation || signal.aborted) return;
+        data = value;
+        notice.textContent =
+          '截至 ' +
+          data.today +
+          ' · 北京时间近 30 天 · 在班 ' +
+          data.learners.length +
+          ' 人 · 仅教学记录，不含私人自评与科研';
+        paint();
+      } catch (error) {
+        if (!signal.aborted) {
+          notice.textContent =
+            error.status === 403
+              ? '当前没有本班任教权限。'
+              : error.status === 401
+                ? '登录已失效，请重新登录。'
+                : '暂时无法读取，请刷新重试。';
+          drawer?.close();
+        }
+      } finally {
+        reload.disabled = false;
+        if (current === generation) root.setAttribute('aria-busy', 'false');
+      }
+    }
+    function show(person, period) {
+      const d = el('dialog', undefined, 'zb-decision-drawer');
+      drawer = d;
+      const close = () => d.close();
+      const h = el('header');
+      h.append(el('strong', person.name + ' · 恢复轨迹'), makeButton('关闭', close));
+      d.setAttribute('aria-label', '个人恢复轨迹');
+      d.append(h);
+      signal.addEventListener('abort', close, { once: true });
+      d.onclose = () => {
+        signal.removeEventListener('abort', close);
+        d.remove();
+      };
+      const days = Object.entries(person.days).sort(([a], [b]) => b.localeCompare(a));
+      d.append(el('h3', period ? '所选时段' : '近 30 天教学事件'));
+      const list = days.filter(([date]) => !period || period.includes(date));
+      if (!list.length) d.append(el('p', '没有教学事件记录。'));
+      for (const [date, row] of list)
+        d.append(
+          el(
+            'p',
+            date +
+              '　' +
+              Object.entries(row)
+                .map(([k, n]) => labels[k] + ' ' + n)
+                .join(' · '),
+          ),
+        );
+      d.append(
+        el('h3', '本班支持记录'),
+        el('small', '包含全部在办事项和近 30 天结案。提交或结案不代表困难已解决。'),
+      );
+      if (!person.cases.length) d.append(el('p', '没有可查看的求助。'));
+      for (const q of person.cases) {
+        const section = el('section');
+        section.append(
+          el('strong', q.title + ' · v' + q.version),
+          el(
+            'p',
+            [
+              supportStates[q.state],
+              difficulties[q.category],
+              q.reports + ' 个求助日',
+              impactLabels[q.impact - 1] || '影响未说明',
+              q.priority ? bands[q.priority.level] : null,
+            ]
+              .filter(Boolean)
+              .join(' · '),
+          ),
+          makeButton(q.state === 'CLOSED' ? '查看结案依据' : '核对与跟进', () => {
+            close();
+            workspace.activitySupport(tenant, q, read);
+          }),
+        );
+        d.append(section);
+      }
+      document.body.append(d);
+      d.showModal();
+    }
+    const narrow = matchMedia('(max-width:650px)');
+    narrow.addEventListener('change', paint, { signal });
+    function paint() {
+      if (!data || signal.aborted) return;
+      const filtered = data.learners
+        .map((p, i) => {
+          const cases = p.cases.filter(
+            (q) =>
+              (!category.value || q.category === category.value) &&
+              (!status.value ||
+                (status.value === 'OPEN'
+                  ? ['PENDING', 'MORE'].includes(q.state)
+                  : q.state === status.value)),
+          );
+          const primary = cases
+            .filter((q) => q.priority)
+            .sort(
+              (a, b) =>
+                b.priority.level - a.priority.level ||
+                b.priority.row - a.priority.row ||
+                b.reports - a.reports,
+            )[0];
+          const point = primary?.priority;
+          const unknown = cases.some((q) => ['PENDING', 'MORE'].includes(q.state) && !q.priority);
+          return {
+            ...p,
+            name: p.name || '未登记姓名 · ' + (i + 1),
+            matches: cases,
+            unknown,
+            point,
+            bucket: point ? point.row + '-' + point.column : unknown ? 'unknown' : '',
+          };
+        })
+        .filter(
+          (p) =>
+            p.name.includes(searchBox.value.trim()) &&
+            ((!status.value && !category.value) || p.matches.length),
+        )
+        .sort(
+          (a, b) =>
+            (b.point?.level ?? 0) - (a.point?.level ?? 0) || Number(b.unknown) - Number(a.unknown),
+        );
+      content.replaceChildren();
+      const top = el('div', undefined, 'decision-grid'),
+        matrix = el('div'),
+        guide = el('aside');
+      const assigned = filtered.filter((p) => p.point).length;
+      matrix.append(
+        el('h3', '支持优先级矩阵　' + assigned + ' 人'),
+        el('small', '任务影响 × 同一事项求助天数 · 点人数筛选学生'),
+      );
+      const t = el('table');
+      t.setAttribute('aria-label', '任务影响与求助天数');
+      for (let y = 4; y >= 0; y--) {
+        const row = el('tr'),
+          caption = el('th', impactLabels[y]);
+        caption.scope = 'row';
+        row.append(caption);
+        for (let x = 0; x < 5; x++) {
+          const key = y + '-' + x,
+            count = filtered.filter((p) => p.bucket === key).length;
+          const level = data.bands[y][x],
+            td = el('td');
+          const b = makeButton(String(count), () => {
+            cell = cell === key ? '' : key;
+            page = 0;
+            paint();
+          });
+          b.dataset.band = level;
+          b.setAttribute(
+            'aria-label',
+            [impactLabels[y], columns[x], bands[level], count + ' 人'].join(' · '),
+          );
+          b.setAttribute('aria-pressed', String(cell === key));
+          b.disabled = !count && cell !== key;
+          td.append(b);
+          row.append(td);
+        }
+        t.append(row);
+      }
+      const axis = el('tr');
+      axis.append(el('th', '求助天数'), ...columns.map((n) => el('th', n)));
+      t.append(axis);
+      matrix.append(t);
+      guide.append(el('h3', '如何跟进'));
+      ['按常规答疑', '给示例或拆解步骤', '核对上次建议与进展', '先核实阻碍，再联系学生'].forEach(
+        (tip, i) => {
+          const line = el('p'),
+            label = el('b', bands[i + 1]);
+          label.dataset.band = i + 1;
+          line.append(label, tip);
+          guide.append(line);
+        },
+      );
+      guide.append(
+        el('small', '仅列待回应或再次求助，每人取最高优先项。颜色表示跟进顺序，不代表风险评分。'),
+      );
+      const pending = filtered.filter((p) => p.unknown).length;
+      guide.append(
+        makeButton('待核实 · ' + pending + ' 人', () => {
+          cell = cell === 'unknown' ? '' : 'unknown';
+          page = 0;
+          paint();
+        }),
+      );
+      const jump = (node) => {
+        node.tabIndex = -1;
+        node.focus({ preventScroll: true });
+        node.scrollIntoView({ block: 'start' });
+      };
+      const links = el('div', undefined, 'decision-links');
+      const reviewHeading = el('h3', '指导前后复核');
+      links.append(
+        makeButton('看班级动态', () => jump(caption)),
+        makeButton('查看复核', () => jump(reviewHeading)),
+      );
+      matrix.insertBefore(links, matrix.firstChild);
+      top.append(matrix, guide);
+      content.append(top);
+      const people = filtered.filter(
+        (p) => !cell || (cell === 'unknown' ? p.unknown : p.bucket === cell),
+      );
+      const caption = el('header'),
+        navn = el('div', undefined, 'decision-tools');
+      const span = weekly ? 7 : 1,
+        size = narrow.matches ? 4 : weekly ? 5 : 7;
+      const day = (i) => new Date(Date.parse(data.today) - 86400000 * i).toISOString().slice(0, 10);
+      const periods = Array.from(
+        { length: Math.min(size, Math.ceil((30 - offset) / span)) },
+        (_, j) =>
+          Array.from({ length: Math.min(span, 30 - offset - j * span) }, (_, k) =>
+            day(offset + j * span + k),
+          ),
+      ).reverse();
+      const prev = makeButton('更早', () => {
+          offset += size * span;
+          paint();
+        }),
+        next = makeButton('更近', () => {
+          offset = Math.max(0, offset - size * span);
+          paint();
+        });
+      prev.disabled = offset + size * span >= 30;
+      next.disabled = !offset;
+      const switcher = makeButton(weekly ? '按日查看' : '按周查看', () => {
+        weekly = !weekly;
+        offset = 0;
+        paint();
+      });
+      navn.append(switcher, prev, next);
+      navn.append(makeButton('返回矩阵', () => jump(top)));
+      caption.append(el('h3', '班级动态热力图 · ' + people.length + ' 人'), navn);
+      content.append(caption);
+      if (cell) {
+        const [y, x] = cell.split('-').map(Number);
+        content.append(
+          makeButton(
+            (cell === 'unknown'
+              ? '待核实'
+              : impactLabels[y] + ' · ' + columns[x] + ' · ' + bands[data.bands[y][x]]) +
+              '　取消筛选',
+            () => {
+              cell = '';
+              page = 0;
+              paint();
+            },
+          ),
+        );
+      }
+      content.append(
+        el(
+          'small',
+          '每格显示最近动作与事件总数。暖色为求助，青色为学习，蓝色为教师回应与复核。— 表示无记录。',
+        ),
+      );
+      const grid = el('table', undefined, 'decision-series'),
+        header = el('tr');
+      grid.setAttribute('aria-label', '学生分时段教学事件');
+      header.append(
+        el('th', '学生'),
+        ...periods.map((d) =>
+          el('th', d.at(-1).slice(5) + (d.length > 1 ? ' ～ ' + d[0].slice(5) : '')),
+        ),
+      );
+      grid.append(header);
+      const pages = Math.max(1, Math.ceil(people.length / 10));
+      page = Math.min(page, pages - 1);
+      for (const p of people.slice(page * 10, page * 10 + 10)) {
+        const tr = el('tr'),
+          th = el('th'),
+          who = makeButton(p.name, () => show(p));
+        th.append(who);
+        if (p.point || p.unknown) th.append(el('small', p.point ? bands[p.point.level] : '待核实'));
+        tr.append(th);
+        for (const dates of periods) {
+          const n = dates.reduce(
+            (a, k) => a + Object.values(p.days[k] || {}).reduce((x, y) => x + y, 0),
+            0,
+          );
+          const td = el('td');
+          if (n) {
+            const last = p.latest[dates.find((d) => p.latest[d])];
+            const b = makeButton(labels[last], () => show(p, dates));
+            b.append(el('small', '共 ' + n + ' 条'));
+            b.dataset.event = ['SEND', 'MORE'].includes(last)
+              ? 'help'
+              : ['REPLY', 'REVIEW', 'CLOSE'].includes(last)
+                ? 'review'
+                : 'learn';
+            b.setAttribute(
+              'aria-label',
+              p.name +
+                ' · ' +
+                dates.at(-1) +
+                ' 至 ' +
+                dates[0] +
+                ' · 最近动作 ' +
+                labels[last] +
+                ' · 共 ' +
+                n +
+                ' 条事件',
+            );
+            td.append(b);
+          } else td.textContent = '—';
+          tr.append(td);
+        }
+        grid.append(tr);
+      }
+      if (people.length) content.append(grid);
+      else content.append(el('p', '没有匹配的学生。'));
+      if (pages > 1) {
+        const pager = el('div', undefined, 'decision-tools');
+        const back = makeButton('上一页', () => {
+            page--;
+            paint();
+          }),
+          more = makeButton('下一页', () => {
+            page++;
+            paint();
+          });
+        back.disabled = !page;
+        more.disabled = page + 1 >= pages;
+        pager.append(back, el('span', page + 1 + ' / ' + pages), more);
+        content.append(pager);
+      }
+      content.append(
+        reviewHeading,
+        el('small', '近 30 天每项求助按最后一次指导统计。各项结果可重叠，不作因果判断。'),
+      );
+      const groups = new Map();
+      for (const q of people.flatMap((p) => p.matches)) {
+        const r = q.comparison;
+        if (!r) continue;
+        const key = strategies[r.strategy] + ' v' + r.strategy_version;
+        if (!groups.has(key)) groups.set(key, []);
+        groups.get(key).push(r);
+      }
+      if (!groups.size) content.append(el('p', '暂无符合条件的教师指导。'));
+      for (const [label, list] of groups) {
+        const count = (k) => list.filter((r) => r[k]).length;
+        const line = el('div', undefined, 'decision-outcome');
+        line.append(el('strong', label + ' · ' + list.length + ' 项'));
+        for (const [key, value] of [
+          ['采用', count('adopted')],
+          ['新提交', count('submitted')],
+          ['自报解决', list.filter((r) => r.resolved && !r.more).length],
+          ['仍需支持', count('more')],
+          ['已复核', count('reviewed')],
+        ]) {
+          const badge = el('span', key + ' ' + value);
+          badge.dataset.ratio = String(Math.ceil((value * 4) / list.length));
+          if (key === '仍需支持' && value) badge.dataset.band = 3;
+          line.append(badge);
+        }
+        content.append(line);
+      }
+    }
+    await read();
+  }
   async function load(selection) {
+    if (view === 'resilience') return loadDecisions();
     if (view === 'cases') return loadCases();
     if (view === 'followups') return loadFollowups();
     if (view === 'objectives') return loadObjectiveReview();

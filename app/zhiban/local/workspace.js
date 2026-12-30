@@ -74,6 +74,12 @@
     RESOURCES: '学习资源不足',
     OTHER: '其他困难',
   };
+  const impactLabels = ['能继续学习', '有些费力', '部分步骤受阻', '关键步骤受阻', '暂时无法继续'];
+  function impactField() {
+    const field = supportField('对当前任务的影响（选填，教师可见）', { '': '暂不说明' });
+    impactLabels.forEach((label, i) => field.input.add(new Option(label, String(i + 1))));
+    return field;
+  }
   const strategies = {
     EXPLAIN: '解释概念',
     EXAMPLE: '举例说明',
@@ -116,9 +122,10 @@
   async function supportFetch(path, payload, abort, tutor = false) {
     const signal = AbortSignal.any([abort, AbortSignal.timeout(12000)]);
     const headers = { 'x-zhiban-request': 'identity-v1' };
+    const read = window.zhibanMemberPresentation?.read || fetch;
     const init = { headers, cache: 'no-store', signal };
     if (payload) {
-      const csrf = await fetch('/api/zhiban/identity/csrf', init);
+      const csrf = await read('/api/zhiban/identity/csrf', init);
       if (!csrf.ok) throw Object.assign(Error(), { status: csrf.status });
       headers['x-zhiban-csrf'] = (await csrf.json()).csrfToken;
       headers['Content-Type'] = 'application/json';
@@ -126,9 +133,455 @@
       init.method = 'POST';
       init.body = JSON.stringify(payload);
     }
-    const res = await fetch(path, init);
+    const res = await (payload ? fetch : read)(path, init);
     if (!res.ok) throw Object.assign(Error(), { status: res.status });
     return res.json();
+  }
+  function courseHeat(tenant, offering, caption, staff, refresh = () => {}) {
+    const dialog = el('dialog', undefined, 'zb-support zb-course-heat'),
+      header = el('header'),
+      body = el('div'),
+      ac = new AbortController();
+    if (staff) dialog.classList.add('teacher-trend');
+    const title = staff ? '班级韧性热力图' : '我的学习韧性热力图';
+    dialog.dataset.offering = offering;
+    dialog.setAttribute('aria-label', title);
+    header.append(
+      el('strong', title),
+      button('关闭', () => dialog.close()),
+    );
+    dialog.append(header, body);
+    dialog.onclose = () => {
+      ac.abort();
+      dialog.remove();
+    };
+    for (const event of ['pagehide', 'hashchange', 'popstate'])
+      window.addEventListener(event, () => dialog.close(), { once: true, signal: ac.signal });
+    document.body.append(dialog);
+    dialog.showModal();
+    // Keep view preferences only for the current dialog and its fixed offering.
+    let scene = '',
+      resizeHeat = null,
+      offset = 0;
+    async function load() {
+      if (!dialog.open) return;
+      resizeHeat?.();
+      body.replaceChildren(el('p', '正在核对教学班与活动版本…'));
+      try {
+        const data = await supportFetch(
+          '/api/zhiban/workspace/' + tenant + '/support',
+          { action: 'TREND', offering },
+          ac.signal,
+        );
+        if (!dialog.open) return;
+        if (data.teacher !== staff) throw Error();
+        const dates = new Map(data.days.map((row) => [row.day, row]));
+        const metrics = [
+          ['SEND', '主动求助'],
+          ['REPLY', '教师回应'],
+          ['MORE', '仍需支持'],
+          ['ADOPTED', '采用建议'],
+          ['ENTER', '进入课堂任务'],
+          ['SUBMIT', '首次提交'],
+          ['RETRY', '再次提交'],
+          ['RESOLVED', '自报解决'],
+          ['REVIEW', '继续观察'],
+          ['CLOSE', '复核结案'],
+        ];
+        if (!staff)
+          metrics.unshift(['confidence', '信心'], ['difficulty', '困难'], ['mood', '心情']);
+        const day = (i) =>
+          new Date(Date.parse(data.today + 'T00:00:00Z') - 86400000 * i).toISOString().slice(0, 10);
+        const count = (start, key) =>
+          Array.from({ length: 7 }, (_, i) => dates.get(day(i + start))?.[key] || 0).reduce(
+            (a, b) => a + b,
+            0,
+          );
+        body.replaceChildren(
+          el('h2', caption),
+          el(
+            'p',
+            staff
+              ? '本班近 30 天 · 不含私人自评。进入任务不代表出勤或完成。'
+              : '仅本人可见。信心、困难和心情取所选场景当天最后一次自评（1–5），不计成绩。',
+          ),
+          el(
+            'small',
+            '当前在班 · 近 30 天（北京时间）。自评按当前版本，求助保留发起时的版本。事件按次数计，5 次起同色。— 表示无记录。颜色不代表能力或风险。',
+          ),
+        );
+        if (staff) {
+          const details = el('details');
+          const note = body.lastElementChild;
+          note.textContent =
+            '北京时间。求助按发起时的版本统计，5 次起同色。— 表示无记录，颜色不表示能力或风险。';
+          details.append(el('summary', '统计口径'), note);
+          body.append(details);
+        }
+        const rows = el('div'),
+          out = el('output', '点按数字查看日期与含义。'),
+          nav = el('div', undefined, 'heat-nav'),
+          span = el('strong');
+        if (staff && data.course)
+          body.append(
+            link(
+              '打开支持矩阵与恢复轨迹',
+              courseHref('teacher', data.course, tenant, offering, 'analytics') + '#resilience',
+            ),
+          );
+        const readings = el('p', undefined, 'zb-personal-change');
+        const filter = el('select');
+        if (!staff) {
+          for (const [code, label] of Object.entries({
+            '': '全部场景',
+            COURSEWORK: '作业与测验',
+            LECTURE: '讲义阅读',
+            INTERACTIVE: '交互课件',
+            CLASSROOM: '课堂任务',
+          }))
+            filter.add(new Option(label, code));
+          const caption = el('label', '个人自评范围（仅筛选前三行）');
+          caption.append(filter);
+          body.append(caption, readings);
+          filter.value = scene;
+        }
+        const widthQuery = matchMedia('(max-width: 560px)');
+        let size = widthQuery.matches ? 4 : 7;
+        offset = Math.floor(offset / size) * size;
+        const older = button('更早', () => {
+            offset += size;
+            draw();
+          }),
+          newer = button('更近', () => {
+            offset -= size;
+            draw();
+          });
+        nav.append(older, span, newer);
+        const draw = () => {
+          if (!staff) {
+            const rated = data.days
+              .map((r) => (filter.value ? r.contexts?.[filter.value] : r))
+              .filter((r) => r?.confidence)
+              .slice(-2);
+            readings.textContent = !rated.length
+              ? '该范围近 30 天没有填写自评，缺失不作判断。'
+              : (rated.length === 1 ? '最近一次' : '最近两个自评日（前 → 后）') +
+                ' · ' +
+                metrics
+                  .slice(0, 3)
+                  .map(([k, n]) => n + ' ' + rated.map((r) => r[k]).join(' → '))
+                  .join('　') +
+                '。青色越深，信心或心情自评分越高；琥珀色越深，困难越大。';
+          }
+          const days = Array.from({ length: Math.min(size, 30 - offset) }, (_, i) =>
+            day(offset + i),
+          ).reverse();
+          older.disabled = offset + size >= 30;
+          newer.disabled = offset === 0;
+          span.textContent = days[0].slice(5) + ' 至 ' + days.at(-1).slice(5);
+          out.textContent = '点按数字查看日期与含义。';
+          const table = el('table'),
+            head = el('tr');
+          table.setAttribute('aria-label', title);
+          head.append(el('th', '日期'), ...days.map((d) => el('th', d.slice(5))));
+          table.append(head);
+          for (const [key, name] of metrics) {
+            const tr = el('tr'),
+              th = el('th', name);
+            th.scope = 'row';
+            tr.append(th);
+            for (const d of days) {
+              const row = dates.get(d),
+                v =
+                  filter.value && /^[a-z]/.test(key)
+                    ? row?.contexts?.[filter.value]?.[key]
+                    : row?.[key],
+                cell = el('td');
+              if (v == null) cell.textContent = '—';
+              else {
+                const text = d + ' · ' + name + ' ' + v + (/^[a-z]/.test(key) ? ' / 5' : ' 次');
+                const tile = button(String(v), () => {
+                  out.textContent = text;
+                });
+                tile.className = 'heat-tile';
+                tile.dataset.metric = key;
+                tile.dataset.level = String(Math.min(5, v));
+                tile.setAttribute('aria-label', text);
+                cell.append(tile);
+              }
+              tr.append(cell);
+            }
+            table.append(tr);
+          }
+          rows.replaceChildren(table);
+        };
+        filter.onchange = () => {
+          scene = filter.value;
+          draw();
+        };
+        if (data.days.length) {
+          const resize = () => {
+            size = widthQuery.matches ? 4 : 7;
+            offset = Math.floor(offset / size) * size;
+            draw();
+          };
+          widthQuery.addEventListener('change', resize, { signal: ac.signal });
+          resizeHeat = () => widthQuery.removeEventListener('change', resize);
+          draw();
+          body.append(
+            el(
+              'p',
+              '近 7 天仍需支持 ' + count(0, 'MORE') + ' 次，前 7 天 ' + count(7, 'MORE') + ' 次。',
+            ),
+            nav,
+            rows,
+            out,
+          );
+        } else body.append(el('p', '近 30 天暂无记录。'));
+        body.append(
+          el('h3', staff ? '优先跟进' : '我的进行中求助'),
+          el('small', '不限发起日期。优先显示再次求助、待回应和待复核事项。'),
+        );
+        if (!data.queue.length) body.append(el('p', '暂无进行中的求助。'));
+        for (const item of data.queue) {
+          const row = el('section'),
+            text = el('div');
+          text.append(
+            el('strong', [item.student_name, item.title].filter(Boolean).join(' · ')),
+            el(
+              'small',
+              [
+                supportStates[item.state],
+                difficulties[item.category],
+                new Date(Number(item.updated_at)).toLocaleDateString('zh-CN', {
+                  timeZone: 'Asia/Shanghai',
+                }),
+              ]
+                .filter(Boolean)
+                .join(' · '),
+            ),
+          );
+          row.append(
+            text,
+            button(staff ? '核对与跟进' : '查看回应', () =>
+              activitySupport(tenant, item, async () => {
+                // Both projections authenticate the same session. Finish TREND before inbox.
+                await load();
+                refresh();
+              }),
+            ),
+          );
+          body.append(row);
+        }
+        if (data.more) body.append(el('p', '仅列前 10 项，完整记录请在工作台求助列表查看。'));
+        body.append(button('刷新热力图', load));
+      } catch {
+        body.replaceChildren(
+          el('p', '无法读取当前教学班，请核对选课或任教状态。'),
+          button('重新读取', load),
+        );
+      }
+    }
+    void load();
+  }
+  function activityMoment(tenant, r) {
+    const dialog = el('dialog', undefined, 'zb-support'),
+      body = el('div'),
+      notice = el('p', '', 'support-status'),
+      header = el('header'),
+      ac = new AbortController();
+    const stages = {
+      START: r.source === 'CLASSROOM' ? '进入任务前' : '开始前',
+      PRACTICE:
+        { LECTURE: '阅读中', INTERACTIVE: '互动练习中', CLASSROOM: '已进入课堂任务' }[r.source] ||
+        '练习中',
+      SUBMITTED: '提交后',
+      FEEDBACK: '收到反馈',
+      RETRY: '再次练习',
+    };
+    const messages = {
+      SKIPPED: '今天已跳过',
+      DONE: '本阶段已记录',
+      LIMIT: '今天已达到三次上限',
+      EXPIRED: '本阶段采样已过期',
+      OPEN: '可开始自评',
+      ACTIVE: '请按此刻感受填写',
+    };
+    const tips = {
+      TEACHER: '可通过学习求助联系教师。',
+      TUTOR: '可通过学习求助获取分步提示。',
+      PAUSE: '可以休息一下，稍后继续。',
+      PRACTICE: '试着独立完成下一步。',
+    };
+    dialog.setAttribute('aria-label', '即时自评');
+    header.append(
+      el('strong', '即时自评'),
+      button('关闭', () => dialog.close()),
+    );
+    notice.setAttribute('role', 'status');
+    dialog.append(header, body, notice);
+    let busy = false,
+      timer;
+    dialog.onclose = () => {
+      clearInterval(timer);
+      ac.abort();
+      dialog.remove();
+    };
+    for (const event of ['pagehide', 'hashchange', 'popstate'])
+      window.addEventListener(event, () => dialog.close(), { once: true, signal: ac.signal });
+    document.body.append(dialog);
+    dialog.showModal();
+    async function run(decision = 'VIEW', token, ratings = null) {
+      if (busy) return;
+      busy = true;
+      for (const control of body.querySelectorAll('button,select')) control.disabled = true;
+      clearInterval(timer);
+      notice.textContent = decision === 'VIEW' ? '正在读取…' : '正在保存…';
+      try {
+        const data = await supportFetch(
+          '/api/zhiban/workspace/' + tenant + '/support',
+          {
+            offering: r.offering_id,
+            activity: r.id,
+            version: r.version,
+            ...(r.source ? { source: r.source } : {}),
+            action: 'MOMENT',
+            decision,
+            ...(token ? { token, ratings } : {}),
+          },
+          ac.signal,
+        );
+        if (!dialog.open) return;
+        notice.textContent = messages[data.state];
+        body.replaceChildren(
+          el('h2', r.title + ' · ' + stages[data.stage]),
+          el(
+            'p',
+            '自愿填写，仅本人可见，不计成绩，不用于研究。' +
+              (r.source
+                ? '每阶段每天一次，不计出勤或完成。'
+                : '每项活动每天最多三个阶段，每阶段一次。') +
+              '开始后请在 15 分钟内填写。',
+          ),
+        );
+        const act = (label, d) => button(label, () => run(d, data.token));
+        if (data.state === 'OPEN') body.append(act('开始即时自评', 'BEGIN'));
+        if (data.state === 'ACTIVE') {
+          const form = el('form'),
+            time = el('p'),
+            submit = el('button', '保存自评', 'button primary');
+          submit.type = 'submit';
+          for (const [name, text] of [
+            ['confidence', '信心'],
+            ['difficulty', '困难程度'],
+            ['mood', '心情'],
+          ]) {
+            const label = el('label', text),
+              select = el('select');
+            select.name = name;
+            select.required = true;
+            select.add(new Option('请选择', ''));
+            for (let i = 1; i <= 5; i++)
+              select.add(
+                new Option(
+                  String(i) +
+                    (i === 1
+                      ? name === 'mood'
+                        ? ' · 很差'
+                        : ' · 很低'
+                      : i === 5
+                        ? name === 'mood'
+                          ? ' · 很好'
+                          : ' · 很高'
+                        : ''),
+                  String(i),
+                ),
+              );
+            label.append(select);
+            form.append(label);
+          }
+          const until = Date.now() + data.remaining;
+          const tick = () => {
+            const seconds = Math.max(0, Math.ceil((until - Date.now()) / 1000));
+            time.textContent = seconds
+              ? '剩余 ' + Math.floor(seconds / 60) + ' 分 ' + (seconds % 60) + ' 秒'
+              : '采样已过期';
+            if (!seconds) {
+              clearInterval(timer);
+              submit.disabled = true;
+              void run();
+            }
+          };
+          timer = setInterval(tick, 1000);
+          tick();
+          form.onsubmit = (e) => {
+            e.preventDefault();
+            void run(
+              'ANSWER',
+              data.token,
+              Object.fromEntries(Array.from(new FormData(form), ([k, v]) => [k, Number(v)])),
+            );
+          };
+          form.append(time, submit);
+          body.append(form);
+        }
+        if (['OPEN', 'ACTIVE'].includes(data.state)) body.append(act('本活动今天跳过', 'SKIP'));
+        if (data.suggestion)
+          body.append(
+            el(
+              'p',
+              r.source && ['TEACHER', 'TUTOR'].includes(data.suggestion)
+                ? '先记下卡住的步骤，回看示例，仍有疑问可联系任课教师。'
+                : tips[data.suggestion],
+            ),
+          );
+        if (data.suggestion || (r.source && data.state !== 'ACTIVE'))
+          body.append(
+            button('学习求助', () => {
+              dialog.close();
+              activitySupport(tenant, { ...r, context_source: r.source });
+            }),
+          );
+        const log = el('details');
+        log.append(el('summary', '我的记录 · 近 30 天（北京时间）'));
+        if (!data.history.length) log.append(el('p', '还没有记录。'));
+        for (const h of data.history) {
+          const t = new Date(h.at).toLocaleString('zh-CN', { timeZone: 'Asia/Shanghai' }),
+            v = h.ratings;
+          log.append(
+            el(
+              'p',
+              t +
+                ' · ' +
+                stages[h.stage] +
+                ' · ' +
+                (v
+                  ? '信心 ' + v.confidence + ' / 困难 ' + v.difficulty + ' / 心情 ' + v.mood
+                  : h.status === 'SKIP'
+                    ? '已跳过'
+                    : messages[h.status]),
+            ),
+          );
+        }
+        body.append(
+          log,
+          button('本班学习热力图', () =>
+            courseHeat(tenant, r.offering_id, '本教学班 · 学习与支持', false),
+          ),
+        );
+      } catch (e) {
+        body.replaceChildren(button('重新读取', () => run()));
+        notice.textContent =
+          e.status === 409
+            ? '活动或采样状态已变化，请重新读取。'
+            : e.status === 403
+              ? '当前无权查看本活动。'
+              : '无法确认自评状态，请重新读取。';
+      } finally {
+        busy = false;
+      }
+    }
+    void run();
   }
   function activitySupport(tenant, r, refresh = () => {}) {
     const dialog = el('dialog', undefined, 'zb-support'),
@@ -136,6 +589,7 @@
       notice = el('p', '', 'support-status');
     const ac = new AbortController();
     const key = { offering: r.offering_id, activity: r.activity_id || r.id, version: r.version };
+    if (r.context_source) key.source = r.context_source;
     let id = r.activity_id ? r.id : null,
       busy = false;
     const call = (action, fields = {}) =>
@@ -150,6 +604,7 @@
       button('关闭', () => dialog.close()),
     );
     dialog.setAttribute('aria-label', '学习支持');
+    dialog.dataset.offering = key.offering;
     notice.setAttribute('role', 'status');
     dialog.append(header, body, notice);
     dialog.onclose = () => {
@@ -176,6 +631,9 @@
     async function submit(action, fields) {
       if (busy) return;
       busy = true;
+      const pending = body.querySelectorAll('button:enabled,select:enabled,textarea:enabled');
+      for (const input of pending) input.disabled = true;
+      body.setAttribute('aria-busy', 'true');
       say('正在保存…');
       try {
         const result = await call(action, fields);
@@ -185,6 +643,8 @@
       } catch (e) {
         fail(e);
       } finally {
+        body.removeAttribute('aria-busy');
+        for (const input of pending) input.disabled = false;
         busy = false;
       }
     }
@@ -198,11 +658,14 @@
         '': '暂不选择',
         ...difficulties,
       });
+      const impact = impactField();
       const summary = supportField('发给教师的问题摘要');
       summary.input.placeholder = '例如：我算出了两次读数的差值，但不知道怎样说明变化。';
       const privacy = el(
         'small',
-        '只发送本次活动、学习进度、所选困难和你确认的摘要。本班当前任课教师可见。请勿填写私人情况。',
+        key.source
+          ? '仅向本班任课教师发送活动与版本、所选困难、任务影响和确认后的摘要。不会发送自评分值。'
+          : '只发送本次活动、学习进度、所选困难、任务影响和你确认的摘要。本班当前任课教师可见。请勿填写私人情况。',
       );
       const preview = el('section', undefined, 'support-preview');
       const reset = () => {
@@ -210,13 +673,14 @@
         preview.hidden = true;
       };
       reset();
-      summary.input.oninput = category.input.onchange = reset;
+      summary.input.oninput = category.input.onchange = impact.input.onchange = reset;
       const ai = el('details'),
         notes = el('div');
       ai.append(el('summary', '先请 AI 给提示（可选）'), notes);
       const review = primary('预览求助', () => {
         const message = summary.input.value.trim(),
-          difficulty = category.input.value || null;
+          difficulty = category.input.value || null,
+          level = Number(impact.input.value);
         if (!message) {
           say('请先写下想问教师的问题。');
           summary.input.focus();
@@ -224,7 +688,13 @@
         }
         say('');
         const confirm = primary('确认发送给教师', () =>
-          submit('SEND', { token: c.token, difficulty, confirmed: true, message }),
+          submit('SEND', {
+            token: c.token,
+            difficulty,
+            ...(level ? { impact: level } : {}),
+            confirmed: true,
+            message,
+          }),
         );
         preview.replaceChildren(
           el('strong', '发送前确认'),
@@ -236,7 +706,8 @@
               ' · 第 ' +
               key.version +
               ' 版' +
-              (difficulty ? ' · ' + difficulties[difficulty] : ''),
+              (difficulty ? ' · ' + difficulties[difficulty] : '') +
+              (level ? ' · ' + impactLabels[level - 1] : ''),
           ),
           el('p', message),
           button('返回修改', () => {
@@ -245,7 +716,7 @@
           }),
           button('放弃未发摘要', () => {
             summary.input.value = '';
-            category.input.value = '';
+            category.input.value = impact.input.value = '';
             reset();
             say('已放弃，未发送给教师。');
             summary.input.focus();
@@ -255,7 +726,7 @@
         preview.hidden = false;
         confirm.focus();
       });
-      body.append(category.label, ai, summary.label, privacy, review, preview);
+      body.append(category.label, impact.label, ai, summary.label, privacy, review, preview);
       ai.ontoggle = async () => {
         if (!ai.open || notes.childElementCount) return;
         const path = '/api/zhiban/tutor/' + tenant + '/offerings/' + key.offering,
@@ -398,7 +869,7 @@
               new Date(Number(step.happened_at)).toLocaleString('zh-CN'),
           ),
         );
-        if (step.action === 'REPLY' || step.action === 'CLOSE' || step.action === 'REVIEW') {
+        if (!key.source && ['REPLY', 'CLOSE', 'REVIEW'].includes(step.action)) {
           const evidence = step.submissionVersion
             ? '提交第 ' + step.submissionVersion + ' 版'
             : step.attemptNo
@@ -406,6 +877,7 @@
               : '尚未开始';
           row.firstChild.append(' · 当时' + evidence);
         }
+        if (step.impact) row.append(el('small', '任务影响 · ' + impactLabels[step.impact - 1]));
         if (step.message) row.append(el('p', step.message));
         if (step.next_step)
           row.append(el('p', strategies[step.strategy] + ' · ' + step.next_step, 'support-next'));
@@ -426,7 +898,7 @@
               f.received ? '已确认收到' : '尚未确认收到',
               f.adopted ? '已采用建议' : '未确认采用',
               f.more ? '仍需支持' : f.resolved ? '本人认为已解决' : '未确认解决',
-              f.studied ? '有后续学习记录' : '暂无后续学习记录',
+              key.source ? '' : f.studied ? '有后续学习记录' : '暂无后续学习记录',
               f.revised ? '已提交修订作品' : f.submitted ? '已完成后续提交' : '',
               f.reviewed ? '教师已复核' : '',
             ]
@@ -435,19 +907,57 @@
             'support-facts',
           ),
         );
+      if (h.comparisons?.length) {
+        const table = el('section', undefined, 'zb-comparison');
+        table.append(el('h3', key.source ? '指导与本人反馈' : '指导前后 · 作品与反馈'));
+        for (const [i, r] of h.comparisons.entries()) {
+          const work = (n, v) =>
+            n ? '第 ' + n + ' 次作答' + (v ? ' · 提交 v' + v : ' · 未提交') : '未开始';
+          table.append(
+            el('strong', '第 ' + (i + 1) + ' 轮 · ' + strategies[r.strategy]),
+            ...(key.source
+              ? []
+              : [el('p', work(r.attempts[0], r.before) + ' → ' + work(r.attempts[1], r.after))]),
+            el(
+              'small',
+              [
+                r.more ? '仍需支持' : r.resolved ? '本人反馈解决' : '解决情况待确认',
+                r.adopted ? '已采用' : '',
+                r.revised ? '已修订' : r.submitted ? '有新提交' : '',
+                r.reviewed ? '已复核' : '',
+              ]
+                .filter(Boolean)
+                .join(' · '),
+            ),
+          );
+        }
+        body.append(table);
+      }
       const fields = el('div', undefined, 'support-controls');
       const url = (section) =>
         courseHref(c.teacher ? 'teacher' : 'student', c.course_id, tenant, key.offering, section);
       if (c.teacher) {
+        if (!key.source)
+          fields.append(
+            link(
+              c.submissionId ? '查看这份作品' : '查看评分',
+              url('grades') +
+                (c.submissionId ? '#hub-review-' + c.submissionId : '#hub-queue') +
+                (new URLSearchParams(location.search).get('view') === 'support' ? '-support' : ''),
+            ),
+          );
+        fields.append(link('跟进与补学', url('analytics') + '#hub-followups'));
+      } else if (key.source && !c.returnSession && !c.returnUnit) {
         fields.append(
-          link(
-            c.submissionId ? '查看这份作品' : '查看评分',
-            url('grades') + (c.submissionId ? '#hub-review-' + c.submissionId : '#hub-queue'),
-          ),
-          link('跟进与补学', url('analytics') + '#hub-followups'),
+          el('small', '原活动已结束或版本已变化，仍可核对求助记录。'),
+          link('返回课程', url('')),
         );
       } else {
-        const back = url('coursework') + '#activity-' + key.activity;
+        const back = c.returnSession
+          ? url('coursework') + '#classroom-' + c.returnSession
+          : c.returnUnit
+            ? url('learning-center/' + encodeURIComponent(c.returnUnit))
+            : url('coursework') + '#activity-' + key.activity;
         const resume = link('返回原活动', back);
         if (location.pathname + location.search + location.hash === back)
           resume.onclick = (e) => {
@@ -469,12 +979,58 @@
           submit('REPLY', { ...base, message, nextStep, strategy: strategy.input.value });
         });
         const follow = el('details');
+        follow.className = 'teacher-guidance';
+        respond.classList.add('teacher-reply');
+        const [method, hint] = {
+          KNOWLEDGE: ['HINT', '先找一个不确定的概念，再用自己的话举例。'],
+          TIME: ['PLAN', '先选一个可用的短时段，完成第一小步并保存草稿。'],
+          METHOD: ['STEPS', '把任务拆成两步，先列出已知条件，再核对下一步。'],
+          TOOLS: ['STEPS', '指出卡住的操作步骤和提示，请勿发送账号或密码。'],
+          REQUIREMENTS: ['EXAMPLE', '对照任务要求，列出需要提交的内容和核对方法。'],
+          TEAM: ['FOLLOW_UP', '写明已完成的部分和需要协作的下一步。'],
+          RESOURCES: ['REMEDIATION', '说明缺少的材料，我会核对可用的替代资源。'],
+        }[h.difficulty] || ['FOLLOW_UP', '先说明已尝试的步骤和仍不清楚的地方。'];
         follow.open = !f.replied || f.more;
+        const suggest = button('采用建议并编辑', () => {
+          if (!next.input.value.trim()) {
+            strategy.input.value = method;
+            next.input.value = hint;
+            next.input.focus();
+          } else next.input.focus();
+        });
+        next.input.addEventListener('input', () => {
+          suggest.disabled = !!next.input.value.trim();
+        });
+        const preview = el('details', undefined, 'teacher-preview');
+        const text = el('p');
+        const paint = () => {
+          if (preview.open)
+            text.textContent = [
+              c.student_name || '求助学生',
+              response.input.value || '请填写回应',
+              strategies[strategy.input.value],
+              next.input.value || '请填写下一步建议',
+            ].join('\n');
+        };
+        preview.append(el('summary', '预览回复'), text);
+        preview.ontoggle = paint;
+        follow.addEventListener('input', paint);
+        suggest.addEventListener('click', paint);
         follow.append(
           el('summary', f.replied ? '继续指导' : '回应学生'),
+          el(
+            'small',
+            (f.more ? '学生仍需支持，请核对上轮建议后调整。' : '') +
+              '可选建议 · ' +
+              strategies[method] +
+              '：' +
+              hint,
+          ),
+          suggest,
           strategy.label,
           response.label,
           next.label,
+          preview,
           respond,
         );
         if (f.replied && !f.more && (f.received || f.adopted || f.resolved || f.studied)) {
@@ -498,13 +1054,19 @@
         ]) {
           if (!done) fields.append(button(label, () => submit(action, base)));
         }
-        const more = supportField('还有哪里需要帮助？');
+        const more = supportField('还有哪里需要帮助？'),
+          impact = impactField();
         body.append(
           more.label,
+          impact.label,
           button('请求继续支持', () => {
             const message = more.input.value.trim();
             if (!message) return say('请简要说明还需要什么帮助。');
-            submit('MORE', { ...base, message });
+            submit('MORE', {
+              ...base,
+              message,
+              ...(impact.input.value ? { impact: Number(impact.input.value) } : {}),
+            });
           }),
         );
       }
@@ -521,10 +1083,16 @@
             [
               c.offering_name,
               c.student_name,
-              c.activity_type === 'QUIZ' ? '在线测验' : '文字作业',
+              key.source ? '' : c.activity_type === 'QUIZ' ? '在线测验' : '文字作业',
               '活动第 ' + key.version + ' 版',
-              (c.request?.state === 'CLOSED' ? '结案时' : '') +
-                (c.submitted ? '已提交第 ' + c.submitted + ' 版' : c.started ? '作答中' : '未开始'),
+              key.source
+                ? ''
+                : (c.request?.state === 'CLOSED' ? '结案时' : '') +
+                  (c.submitted
+                    ? '已提交第 ' + c.submitted + ' 版'
+                    : c.started
+                      ? '作答中'
+                      : '未开始'),
               c.deadline_at && Number(c.deadline_at) <= Date.now() ? '已截止' : '',
             ]
               .filter(Boolean)
@@ -543,7 +1111,28 @@
     }
     void load();
   }
+  const playerMoment = document.getElementById('interactive-moment');
+  if (playerMoment) {
+    const { tenant, offering, resource, version } = playerMoment.dataset;
+    playerMoment.onclick = () =>
+      activityMoment(tenant, {
+        source: 'INTERACTIVE',
+        offering_id: offering,
+        id: resource,
+        version: Number(version),
+        title: '交互课件',
+      });
+  }
   window.zhibanWorkspace = {
+    decisions: (tenant, offering, signal) =>
+      supportFetch(
+        '/api/zhiban/workspace/' + tenant + '/support',
+        { action: 'DECISIONS', offering },
+        signal,
+      ),
+    supportLabels: { impactLabels, strategies, difficulties, supportStates },
+    courseHeat,
+    activityMoment,
     activitySupport,
     courseRoute,
     async render(tenant, root) {
@@ -587,11 +1176,7 @@
             headers['Content-Type'] = 'application/json';
             if (kind === 'knowledge') headers['x-zhiban-command'] = crypto.randomUUID();
           }
-          const r = await (
-            payload || kind === 'inbox' || kind === 'requests'
-              ? fetch
-              : window.zhibanMemberPresentation?.read || fetch
-          )(
+          const r = await (payload ? fetch : window.zhibanMemberPresentation?.read || fetch)(
             kind === 'knowledge'
               ? `/api/zhiban/tutor/${tenant}/offerings/${filters.offering}`
               : `/api/zhiban/workspace/${tenant}/${kind}` + (search.size ? '?' + search : ''),
@@ -1070,7 +1655,7 @@
           list.setAttribute('aria-label', '选课学生');
           const toolbar = el('form', undefined, 'course-roster-toolbar');
           const scope = el('div', undefined, 'course-roster-scope');
-          const organization = el('span', '—');
+          const organization = el('span', '未登记');
           const unit = el('span', '机构');
           const group = el('span', '教学班');
           unit.append(organization);
@@ -1080,26 +1665,26 @@
           const input = el('input');
           input.type = 'search';
           input.maxLength = 120;
-          input.placeholder = '学生姓名 / 成员编号';
+          input.placeholder = '学生姓名';
           input.setAttribute('aria-label', input.placeholder);
           const submit = el('button', '搜索', 'button course-roster-primary');
           submit.type = 'submit';
           if (icon) {
             submit.setAttribute('aria-label', '搜索学生');
-            submit.replaceChildren(icon('search', 'course-roster-icon'));
+            submit.prepend(icon('search', 'course-roster-icon'));
           }
           search.append(input, submit);
           toolbar.append(scope, search);
 
-          const actions = el('div', undefined, 'course-roster-actions');
+          const heading = el('header', undefined, 'people-header');
           const exportButton = button('导出当前页', exportPage);
-          exportButton.className = 'button course-roster-primary';
+          exportButton.className = 'button secondary';
           exportButton.disabled = true;
           const status = el('p', undefined, 'course-roster-status');
           status.setAttribute('role', 'status');
-          actions.append(exportButton, status);
+          heading.append(el('h1', '选课学生', 'people-heading'), exportButton);
           const results = el('div');
-          list.append(toolbar, actions, results);
+          list.append(heading, toolbar, status, results);
           panel.append(list);
 
           let cursors = [null];
@@ -1119,9 +1704,6 @@
           void organizationName.then((name) => {
             if (active() && name) {
               organization.textContent = name;
-              results.querySelectorAll('.course-roster-organization').forEach((cell) => {
-                cell.textContent = name;
-              });
             }
           });
           const readPage = () =>
@@ -1148,7 +1730,7 @@
             const table = el('table');
             table.setAttribute('aria-label', '选课学生名单');
             const head = table.createTHead().insertRow();
-            for (const title of ['学生', '机构', '教学班', '课程角色']) {
+            for (const title of ['学生姓名', '学号', '学习情况']) {
               const heading = el('th', title);
               heading.scope = 'col';
               head.append(heading);
@@ -1161,15 +1743,26 @@
               avatar.setAttribute('aria-hidden', 'true');
               if (icon) avatar.append(icon('account', 'course-roster-icon'));
               const details = el('div');
-              if (row.name) details.append(el('strong', row.name));
-              details.append(el('small', row.membership_id));
+              details.append(el('strong', row.name || '姓名需核对'));
+              if (!row.name || rows.some((other) => other !== row && other.name === row.name)) {
+                const verify = el('details');
+                verify.append(
+                  el('summary', '核对身份'),
+                  el('small', '成员尾号 ' + row.membership_id.slice(-6)),
+                );
+                details.append(verify);
+              }
               identity.append(avatar, details);
               tr.insertCell().append(identity);
-              const unitCell = tr.insertCell();
-              unitCell.className = 'course-roster-organization';
-              unitCell.textContent = organization.textContent;
-              tr.insertCell().textContent = o.name;
-              tr.insertCell().textContent = '学生';
+              tr.insertCell().append(
+                el('span', row.student_no || '需核对', row.student_no ? '' : 'people-check'),
+              );
+              const link = el('a', '学习观察', 'people-link');
+              link.href =
+                courseHref(route.role, o.course_id, tenant, o.id, 'learning-profile') +
+                '#student-' +
+                row.id;
+              tr.insertCell().append(link);
             }
             scroll.append(table);
             return scroll;
@@ -1196,21 +1789,8 @@
                 );
               const pager = el('nav', undefined, 'course-pagination');
               pager.setAttribute('aria-label', '选课学生分页');
-              const previous = button('上一页', () => {
-                if (!busy && page > 0) {
-                  page--;
-                  void read();
-                }
-              });
-              previous.disabled = page === 0;
-              const next = button('下一页', () => {
-                if (!busy && data.nextCursor) {
-                  cursors[++page] = data.nextCursor;
-                  void read();
-                }
-              });
-              next.disabled = !data.nextCursor;
               rosterPagination.render(pager, {
+                compactCount: data.rows.length,
                 key: JSON.stringify([o.id, query, pageSize]),
                 page: page + 1,
                 knownPages: cursors.length,
@@ -1260,10 +1840,11 @@
               const name = await organizationName;
               if (!active()) return;
               const rows = [
-                ['学生姓名', '成员编号', '机构', '教学班', '课程角色'],
+                ['学生姓名', '学号', '核对状态', '机构', '教学班', '课程角色'],
                 ...data.rows.map((row) => [
                   row.name ?? '',
-                  row.membership_id,
+                  row.student_no ?? '',
+                  row.name && row.student_no ? '' : '需核对',
                   name,
                   o.name,
                   '学生',
@@ -1312,11 +1893,20 @@
       }
       // Independent of the catalog's search, status and current page. Collect
       // bounded summaries only. Never reuse a partial result after a failed page.
-      function taskHub(kind) {
+      function taskHub(kind, courses = []) {
         const teaching = kind === 'work';
+        const view = new URLSearchParams(location.search).get('view');
+        const home = teaching && !['reviews', 'support'].includes(view);
+        const inbox = teaching && view === 'support';
+        const deskLink = (name, scope) => {
+          const a = el('a', name, 'desk-link');
+          a.href = '/zhiban?' + new URLSearchParams({ space: tenant, view: scope });
+          return a;
+        };
         const hub = el('section', undefined, 'zb-task-hub');
         const heading = teaching ? '跨班待办' : '今天学什么';
         hub.setAttribute('aria-label', heading);
+        hub.dataset.center = kind;
         root.append(hub);
         let dead = false,
           run = 0;
@@ -1364,8 +1954,7 @@
                   a.id.localeCompare(b.id),
             );
           sort();
-          const bar = el('div', undefined, 'hub-bar'),
-            summary = el('div', undefined, 'hub-lead');
+          const summary = el('div', undefined, 'hub-lead');
           const panel = el('div', undefined, 'hub-panel'),
             tools = el('form', undefined, 'hub-tools'),
             list = el('div');
@@ -1412,15 +2001,25 @@
             ['0', '不限用时'],
             ...['10', '15', '30', '60'].map((n) => [n, n + ' 分钟内']),
           ]);
-          const hint = el(
-            'div',
-            teaching
-              ? '仅统计开课班各次作答的最新提交。进入待评分核对原作，跟进前先确认是否已经提交。'
-              : '先选一项，打开后保存草稿。下次可从“接着写”继续，提交后在“已交回执”核对。待交只统计作业与测验。全部学习内容可在跨课日程中查看。个人安排按北京时间同步，不改正式截止时间。',
-            'hub-note',
-          );
+          const classFilter = teaching
+            ? select('待批教学班', [
+                ['', '全部教学班'],
+                ...rows.map((r) => [r.id, r.course_name + ' · ' + r.name]),
+              ])
+            : null;
+          const hint = el('div', teaching ? '仅显示各次作答的最新提交。' : '', 'hub-note');
           const go = el('button', teaching ? '查询' : '找任务', 'button');
           go.type = 'submit';
+          if (classFilter) {
+            tools.append(classFilter);
+            classFilter.onchange = () => {
+              query.value = '';
+              renderList();
+            };
+            query.oninput = () => {
+              classFilter.value = '';
+            };
+          }
           tools.append(query, filter);
           if (!teaching) tools.append(time);
           tools.append(
@@ -1429,7 +2028,7 @@
               tools.reset();
               renderList();
             }),
-            button('刷新', () => refresh(true)),
+            button('刷新', () => (teaching ? renderList(page) : refresh(true))),
           );
           let page = 0;
           const toggle = button('展开', () => {
@@ -1745,11 +2344,115 @@
             query.oninput = dismiss;
             tools.onreset = dismiss;
           }
+          // Shortcuts share the original scoped query, pagination and review return state.
+          const openScope = (value) => {
+            tools.reset();
+            filter.value = value;
+            panel.hidden = false;
+            renderList();
+            if (tools.closest('details:not([open])')) {
+              panel.scrollIntoView({ block: 'start' });
+            } else {
+              filter.focus({ preventScroll: true });
+              tools.scrollIntoView({ block: 'start' });
+            }
+          };
+          const shortcuts = el('div', undefined, 'hub-shortcuts');
+          const addShortcut = (name, value) => {
+            const control = button(name, () => openScope(value));
+            control.setAttribute('aria-controls', panel.id);
+            control.dataset.scope = value;
+            shortcuts.append(control);
+          };
+          if (teaching) {
+            addShortcut('逐份批改', 'reviews');
+            addShortcut('有待评的班级', 'pending');
+          } else {
+            addShortcut('本周计划', 'week');
+            addShortcut('接着写', 'draft');
+            addShortcut('教师反馈', 'feedback');
+            addShortcut('提交回执', 'receipt');
+          }
+          function weekView() {
+            const week = el('section', undefined, 'hub-week');
+            const header = el('div', undefined, 'hub-week-title');
+            header.append(el('strong', '本周计划'));
+            if (view === 'week') {
+              const reset = button('整周', () => openScope('week'));
+              reset.className = 'desk-link';
+              reset.dataset.range = 'week';
+              header.append(reset);
+            } else header.append(el('small', '北京时间'));
+            const dates = el('div', undefined, 'hub-days');
+            const dayNames = '一二三四五六日';
+            const scheduled = rows.filter(
+              (r) => (planned(r) && inWeek(r, 0)) || reviewInWeek(r, 0),
+            );
+            for (let i = 0; i < 7; i++) {
+              const date = clock(monday + i * day).slice(0, 10);
+              const range = 'day-' + date;
+              const count = scheduled.filter((r) => scheduledOn(r, date)).length;
+              filter.add(new Option(date.slice(5) + ' 的安排', range));
+              const btn = button('', () => openScope(range));
+              btn.className = 'hub-day';
+              btn.dataset.range = range;
+              btn.append(el('span', dayNames[i]), el('strong', String(Number(date.slice(-2)))));
+              btn.setAttribute('aria-label', date + '，' + count + ' 项安排');
+              if (date === today) btn.setAttribute('aria-current', 'date');
+              if (count) btn.classList.add('has-plan');
+              dates.append(btn);
+            }
+            week.append(header, dates);
+            const next = scheduled.filter(isToday).sort((a, b) => timeToday(a) - timeToday(b))[0];
+            if (next) {
+              const entry = button(clock(timeToday(next)).slice(-5) + '　' + next.title, () =>
+                openScope('plan'),
+              );
+              entry.className = 'hub-today';
+              week.append(entry);
+            } else {
+              week.append(
+                el(
+                  'small',
+                  scheduled.length
+                    ? '今天暂无安排，选择日期查看本周任务。'
+                    : '本周暂无安排，可选择任务安排时间。',
+                ),
+              );
+            }
+            return week;
+          }
+          function scheduledOn(r, date) {
+            return (
+              (planned(r) && clock(r.plan.startsAt).startsWith(date)) ||
+              (r.practice?.reviewAt && clock(r.practice.reviewAt).startsWith(date))
+            );
+          }
+          function timeToday(r) {
+            return Math.min(
+              planned(r) && clock(r.plan.startsAt).startsWith(today) ? r.plan.startsAt : Infinity,
+              r.practice?.reviewAt && clock(r.practice.reviewAt).startsWith(today)
+                ? r.practice.reviewAt
+                : Infinity,
+            );
+          }
+          const available = rows.filter(
+            (r) => !teaching && active(r) && !r.blocked && !r.expired && !r.changed,
+          );
+          const focusTask =
+            available.find((r) => isToday(r) || r.draft || (!r.submitted && r.started)) ||
+            available.find((r) => !r.submitted) ||
+            available[0];
           function updateBar() {
             toggle.textContent = panel.hidden ? (teaching ? '查看各班' : '全部任务') : '收起';
             toggle.setAttribute('aria-expanded', String(!panel.hidden));
+            for (const shortcut of shortcuts.querySelectorAll('[data-scope]'))
+              shortcut.setAttribute(
+                'aria-pressed',
+                String(!panel.hidden && filter.value === shortcut.dataset.scope),
+              );
             summary.replaceChildren();
-            const first = rows[0];
+            const first = focusTask;
             if (teaching)
               summary.append(
                 el(
@@ -1760,8 +2463,20 @@
                     ' 份待评分',
                 ),
               );
-            else if (first && active(first)) {
-              const a = el('a', first.course_name + ' · ' + first.title);
+            else if (first) {
+              const a = el('a', undefined, 'hub-resume');
+              a.append(
+                el('strong', first.course_name),
+                el('span', first.title),
+                el(
+                  'b',
+                  first.feedback && !first.draft
+                    ? '查看教师反馈'
+                    : first.started || first.draft
+                      ? '继续学习'
+                      : '开始学习',
+                ),
+              );
               a.href = first.feedback && !first.draft ? feedbackLink(first) : workLink(first);
               summary.append(
                 a,
@@ -1775,6 +2490,9 @@
                           new Date(Number(first.deadline_at)).toLocaleDateString('zh-CN') +
                           ' 截止'
                         : ''),
+                  !first.deadline_at && !isToday(first) && !first.draft
+                    ? 'hub-summary-status'
+                    : undefined,
                 ),
               );
             } else
@@ -1833,8 +2551,11 @@
                 ),
               );
               if (r.objective) text.append(el('small', '学习目标 · ' + r.objective));
-              if (r.published)
-                actions.append(link(r.feedback ? '查看反馈' : '查看成绩', feedbackLink(r)));
+              if (r.published) {
+                const read = link(r.feedback ? '查看反馈' : '查看成绩', feedbackLink(r));
+                if (filter.value === 'feedback') read.classList.add('desk-read-feedback');
+                actions.append(read);
+              }
               if (r.changed || r.blocked) actions.append(link('核对章节', url(r, '')));
               if (!r.changed && (r.submitted || active(r)))
                 actions.append(link(active(r) ? action(r) : '查看回执', workLink(r)));
@@ -1882,12 +2603,14 @@
                   ),
                 );
               }
-              if (active(r) && r.scheduleAvailable)
-                actions.append(button(r.plan ? '调整安排' : '加入今天', () => arrange(r)));
-              if (r.plan) actions.append(button('取消安排', () => arrange(r, null, true)));
               const more = el('details');
+              const feedbackView = filter.value === 'feedback';
+              more.append(el('summary', feedbackView ? '更多操作' : '辅导与资料'));
+              const schedule = feedbackView ? more : actions;
+              if (active(r) && r.scheduleAvailable)
+                schedule.append(button(r.plan ? '调整安排' : '加入今天', () => arrange(r)));
+              if (r.plan) schedule.append(button('取消安排', () => arrange(r, null, true)));
               more.append(
-                el('summary', '辅导与资料'),
                 link('课程辅导', url(r, 'tools')),
                 link('课程资源', url(r, 'resources')),
                 link('课堂讨论（公开）', url(r, 'discussions')),
@@ -1912,7 +2635,7 @@
               const data = await request('reviews', {
                 limit: '10',
                 cursor: reviewCursors[position],
-                q: query.value.trim(),
+                q: classFilter.value || query.value.trim(),
               });
               if (dead || version !== reviewVersion || !panel.isConnected) return;
               if (position < destination && data.nextCursor) {
@@ -1924,6 +2647,7 @@
                 ? '本页 ' + data.rows.length + ' 份，按最新提交排列。'
                 : '当前范围没有待评分作品。';
               for (const row of data.rows) {
+                if (classFilter.value && row.offering_id !== classFilter.value) continue;
                 const line = el('div', undefined, 'hub-row');
                 const info = el('div');
                 info.append(
@@ -1931,13 +2655,15 @@
                   el('span', [row.student_name || '学员', row.course_name, row.name].join(' · ')),
                   el(
                     'small',
-                    '提交第 ' +
-                      row.submitted +
-                      ' 版 · ' +
+                    (row.submitted > 1 ? '第 ' + row.submitted + ' 版' : '首次提交') +
+                      ' · ' +
                       new Date(Number(row.submitted_at)).toLocaleString('zh-CN'),
                   ),
                 );
-                line.append(info, link('打开评分', url(row, 'grades') + '#hub-review-' + row.id));
+                const target = new URL(url(row, 'grades'), location.href);
+                const reviews = view === 'reviews';
+                target.hash = 'hub-review-' + row.id + (reviews ? '-reviews' : '');
+                line.append(info, link('打开评分', target.href));
                 list.append(line);
               }
               if (position > 0 || data.nextCursor) {
@@ -1959,7 +2685,7 @@
               }
             }
           }
-          const returning = teaching && location.hash === '#hub-work';
+          const returning = teaching && (location.hash === '#hub-work' || view === 'reviews');
           let restorePage = 0;
           if (returning)
             try {
@@ -1972,33 +2698,54 @@
               )
                 restorePage = view.page;
               const saved = rows.find((r) => r.id === view?.offering);
+              if (saved && view.field === 'id') classFilter.value = saved.id;
               if (saved && ['course_name', 'name'].includes(view?.field))
                 query.value = saved[view.field];
             } catch {
               /* no storage */
             }
+          function rememberQueue() {
+            try {
+              const term = query.value.trim();
+              const match = term && rows.find((r) => r.course_name === term || r.name === term);
+              sessionStorage.setItem(
+                key + '-return',
+                JSON.stringify({
+                  filter: filter.value,
+                  page: !term || match ? page : 0,
+                  offering: classFilter.value || match?.id,
+                  field: classFilter.value ? 'id' : match?.name === term ? 'name' : 'course_name',
+                }),
+              );
+            } catch {
+              /* navigation still works */
+            }
+          }
           if (teaching)
             list.addEventListener('click', (event) => {
-              if (event.target.closest('a'))
-                try {
-                  const term = query.value.trim();
-                  const match = term && rows.find((r) => r.course_name === term || r.name === term);
-                  sessionStorage.setItem(
-                    key + '-return',
-                    JSON.stringify({
-                      filter: filter.value,
-                      page: !term || match ? page : 0,
-                      offering: match?.id,
-                      field: match?.name === term ? 'name' : 'course_name',
-                    }),
-                  );
-                } catch {
-                  /* navigation still works */
-                }
+              if (event.target.closest('a')) rememberQueue();
             });
           function renderList(at = 0) {
+            updateBar();
+            if (!teaching) {
+              for (const day of hub.querySelectorAll('.hub-week [data-range]')) {
+                day.setAttribute(
+                  'aria-pressed',
+                  String(!panel.hidden && day.dataset.range === filter.value),
+                );
+              }
+              const heading = panel.closest('.desk-focused')?.querySelector('.desk-results-title');
+              if (heading)
+                heading.textContent =
+                  filter.value === 'feedback'
+                    ? '已收到反馈的作品'
+                    : filter.value === 'week'
+                      ? '本周任务'
+                      : filter.selectedOptions[0]?.textContent || '任务';
+            }
             flash.textContent = '';
             page = at;
+            if (teaching && view === 'reviews') rememberQueue();
             reviewVersion++;
             if (teaching && filter.value === 'reviews') {
               reviewCursors = [null];
@@ -2028,6 +2775,7 @@
             const matches = rows.filter((r) => {
               if (teaching)
                 return (
+                  (!classFilter.value || classFilter.value === r.id) &&
                   (filter.value !== 'pending' || r.pending > 0) &&
                   (r.course_name + ' ' + r.name).toLowerCase().includes(raw)
                 );
@@ -2037,23 +2785,25 @@
                 (exact
                   ? corpus.includes(raw)
                   : (recover ? recoveredTerms : words).every((w) => corpus.includes(w))) &&
-                {
-                  all: true,
-                  todo: !r.submitted,
-                  draft: r.draft && active(r),
-                  feedback: r.feedback,
-                  receipt: r.submitted,
-                  plan: isToday(r),
-                  week: inWeek(r, 0),
-                  nextWeek: inWeek(r, 7),
-                  errors: r.practice?.errors > 0,
-                  retry: r.practice?.needsPractice === true,
-                  dueReview: r.practice?.reviewAt && r.practice.reviewAt <= Date.now(),
-                  scheduled: !!r.plan || !!r.practice?.reviewAt,
-                  quiz: r.type === 'QUIZ',
-                  reschedule: r.plan && (r.plan.stale || r.plan.conflict || late(r)),
-                  past: r.expired,
-                }[filter.value]
+                (filter.value.startsWith('day-')
+                  ? scheduledOn(r, filter.value.slice(4))
+                  : {
+                      all: true,
+                      todo: !r.submitted,
+                      draft: r.draft && active(r),
+                      feedback: r.feedback && r.published,
+                      receipt: r.submitted,
+                      plan: isToday(r),
+                      week: inWeek(r, 0),
+                      nextWeek: inWeek(r, 7),
+                      errors: r.practice?.errors > 0,
+                      retry: r.practice?.needsPractice === true,
+                      dueReview: r.practice?.reviewAt && r.practice.reviewAt <= Date.now(),
+                      scheduled: !!r.plan || !!r.practice?.reviewAt,
+                      quiz: r.type === 'QUIZ',
+                      reschedule: r.plan && (r.plan.stale || r.plan.conflict || late(r)),
+                      past: r.expired,
+                    }[filter.value])
               );
             });
             if (recover)
@@ -2068,11 +2818,7 @@
                 : '未找到匹配项，可放宽条件或查看课程。',
               minutes ? '按整章预计时长筛选，不含未标时长的任务。' : '',
               period ? '你选择了' + period[0] + '，请对照截止日期后自行安排。' : '',
-              recover
-                ? '优先找回已开始且可继续的作答。'
-                : teaching
-                  ? '按待评分数量排序。'
-                  : '按今日选择、能否继续、截止时间和草稿排序。',
+              recover ? '优先找回已开始且可继续的作答。' : teaching ? '按待评分数量排序。' : '',
             ]
               .filter(Boolean)
               .join(' ');
@@ -2107,12 +2853,12 @@
               const when = (r) =>
                 Math.min(r.plan?.startsAt || Infinity, r.practice?.reviewAt || Infinity);
               matches.sort((a, b) => when(a) - when(b));
-              message.textContent =
-                '当前范围 ' +
-                matches.length +
-                ' 项 · 已安排 ' +
-                matches.reduce((sum, r) => sum + (r.plan?.minutes || 0), 0) +
-                ' 分钟（北京时间，延迟自测不计时）。';
+              message.textContent = matches.length
+                ? matches.length +
+                  ' 项 · 已安排 ' +
+                  matches.reduce((sum, r) => sum + (r.plan?.minutes || 0), 0) +
+                  ' 分钟（不含延迟自测）'
+                : '当前范围内暂无安排。';
             }
             list.replaceChildren(...matches.slice(page * 5, page * 5 + 5).map(item));
             if (matches.length > 5) {
@@ -2133,9 +2879,13 @@
             dismiss();
             renderList();
           };
-          bar.append(el('strong', heading), summary, toggle);
+          const intro = el('div', undefined, 'hub-intro');
+          intro.append(el('strong', heading), summary);
+
+          shortcuts.prepend(toggle);
           planner.setAttribute('aria-live', 'polite');
-          panel.append(tools, flash, planner, message, list, hint);
+          panel.append(tools, flash, planner, message, list);
+          if (teaching || rows.some((r) => !r.scheduleAvailable)) panel.append(hint);
           if (!teaching && rows.some((r) => !r.scheduleAvailable))
             hint.textContent =
               '此环境尚未启用计划存储，仍可学习和筛选作业、测验。其他活动请查看章节。';
@@ -2601,6 +3351,8 @@
                     ),
                   );
                   if (r.feedback) content.append(link('查看公开反馈', feedbackLink(r)));
+                  if (course.status === 'OPEN' && r.practice && !r.practice.paused)
+                    content.append(link('继续目标练习与复习', dest('tutor') + '#practice-' + r.id));
                   if (r.practice?.errors)
                     content.append(
                       link(
@@ -3103,24 +3855,67 @@
 
           if (!teaching) panel.append(studentArchive(), otherActivities());
           const help = el('details', undefined, 'hub-support');
-          const title = teaching ? '学生求助' : '我的求助';
+          const compact = el('div', undefined, 'help-preview');
+          const deskItem = (action, heading, meta, end) => {
+            action.className = 'teacher-item';
+            const info = el('span');
+            info.append(heading, el('small', meta.filter(Boolean).join(' · ')));
+            action.append(info, end);
+            return action;
+          };
+          const title = inbox ? '求助记录' : teaching ? '筛选与热力图' : '我的求助';
           const labelNode = el('summary', title);
           const output = el('div');
           const archive = el('select');
           archive.setAttribute('aria-label', '求助状态');
           for (const [code, name] of Object.entries({ '': '全部进行中', ...supportStates }))
             archive.add(new Option(name, code));
-          const refreshHelp = button('刷新求助', () => showHelp());
-          let serial = 0;
+          // The server binds scope to the tenant, membership and task/work query.
+          // Persist UI hints only, never rows, names, messages, ratings or authorization.
+          const supportKey = 'zb-hub-support:' + scope + (inbox ? ':inbox' : '');
+          let selectedOffering = '';
+          try {
+            const saved = JSON.parse(sessionStorage.getItem(supportKey));
+            if (saved?.open === true) help.open = true;
+            if (typeof saved?.offering === 'string' && uuid.test(saved.offering))
+              selectedOffering = saved.offering;
+            if (typeof saved?.status === 'string' && Object.hasOwn(supportStates, saved.status))
+              archive.value = saved.status;
+          } catch {
+            // Private browsing may disable session storage.
+          }
+          if (inbox) help.open = true;
+          function rememberHelp() {
+            if (dead || !help.isConnected) return;
+            try {
+              sessionStorage.setItem(
+                supportKey,
+                JSON.stringify({
+                  open: help.open,
+                  offering: selectedOffering,
+                  status: archive.value,
+                }),
+              );
+            } catch {
+              // Keep in-page controls usable without storage.
+            }
+          }
+          const refreshHelp = button('刷新求助', () => {
+            void showHelp();
+            void authorizedHeatClasses();
+          });
+          let serial = 0,
+            currentCursor = null;
           async function showHelp(cursor = null) {
             const ticket = ++serial;
+            currentCursor = cursor;
             try {
               const data = await request(teaching ? 'inbox' : 'requests', {
                 limit: '10',
                 cursor,
                 q: archive.value || null,
               });
-              if (ticket !== serial || dead) return;
+              if (ticket !== serial || dead || !help.isConnected) return;
               labelNode.textContent =
                 title +
                 (archive.value
@@ -3129,6 +3924,11 @@
                     ? ' · ' + data.rows.length + (data.nextCursor ? '+' : '') + ' 条进行中'
                     : '');
               output.replaceChildren();
+              compact.replaceChildren();
+              if (home && !data.rows.length)
+                compact.append(
+                  el('p', archive.value ? '当前筛选下暂无求助。' : '暂无进行中的求助。'),
+                );
               if (!data.rows.length)
                 output.append(
                   el('small', archive.value ? '当前状态下暂无求助。' : '暂无进行中的求助。'),
@@ -3152,17 +3952,127 @@
                   ),
                 );
                 output.append(row);
+                if (home && compact.childElementCount < 3) {
+                  compact.append(
+                    deskItem(
+                      button('', () => {
+                        help.open = true;
+                        activitySupport(tenant, r, () => showHelp());
+                      }),
+                      el('strong', r.title),
+                      [r.student_name, r.course_name, r.name],
+                      el('span', supportStates[r.state], 'teacher-state'),
+                    ),
+                  );
+                }
               }
               if (cursor) output.append(button('返回首页', () => showHelp()));
               if (data.nextCursor) output.append(button('下一页', () => showHelp(data.nextCursor)));
             } catch {
+              if (ticket === serial && !dead && help.isConnected)
+                compact.replaceChildren(el('p', '求助暂时无法读取，请刷新。'));
               if (ticket === serial)
                 output.replaceChildren(el('small', '求助记录暂不可用，请稍后刷新。'));
             }
           }
-          archive.onchange = () => showHelp();
+          archive.onchange = () => {
+            rememberHelp();
+            void showHelp();
+          };
           help.append(labelNode, archive, refreshHelp, output);
-          void showHelp();
+          // Task rows miss offerings with only reading, classroom or interactive content.
+          // Read the role-filtered catalog independently of the current search/page.
+          const heatTools = el('div', undefined, 'hub-tools');
+          if (teaching) {
+            const filters = el('div', undefined, 'teacher-help-filter');
+            filters.append(archive, refreshHelp);
+            help.insertBefore(filters, output);
+            help.append(heatTools);
+          } else help.insertBefore(heatTools, archive);
+          let heatRun = 0;
+          async function authorizedHeatClasses(background = false) {
+            const ticket = ++heatRun;
+            const stale = () => dead || ticket !== heatRun || !help.open || !help.isConnected;
+            const previous = heatTools.querySelector('select');
+            if (!background || !previous) heatTools.replaceChildren(el('small', '正在核对教学班…'));
+            const options = new Map();
+            let cursor = null;
+            try {
+              do {
+                const page = await request('courses', { state: 'OPEN', limit: '50', cursor });
+                if (stale()) return;
+                for (const row of page.rows) {
+                  if (row.mode !== (teaching ? 'TEACHER' : 'STUDENT') || row.status !== 'OPEN')
+                    continue;
+                  options.set(
+                    row.id,
+                    [row.course_name, row.name, row.term_name, row.code]
+                      .filter(Boolean)
+                      .join(' · '),
+                  );
+                }
+                cursor = page.nextCursor;
+              } while (cursor);
+              // A saved ID can only select an entry in a fresh, complete authorized catalog.
+              if (background && previous) {
+                const prior = [...previous.options];
+                const unchanged =
+                  prior.length === options.size &&
+                  prior.every((item) => options.get(item.value) === item.textContent);
+                if (unchanged) return;
+                for (const dialog of document.querySelectorAll(
+                  'dialog.zb-support[open][data-offering]',
+                )) {
+                  const id = dialog.dataset.offering;
+                  if (!options.has(id) && prior.some((item) => item.value === id)) dialog.close();
+                }
+                // Relationships changed. Re-read the rest of the dashboard as well.
+                void load();
+              }
+              if (!options.has(selectedOffering)) {
+                selectedOffering = options.keys().next().value || '';
+                rememberHelp();
+              }
+              if (!options.size) {
+                heatTools.replaceChildren(el('small', '暂无可查看热力图的开课班。'));
+                return;
+              }
+              const choose = select('热力图教学班', [...options]);
+              if (options.has(selectedOffering)) choose.value = selectedOffering;
+              choose.onchange = () => {
+                selectedOffering = choose.value;
+                rememberHelp();
+              };
+              heatTools.replaceChildren(
+                choose,
+                button(teaching ? '班级韧性热力图' : '我的学习韧性热力图', () =>
+                  courseHeat(tenant, choose.value, options.get(choose.value), teaching, () =>
+                    showHelp(),
+                  ),
+                ),
+              );
+            } catch {
+              if (!stale())
+                heatTools.replaceChildren(
+                  el('small', '教学班读取失败。'),
+                  button('重试', () => authorizedHeatClasses()),
+                );
+            }
+          }
+          help.ontoggle = () => {
+            if (!help.isConnected || dead) return;
+            rememberHelp();
+            if (help.open) void authorizedHeatClasses();
+            else {
+              heatRun++;
+              heatTools.replaceChildren();
+            }
+          };
+          help.addEventListener('workspace-recheck', () => {
+            void showHelp(currentCursor);
+            void authorizedHeatClasses(true);
+          });
+          if (!teaching || home || inbox) void showHelp();
           // Always resolve titles and return links from current authorized domain reads.
           function continuity() {
             const box = el('details', undefined, 'hub-continuity'),
@@ -3776,8 +4686,311 @@
             return guide;
           }
           panel.prepend(...(teaching ? [] : [firstSteps()]), continuity());
-          hub.replaceChildren(bar, help, panel);
+          const controls = el('div', undefined, 'hub-controls');
+          controls.append(shortcuts, help);
+          const banner = el('header', undefined, 'desk-title');
+          const headingBox = el('div');
+          const name = hub
+            .closest('.role-shell')
+            ?.querySelector('.sidebar-profile-name')?.textContent;
+          const hour = Number(clock(asOf).slice(11, 13));
+          const greeting =
+            hour < 6 ? '夜深了' : hour < 12 ? '上午好' : hour < 18 ? '下午好' : '晚上好';
+          const welcome = el('h1', teaching ? '教学工作台' : greeting);
+          if (!teaching) {
+            const personal = el(
+              'span',
+              name && name !== '个人资料' ? name + '，' : '',
+              'desk-person',
+            );
+            welcome.prepend(personal);
+          }
+          const dateText =
+            Number(today.slice(5, 7)) +
+            ' 月 ' +
+            Number(today.slice(-2)) +
+            ' 日，星期' +
+            '日一二三四五六'[new Date(today).getUTCDay()];
+          headingBox.append(welcome, teaching ? summary : el('p', '今天是 ' + dateText));
+          banner.append(headingBox);
+          const grid = el('div', undefined, 'desk-grid');
+          const main = el('div', undefined, 'desk-stack');
+          const side = el('div', undefined, 'desk-stack');
+          grid.append(main, side);
+          const icon = window.zhibanMemberPresentation?.icon;
+          const tasks = el('section', undefined, 'desk-box');
+          const taskHeader = el('div', undefined, 'desk-bar');
+          const jump = teaching ? deskLink('全部 ›', 'reviews') : deskLink('查看计划 ›', 'week');
+          jump.className = 'desk-link';
+          taskHeader.append(el('h2', teaching ? '待批作业' : '学习任务'), jump);
+          const listPreview = el('div', undefined, 'desk-rows');
+          if (!teaching) listPreview.setAttribute('aria-live', 'polite');
+          tasks.append(taskHeader);
+          const feedback = rows.filter((r) => !teaching && r.feedback && r.published && !r.changed);
+          const section = (title) => {
+            const box = el('section', undefined, 'desk-box');
+            box.append(el('h2', title));
+            side.append(box);
+            return box;
+          };
+          function previewItems(mode) {
+            const items = rows.filter(
+              (r) => mode === 0 || (mode === 1 ? !r.submitted : !!r.submitted),
+            );
+            listPreview.replaceChildren();
+            if (!items.length) listPreview.append(el('p', '该范围暂无任务。'));
+            // Keep the resume action and the first task consistent without reordering the full queue.
+            if (focusTask && items.includes(focusTask)) {
+              items.splice(items.indexOf(focusTask), 1);
+              items.unshift(focusTask);
+            }
+            for (const task of items.slice(0, 3)) {
+              const entry = el('a');
+              entry.href =
+                task.feedback && task.published && !task.draft && !task.changed
+                  ? feedbackLink(task)
+                  : workLink(task);
+              const detail = el('span');
+              detail.append(
+                el('strong', task.title),
+                el('small', task.course_name + (task.type === 'QUIZ' ? ' · 在线测验' : '')),
+              );
+              const symbol = el('span', undefined, 'desk-symbol');
+              entry.dataset.state = task.draft ? 'draft' : task.submitted ? 'submitted' : 'open';
+              const quiz = task.type === 'QUIZ';
+              if (quiz) symbol.classList.add('quiz');
+              if (icon) symbol.append(icon(quiz ? 'grid' : 'document', 'zb-line'));
+              entry.append(symbol, detail, el('span', label(task), 'desk-state'));
+              listPreview.append(entry);
+            }
+          }
+          if (teaching) {
+            if (home) {
+              const classes = section('任教课程');
+              const bar = el('div', undefined, 'desk-bar');
+              bar.append(classes.firstChild, deskLink('全部 ›', 'courses'));
+              classes.append(bar);
+              const visible = courses.filter((c) => c.mode === 'TEACHER').slice(0, 4);
+              for (const c of visible) {
+                const name = el('a', c.course_name);
+                name.href = url(c, '');
+                const tutor = c.teacher_role === 'TUTOR';
+                const action = el('a', tutor ? '待批 ›' : '章节 ›');
+                action.href = tutor ? url(c, 'grades') + '#queue' : name.href;
+                classes.append(
+                  deskItem(
+                    el('div'),
+                    name,
+                    [
+                      c.name,
+                      c.teacher_role === 'RESPONSIBLE'
+                        ? '责任教师'
+                        : tutor
+                          ? '辅导教师'
+                          : '授课教师',
+                    ],
+                    action,
+                  ),
+                );
+              }
+              if (!visible.length) classes.append(el('p', '暂无任教课程。'));
+              listPreview.append(el('p', '正在读取待批作品…'));
+              void request('reviews', { limit: '10' })
+                .then((data) => {
+                  if (dead || !listPreview.isConnected) return;
+                  listPreview.replaceChildren();
+                  if (!data.rows.length) listPreview.append(el('p', '暂无待批作品。'));
+                  for (const r of data.rows.slice(0, 3)) {
+                    const a = el('a');
+                    a.href = url(r, 'grades') + '#hub-review-' + r.id + '-home';
+                    if (icon) a.append(icon('document', 'zb-line'));
+                    listPreview.append(
+                      deskItem(
+                        a,
+                        el('strong', r.title),
+                        [
+                          r.student_name || '学员',
+                          r.course_name,
+                          r.name,
+                          r.submitted > 1 ? '第 ' + r.submitted + ' 版' : '首次提交',
+                        ],
+                        el('span', '批改 ›'),
+                      ),
+                    );
+                  }
+                })
+                .catch(() =>
+                  listPreview.replaceChildren(
+                    el('p', '待批作品暂时无法读取，请进入全部列表重试。'),
+                  ),
+                );
+            }
+          } else {
+            const current = focusTask;
+            const caption = intro.querySelector('strong');
+            caption.textContent = current?.draft
+              ? '接着写草稿'
+              : current?.started
+                ? '正在学习'
+                : '今天学什么';
+            if (icon) caption.prepend(icon('book', 'zb-line'));
+            main.append(intro);
+            const tabs = el('div', undefined, 'desk-tabs');
+            ['全部', '待完成', '已提交'].forEach((text, i) => {
+              const tab = button(text, () => {
+                for (const item of tabs.children)
+                  item.setAttribute('aria-pressed', String(item === tab));
+                previewItems(i);
+              });
+              tab.className = 'desk-link';
+              tab.setAttribute('aria-pressed', String(!i));
+              tabs.append(tab);
+            });
+            tasks.append(tabs);
+            side.append(weekView());
+            const reply = section('教师反馈');
+            const bar = el('div', undefined, 'desk-bar');
+            bar.append(reply.firstChild, deskLink('全部 ›', 'feedback'));
+            reply.append(bar);
+            if (feedback.length) {
+              const item = feedback[0];
+              const read = el('a', undefined, 'desk-recent-feedback');
+              read.append(
+                el('strong', item.title),
+                el('small', item.course_name),
+                el('span', '查看反馈 ›'),
+              );
+              read.href = feedbackLink(item);
+              reply.append(read);
+            } else reply.append(el('p', '暂无已公开的教师反馈。'));
+          }
+          if (!teaching) previewItems(0);
+          tasks.append(listPreview);
+          main.append(tasks);
+          if (home) {
+            listPreview.addEventListener('click', () => {
+              try {
+                sessionStorage.removeItem(key + '-return');
+              } catch {
+                /* optional */
+              }
+            });
+            const follow = el('section', undefined, 'desk-box teacher-inbox');
+            const bar = el('div', undefined, 'desk-bar');
+            bar.append(el('h2', '学生求助'), deskLink('查看求助 ›', 'support'));
+            follow.append(bar, compact, help);
+            main.append(follow);
+          }
+          hub.replaceChildren(banner, grid, controls, panel);
+          // Keep the shortcut scoped to editable offerings on this page. No extra
+          // course reads, no student details and no assumption of a last-opened course.
+          if (teaching) {
+            const editable = courses.filter(
+              (course) =>
+                course.mode === 'TEACHER' &&
+                course.can_manage_content &&
+                course.status === 'OPEN' &&
+                rows.some((row) => row.id === course.id),
+            );
+            if (editable.length) {
+              const preparation = el('section', undefined, 'hub-preparation');
+              const title = el('strong');
+              const meta = el('span');
+              const edit = el('a', '备课与编排');
+              const choose = (course) => {
+                title.textContent = course.course_name;
+                meta.textContent = [course.term_name, course.name].filter(Boolean).join(' · ');
+                edit.href =
+                  courseHref('teacher', course.course_id, tenant, course.id) + '#edit-outline';
+              };
+              choose(editable[0]);
+              preparation.append(el('span', '章节备课'));
+              if (editable.length > 1) {
+                const picker = select(
+                  '本页备课课程',
+                  editable.map((c) => [
+                    c.id,
+                    [c.course_name, c.term_name, c.name].filter(Boolean).join(' · '),
+                  ]),
+                );
+                picker.onchange = () => choose(editable[picker.selectedIndex]);
+                preparation.append(picker);
+              } else preparation.append(title, meta);
+              preparation.append(edit);
+              side.prepend(preparation);
+            }
+          }
 
+          const focused = teaching ? view === 'reviews' : view === 'week' || view === 'feedback';
+          if (inbox) {
+            banner.replaceChildren(el('h1', '学生求助'));
+            const body = el('section', undefined, 'desk-box teacher-inbox');
+            body.append(help);
+            hub.replaceChildren(banner, body);
+          } else if (focused) {
+            const title = teaching ? '待批作业' : view === 'week' ? '学习计划' : '教师反馈';
+            const detail = teaching
+              ? ''
+              : view === 'week'
+                ? clock(monday).slice(5, 10).replace('-', '月') +
+                  '日 – ' +
+                  clock(monday + 6 * day)
+                    .slice(5, 10)
+                    .replace('-', '月') +
+                  '日 · 北京时间'
+                : '查看评语和原作品，允许重交时可继续修改。';
+            const intro = el('div');
+            intro.append(el('h1', title));
+            if (!teaching) intro.append(el('p', detail));
+            banner.replaceChildren(intro);
+            const body = el('div', undefined, 'desk-focused');
+            const results = el('section', undefined, 'desk-box');
+            results.append(
+              el(
+                'h2',
+                teaching ? '作品列表' : view === 'week' ? '本周任务' : '我的作品',
+                'desk-results-title',
+              ),
+              panel,
+            );
+            body.append(results);
+            if (view === 'week') {
+              const schedule = el('div', undefined, 'desk-stack');
+              schedule.append(side.querySelector('.hub-week'));
+              body.prepend(schedule);
+              const options = available
+                .filter((r) => r.scheduleAvailable && !r.plan)
+                .sort((a, b) => Number(!!a.submitted) - Number(!!b.submitted));
+              if (options.length) {
+                const suggested = el('section', undefined, 'desk-box');
+                suggested.append(el('h2', '可加入计划'), el('p', '个人安排不会改变课程截止时间。'));
+                for (const r of options.slice(0, 3)) {
+                  const row = el('div', undefined, 'desk-option');
+                  const add = button('安排时间', () => arrange(r));
+                  row.append(el('strong', r.title), el('small', r.course_name), add);
+                  suggested.append(row);
+                }
+                schedule.append(suggested);
+              }
+            }
+            if (teaching) {
+              results.querySelector('h2').remove();
+              hint.remove();
+              filter.querySelector('[value=reviews]').defaultSelected = true;
+            }
+            toggle.remove();
+            const secondary = el('details', undefined, 'desk-tools');
+            secondary.append(
+              el('summary', teaching ? '更多教学工具' : '筛选任务与学习工具'),
+              tools,
+            );
+            for (const extra of panel.querySelectorAll(':scope > details')) secondary.append(extra);
+            panel.append(secondary);
+            if (teaching) panel.prepend(tools);
+            else secondary.append(controls);
+
+            hub.replaceChildren(banner, body);
+          }
           return {
             panel,
             updateBar,
@@ -3815,20 +5028,33 @@
               cursor = data.nextCursor;
             } while (cursor);
             const result = show(rows, scope, asOf);
-            result.panel.hidden = !(open || result.returning);
-            result.updateBar();
+            const view = new URLSearchParams(location.search).get('view');
+            const selected =
+              (!result.returning || (teaching && view === 'reviews')) &&
+              !restore &&
+              (teaching ? view === 'reviews' : view === 'week' || view === 'feedback');
+            result.panel.hidden = !(open || result.returning || selected);
+            if (selected && !(teaching && result.returning && result.filter.value === 'pending'))
+              result.filter.value = view;
             if (restore?.filter) {
               result.filter.value = restore.filter;
               result.query.value = restore.term;
               result.time.value = restore.time;
             }
             result.renderList(result.restorePage);
+            if (ticket === 1 && selected && !teaching) {
+              if (!result.filter.closest('details:not([open])'))
+                result.filter.focus({ preventScroll: true });
+              if (!result.panel.closest('.desk-focused'))
+                result.panel.scrollIntoView({ block: 'start' });
+            }
             if (restore?.notice) result.flash.textContent = restore.notice;
           } catch (e) {
             if (!dead && ticket === run)
               hub.replaceChildren(
                 el('span', e.message || '待办暂时无法读取，课程仍可使用。'),
                 button('重新读取', () => refresh(open)),
+                ...(teaching ? [deskLink('我的课程', 'courses')] : []),
               );
           } finally {
             if (ticket === run) hub.removeAttribute('aria-busy');
@@ -3860,6 +5086,7 @@
           group = '',
           person = '',
           warnings = false,
+          recoveryOnly = false,
           busy = false;
         const names = {
           REMIND: '已发学习提醒',
@@ -3973,6 +5200,7 @@
               for (const [id, name] of groups)
                 select.add(new Option(name, id, false, id === group));
               select.onchange = () => {
+                recoveryOnly = false;
                 group = select.value;
                 person = '';
                 paint();
@@ -3993,6 +5221,7 @@
                     ' 人有逾期未交或未结支持事项',
                 ),
                 button(warnings ? '全部学生' : '仅看预警', () => {
+                  recoveryOnly = false;
                   warnings = !warnings;
                   person = '';
                   paint();
@@ -4004,6 +5233,23 @@
                     person = '';
                     paint();
                   }),
+                );
+              const recovering = (r) =>
+                r.outreach &&
+                r.history.find((h) => ['RECOVER', 'DONE'].includes(h.action))?.action === 'RECOVER';
+              const recoveries = courseRows.filter(recovering);
+              if (!recoveries.length) recoveryOnly = false;
+              if (recoveries.length)
+                content.append(
+                  button(
+                    recoveryOnly ? '退出恢复复核' : '恢复待复核 · ' + recoveries.length,
+                    () => {
+                      recoveryOnly = !recoveryOnly;
+                      warnings = false;
+                      person = '';
+                      paint();
+                    },
+                  ),
                 );
               const chosen = new Set();
               const send = button('批量提醒', () => {
@@ -4020,7 +5266,7 @@
               send.disabled = true;
               if (courseRows.some((r) => r.outreach)) content.append(send);
               for (const r of courseRows.filter((r) =>
-                person ? r.person === person : !warnings || warn(r),
+                person ? r.person === person : recoveryOnly ? recovering(r) : !warnings || warn(r),
               )) {
                 const line = el('article'),
                   title = r.name + ' · ' + r.course + ' · ' + r.offeringName;
@@ -4056,6 +5302,15 @@
                       (r.pending ? ' · 待确认' : ''),
                   ),
                 );
+                if (recovering(r))
+                  line.append(
+                    el(
+                      'p',
+                      r.pending
+                        ? '恢复建议待确认，请先核对联系记录。'
+                        : '请核对联系记录、当前提交与未结事项。收到提醒不代表已恢复。',
+                    ),
+                  );
                 if (person) {
                   for (const t of r.tasks)
                     line.append(
@@ -4178,10 +5433,26 @@
         const teacher = !globalClassroom && data.roles?.includes('TEACHER');
         const header = el('div', undefined, 'workspace-header catalog-header');
         header.append(el('h2', globalClassroom ? '课堂入口 · 选择教学班' : '我的课程'));
-        if (!globalClassroom) {
+        const destination = new URLSearchParams(location.search).get('view');
+        const direct =
+          teacher && ['reviews', 'support'].includes(destination)
+            ? 'work'
+            : data.roles?.includes('STUDENT') && ['week', 'feedback'].includes(destination)
+              ? 'tasks'
+              : null;
+        if (!globalClassroom && direct) {
+          root.classList.add(direct === 'work' ? 'teacher-catalog' : 'student-catalog');
+          taskHub(direct, data.rows);
+          return;
+        }
+        if (!globalClassroom && destination !== 'courses') {
           if (data.roles?.includes('STUDENT')) taskHub('tasks');
-          if (teacher) taskHub('work');
+          if (teacher) taskHub('work', data.rows);
           advisingPanel();
+          if (teacher && !data.roles.includes('STUDENT')) {
+            root.classList.add('teacher-catalog');
+            return;
+          }
         }
         root.append(header);
         const catalogFilters = filterForm(root, {

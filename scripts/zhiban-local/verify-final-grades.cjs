@@ -1,4 +1,4 @@
-/* eslint-disable @typescript-eslint/no-require-imports -- Real LOCAL trusted HTTPS + owned PG16 journey. */
+/* Real LOCAL trusted HTTPS + owned PG16 journey. */
 const fs = require('node:fs'),
   assert = require('node:assert/strict'),
   crypto = require('node:crypto');
@@ -184,6 +184,8 @@ async function main() {
       studentUrl =
         m.origin + `/zhiban/student/courses/${course}/grades?space=${tenant}&offering=${offering}`;
     await t.goto(teacherUrl);
+    await t.getByRole('button', { name: '课程总评', exact: true }).click();
+    await t.locator('#final-grades .weight-config summary').click();
     const root = t.locator('#final-grades');
     await expect(
       root.getByRole('heading', { name: '课程总评与成绩申诉', exact: true }),
@@ -215,6 +217,7 @@ async function main() {
       (r) => r.url() === m.origin + url && r.request().method() === 'POST',
     );
     response.catch(() => {});
+    t.once('dialog', (d) => d.accept());
     await root.getByRole('button', { name: '发布总评权重', exact: true }).click();
     assert.equal((await response).status(), 200);
     let p = await preview();
@@ -265,6 +268,7 @@ async function main() {
       (r) => r.url() === m.origin + url && r.request().method() === 'POST',
     );
     response.catch(() => {});
+    t.once('dialog', (d) => d.accept());
     await root.getByRole('button', { name: '发布该学生总评', exact: true }).click();
     const publishedResponse = await response;
     assert.equal(publishedResponse.status(), 200);
@@ -460,14 +464,14 @@ async function main() {
     );
     await root.getByRole('button', { name: '查看成绩申诉', exact: true }).click();
     await root
-      .getByLabel('申诉处理说明 · ' + appeal.id, { exact: true })
+      .getByLabel('申诉处理说明 · 第 ' + first.version + ' 版', { exact: true })
       .fill('已按原单项成绩更正流程复核，并重新发布80分总评；权重保持60/40。');
     response = t.waitForResponse(
       (r) => r.url() === m.origin + url && r.request().method() === 'POST',
     );
     response.catch(() => {});
     await root
-      .getByLabel('申诉处理说明 · ' + appeal.id, { exact: true })
+      .getByLabel('申诉处理说明 · 第 ' + first.version + ' 版', { exact: true })
       .locator('..')
       .locator('..')
       .getByRole('button', { name: '关联已重发总评并结案', exact: true })
@@ -646,6 +650,8 @@ async function main() {
       'Practice mode is excluded from total source choices and rejected on explicit weight publication; valid fixed-version draft is restored',
     );
     await t.goto(teacherUrl);
+    await t.getByRole('button', { name: '课程总评', exact: true }).click();
+    await t.locator('#final-grades .weight-config summary').click();
     await expect(root.getByLabel('权重百分比 1', { exact: true })).toBeVisible();
     await root.getByLabel('权重百分比 1', { exact: true }).fill('55');
     await root.getByLabel('权重百分比 2', { exact: true }).fill('45');
@@ -690,6 +696,7 @@ async function main() {
       (r) => r.url() === m.origin + url && r.request().method() === 'POST',
     );
     response.catch(() => {});
+    t.once('dialog', (d) => d.accept());
     await root.getByRole('button', { name: '发布总评权重', exact: true }).click();
     assert.equal((await response).status(), 200);
     checks.push(
@@ -786,9 +793,9 @@ async function main() {
     ids.finalDemo = finalDemo.id;
     assert.equal((await ok(s, url)).needsRecalculation, false);
     await t.goto(teacherUrl);
-    await expect(
-      t.locator('#final-grades').getByRole('heading', { name: '教学班总评权重', exact: true }),
-    ).toBeVisible();
+    await t.getByRole('button', { name: '课程总评', exact: true }).click();
+    await t.locator('#final-grades .weight-config summary').click();
+    await expect(t.locator('#final-grades .weight-config[open]')).toBeVisible();
     await t.screenshot({
       path: 'docs/v2/evidence/final-grades/teacher-weights.png',
       fullPage: true,

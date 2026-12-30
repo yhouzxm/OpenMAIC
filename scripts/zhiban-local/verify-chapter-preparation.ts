@@ -10,6 +10,7 @@ import { createOwnerBoundDocumentStore } from '@/lib/persistence/owner-bound-doc
 import { validateAppScene, validateAppStage } from '@/lib/document-store/validators';
 import { document, emptyDraft, hash } from '@/lib/zhiban/infrastructure/content/model';
 import { generateRunId } from '@/lib/server/generation/run/store';
+import { generationRunConfig } from '@/lib/server/generation/run/config';
 import { STEP_DEADLINES_MS } from '@/lib/server/generation/run/deadline';
 import { FIRST_SCENE_MAX_RETRIES } from '@/lib/server/generation/run/retry';
 
@@ -158,7 +159,7 @@ export async function verifyChapterPreparation(
         let reported = '';
         const timeout =
           state === 'completed'
-            ? (STEP_DEADLINES_MS.sceneContent + STEP_DEADLINES_MS.sceneActions) *
+            ? (generationRunConfig().sceneContentDeadlineMs + STEP_DEADLINES_MS.sceneActions) *
                 (FIRST_SCENE_MAX_RETRIES + 1) +
               60_000
             : STEP_DEADLINES_MS.outline + 30_000;
@@ -216,6 +217,22 @@ export async function verifyChapterPreparation(
     const card = page.locator('[data-chapter="' + target.id + '"]');
     await expect(page).toHaveURL(new RegExp('#chapter-' + target.id + '$'));
     await card.getByRole('button', { name: '发布本章', exact: true }).click();
+    if (process.env.ZHIBAN_COURSE_SCREENSHOTS) {
+      const release = card
+        .locator('.outline-release-panel')
+        .filter({ hasText: '确认发布本章与目录' });
+      for (const width of [1366, 375, 768, 320]) {
+        await page.setViewportSize({ width, height: 812 });
+        await release.scrollIntoViewIfNeeded();
+        await expect(release).toContainText(target.title);
+        assert(
+          await page.evaluate(() => window.document.documentElement.scrollWidth <= innerWidth),
+          'release overflow ' + width,
+        );
+        if (width === 1366 || width === 375) await capture(page, '发布清单-' + width);
+      }
+      await page.setViewportSize({ width: 1440, height: 900 });
+    }
     const before = await ok(outline, undefined, student);
     assert.equal(before.publicationNo, 1);
     assert.deepEqual(before.chapters[1].units, target.units);

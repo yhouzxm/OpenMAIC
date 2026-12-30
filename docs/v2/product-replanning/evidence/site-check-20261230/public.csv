@@ -1,0 +1,148 @@
+﻿公开路径,类型,状态,MIME,匹配安装包,匹配当前工作区,响应字节｜仅专项,传输编码,缓存指令,离线gzip6字节,页面直接引用文件
+/zhiban/platform,页面,200,text/html,,,,,,,/zhiban/account-opening.js | /zhiban/admin-shell.js | /zhiban/design-system.css | /zhiban/design-system.js | /zhiban/management.css | /zhiban/platform.js | /zhiban/style.css | /zhiban/workspace.css
+/zhiban/course-results,页面,200,text/html,,,,,,,/zhiban/admin-shell.js | /zhiban/course-page.js | /zhiban/course-results.css | /zhiban/course-results.js | /zhiban/design-system.css | /zhiban/design-system.js | /zhiban/style.css | /zhiban/workspace.css
+/zhiban/admin/services,页面,200,text/html,,,,,,,/zhiban/admin-services.css | /zhiban/admin-services.js | /zhiban/admin-shell.js | /zhiban/design-system.css | /zhiban/design-system.js | /zhiban/management.css | /zhiban/native-theme.css | /zhiban/style.css | /zhiban/workspace.css
+/zhiban/native-services,页面,200,text/html,,,,,,,/zhiban/admin-shell.js | /zhiban/native-services.css | /zhiban/native-services.js
+/zhiban/native-archive,页面,200,text/html,,,,,,,/zhiban/admin-shell.js | /zhiban/native-archive.css | /zhiban/native-archive.js
+/zhiban/native-classroom,页面,200,text/html,,,,,,,/zhiban/admin-shell.js | /zhiban/native-classroom.bundle.css | /zhiban/native-classroom.bundle.js | /zhiban/native-classroom.css | /zhiban/native-theme.css
+/zhiban/native-workbench,页面,200,text/html,,,,,,,/zhiban/admin-shell.js | /zhiban/native-theme.css | /zhiban/native-workbench.bundle.css | /zhiban/native-workbench.bundle.js | /zhiban/native-workbench.css
+/zhiban/native-review,页面,200,text/html,,,,,,,/zhiban/admin-shell.js | /zhiban/design-system.css | /zhiban/design-system.js | /zhiban/native-review.css | /zhiban/native-review.js | /zhiban/style.css | /zhiban/workspace.css
+/zhiban/native-published,页面,200,text/html,,,,,,,/zhiban/admin-shell.js | /zhiban/export-player/katex-fonts.min.css | /zhiban/export-player/player.min.css | /zhiban/native-published.js | /zhiban/published-player.css
+/zhiban,页面,200,text/html,,,,,,,/zhiban/academic.js | /zhiban/admin-shell.js | /zhiban/assessment.js | /zhiban/classrooms.js | /zhiban/client.js | /zhiban/curriculum.js | /zhiban/design-system.css | /zhiban/design-system.js | /zhiban/directory.css | /zhiban/directory.js | /zhiban/discussion.js | /zhiban/learning.js | /zhiban/management-catalog.js | /zhiban/management.css | /zhiban/management.js | /zhiban/quiz-client.js | /zhiban/quiz.css | /zhiban/relationships.js | /zhiban/sms-recovery.js | /zhiban/style.css | /zhiban/workspace.css | /zhiban/workspace.js
+/zhiban/grading,页面,200,text/html,,,,,,,/zhiban/admin-shell.js | /zhiban/assessment.js | /zhiban/course-page.js | /zhiban/design-system.css | /zhiban/design-system.js | /zhiban/final-grades.js | /zhiban/gradebook.js | /zhiban/grading.js | /zhiban/management.css | /zhiban/quiz-client.js | /zhiban/quiz.css | /zhiban/style.css | /zhiban/workspace.css
+/zhiban/course-administration,页面,200,text/html,,,,,,,/zhiban/admin-shell.js | /zhiban/course-administration.js | /zhiban/course-page.js | /zhiban/design-system.css | /zhiban/design-system.js | /zhiban/management.css | /zhiban/style.css | /zhiban/workspace.css
+/zhiban/global-tools,页面,200,text/html,,,,,,,/zhiban/admin-shell.js | /zhiban/design-system.css | /zhiban/design-system.js | /zhiban/global-tools.js | /zhiban/management.css | /zhiban/style.css | /zhiban/workspace.css
+/zhiban/global-authoring,页面,200,text/html,,,,,,,/zhiban/admin-shell.js | /zhiban/design-system.css | /zhiban/design-system.js | /zhiban/global-authoring.js | /zhiban/management.css | /zhiban/style.css | /zhiban/workspace.css
+/zhiban/global-support,页面,200,text/html,,,,,,,/zhiban/admin-shell.js | /zhiban/design-system.css | /zhiban/design-system.js | /zhiban/global-support.js | /zhiban/management.css | /zhiban/style.css | /zhiban/workspace.css
+/zhiban/support-hub,页面,200,text/html,,,,,,,/zhiban/admin-shell.js | /zhiban/design-system.css | /zhiban/design-system.js | /zhiban/management.css | /zhiban/style.css | /zhiban/support-hub.js | /zhiban/workspace.css
+/zhiban/admin-entry,页面,200,text/html,,,,,,,/zhiban/admin-entry.js | /zhiban/admin-shell.js | /zhiban/design-system.css | /zhiban/design-system.js | /zhiban/management.css | /zhiban/style.css | /zhiban/workspace.css
+/zhiban/global-grades,页面,200,text/html,,,,,,,/zhiban/admin-shell.js | /zhiban/design-system.css | /zhiban/design-system.js | /zhiban/global-grades.js | /zhiban/management.css | /zhiban/style.css | /zhiban/workspace.css
+/zhiban/profile,页面,200,text/html,,,,,,,/zhiban/account-opening.js | /zhiban/admin-shell.js | /zhiban/design-system.css | /zhiban/design-system.js | /zhiban/management.css | /zhiban/profile.js | /zhiban/sms-recovery.js | /zhiban/style.css | /zhiban/workspace.css
+/zhiban/admin/members,页面,200,text/html,,,,,,,/zhiban/admin-shell.js | /zhiban/design-system.css | /zhiban/design-system.js | /zhiban/management.css | /zhiban/membership.js | /zhiban/style.css | /zhiban/workspace.css
+/zhiban/join,页面,200,text/html,,,,,,,/zhiban/admin-shell.js | /zhiban/design-system.css | /zhiban/design-system.js | /zhiban/management.css | /zhiban/membership.js | /zhiban/style.css | /zhiban/workspace.css
+/zhiban/management,页面,200,text/html,,,,,,,/zhiban/admin-shell.js | /zhiban/design-system.css | /zhiban/design-system.js | /zhiban/directory.css | /zhiban/directory.js | /zhiban/management-catalog.js | /zhiban/management-page.js | /zhiban/management.css | /zhiban/management.js | /zhiban/relationships.js | /zhiban/style.css | /zhiban/workspace.css
+/zhiban/relationships,页面,200,text/html,,,,,,,/zhiban/admin-shell.js | /zhiban/design-system.css | /zhiban/design-system.js | /zhiban/directory.css | /zhiban/directory.js | /zhiban/management.css | /zhiban/relationships.js | /zhiban/style.css | /zhiban/workspace.css
+/zhiban/directory,页面,200,text/html,,,,,,,/zhiban/design-system.css | /zhiban/directory-page.js | /zhiban/directory.css | /zhiban/management.css | /zhiban/style.css | /zhiban/workspace.css
+/zhiban/admin/import,页面,200,text/html,,,,,,,/zhiban/account-opening.js | /zhiban/admin-shell.js | /zhiban/design-system.css | /zhiban/design-system.js | /zhiban/imports-sheetjs.js | /zhiban/imports.js | /zhiban/management.css | /zhiban/roster.css | /zhiban/style.css | /zhiban/workspace.css
+/zhiban/admin/import/classes,页面,200,text/html,,,,,,,/zhiban/account-opening.js | /zhiban/admin-shell.js | /zhiban/design-system.css | /zhiban/design-system.js | /zhiban/imports-sheetjs.js | /zhiban/imports.js | /zhiban/management.css | /zhiban/roster.css | /zhiban/style.css | /zhiban/workspace.css
+/zhiban/admin/import/students,页面,200,text/html,,,,,,,/zhiban/account-opening.js | /zhiban/admin-shell.js | /zhiban/design-system.css | /zhiban/design-system.js | /zhiban/imports-sheetjs.js | /zhiban/imports.js | /zhiban/management.css | /zhiban/roster.css | /zhiban/style.css | /zhiban/workspace.css
+/zhiban/admin/import/registrations,页面,200,text/html,,,,,,,/zhiban/account-opening.js | /zhiban/admin-shell.js | /zhiban/design-system.css | /zhiban/design-system.js | /zhiban/imports-sheetjs.js | /zhiban/imports.js | /zhiban/management.css | /zhiban/roster.css | /zhiban/style.css | /zhiban/workspace.css
+/zhiban/roster,页面,200,text/html,,,,,,,/zhiban/admin-shell.js | /zhiban/design-system.css | /zhiban/design-system.js | /zhiban/directory.css | /zhiban/directory.js | /zhiban/management.css | /zhiban/roster.css | /zhiban/roster.js | /zhiban/style.css | /zhiban/workspace.css
+/zhiban/login-identifiers,页面,200,text/html,,,,,,,/zhiban/admin-shell.js | /zhiban/design-system.css | /zhiban/design-system.js | /zhiban/login-identifiers.js | /zhiban/management.css | /zhiban/style.css | /zhiban/workspace.css
+/zhiban/admin/onboarding,页面,200,text/html,,,,,,,/zhiban/account-opening.js | /zhiban/admin-shell.js | /zhiban/design-system.css | /zhiban/design-system.js | /zhiban/onboarding.css | /zhiban/onboarding.js | /zhiban/style.css | /zhiban/workspace.css
+/zhiban/activate-account,页面,200,text/html,,,,,,,/zhiban/account-setup.js | /zhiban/admin-shell.js | /zhiban/design-system.css | /zhiban/design-system.js | /zhiban/onboarding.css | /zhiban/style.css
+/zhiban/attainment,页面,200,text/html,,,,,,,/zhiban/admin-shell.js | /zhiban/attainment.css | /zhiban/attainment.js | /zhiban/course-page.js | /zhiban/design-system.css | /zhiban/design-system.js | /zhiban/management.css | /zhiban/style.css | /zhiban/workspace.css
+/zhiban/auto-grading,页面,200,text/html,,,,,,,/zhiban/admin-shell.js | /zhiban/attainment.css | /zhiban/auto-grading.js | /zhiban/course-page.js | /zhiban/design-system.css | /zhiban/design-system.js | /zhiban/style.css | /zhiban/workspace.css
+/zhiban/ema,页面,200,text/html,,,,,,,/zhiban/admin-shell.js | /zhiban/course-page.js | /zhiban/design-system.css | /zhiban/design-system.js | /zhiban/ema.css | /zhiban/ema.js | /zhiban/learning-profile.css | /zhiban/style.css | /zhiban/workspace.css
+/zhiban/pbl-entry,页面,200,text/html,,,,,,,/zhiban/admin-shell.js | /zhiban/design-system.css | /zhiban/design-system.js | /zhiban/global-tools.js | /zhiban/management.css | /zhiban/style.css | /zhiban/workspace.css
+/zhiban/pbl,页面,200,text/html,,,,,,,/zhiban/admin-shell.js | /zhiban/course-page.js | /zhiban/design-system.css | /zhiban/design-system.js | /zhiban/pbl-study.js | /zhiban/pbl.css | /zhiban/pbl.js | /zhiban/style.css | /zhiban/workspace.css
+/zhiban/research,页面,200,text/html,,,,,,,/zhiban/admin-shell.js | /zhiban/design-system.css | /zhiban/design-system.js | /zhiban/research.js | /zhiban/style.css | /zhiban/workspace.css
+/zhiban/flow,页面,200,text/html,,,,,,,/zhiban/admin-shell.js | /zhiban/course-page.js | /zhiban/design-system.css | /zhiban/design-system.js | /zhiban/flow.css | /zhiban/flow.js | /zhiban/style.css | /zhiban/workspace.css
+/zhiban/tutor,页面,200,text/html,,,,,,,/zhiban/admin-shell.js | /zhiban/course-page.js | /zhiban/design-system.css | /zhiban/design-system.js | /zhiban/style.css | /zhiban/tutor.css | /zhiban/tutor.js | /zhiban/workspace.css
+/zhiban/learning-profile,页面,200,text/html,,,,,,,/zhiban/admin-shell.js | /zhiban/course-page.js | /zhiban/design-system.css | /zhiban/design-system.js | /zhiban/learning-profile.css | /zhiban/learning-profile.js | /zhiban/style.css | /zhiban/workspace.css
+/zhiban/concepts,页面,200,text/html,,,,,,,/zhiban/admin-shell.js | /zhiban/concepts.css | /zhiban/concepts.js | /zhiban/course-page.js | /zhiban/design-system.css | /zhiban/design-system.js | /zhiban/style.css | /zhiban/workspace.css
+/zhiban/risk,页面,200,text/html,,,,,,,/zhiban/admin-shell.js | /zhiban/course-page.js | /zhiban/design-system.css | /zhiban/design-system.js | /zhiban/risk.css | /zhiban/risk.js | /zhiban/style.css | /zhiban/workspace.css
+/zhiban/remediation,页面,200,text/html,,,,,,,/zhiban/admin-shell.js | /zhiban/course-page.js | /zhiban/design-system.css | /zhiban/design-system.js | /zhiban/remediation.css | /zhiban/remediation.js | /zhiban/style.css | /zhiban/workspace.css
+/zhiban/reminders,页面,200,text/html,,,,,,,/zhiban/admin-shell.js | /zhiban/course-page.js | /zhiban/design-system.css | /zhiban/design-system.js | /zhiban/progress.css | /zhiban/reminders.css | /zhiban/reminders.js | /zhiban/style.css | /zhiban/workspace.css
+/zhiban/progress,页面,200,text/html,,,,,,,/zhiban/admin-shell.js | /zhiban/course-page.js | /zhiban/design-system.css | /zhiban/design-system.js | /zhiban/final-grades.js | /zhiban/progress.css | /zhiban/progress.js | /zhiban/style.css | /zhiban/workspace.css
+/zhiban/analytics,页面,200,text/html,,,,,,,/zhiban/admin-shell.js | /zhiban/analytics.css | /zhiban/analytics.js | /zhiban/assessment.js | /zhiban/course-page.js | /zhiban/design-system.css | /zhiban/design-system.js | /zhiban/quiz-client.js | /zhiban/quiz.css | /zhiban/reminders.css | /zhiban/reminders.js | /zhiban/style.css | /zhiban/workspace.css | /zhiban/workspace.js
+/zhiban/content,页面,200,text/html,,,,,,,/zhiban/admin-shell.js | /zhiban/assessment.js | /zhiban/content.css | /zhiban/course-page.js | /zhiban/curriculum.js | /zhiban/design-system.css | /zhiban/design-system.js | /zhiban/learning.js | /zhiban/lesson.css | /zhiban/lesson.js | /zhiban/quiz-client.js | /zhiban/quiz.css | /zhiban/style.css | /zhiban/workspace.css | /zhiban/workspace.js
+/zhiban/academic.js,直接引用,200,text/javascript,是,是,,,,,
+/zhiban/account-opening.js,直接引用,200,text/javascript,是,是,,,,,
+/zhiban/account-setup.js,直接引用,200,text/javascript,是,是,,,,,
+/zhiban/admin-entry.js,直接引用,200,text/javascript,是,是,,,,,
+/zhiban/admin-services.css,直接引用,200,text/css,是,是,,,,,
+/zhiban/admin-services.js,直接引用,200,text/javascript,是,是,,,,,
+/zhiban/admin-shell.js,直接引用,200,text/javascript,是,是,,,,,
+/zhiban/analytics.css,直接引用,200,text/css,是,是,,,,,
+/zhiban/analytics.js,直接引用,200,text/javascript,是,是,,,,,
+/zhiban/assessment.js,直接引用,200,text/javascript,是,是,,,,,
+/zhiban/attainment.css,直接引用,200,text/css,是,是,,,,,
+/zhiban/attainment.js,直接引用,200,text/javascript,是,是,,,,,
+/zhiban/auto-grading.js,直接引用,200,text/javascript,是,是,,,,,
+/zhiban/classrooms.js,直接引用,200,text/javascript,是,是,,,,,
+/zhiban/client.js,直接引用,200,text/javascript,是,是,,,,,
+/zhiban/concepts.css,直接引用,200,text/css,是,是,,,,,
+/zhiban/concepts.js,直接引用,200,text/javascript,是,是,,,,,
+/zhiban/content.css,直接引用,200,text/css,是,是,,,,,
+/zhiban/course-administration.js,直接引用,200,text/javascript,是,是,,,,,
+/zhiban/course-page.js,直接引用,200,text/javascript,是,是,,,,,
+/zhiban/course-results.css,直接引用,200,text/css,是,是,,,,,
+/zhiban/course-results.js,直接引用,200,text/javascript,是,是,,,,,
+/zhiban/curriculum.js,直接引用,200,text/javascript,是,是,,,,,
+/zhiban/design-system.css,直接引用,200,text/css,是,否,,,,,
+/zhiban/design-system.js,直接引用,200,text/javascript,是,是,,,,,
+/zhiban/directory-page.js,直接引用,200,text/javascript,是,是,,,,,
+/zhiban/directory.css,直接引用,200,text/css,是,是,,,,,
+/zhiban/directory.js,直接引用,200,text/javascript,是,是,,,,,
+/zhiban/discussion.js,直接引用,200,text/javascript,是,是,,,,,
+/zhiban/ema.css,直接引用,200,text/css,是,是,,,,,
+/zhiban/ema.js,直接引用,200,text/javascript,是,是,,,,,
+/zhiban/export-player/katex-fonts.min.css,直接引用,200,text/css,是,是,349184,identity,no-store,,
+/zhiban/export-player/player.min.css,直接引用,200,text/css,是,是,64569,identity,no-store,,
+/zhiban/final-grades.js,直接引用,200,text/javascript,是,是,,,,,
+/zhiban/flow.css,直接引用,200,text/css,是,是,,,,,
+/zhiban/flow.js,直接引用,200,text/javascript,是,是,,,,,
+/zhiban/global-authoring.js,直接引用,200,text/javascript,是,是,,,,,
+/zhiban/global-grades.js,直接引用,200,text/javascript,是,是,,,,,
+/zhiban/global-support.js,直接引用,200,text/javascript,是,是,,,,,
+/zhiban/global-tools.js,直接引用,200,text/javascript,是,是,,,,,
+/zhiban/gradebook.js,直接引用,200,text/javascript,是,是,,,,,
+/zhiban/grading.js,直接引用,200,text/javascript,是,是,,,,,
+/zhiban/imports-sheetjs.js,直接引用,200,text/javascript,是,是,,,,,
+/zhiban/imports.js,直接引用,200,text/javascript,是,是,,,,,
+/zhiban/learning-profile.css,直接引用,200,text/css,是,是,,,,,
+/zhiban/learning-profile.js,直接引用,200,text/javascript,是,是,,,,,
+/zhiban/learning.js,直接引用,200,text/javascript,是,否,,,,,
+/zhiban/lesson.css,直接引用,200,text/css,是,是,,,,,
+/zhiban/lesson.js,直接引用,200,text/javascript,是,是,,,,,
+/zhiban/login-identifiers.js,直接引用,200,text/javascript,是,是,,,,,
+/zhiban/management-catalog.js,直接引用,200,text/javascript,是,是,,,,,
+/zhiban/management-page.js,直接引用,200,text/javascript,是,是,,,,,
+/zhiban/management.css,直接引用,200,text/css,是,是,,,,,
+/zhiban/management.js,直接引用,200,text/javascript,是,是,,,,,
+/zhiban/membership.js,直接引用,200,text/javascript,是,是,,,,,
+/zhiban/native-archive.css,直接引用,200,text/css,是,是,,,,,
+/zhiban/native-archive.js,直接引用,200,text/javascript,是,是,,,,,
+/zhiban/native-classroom.bundle.css,直接引用,200,text/css,是,是,,,,,
+/zhiban/native-classroom.bundle.js,直接引用,200,text/javascript,是,是,25500830,identity,no-store,6352765,
+/zhiban/native-classroom.css,直接引用,200,text/css,是,是,,,,,
+/zhiban/native-published.js,直接引用,200,text/javascript,是,是,,,,,
+/zhiban/native-review.css,直接引用,200,text/css,是,是,,,,,
+/zhiban/native-review.js,直接引用,200,text/javascript,是,是,,,,,
+/zhiban/native-services.css,直接引用,200,text/css,是,是,,,,,
+/zhiban/native-services.js,直接引用,200,text/javascript,是,是,,,,,
+/zhiban/native-theme.css,直接引用,200,text/css,是,是,,,,,
+/zhiban/native-workbench.bundle.css,直接引用,200,text/css,是,是,,,,,
+/zhiban/native-workbench.bundle.js,直接引用,200,text/javascript,是,是,,,,,
+/zhiban/native-workbench.css,直接引用,200,text/css,是,是,,,,,
+/zhiban/onboarding.css,直接引用,200,text/css,是,是,,,,,
+/zhiban/onboarding.js,直接引用,200,text/javascript,是,是,,,,,
+/zhiban/pbl-study.js,直接引用,200,text/javascript,是,是,,,,,
+/zhiban/pbl.css,直接引用,200,text/css,是,是,,,,,
+/zhiban/pbl.js,直接引用,200,text/javascript,是,是,,,,,
+/zhiban/platform.js,直接引用,200,text/javascript,是,是,,,,,
+/zhiban/profile.js,直接引用,200,text/javascript,是,是,,,,,
+/zhiban/progress.css,直接引用,200,text/css,是,是,,,,,
+/zhiban/progress.js,直接引用,200,text/javascript,是,是,,,,,
+/zhiban/published-player.css,直接引用,200,text/css,是,是,,,,,
+/zhiban/quiz-client.js,直接引用,200,text/javascript,是,是,921028,identity,no-store,270759,
+/zhiban/quiz.css,直接引用,200,text/css,是,是,,,,,
+/zhiban/relationships.js,直接引用,200,text/javascript,是,是,,,,,
+/zhiban/remediation.css,直接引用,200,text/css,是,是,,,,,
+/zhiban/remediation.js,直接引用,200,text/javascript,是,是,,,,,
+/zhiban/reminders.css,直接引用,200,text/css,是,是,,,,,
+/zhiban/reminders.js,直接引用,200,text/javascript,是,是,,,,,
+/zhiban/research.js,直接引用,200,text/javascript,是,是,,,,,
+/zhiban/risk.css,直接引用,200,text/css,是,是,,,,,
+/zhiban/risk.js,直接引用,200,text/javascript,是,是,,,,,
+/zhiban/roster.css,直接引用,200,text/css,是,是,,,,,
+/zhiban/roster.js,直接引用,200,text/javascript,是,是,,,,,
+/zhiban/sms-recovery.js,直接引用,200,text/javascript,是,是,,,,,
+/zhiban/style.css,直接引用,200,text/css,是,是,,,,,
+/zhiban/support-hub.js,直接引用,200,text/javascript,是,是,,,,,
+/zhiban/tutor.css,直接引用,200,text/css,是,是,,,,,
+/zhiban/tutor.js,直接引用,200,text/javascript,是,否,,,,,
+/zhiban/workspace.css,直接引用,200,text/css,是,是,,,,,
+/zhiban/workspace.js,直接引用,200,text/javascript,是,否,244157,identity,no-store,59735,
+/zhiban/content-client.js,按需脚本,200,text/javascript,是,否,13490145,identity,no-store,2908131,

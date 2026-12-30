@@ -2,6 +2,7 @@
 import { readLecturePage } from '@/lib/zhiban/domain/content/lecture';
 import React, { useState, useEffect, useRef } from 'react';
 import type { Slide } from '@openmaic/dsl';
+import { exportPptx } from '@openmaic/exporter/pptx';
 import { buildPptxBlob } from '@/lib/export/pptx-builder';
 import { assembleStandaloneHtml } from '@/lib/export/standalone-html/assemble';
 import { prepareStandaloneManifest } from '@/lib/export/standalone-html/prepare-manifest';
@@ -116,7 +117,9 @@ export async function publishedSnapshot(
   offering: string,
   unit: ExportUnit,
   signal: AbortSignal,
+  textOnly = false,
 ) {
+  const textPages: string[] = [];
   const obase = `/api/zhiban/learning/${tenant}/offerings/${offering}/outline`;
   const checkOutline = async (expected?: number) => {
     const o = await json<Outline>(obase, signal);
@@ -134,7 +137,11 @@ export async function publishedSnapshot(
     const base = `/api/zhiban/materials/${tenant}/offerings/${offering}/${unit.target}`;
     const m = await json<Material>(base, signal);
     if (!m.publicationNo) throw Error('资源尚未发布');
-    slides = textSlides(m.text);
+    if (textOnly) {
+      if (!m.text.trim()) throw Error('本资料没有可下载的文字。');
+      textPages.push(m.text);
+      slides = [];
+    } else slides = textSlides(m.text);
     version = String(m.publicationNo);
     recheck = async () => {
       const v = await json<Material>(base, signal);
@@ -152,6 +159,26 @@ export async function publishedSnapshot(
     for (const page of p.slides) {
       const elements: Slide['elements'] = [];
       const body = readLecturePage(page.elements.map((e) => e.text));
+      if (textOnly) {
+        const lines: string[] = [];
+        for (const [i, e] of page.elements.entries()) {
+          if (body && i === body.start)
+            lines.push(
+              body.doc.textBetween(0, body.doc.content.size, '\n', (node) =>
+                node.type.name === 'image' ? '[插图请查阅原资料]' : '\n',
+              ),
+            );
+          if (body && i >= body.start && i < body.end) continue;
+          if (!e.assetId && e.text) lines.push(e.text);
+        }
+        textPages.push(
+          '第 ' +
+            (textPages.length + 1) +
+            ' 页\n' +
+            (lines.join('\n').trim() || '[本页请查阅原资料]'),
+        );
+        continue;
+      }
       if (body) {
         const plain = body.doc.textBetween(0, body.doc.content.size, '\n', (node) =>
           node.type.name === 'image' ? '[插图见图页]' : '\n',
@@ -202,6 +229,7 @@ export async function publishedSnapshot(
   }
   return {
     slides,
+    textPages,
     version,
     confirm: async () => {
       await recheck();
@@ -214,12 +242,27 @@ export async function exportPublished(
   tenant: string,
   offering: string,
   unit: ExportUnit,
-  format: 'pptx' | 'html',
+  format: 'pptx' | 'html' | 'txt',
   signal: AbortSignal,
 ) {
-  const snapshot = await publishedSnapshot(tenant, offering, unit, signal);
+  const snapshot = await publishedSnapshot(tenant, offering, unit, signal, format === 'txt');
   let blob: Blob;
-  if (format === 'pptx')
+  if (format === 'txt') {
+    blob = new Blob(
+      [
+        '\uFEFF',
+        unit.title +
+          ' · 版本 ' +
+          snapshot.version +
+          '\n离线文字摘录，图片、互动、辅导与提交请返回在线课程。\n\n',
+        snapshot.textPages.join('\n\n'),
+      ],
+      { type: 'text/plain;charset=utf-8' },
+    );
+  } else if (format === 'pptx' && unit.kind === 'MATERIAL') {
+    // textSlides produces only escaped local text. No asset resolver or network access.
+    blob = await exportPptx(snapshot.slides);
+  } else if (format === 'pptx')
     blob = await buildPptxBlob(
       snapshot.slides,
       [],
@@ -302,7 +345,7 @@ export function PublishedExport({
     [message, setMessage] = useState('');
   const active = useRef<AbortController | null>(null);
   useEffect(() => () => active.current?.abort(), [tenant, offering, unit.id]);
-  async function run(format: 'pptx' | 'html') {
+  async function run(format: 'pptx' | 'html' | 'txt') {
     if (active.current) return;
     const controller = new AbortController();
     active.current = controller;
@@ -341,6 +384,9 @@ export function PublishedExport({
       </button>{' '}
       <button disabled={busy} onClick={() => void run('html')}>
         导出离线 HTML
+      </button>
+      <button disabled={busy} onClick={() => void run('txt')}>
+        下载离线文字
       </button>
       <p role="status">{message}</p>
     </section>

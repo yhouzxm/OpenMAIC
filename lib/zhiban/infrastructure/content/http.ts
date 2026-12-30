@@ -304,6 +304,7 @@ export function contentHttp(
             draftFrame ? 'draft' : 'published',
             undefined,
             publication,
+            playerRead,
           ),
         );
         if (frameRead) {

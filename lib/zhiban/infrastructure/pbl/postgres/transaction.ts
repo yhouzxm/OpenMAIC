@@ -1,3 +1,4 @@
+import { personalMoments } from './moments';
 import {
   checkReference,
   routes,
@@ -264,6 +265,12 @@ export class PblPgTransaction {
         : null;
       const rows = await this.rows(
         `SELECT g.id,g.name,g.project_version::text,g.revision::text,(SELECT count(*)::int FROM zhiban_pbl.members WHERE tenant_id=g.tenant_id AND group_id=g.id AND active) AS member_count,g.latest_submission_id,
+          CASE WHEN $3 THEN (SELECT count(*)::int FROM zhiban_pbl.confirmations c
+            JOIN zhiban_pbl.members m USING (tenant_id,group_id,membership_id,enrollment_id)
+            WHERE c.tenant_id=g.tenant_id AND c.group_id=g.id AND m.active AND c.confirmed
+            AND c.work_revision=g.work_revision AND c.membership_revision=g.membership_revision) END AS confirmed_count,
+          CASE WHEN $3 THEN EXISTS(SELECT 1 FROM zhiban_pbl.evaluations e
+            WHERE e.tenant_id=g.tenant_id AND e.submission_id=g.latest_submission_id) END AS reviewed,
           (SELECT count(*)::int FROM zhiban_pbl.events e WHERE e.tenant_id=g.tenant_id AND e.group_id=g.id AND e.action='REQUEST_SUPPORT'
             AND ($3 OR (e.actor_id=$4 AND e.facts->>'enrollmentId'=$5::uuid::text))
             AND coalesce((SELECT CASE WHEN h.action='CHOOSE_SUPPORT' THEN 'TEACHER' ELSE h.facts->>'outcome' END FROM zhiban_pbl.events h WHERE h.tenant_id=e.tenant_id AND h.group_id=e.group_id AND h.facts->>'request'=e.id::text AND (h.action IN ('CHECK_SUPPORT','REVIEW_SUPPORT') OR (h.action='CHOOSE_SUPPORT' AND h.facts->>'choice'='TEACHER')) ORDER BY h.id DESC LIMIT 1),'') NOT IN ('RESUMED','CONFIRMED')) AS support_count
@@ -375,6 +382,13 @@ export class PblPgTransaction {
     return {
       mode: access.mode,
       canManageContent: access.canManageContent,
+      moments:
+        !teacher && mine && access.enrollmentId
+          ? {
+              ...(await personalMoments(this.c, a, o, g, String(access.enrollmentId))),
+              open: p.state === 'OPEN' && access.offering.status === 'OPEN',
+            }
+          : undefined,
       guideRoutes: v.design.pathway?.limit ? routes : undefined,
       project: { id: p.id, state: p.state },
       version: v,

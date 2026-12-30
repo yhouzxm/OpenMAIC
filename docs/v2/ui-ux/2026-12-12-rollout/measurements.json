@@ -1,0 +1,1206 @@
+{
+  "browser": "Chromium / Playwright",
+  "origin": "isolated loopback, PG18",
+  "initial503": [
+    "s-pbl",
+    "s-reminders",
+    "t-chapters"
+  ],
+  "recheck": "Sequential reload of affected pages in all five viewports succeeded. No concurrent capacity conclusion.",
+  "finalResponses": [
+    {
+      "page": "s-settings",
+      "status": 404,
+      "path": "/api/zhiban/sms-recovery/binding"
+    },
+    {
+      "page": "t-profile",
+      "status": 404,
+      "path": "/api/zhiban/sms-recovery/binding"
+    },
+    {
+      "page": "a-profile",
+      "status": 404,
+      "path": "/api/zhiban/sms-recovery/binding"
+    }
+  ],
+  "actions": [
+    "教师登录",
+    "待评分直达和首屏操作",
+    "展开筛选、刷新、打开评分、返回",
+    "已发布成绩与旧入口",
+    "密码显隐",
+    "学生登录",
+    "键盘折叠和恢复侧栏",
+    "手机菜单和 Escape",
+    "空搜索与重新查找",
+    "学生无编辑与备课、讲义上下节、移动目录和返回",
+    "学生不能打开教师评分",
+    "机构管理员登录",
+    "教学班按需查询与安排教师弹窗",
+    "新建教学班弹窗可取消",
+    "平台查询与取消修改",
+    "平台侧栏折叠与展开",
+    "移动平台切页收起",
+    "同名机构区分与用户检索",
+    "手机空结果与教师反馈",
+    "备课字数和清空",
+    "手工编辑入口",
+    "教学讲义和资料切换",
+    "教学班分页跳转",
+    "机构管理员不可进入平台操作"
+  ],
+  "checks": [
+    {
+      "page": "p-organizations",
+      "viewport": "1440x900",
+      "scope": "platform",
+      "horizontalOverflowPx": 0
+    },
+    {
+      "page": "p-organizations",
+      "viewport": "375x812",
+      "scope": "platform",
+      "horizontalOverflowPx": 0
+    },
+    {
+      "page": "p-organizations",
+      "viewport": "768x1024",
+      "scope": "platform",
+      "horizontalOverflowPx": 0
+    },
+    {
+      "page": "p-organizations",
+      "viewport": "1366x768",
+      "scope": "platform",
+      "horizontalOverflowPx": 0
+    },
+    {
+      "page": "p-organizations",
+      "viewport": "1920x1080",
+      "scope": "platform",
+      "horizontalOverflowPx": 0
+    },
+    {
+      "page": "p-users",
+      "viewport": "1440x900",
+      "scope": "platform",
+      "horizontalOverflowPx": 0
+    },
+    {
+      "page": "p-users",
+      "viewport": "375x812",
+      "scope": "platform",
+      "horizontalOverflowPx": 0
+    },
+    {
+      "page": "p-users",
+      "viewport": "768x1024",
+      "scope": "platform",
+      "horizontalOverflowPx": 0
+    },
+    {
+      "page": "p-users",
+      "viewport": "1366x768",
+      "scope": "platform",
+      "horizontalOverflowPx": 0
+    },
+    {
+      "page": "p-users",
+      "viewport": "1920x1080",
+      "scope": "platform",
+      "horizontalOverflowPx": 0
+    },
+    {
+      "page": "p-account",
+      "viewport": "1440x900",
+      "scope": "platform",
+      "horizontalOverflowPx": 0
+    },
+    {
+      "page": "p-account",
+      "viewport": "375x812",
+      "scope": "platform",
+      "horizontalOverflowPx": 0
+    },
+    {
+      "page": "p-account",
+      "viewport": "768x1024",
+      "scope": "platform",
+      "horizontalOverflowPx": 0
+    },
+    {
+      "page": "p-account",
+      "viewport": "1366x768",
+      "scope": "platform",
+      "horizontalOverflowPx": 0
+    },
+    {
+      "page": "p-account",
+      "viewport": "1920x1080",
+      "scope": "platform",
+      "horizontalOverflowPx": 0
+    },
+    {
+      "page": "p-opening",
+      "viewport": "1440x900",
+      "scope": "platform",
+      "horizontalOverflowPx": 0
+    },
+    {
+      "page": "p-opening",
+      "viewport": "375x812",
+      "scope": "platform",
+      "horizontalOverflowPx": 0
+    },
+    {
+      "page": "p-opening",
+      "viewport": "768x1024",
+      "scope": "platform",
+      "horizontalOverflowPx": 0
+    },
+    {
+      "page": "p-opening",
+      "viewport": "1366x768",
+      "scope": "platform",
+      "horizontalOverflowPx": 0
+    },
+    {
+      "page": "p-opening",
+      "viewport": "1920x1080",
+      "scope": "platform",
+      "horizontalOverflowPx": 0
+    },
+    {
+      "page": "s-coursework",
+      "viewport": "1440x900",
+      "scope": "study",
+      "horizontalOverflowPx": 0
+    },
+    {
+      "page": "s-coursework",
+      "viewport": "375x812",
+      "scope": "study",
+      "horizontalOverflowPx": 0
+    },
+    {
+      "page": "s-coursework",
+      "viewport": "768x1024",
+      "scope": "study",
+      "horizontalOverflowPx": 0
+    },
+    {
+      "page": "s-coursework",
+      "viewport": "1366x768",
+      "scope": "study",
+      "horizontalOverflowPx": 0
+    },
+    {
+      "page": "s-coursework",
+      "viewport": "1920x1080",
+      "scope": "study",
+      "horizontalOverflowPx": 0
+    },
+    {
+      "page": "s-grades",
+      "viewport": "1440x900",
+      "scope": "study",
+      "horizontalOverflowPx": 0
+    },
+    {
+      "page": "s-grades",
+      "viewport": "375x812",
+      "scope": "study",
+      "horizontalOverflowPx": 0
+    },
+    {
+      "page": "s-grades",
+      "viewport": "768x1024",
+      "scope": "study",
+      "horizontalOverflowPx": 0
+    },
+    {
+      "page": "s-grades",
+      "viewport": "1366x768",
+      "scope": "study",
+      "horizontalOverflowPx": 0
+    },
+    {
+      "page": "s-grades",
+      "viewport": "1920x1080",
+      "scope": "study",
+      "horizontalOverflowPx": 0
+    },
+    {
+      "page": "s-learning-center",
+      "viewport": "1440x900",
+      "scope": "study",
+      "horizontalOverflowPx": 0
+    },
+    {
+      "page": "s-learning-center",
+      "viewport": "375x812",
+      "scope": "study",
+      "horizontalOverflowPx": 0
+    },
+    {
+      "page": "s-learning-center",
+      "viewport": "768x1024",
+      "scope": "study",
+      "horizontalOverflowPx": 0
+    },
+    {
+      "page": "s-learning-center",
+      "viewport": "1366x768",
+      "scope": "study",
+      "horizontalOverflowPx": 0
+    },
+    {
+      "page": "s-learning-center",
+      "viewport": "1920x1080",
+      "scope": "study",
+      "horizontalOverflowPx": 0
+    },
+    {
+      "page": "s-tools",
+      "viewport": "1440x900",
+      "scope": "study",
+      "horizontalOverflowPx": 0
+    },
+    {
+      "page": "s-tools",
+      "viewport": "375x812",
+      "scope": "study",
+      "horizontalOverflowPx": 0
+    },
+    {
+      "page": "s-tools",
+      "viewport": "768x1024",
+      "scope": "study",
+      "horizontalOverflowPx": 0
+    },
+    {
+      "page": "s-tools",
+      "viewport": "1366x768",
+      "scope": "study",
+      "horizontalOverflowPx": 0
+    },
+    {
+      "page": "s-tools",
+      "viewport": "1920x1080",
+      "scope": "study",
+      "horizontalOverflowPx": 0
+    },
+    {
+      "page": "s-reminders",
+      "viewport": "1440x900",
+      "scope": "study",
+      "horizontalOverflowPx": 0
+    },
+    {
+      "page": "s-reminders",
+      "viewport": "375x812",
+      "scope": "study",
+      "horizontalOverflowPx": 0
+    },
+    {
+      "page": "s-reminders",
+      "viewport": "768x1024",
+      "scope": "study",
+      "horizontalOverflowPx": 0
+    },
+    {
+      "page": "s-reminders",
+      "viewport": "1366x768",
+      "scope": "study",
+      "horizontalOverflowPx": 0
+    },
+    {
+      "page": "s-reminders",
+      "viewport": "1920x1080",
+      "scope": "study",
+      "horizontalOverflowPx": 0
+    },
+    {
+      "page": "s-resources",
+      "viewport": "1440x900",
+      "scope": "study",
+      "horizontalOverflowPx": 0
+    },
+    {
+      "page": "s-resources",
+      "viewport": "375x812",
+      "scope": "study",
+      "horizontalOverflowPx": 0
+    },
+    {
+      "page": "s-resources",
+      "viewport": "768x1024",
+      "scope": "study",
+      "horizontalOverflowPx": 0
+    },
+    {
+      "page": "s-resources",
+      "viewport": "1366x768",
+      "scope": "study",
+      "horizontalOverflowPx": 0
+    },
+    {
+      "page": "s-resources",
+      "viewport": "1920x1080",
+      "scope": "study",
+      "horizontalOverflowPx": 0
+    },
+    {
+      "page": "s-pbl",
+      "viewport": "1440x900",
+      "scope": "study",
+      "horizontalOverflowPx": 0
+    },
+    {
+      "page": "s-pbl",
+      "viewport": "375x812",
+      "scope": "study",
+      "horizontalOverflowPx": 0
+    },
+    {
+      "page": "s-pbl",
+      "viewport": "768x1024",
+      "scope": "study",
+      "horizontalOverflowPx": 0
+    },
+    {
+      "page": "s-pbl",
+      "viewport": "1366x768",
+      "scope": "study",
+      "horizontalOverflowPx": 0
+    },
+    {
+      "page": "s-pbl",
+      "viewport": "1920x1080",
+      "scope": "study",
+      "horizontalOverflowPx": 0
+    },
+    {
+      "page": "s-discussions",
+      "viewport": "1440x900",
+      "scope": "study",
+      "horizontalOverflowPx": 0
+    },
+    {
+      "page": "s-discussions",
+      "viewport": "375x812",
+      "scope": "study",
+      "horizontalOverflowPx": 0
+    },
+    {
+      "page": "s-discussions",
+      "viewport": "768x1024",
+      "scope": "study",
+      "horizontalOverflowPx": 0
+    },
+    {
+      "page": "s-discussions",
+      "viewport": "1366x768",
+      "scope": "study",
+      "horizontalOverflowPx": 0
+    },
+    {
+      "page": "s-discussions",
+      "viewport": "1920x1080",
+      "scope": "study",
+      "horizontalOverflowPx": 0
+    },
+    {
+      "page": "s-settings",
+      "viewport": "1440x900",
+      "scope": "member",
+      "horizontalOverflowPx": 0
+    },
+    {
+      "page": "s-settings",
+      "viewport": "375x812",
+      "scope": "member",
+      "horizontalOverflowPx": 0
+    },
+    {
+      "page": "s-settings",
+      "viewport": "768x1024",
+      "scope": "member",
+      "horizontalOverflowPx": 0
+    },
+    {
+      "page": "s-settings",
+      "viewport": "1366x768",
+      "scope": "member",
+      "horizontalOverflowPx": 0
+    },
+    {
+      "page": "s-settings",
+      "viewport": "1920x1080",
+      "scope": "member",
+      "horizontalOverflowPx": 0
+    },
+    {
+      "page": "t-chapters",
+      "viewport": "1440x900",
+      "scope": "chapter",
+      "horizontalOverflowPx": 0
+    },
+    {
+      "page": "t-chapters",
+      "viewport": "375x812",
+      "scope": "chapter",
+      "horizontalOverflowPx": 0
+    },
+    {
+      "page": "t-chapters",
+      "viewport": "768x1024",
+      "scope": "chapter",
+      "horizontalOverflowPx": 0
+    },
+    {
+      "page": "t-chapters",
+      "viewport": "1366x768",
+      "scope": "chapter",
+      "horizontalOverflowPx": 0
+    },
+    {
+      "page": "t-chapters",
+      "viewport": "1920x1080",
+      "scope": "chapter",
+      "horizontalOverflowPx": 0
+    },
+    {
+      "page": "t-resources",
+      "viewport": "1440x900",
+      "scope": "teaching",
+      "horizontalOverflowPx": 0
+    },
+    {
+      "page": "t-resources",
+      "viewport": "375x812",
+      "scope": "teaching",
+      "horizontalOverflowPx": 0
+    },
+    {
+      "page": "t-resources",
+      "viewport": "768x1024",
+      "scope": "teaching",
+      "horizontalOverflowPx": 0
+    },
+    {
+      "page": "t-resources",
+      "viewport": "1366x768",
+      "scope": "teaching",
+      "horizontalOverflowPx": 0
+    },
+    {
+      "page": "t-resources",
+      "viewport": "1920x1080",
+      "scope": "teaching",
+      "horizontalOverflowPx": 0
+    },
+    {
+      "page": "t-agents",
+      "viewport": "1440x900",
+      "scope": "teaching",
+      "horizontalOverflowPx": 0
+    },
+    {
+      "page": "t-agents",
+      "viewport": "375x812",
+      "scope": "teaching",
+      "horizontalOverflowPx": 0
+    },
+    {
+      "page": "t-agents",
+      "viewport": "768x1024",
+      "scope": "teaching",
+      "horizontalOverflowPx": 0
+    },
+    {
+      "page": "t-agents",
+      "viewport": "1366x768",
+      "scope": "teaching",
+      "horizontalOverflowPx": 0
+    },
+    {
+      "page": "t-agents",
+      "viewport": "1920x1080",
+      "scope": "teaching",
+      "horizontalOverflowPx": 0
+    },
+    {
+      "page": "t-classrooms",
+      "viewport": "1440x900",
+      "scope": "teaching",
+      "horizontalOverflowPx": 0
+    },
+    {
+      "page": "t-classrooms",
+      "viewport": "375x812",
+      "scope": "teaching",
+      "horizontalOverflowPx": 0
+    },
+    {
+      "page": "t-classrooms",
+      "viewport": "768x1024",
+      "scope": "teaching",
+      "horizontalOverflowPx": 0
+    },
+    {
+      "page": "t-classrooms",
+      "viewport": "1366x768",
+      "scope": "teaching",
+      "horizontalOverflowPx": 0
+    },
+    {
+      "page": "t-classrooms",
+      "viewport": "1920x1080",
+      "scope": "teaching",
+      "horizontalOverflowPx": 0
+    },
+    {
+      "page": "t-analytics",
+      "viewport": "1440x900",
+      "scope": "teaching",
+      "horizontalOverflowPx": 0
+    },
+    {
+      "page": "t-analytics",
+      "viewport": "375x812",
+      "scope": "teaching",
+      "horizontalOverflowPx": 0
+    },
+    {
+      "page": "t-analytics",
+      "viewport": "768x1024",
+      "scope": "teaching",
+      "horizontalOverflowPx": 0
+    },
+    {
+      "page": "t-analytics",
+      "viewport": "1366x768",
+      "scope": "teaching",
+      "horizontalOverflowPx": 0
+    },
+    {
+      "page": "t-analytics",
+      "viewport": "1920x1080",
+      "scope": "teaching",
+      "horizontalOverflowPx": 0
+    },
+    {
+      "page": "t-settings",
+      "viewport": "1440x900",
+      "scope": "teaching",
+      "horizontalOverflowPx": 0
+    },
+    {
+      "page": "t-settings",
+      "viewport": "375x812",
+      "scope": "teaching",
+      "horizontalOverflowPx": 0
+    },
+    {
+      "page": "t-settings",
+      "viewport": "768x1024",
+      "scope": "teaching",
+      "horizontalOverflowPx": 0
+    },
+    {
+      "page": "t-settings",
+      "viewport": "1366x768",
+      "scope": "teaching",
+      "horizontalOverflowPx": 0
+    },
+    {
+      "page": "t-settings",
+      "viewport": "1920x1080",
+      "scope": "teaching",
+      "horizontalOverflowPx": 0
+    },
+    {
+      "page": "t-students",
+      "viewport": "1440x900",
+      "scope": "teaching",
+      "horizontalOverflowPx": 0
+    },
+    {
+      "page": "t-students",
+      "viewport": "375x812",
+      "scope": "teaching",
+      "horizontalOverflowPx": 0
+    },
+    {
+      "page": "t-students",
+      "viewport": "768x1024",
+      "scope": "teaching",
+      "horizontalOverflowPx": 0
+    },
+    {
+      "page": "t-students",
+      "viewport": "1366x768",
+      "scope": "teaching",
+      "horizontalOverflowPx": 0
+    },
+    {
+      "page": "t-students",
+      "viewport": "1920x1080",
+      "scope": "teaching",
+      "horizontalOverflowPx": 0
+    },
+    {
+      "page": "t-teachers",
+      "viewport": "1440x900",
+      "scope": "teaching",
+      "horizontalOverflowPx": 0
+    },
+    {
+      "page": "t-teachers",
+      "viewport": "375x812",
+      "scope": "teaching",
+      "horizontalOverflowPx": 0
+    },
+    {
+      "page": "t-teachers",
+      "viewport": "768x1024",
+      "scope": "teaching",
+      "horizontalOverflowPx": 0
+    },
+    {
+      "page": "t-teachers",
+      "viewport": "1366x768",
+      "scope": "teaching",
+      "horizontalOverflowPx": 0
+    },
+    {
+      "page": "t-teachers",
+      "viewport": "1920x1080",
+      "scope": "teaching",
+      "horizontalOverflowPx": 0
+    },
+    {
+      "page": "t-pbl",
+      "viewport": "1440x900",
+      "scope": "teaching",
+      "horizontalOverflowPx": 0
+    },
+    {
+      "page": "t-pbl",
+      "viewport": "375x812",
+      "scope": "teaching",
+      "horizontalOverflowPx": 0,
+      "compactControls": [
+        [
+          "INPUT",
+          18
+        ]
+      ]
+    },
+    {
+      "page": "t-pbl",
+      "viewport": "768x1024",
+      "scope": "teaching",
+      "horizontalOverflowPx": 0
+    },
+    {
+      "page": "t-pbl",
+      "viewport": "1366x768",
+      "scope": "teaching",
+      "horizontalOverflowPx": 0
+    },
+    {
+      "page": "t-pbl",
+      "viewport": "1920x1080",
+      "scope": "teaching",
+      "horizontalOverflowPx": 0
+    },
+    {
+      "page": "t-course-results",
+      "viewport": "1440x900",
+      "horizontalOverflowPx": 0
+    },
+    {
+      "page": "t-course-results",
+      "viewport": "375x812",
+      "horizontalOverflowPx": 0,
+      "compactControls": [
+        [
+          "INPUT",
+          13
+        ]
+      ]
+    },
+    {
+      "page": "t-course-results",
+      "viewport": "768x1024",
+      "horizontalOverflowPx": 0
+    },
+    {
+      "page": "t-course-results",
+      "viewport": "1366x768",
+      "horizontalOverflowPx": 0
+    },
+    {
+      "page": "t-course-results",
+      "viewport": "1920x1080",
+      "horizontalOverflowPx": 0
+    },
+    {
+      "page": "t-discussions",
+      "viewport": "1440x900",
+      "scope": "teaching",
+      "horizontalOverflowPx": 0
+    },
+    {
+      "page": "t-discussions",
+      "viewport": "375x812",
+      "scope": "teaching",
+      "horizontalOverflowPx": 0
+    },
+    {
+      "page": "t-discussions",
+      "viewport": "768x1024",
+      "scope": "teaching",
+      "horizontalOverflowPx": 0
+    },
+    {
+      "page": "t-discussions",
+      "viewport": "1366x768",
+      "scope": "teaching",
+      "horizontalOverflowPx": 0
+    },
+    {
+      "page": "t-discussions",
+      "viewport": "1920x1080",
+      "scope": "teaching",
+      "horizontalOverflowPx": 0
+    },
+    {
+      "page": "t-risk",
+      "viewport": "1440x900",
+      "scope": "teaching",
+      "horizontalOverflowPx": 0
+    },
+    {
+      "page": "t-risk",
+      "viewport": "375x812",
+      "scope": "teaching",
+      "horizontalOverflowPx": 0
+    },
+    {
+      "page": "t-risk",
+      "viewport": "768x1024",
+      "scope": "teaching",
+      "horizontalOverflowPx": 0
+    },
+    {
+      "page": "t-risk",
+      "viewport": "1366x768",
+      "scope": "teaching",
+      "horizontalOverflowPx": 0
+    },
+    {
+      "page": "t-risk",
+      "viewport": "1920x1080",
+      "scope": "teaching",
+      "horizontalOverflowPx": 0
+    },
+    {
+      "page": "t-profile",
+      "viewport": "1440x900",
+      "scope": "member",
+      "horizontalOverflowPx": 0
+    },
+    {
+      "page": "t-profile",
+      "viewport": "375x812",
+      "scope": "member",
+      "horizontalOverflowPx": 0
+    },
+    {
+      "page": "t-profile",
+      "viewport": "768x1024",
+      "scope": "member",
+      "horizontalOverflowPx": 0
+    },
+    {
+      "page": "t-profile",
+      "viewport": "1366x768",
+      "scope": "member",
+      "horizontalOverflowPx": 0
+    },
+    {
+      "page": "t-profile",
+      "viewport": "1920x1080",
+      "scope": "member",
+      "horizontalOverflowPx": 0
+    },
+    {
+      "page": "t-work",
+      "viewport": "1440x900",
+      "scope": "member",
+      "horizontalOverflowPx": 0
+    },
+    {
+      "page": "t-work",
+      "viewport": "375x812",
+      "scope": "member",
+      "horizontalOverflowPx": 0
+    },
+    {
+      "page": "t-work",
+      "viewport": "768x1024",
+      "scope": "member",
+      "horizontalOverflowPx": 0
+    },
+    {
+      "page": "t-work",
+      "viewport": "1366x768",
+      "scope": "member",
+      "horizontalOverflowPx": 0
+    },
+    {
+      "page": "t-work",
+      "viewport": "1920x1080",
+      "scope": "member",
+      "horizontalOverflowPx": 0
+    },
+    {
+      "page": "a-accounts",
+      "viewport": "1440x900",
+      "scope": "office",
+      "horizontalOverflowPx": 0
+    },
+    {
+      "page": "a-accounts",
+      "viewport": "375x812",
+      "scope": "office",
+      "horizontalOverflowPx": 0
+    },
+    {
+      "page": "a-accounts",
+      "viewport": "768x1024",
+      "scope": "office",
+      "horizontalOverflowPx": 0
+    },
+    {
+      "page": "a-accounts",
+      "viewport": "1366x768",
+      "scope": "office",
+      "horizontalOverflowPx": 0
+    },
+    {
+      "page": "a-accounts",
+      "viewport": "1920x1080",
+      "scope": "office",
+      "horizontalOverflowPx": 0
+    },
+    {
+      "page": "a-services",
+      "viewport": "1440x900",
+      "scope": "office",
+      "horizontalOverflowPx": 0
+    },
+    {
+      "page": "a-services",
+      "viewport": "375x812",
+      "scope": "office",
+      "horizontalOverflowPx": 0
+    },
+    {
+      "page": "a-services",
+      "viewport": "768x1024",
+      "scope": "office",
+      "horizontalOverflowPx": 0
+    },
+    {
+      "page": "a-services",
+      "viewport": "1366x768",
+      "scope": "office",
+      "horizontalOverflowPx": 0
+    },
+    {
+      "page": "a-services",
+      "viewport": "1920x1080",
+      "scope": "office",
+      "horizontalOverflowPx": 0
+    },
+    {
+      "page": "a-onboarding",
+      "viewport": "1440x900",
+      "scope": "office",
+      "horizontalOverflowPx": 0
+    },
+    {
+      "page": "a-onboarding",
+      "viewport": "375x812",
+      "scope": "office",
+      "horizontalOverflowPx": 0
+    },
+    {
+      "page": "a-onboarding",
+      "viewport": "768x1024",
+      "scope": "office",
+      "horizontalOverflowPx": 0
+    },
+    {
+      "page": "a-onboarding",
+      "viewport": "1366x768",
+      "scope": "office",
+      "horizontalOverflowPx": 0
+    },
+    {
+      "page": "a-onboarding",
+      "viewport": "1920x1080",
+      "scope": "office",
+      "horizontalOverflowPx": 0
+    },
+    {
+      "page": "a-import",
+      "viewport": "1440x900",
+      "scope": "office",
+      "horizontalOverflowPx": 0
+    },
+    {
+      "page": "a-import",
+      "viewport": "375x812",
+      "scope": "office",
+      "horizontalOverflowPx": 0
+    },
+    {
+      "page": "a-import",
+      "viewport": "768x1024",
+      "scope": "office",
+      "horizontalOverflowPx": 0
+    },
+    {
+      "page": "a-import",
+      "viewport": "1366x768",
+      "scope": "office",
+      "horizontalOverflowPx": 0
+    },
+    {
+      "page": "a-import",
+      "viewport": "1920x1080",
+      "scope": "office",
+      "horizontalOverflowPx": 0
+    },
+    {
+      "page": "a-courses",
+      "viewport": "1440x900",
+      "scope": "office",
+      "horizontalOverflowPx": 0
+    },
+    {
+      "page": "a-courses",
+      "viewport": "375x812",
+      "scope": "office",
+      "horizontalOverflowPx": 0
+    },
+    {
+      "page": "a-courses",
+      "viewport": "768x1024",
+      "scope": "office",
+      "horizontalOverflowPx": 0
+    },
+    {
+      "page": "a-courses",
+      "viewport": "1366x768",
+      "scope": "office",
+      "horizontalOverflowPx": 0
+    },
+    {
+      "page": "a-courses",
+      "viewport": "1920x1080",
+      "scope": "office",
+      "horizontalOverflowPx": 0
+    },
+    {
+      "page": "a-terms",
+      "viewport": "1440x900",
+      "scope": "office",
+      "horizontalOverflowPx": 0
+    },
+    {
+      "page": "a-terms",
+      "viewport": "375x812",
+      "scope": "office",
+      "horizontalOverflowPx": 0
+    },
+    {
+      "page": "a-terms",
+      "viewport": "768x1024",
+      "scope": "office",
+      "horizontalOverflowPx": 0
+    },
+    {
+      "page": "a-terms",
+      "viewport": "1366x768",
+      "scope": "office",
+      "horizontalOverflowPx": 0
+    },
+    {
+      "page": "a-terms",
+      "viewport": "1920x1080",
+      "scope": "office",
+      "horizontalOverflowPx": 0
+    },
+    {
+      "page": "a-classes",
+      "viewport": "1440x900",
+      "scope": "office",
+      "horizontalOverflowPx": 0
+    },
+    {
+      "page": "a-classes",
+      "viewport": "375x812",
+      "scope": "office",
+      "horizontalOverflowPx": 0,
+      "compactControls": [
+        [
+          "INPUT",
+          16
+        ]
+      ]
+    },
+    {
+      "page": "a-classes",
+      "viewport": "768x1024",
+      "scope": "office",
+      "horizontalOverflowPx": 0
+    },
+    {
+      "page": "a-classes",
+      "viewport": "1366x768",
+      "scope": "office",
+      "horizontalOverflowPx": 0
+    },
+    {
+      "page": "a-classes",
+      "viewport": "1920x1080",
+      "scope": "office",
+      "horizontalOverflowPx": 0
+    },
+    {
+      "page": "a-history",
+      "viewport": "1440x900",
+      "scope": "office",
+      "horizontalOverflowPx": 0
+    },
+    {
+      "page": "a-history",
+      "viewport": "375x812",
+      "scope": "office",
+      "horizontalOverflowPx": 0
+    },
+    {
+      "page": "a-history",
+      "viewport": "768x1024",
+      "scope": "office",
+      "horizontalOverflowPx": 0
+    },
+    {
+      "page": "a-history",
+      "viewport": "1366x768",
+      "scope": "office",
+      "horizontalOverflowPx": 0
+    },
+    {
+      "page": "a-history",
+      "viewport": "1920x1080",
+      "scope": "office",
+      "horizontalOverflowPx": 0
+    },
+    {
+      "page": "a-profile",
+      "viewport": "1440x900",
+      "scope": "office",
+      "horizontalOverflowPx": 0
+    },
+    {
+      "page": "a-profile",
+      "viewport": "375x812",
+      "scope": "office",
+      "horizontalOverflowPx": 0
+    },
+    {
+      "page": "a-profile",
+      "viewport": "768x1024",
+      "scope": "office",
+      "horizontalOverflowPx": 0
+    },
+    {
+      "page": "a-profile",
+      "viewport": "1366x768",
+      "scope": "office",
+      "horizontalOverflowPx": 0
+    },
+    {
+      "page": "a-profile",
+      "viewport": "1920x1080",
+      "scope": "office",
+      "horizontalOverflowPx": 0
+    }
+  ],
+  "screenshotsSha256": {
+    "a-accounts-after-1440.png": "c9b51796f11fef3abc33ee2308c775c230612594d7c9c2a0b72102fcfd878c3d",
+    "a-accounts-after-375.png": "64744f7019a7c1f699141bb49c1d51e5602904d451ac66fd4aba262ad8531b0c",
+    "a-accounts-before-1440.png": "bdc4840dfba7b63858773e8a5eff903d83627392dc06ff408cdd87f60f517d57",
+    "a-accounts-before-375.png": "97b09652b8c29786fcfbad90d5b4b76de3dc34e77c7e9e4d446300d6d81d29ef",
+    "a-courses-after-1440.png": "0b0d7151b323c7ce1351a38dfcd77b5f67e41dcb8061e5a5dbf90a80e3302b84",
+    "a-courses-after-375.png": "331cd7eca1b0c25eecb6781315bdc81055ff2eec99b51526c4abacced1a48960",
+    "a-courses-before-1440.png": "ecaa7043c1ac669f98397d05fd61689a24cf3c629dc822c0fe04c78a378233e1",
+    "a-courses-before-375.png": "42a1bb7869855484bb9d4dcc3792aa792ca1c59c00f252251ad4a84c9c1c07b6",
+    "a-services-after-1440.png": "988df93c6a3a9cfaa6ae3078c56e15f01544952586a609b0e69bf59f9830e3d9",
+    "a-services-after-375.png": "d261b33a09de3d5e49fb1e9e8be95ccc9a4e91a8cd7b10f0886165defeae73a8",
+    "a-services-before-1440.png": "b4952837250fa5b5e83115b697ad057cab8285d36e697c7b714ad133cf50fa35",
+    "a-services-before-375.png": "a7f107eeba89df9c1be4e8df89991b75c050346857ca80e90210e4852f77b900",
+    "p-organizations-after-1440.png": "05da1ebeb45ad8df40a1e0aedf15eadd240df37adc1ffa18ff0a498dca055280",
+    "p-organizations-after-375.png": "2724d133709021770f2641d5248a9b7f4f31596a2368f5351623dd0c3eb7b01a",
+    "p-organizations-before-1440.png": "a1d9529c1e7862090a7df6e50c1d037387ebadd054d9ff74671e0d1597bebee6",
+    "p-organizations-before-375.png": "8807d98797aa27657f78571064b69a21a2c268e7f7b6106c46c5da3c6763d382",
+    "p-users-after-1440.png": "26c3ff4e94ad638c6dde2fb7cb72e8e1775733225cb60e204c46e54e66ce7f66",
+    "p-users-after-375.png": "d546438fd60e963fdaa319e01c0c096358226c468a0d35d158de0beb9f706cc3",
+    "p-users-before-1440.png": "d21216e471c5debde8811b7aaa6cf68d6feb3bf5b7a91fb068d2f88bb36c2444",
+    "p-users-before-375.png": "78d7ef19f18cfaff417c1b99d9ab3d98631ced84e1a3d0be17d52a61149de4de",
+    "s-coursework-after-1440.png": "441cc0d8ac833393e18f18eeefb7a10d107a8b6774910111bba9676b6d28ed99",
+    "s-coursework-after-375.png": "e73e4feb1b1dc284a42a5747d8345b11f88921aec154b28b6f983ed2271433af",
+    "s-coursework-before-1440.png": "458d2a9590e7442c321b94dc7f69191071dd46b3ccbdd0eed82ff6681d1ee1d3",
+    "s-coursework-before-375.png": "7d175e2215194169a36fada7023527b79bfddefed019920f1116c14c416f6ee3",
+    "s-grades-after-1440.png": "87bd34a5ecd81ca6b07fd82afe5571e1afa03b2da9c9d786a1c715de10ff701f",
+    "s-grades-after-375.png": "2a36ac5633ff63fc6d965775cc8fc371fe436f2de79d1fe16977585c1d3c90cf",
+    "s-grades-before-1440.png": "90896c032754b39d3c392ab19e5f69fd1f0328bc2d6a1659cde19a84c9177381",
+    "s-grades-before-375.png": "a72a29e709cdf4ae04f25f7c2c3ec5d0e41be886c6a6596da2adfbdafe22642e",
+    "s-settings-after-1440.png": "73288892968f09c7db0f006fabc1d072d10f7c11b20f029caacf316ba59d8b47",
+    "s-settings-after-375.png": "6f5673b7b8932b1e6d7741abce170340b7a02aa685f0a5690b257a902f8000f3",
+    "s-settings-before-1440.png": "6bfe617f36fcff1fffedb7a6502443b16dcb945659f55bed8eeead99f7997f84",
+    "s-settings-before-375.png": "de13ae186c55235ab293c2d20844653eebac70fe75458333b5176c8b5f1de6a9",
+    "t-agents-after-1440.png": "4aa0c98a768ffd8ba92ca3720178c966b181d488a0d0717c9e54dae8c610a062",
+    "t-agents-after-375.png": "5c9b4cc0271afa500bbce6fb1e5fb556fd99f3261ef9363ae879c61e79076e85",
+    "t-agents-before-1440.png": "ea8bedf6c26a920f9b79d4f7e9d3ab70715da9a1b1022bf7cdeb88a44c3cab5c",
+    "t-agents-before-375.png": "da6ab4a5a4732f22ed9d8f904d9232f4e66db12640e97b6992b8aa3945d636c0",
+    "t-analytics-after-1440.png": "c5483300a883d3796c4f475ed82a0a05ad6cc722d44f2ce54329c9ba5540083a",
+    "t-analytics-after-375.png": "222719ca2bd7ad908e4242a00d2879390249934437d39a08adbdb3047e350c98",
+    "t-analytics-before-1440.png": "e25c809b9011f81b35378bbb9376d3758185b9c930236a5c5e3dfd1a74417148",
+    "t-analytics-before-375.png": "82b97b06232c29f04b99fdd501a8d43584d0f5c397c47ac828c64398e4c76115",
+    "t-chapters-after-1440.png": "06ce9278f490d7ddd5a8430c2a0a1b4af3d1aa7355be2891510766829e955af1",
+    "t-chapters-after-375.png": "89f6c4b45a948fb47d342163d9cb26ce4f177ba9ff123f1b5bff1a50debec5e1",
+    "t-chapters-before-1440.png": "ca3cd2945f47db5c5f383ef0180f96624095d673c4e5b7250a7c64ccb9094baf",
+    "t-chapters-before-375.png": "f7fa916e647e5150ee1c0907caa6bd9ad9a498c1a2d3a790cd96c65b04549226",
+    "t-classrooms-after-1440.png": "e30a411cf6c3c8a71b19ce7761d604b331332d0e0f72fc3c03c6629cc84d4a45",
+    "t-classrooms-after-375.png": "de0c86c27de2f8cf499b96a630983350f54f79fc5e15880b878b6c7876bc22e5",
+    "t-classrooms-before-1440.png": "89123bb4a6ca110078f19c2ad79323048984e3f3016b542816071987081bc582",
+    "t-classrooms-before-375.png": "83d4d7a408b3db71956956e3e95303810645e61b757b2417f0179ad7ed194ac8",
+    "t-resources-after-1440.png": "19ca3dd0d6b9c8fc248d238d60816f7b7ba87982b9fae24584743596cf08f3ad",
+    "t-resources-after-375.png": "9ac6ac503b0c9601525fb9195f6fb6e27d94043042cc1396af2297aa97345be4",
+    "t-resources-before-1440.png": "8d33cc06d1dafb5ab1e6f81024ee79bc7ee14cfda149c70e51bc9653632aeba7",
+    "t-resources-before-375.png": "1f7dc69cab5f3402bb7bad14b637e48dc120ac6a6ae743c653ef2970861dc26c",
+    "t-settings-after-1440.png": "61c6fd27121660f49331309c69ea8b09f60cf3a6f58a6fb2d6e1f9df17685fd9",
+    "t-settings-after-375.png": "ea3aea148c37bca1430c0acaf673756966c29b0e876d3b2b2b6c7a6849ee7ac6",
+    "t-settings-before-1440.png": "294d1ce94f1a32675f7837af80e1452f3be7002c9974d6880e7b9c8d244d79d8",
+    "t-settings-before-375.png": "40908cbdd455e67fc48fb9ff5ff58a17e0bee52468e43d1a8bafa6d410ec1875"
+  }
+}

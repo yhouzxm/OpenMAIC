@@ -194,6 +194,7 @@ export async function verifyJointClassroom(input: Input) {
     await card
       .getByLabel('课堂 联合课堂演示 联合作答', { exact: true })
       .selectOption({ label: '联合文字作答 · v1' });
+    tp.once('dialog', (d) => d.accept());
     await card.getByRole('button', { name: '派发互动＋作答', exact: true }).click();
     await expect(
       card.getByRole('link', { name: '查看联合任务可信记录', exact: true }),

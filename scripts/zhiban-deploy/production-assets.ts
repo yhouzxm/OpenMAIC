@@ -20,6 +20,7 @@ export async function buildProductionAssets() {
       outfile: `app/zhiban/local/${out}.js`,
       bundle: true,
       platform: 'browser',
+      external: ['node:fs', 'node:https'],
       format: 'iife',
       minify: true,
       define: { 'process.env.NODE_ENV': '"production"' },

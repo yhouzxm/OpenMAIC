@@ -23,8 +23,9 @@ type Page = {
     height: number;
   }[];
 };
-type Preview = { publicationId: string; slides: Page[]; html?: string };
+type Preview = { publicationNo: number; publicationId: string; slides: Page[]; html?: string };
 type Outline = {
+  canManageContent?: boolean;
   progress?: {
     publicationNo: number;
     configured: boolean;
@@ -101,7 +102,7 @@ function Activity({
           if (activity.activity_type === 'QUIZ') {
             cleanup = (
               window as Window & {
-                zhibanQuiz: {
+                zhibanQuiz?: {
                   render: (
                     t: string,
                     o: string,
@@ -110,7 +111,8 @@ function Activity({
                   ) => () => void;
                 };
               }
-            ).zhibanQuiz.render(tenant, offering, node, { activity: id });
+            ).zhibanQuiz?.render(tenant, offering, node, { activity: id });
+            if (!cleanup) node.textContent = '测验组件未加载，请刷新重试。';
             return;
           }
           const p = document.createElement('p');
@@ -160,6 +162,7 @@ export function CourseLearningCenter({
     tenant = query.get('space')!,
     offering = query.get('offering')!;
   const [outline, setOutline] = useState<Outline | null>(null),
+    [directoryOpen, setDirectoryOpen] = useState(false),
     [units, setUnits] = useState<Unit[]>([]),
     [preview, setPreview] = useState<Preview | null>(null),
     [error, setError] = useState(''),
@@ -236,22 +239,59 @@ export function CourseLearningCenter({
       </section>
     );
   if (loading) return <p role="status">正在读取已发布课程单元…</p>;
+  const teacher = route.role === 'teacher';
+  const chaptersHref =
+    '/zhiban/' +
+    route.role +
+    '/courses/' +
+    route.course +
+    '?space=' +
+    tenant +
+    '&offering=' +
+    offering;
+  const editLink =
+    teacher && outline?.canManageContent === true ? (
+      <a className="button primary" href={chaptersHref + '#edit-outline'}>
+        去编排
+      </a>
+    ) : null;
   if (!unit)
     return (
-      <section>
-        <h1>课程学习</h1>
-        <p>尚无可学习的已发布单元，请等待教师发布课程目录。</p>
+      <section className={teacher ? 'published-view' : undefined}>
+        <h1>{teacher ? '学生视角 · 已发布内容' : '课程学习'}</h1>
+        <p>暂无已发布单元。</p>
+        {editLink || <a href={chaptersHref}>返回课程章节</a>}
       </section>
     );
+  const moment = (
+    window as Window & {
+      zhibanWorkspace?: {
+        activityMoment: (tenant: string, item: Record<string, string | number>) => void;
+      };
+    }
+  ).zhibanWorkspace?.activityMoment;
   const index = units.findIndex((u) => u.id === unit.id);
   return (
     <section className="learning-center">
-      <h1>课程学习</h1>
-      <p>
-        目录版本 {outline?.publicationNo} ·{' '}
-        {route.role === 'teacher' ? '教师预览（已发布内容）' : '按课程目录学习'}
-      </p>
-      <p className="muted">自由浏览；阅读讲义不计作答完成或成绩。</p>
+      {teacher ? (
+        <header className="published-view">
+          <div>
+            <h1>学生视角 · 已发布内容</h1>
+            <p>
+              目录 v{outline?.publicationNo} · {units.length} 个单元 · 只读预览
+            </p>
+          </div>
+          {editLink}
+        </header>
+      ) : (
+        <>
+          <h1>课程学习</h1>
+          <p className="muted">
+            目录 v{outline?.publicationNo} · 第 {index + 1} / {units.length} 单元
+            {unit.kind === 'LECTURE' && ' · 阅读不计作答或成绩'}
+          </p>
+        </>
+      )}
       {outline?.progress?.configured && (
         <div role="status">
           <p>
@@ -276,7 +316,19 @@ export function CourseLearningCenter({
             ))}
         </div>
       )}
-      <nav className="learning-unit-list" aria-label="课程单元目录">
+      {!teacher && (
+        <button
+          type="button"
+          className="student-unit-toggle"
+          aria-controls="learning-units"
+          aria-expanded={directoryOpen}
+          onClick={() => setDirectoryOpen(!directoryOpen)}
+        >
+          {directoryOpen ? '收起目录' : '单元目录'}
+          <span>{unit.chapter}</span>
+        </button>
+      )}
+      <nav id="learning-units" className="learning-unit-list" aria-label="课程单元目录">
         {units.map((u) => (
           <a key={u.id} href={href(u)} aria-current={u.id === unit.id ? 'page' : undefined}>
             {u.chapter} · {u.kind === 'LECTURE' ? '讲义' : u.kind === 'MATERIAL' ? '资源' : '活动'}{' '}
@@ -285,7 +337,33 @@ export function CourseLearningCenter({
         ))}
       </nav>
       <article>
-        <h2>{unit.title}</h2>
+        {teacher ? (
+          <h2>{unit.title}</h2>
+        ) : (
+          <div className="learning-unit-heading">
+            <h2>{unit.title}</h2>
+            {route.role === 'student' &&
+              unit.kind === 'LECTURE' &&
+              preview?.publicationNo &&
+              moment && (
+                <button
+                  type="button"
+                  className="button secondary"
+                  onClick={() =>
+                    moment(tenant, {
+                      source: preview.html === undefined ? 'LECTURE' : 'INTERACTIVE',
+                      offering_id: offering,
+                      id: unit.target,
+                      version: preview.publicationNo,
+                      title: unit.title,
+                    })
+                  }
+                >
+                  即时自评
+                </button>
+              )}
+          </div>
+        )}
         {unit.kind === 'LECTURE' &&
           preview &&
           preview.html === undefined &&

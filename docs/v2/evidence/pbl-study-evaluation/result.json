@@ -1,0 +1,23 @@
+{
+  "status": "PASS",
+  "study": "01a25b2b-2503-710a-ab89-7d1b610d3d2e",
+  "secondRound": "01a25b2b-50c7-73b1-abab-bb835dc73986",
+  "pairedMeanChangeSupport": 7,
+  "pairedMeanChangeUsual": 3,
+  "withdrawn": 1,
+  "browserErrors": [],
+  "scope": "Zhiban PBL study evaluation; isolated PostgreSQL 16 with actual Identity and teacher/student browsers",
+  "dataSource": "Synthetic educational fixtures created in the isolated database; numeric changes are expected test arithmetic, not measured research effects",
+  "deployed3489": false,
+  "schemaMigrationRequired": false,
+  "checks": {
+    "pblUnitTests": "13 passed",
+    "affectedEslint": "passed",
+    "pblTypecheck": "passed",
+    "withdrawalAfterCourseDeparture": "passed",
+    "staleExportReplayAfterWithdrawal": "rejected",
+    "closedGradeCutoff": "passed",
+    "crossTenantAccess": "rejected",
+    "teacherRevisionRace": "one accepted, stale command rejected"
+  }
+}

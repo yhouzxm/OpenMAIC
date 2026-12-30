@@ -99,7 +99,7 @@ export function checkInteractiveDocument(value: unknown, stage: string) {
   boundedJson(value);
   const doc = value as ReturnType<typeof interactiveDocument>;
   exact(doc, ['dslVersion', 'stage', 'scenes']);
-  requireContent(doc.dslVersion === DSL_VERSION);
+  requireContent([DSL_VERSION, '0.13.0', '0.12.0', '0.11.3', '0.11.2'].includes(doc.dslVersion));
   exact(doc.stage, ['id', 'name', 'createdAt', 'updatedAt']);
   requireContent(doc.stage.id === stage);
   id(stage);

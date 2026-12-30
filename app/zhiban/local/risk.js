@@ -113,14 +113,7 @@
     cleanups = [];
     root.replaceChildren();
     root.setAttribute('aria-busy', 'true');
-    root.append(
-      el('h1', title),
-      el(
-        'p',
-        '规则命中仅提示核查事实，不是能力诊断或自动处分。审阅与说明仅任教教师可见；不向学生公开风险标签。',
-        'risk-private',
-      ),
-    );
+    root.append(el('h1', title), el('p', '仅任教教师可见。审阅不会自动提醒学生。', 'risk-private'));
     const nav = el('nav', undefined, 'actions');
     nav.setAttribute('aria-label', '风险审阅视图');
     for (const [v, n] of [
@@ -139,7 +132,7 @@
           void load();
         },
         nav,
-      );
+      ).setAttribute('aria-pressed', String(v === view));
     root.append(nav);
     return generation;
   }
@@ -311,21 +304,17 @@
     body.focus();
   }
   async function rules() {
-    const current = reset('可解释风险规则设置');
+    const current = reset('风险规则设置');
     try {
       const data = await request({ view: 'RULES' });
       if (current !== generation) return;
-      root.append(
-        el(
-          'p',
-          '规则仅作用于本教学班；默认全部关闭。24小时／60%／24小时只是待选择的初始值，保存启用后才生效。修改会生成新版本，不改写旧审阅。',
-        ),
-      );
+      root.append(el('p', '仅对本班生效。修改规则保留历史审阅。'));
       for (const r of data.rows) {
         const box = el('section', undefined, 'card'),
           form = el('form'),
           enabled = el('input'),
           threshold = el('input');
+        box.classList.add('risk-rule');
         enabled.type = 'checkbox';
         enabled.checked = r.enabled;
         threshold.type = 'number';
@@ -367,7 +356,7 @@
     }
   }
   async function listing() {
-    const current = reset(view === 'QUEUE' ? '规则命中与教师审阅' : '教师私有审阅记录');
+    const current = reset(view === 'QUEUE' ? '待核实线索' : '教师私有审阅记录');
     try {
       const filter = el('form'),
         code = select([['ALL', '全部规则'], ...Object.entries(names)]),
@@ -396,6 +385,7 @@
         field('筛选审阅判断', decision),
         field('搜索学生或活动／计划', q),
       );
+      filter.className = 'zb-record-query';
       const submit = el('button', '查询审阅事项');
       submit.type = 'submit';
       filter.append(submit);
@@ -414,24 +404,34 @@
         ...(cursors[page] ? { cursor: cursors[page] } : {}),
       });
       if (current !== generation) return;
-      root.append(
-        el('p', '服务器观察时点：' + date(data.asOf) + '。翻页为实时查询；规则变化后须重新查询。'),
-      );
-      if (!data.rows.length)
-        root.append(
-          el(
-            'p',
-            view === 'QUEUE'
-              ? '当前筛选下没有规则命中。请核对是否启用了规则；这不证明所有学习问题均已解决。'
-              : '暂无审阅记录。',
-          ),
-        );
+      root.append(el('p', '更新于 ' + date(data.asOf), 'muted'));
+      if (!data.rows.length) {
+        let msg = view === 'QUEUE' ? '当前没有匹配的待核实线索。' : '暂无匹配的审阅记录。';
+        if (view === 'QUEUE' && !page) {
+          const config = await request({ view: 'RULES' });
+          if (current !== generation) return;
+          if (!config.rows.some((rule) => rule.enabled))
+            msg = '本班尚未启用规则，可在规则设置中查看。';
+        }
+        root.append(el('p', msg, 'empty-state'));
+        if (!page) return;
+      }
       for (const r of data.rows) {
         const box = el('article', undefined, 'card');
         if (view === 'QUEUE') {
+          const facts = el('details');
+          facts.append(el('summary', '核对规则与依据'), explain(r));
+          const when =
+            r.ruleCode === 'LOW_SCORE'
+              ? r.facts.publishedAt
+              : r.ruleCode === 'OVERDUE'
+                ? r.facts.deadlineAt
+                : r.facts.dueAt;
+          box.classList.add('review-lead');
           box.append(
             el('h2', r.title + ' · ' + (r.displayName ?? '历史成员')),
-            explain(r),
+            el('p', names[r.ruleCode] + (when ? ' · ' + date(when) : '')),
+            facts,
             el('p', r.reviewDecision ? decisions[r.reviewDecision] : '尚未审阅'),
           );
           button(

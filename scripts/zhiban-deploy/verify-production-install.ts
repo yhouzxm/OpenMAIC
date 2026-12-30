@@ -46,7 +46,11 @@ import { verifyFlow } from '../zhiban-local/verify-flow';
 import { verifyPreparationClassroom } from '../zhiban-local/verify-preparation-classroom';
 import { verifyTeachingWorklist } from '../zhiban-local/verify-teaching-worklist';
 import { verifyTeacherWorkspace } from '../zhiban-local/verify-teacher-workspace';
-import { verifyTeacherInterfaces } from '../zhiban-local/verify-teacher-interfaces';
+import { verifyR7Surfaces } from '../zhiban-local/verify-r7-surfaces';
+import {
+  verifyTeacherInterfaces,
+  verifyTeacherSessionReads,
+} from '../zhiban-local/verify-teacher-interfaces';
 import { prepareProductionTeaching, verifyProductionTeaching } from './verify-production-teaching';
 import { identityProposal, firstAdministratorProposal } from './production-proposals';
 import type { PlatformApproval } from '@/lib/zhiban/infrastructure/identity/composition/operator';
@@ -70,6 +74,11 @@ async function main() {
   type TeachingFixture = Awaited<ReturnType<typeof prepareProductionTeaching>>;
   const teachingChecks = (
     [
+      {
+        flag: '--r7-surfaces',
+        verify: verifyR7Surfaces,
+        result: 'R7 role dashboards and teaching-class query',
+      },
       {
         flag: '--r4-route',
         verify: verifyCooperation,
@@ -120,6 +129,11 @@ async function main() {
         flag: '--student-experience',
         verify: verifyStudentExperience,
         result: 'student reading, receipt, cross-device saved draft and resubmission',
+      },
+      {
+        flag: '--teacher-session-reads',
+        verify: verifyTeacherSessionReads,
+        result: 'same-session concurrent identity and teacher reads',
       },
       {
         flag: '--teacher-interfaces',
@@ -819,7 +833,9 @@ async function main() {
               origin: runtime.origin,
               call,
             });
-            if (flag === '--teacher-workspace')
+            if (flag === '--r7-surfaces')
+              await verifyR7Surfaces(lesson, { uid: manifest.userId, password });
+            else if (flag === '--teacher-workspace')
               await verifyTeacherWorkspace(lesson, x.pool('postgres', dbs.authoring));
             else if (flag === '--chapter-preparation')
               await verifyChapterPreparation(

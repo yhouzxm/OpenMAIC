@@ -371,7 +371,7 @@ export function CourseMaterials({
     >
       {compactLibrary ? (
         <div className="resource-list-toolbar">
-          <h3>资料列表</h3>
+          <h3>资料文件</h3>
           <div className="resource-actions">
             <button
               type="button"
@@ -400,13 +400,11 @@ export function CourseMaterials({
       )}
       <details className="resource-format-help" open={!compactLibrary || undefined}>
         <summary>支持的文件与解析要求</summary>
-        <p>
-          每文件≤1MiB。TXT／Markdown／CSV及文本PDF可直接解析；Office／图片OCR／音视频需配置相应解析服务。只展示提取正文并提供原件下载，阅读不计完成率或成绩。
-        </p>
+        <p>每份文件上限 1 MiB。支持 TXT、Markdown、CSV 和文本 PDF。其他格式取决于解析服务。</p>
         {list?.upload && (
           <p role="status">
             {list.upload.scannerReady ? '可信扫描已配置。' : '扫描器不可用，新上传暂时关闭。'}{' '}
-            Office／OCR／音视频未配置解析服务时拒绝上传；已有发布资源仍可查看下载。
+            已有发布资源仍可查看下载。
           </p>
         )}
       </details>
@@ -570,46 +568,47 @@ export function CourseMaterials({
           </article>
         ))}
       </div>
-      {list && (
-        <nav aria-label="课程上传资源分页" className="reference-pagination" aria-busy={paging}>
-          <button
-            type="button"
-            disabled={paging || busy || !!pending || pagination.index === 0}
-            onClick={() => void refresh({ ...pagination, index: pagination.index - 1 })}
-          >
-            上一页
-          </button>
-          <span>第 {pagination.index + 1} 页</span>
-          <button
-            type="button"
-            disabled={paging || busy || !!pending || !list.nextCursor}
-            onClick={() => {
-              if (!list.nextCursor) return;
-              const cursors = pagination.cursors.slice(0, pagination.index + 1);
-              cursors.push(list.nextCursor);
-              void refresh({ ...pagination, index: pagination.index + 1, cursors });
-            }}
-          >
-            下一页
-          </button>
-          <label>
-            每页条数
-            <select
-              value={pagination.limit}
-              disabled={paging || busy || !!pending}
-              onChange={(e) =>
-                void refresh({ limit: e.currentTarget.value, index: 0, cursors: [null] })
-              }
+      {list &&
+        (!compactLibrary || !!list.rows.length || !!list.nextCursor || pagination.index > 0) && (
+          <nav aria-label="课程上传资源分页" className="reference-pagination" aria-busy={paging}>
+            <button
+              type="button"
+              disabled={paging || busy || !!pending || pagination.index === 0}
+              onClick={() => void refresh({ ...pagination, index: pagination.index - 1 })}
             >
-              {[10, 20, 50].map((size) => (
-                <option key={size} value={size}>
-                  {size}
-                </option>
-              ))}
-            </select>
-          </label>
-        </nav>
-      )}
+              上一页
+            </button>
+            <span>第 {pagination.index + 1} 页</span>
+            <button
+              type="button"
+              disabled={paging || busy || !!pending || !list.nextCursor}
+              onClick={() => {
+                if (!list.nextCursor) return;
+                const cursors = pagination.cursors.slice(0, pagination.index + 1);
+                cursors.push(list.nextCursor);
+                void refresh({ ...pagination, index: pagination.index + 1, cursors });
+              }}
+            >
+              下一页
+            </button>
+            <label>
+              每页条数
+              <select
+                value={pagination.limit}
+                disabled={paging || busy || !!pending}
+                onChange={(e) =>
+                  void refresh({ limit: e.currentTarget.value, index: 0, cursors: [null] })
+                }
+              >
+                {[10, 20, 50].map((size) => (
+                  <option key={size} value={size}>
+                    {size}
+                  </option>
+                ))}
+              </select>
+            </label>
+          </nav>
+        )}
       {preview && (
         <section aria-label="资源解析预览">
           <h3>{preview.title}</h3>

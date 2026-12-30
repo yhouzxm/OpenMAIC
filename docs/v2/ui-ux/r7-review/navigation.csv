@@ -1,0 +1,137 @@
+﻿主归属（非授权）,编号,名称,技术范围,角色,原入口,授权边界,返回或恢复,证据
+入口 / 身份与个人设置,F01,登录与空间,限定范围冻结,全员,/zhiban,沿用对应本人、任教、机构或独立系统权限，不因管理职责获得课程读取,重新登录核验当前身份和授权，失效时停止,evidence/r1-continuity.md
+入口 / 身份与个人设置,F06,同人多学号及撤销,限定范围冻结,学生、机构,/zhiban,沿用对应本人、任教、机构或独立系统权限，不因管理职责获得课程读取,重新登录核验当前身份和授权，失效时停止,evidence/r1-continuity.md
+入口 / 身份与个人设置,F07,手机号验证与密码找回,不冻结,师生,/zhiban,沿用对应本人、任教、机构或独立系统权限，不因管理职责获得课程读取,重新登录核验当前身份和授权，失效时停止,evidence/r1-continuity.md
+入口 / 身份与个人设置,F27,个人模型与机构服务,限定范围冻结,教师、机构,/zhiban/admin/services,按现有可见性，不扩权,重新核对授权和固定版本，不自动重发模型请求,evidence/r3-tutoring.md
+入口 / 身份与个人设置,F69,多空间身份和登录标识,限定范围冻结,成员,/zhiban/login-identifiers,沿用对应本人、任教、机构或独立系统权限，不因管理职责获得课程读取,重新登录核验当前身份和授权，失效时停止,evidence/r1-continuity.md
+入口 / 身份与个人设置,N1,新生学习适应助手,限定范围冻结,学生,/zhiban,按当前空间与成员复核任教范围或当前选课，非学号租约。本人及来源权限复核,重新读取本学号计划、草稿与已交版本,evidence/r1-continuity.md
+入口 / 身份与个人设置,N7,平台首次使用与反馈,限定范围冻结,师生,/zhiban / /zhiban/analytics,自愿、无隐式统计,重新读取本学号计划、草稿与已交版本,evidence/r1-continuity.md
+机构 / 成员与教务,F04,普通开户及首次设密,限定范围冻结,机构、成员,/zhiban/admin/onboarding,沿用对应本人、任教、机构或独立系统权限，不因管理职责获得课程读取,重新登录核验当前身份和授权，失效时停止,evidence/r1-continuity.md
+机构 / 成员与教务,F05,成员目录与个人资料,限定范围冻结,机构、学生,/zhiban/profile,沿用对应本人、任教、机构或独立系统权限，不因管理职责获得课程读取,重新登录核验当前身份和授权，失效时停止,evidence/r1-continuity.md
+机构 / 成员与教务,F08,成员角色及管理交接,限定范围冻结,机构,/zhiban/admin/members,沿用对应本人、任教、机构或独立系统权限，不因管理职责获得课程读取,重新登录核验当前身份和授权，失效时停止,evidence/r1-continuity.md
+机构 / 成员与教务,F09,学期、课程、教学班与任教,限定范围冻结,机构,/zhiban/management,沿用对应本人、任教、机构或独立系统权限，不因管理职责获得课程读取,先核对导入结果与班级关联，再决定重试,evidence/r2-teaching.md
+机构 / 成员与教务,F10,行政班与班主任关系,限定范围冻结,机构、班主任,/zhiban/management,沿用对应本人、任教、机构或独立系统权限，不因管理职责获得课程读取,先核对导入结果与班级关联，再决定重试,evidence/r2-teaching.md
+机构 / 成员与教务,F11,三表导入与历史,限定范围冻结,机构,/zhiban/admin/import,沿用对应本人、任教、机构或独立系统权限，不因管理职责获得课程读取,先核对导入结果与班级关联，再决定重试,evidence/r2-teaching.md
+机构 / 成员与教务,F12,学生名单与转班,限定范围冻结,机构,/zhiban/roster,沿用对应本人、任教、机构或独立系统权限，不因管理职责获得课程读取,先核对导入结果与班级关联，再决定重试,evidence/r2-teaching.md
+机构 / 成员与教务,F67,管理重置与全局状态,限定范围冻结,机构、系统,/zhiban/directory,沿用对应本人、任教、机构或独立系统权限，不因管理职责获得课程读取,重新登录核验当前身份和授权，失效时停止,evidence/r2-teaching.md
+平台 / 授权与运维,F02,机构隔离与任教范围,限定范围冻结,系统、责任、辅导,/zhiban/relationships,沿用对应本人、任教、机构或独立系统权限，不因管理职责获得课程读取,重新登录核验当前身份和授权，失效时停止,evidence/r1-continuity.md
+平台 / 授权与运维,F03,机构与开户委派,限定范围冻结,系统、机构,/zhiban/platform,沿用对应本人、任教、机构或独立系统权限，不因管理职责获得课程读取,重新登录核验当前身份和授权，失效时停止,evidence/r1-continuity.md
+平台 / 授权与运维,F64,安装、三库备份与恢复,限定范围冻结,运维,运维 CLI,沿用对应本人、任教、机构或独立系统权限，不因管理职责获得课程读取,按版本化备份和对应迁移合同恢复,evidence/r2-teaching.md
+平台 / 授权与运维,F65,云端部署与校方外部接入,不冻结,运维、机构,运维 CLI,沿用对应本人、任教、机构或独立系统权限，不因管理职责获得课程读取,按版本化备份和对应迁移合同恢复,evidence/r2-teaching.md
+平台 / 授权与运维,F68,操作审计与变更回查,限定范围冻结,机构、系统,/zhiban/management,沿用对应本人、任教、机构或独立系统权限，不因管理职责获得课程读取,重新登录核验当前身份和授权，失效时停止,evidence/r2-teaching.md
+学习 / 首页与计划,F13,课程卡与继续作答,限定范围冻结,学生、教师,/zhiban,逐班重验成员、当前角色及选课窗口,重新读取本学号计划、草稿与已交版本,evidence/r1-continuity.md
+学习 / 首页与计划,F17,先修、进度与完成证据,限定范围冻结,师生,/zhiban/progress,原授权不变,重新读取本学号计划、草稿与已交版本,evidence/r1-continuity.md
+学习 / 首页与计划,L1,跨课程统一学习任务,限定范围冻结,学生，必要时由任课教师协助,/zhiban / /zhiban/progress / /zhiban/global-support / /zhiban/reminders,按当前空间与成员复核任教范围或当前选课，非学号租约。逐班重验成员、当前角色及选课窗口,重新读取本学号计划、草稿与已交版本,evidence/r1-continuity.md
+学习 / 首页与计划,L2,今日学习计划,限定范围冻结,学生，必要时由任课教师协助,/zhiban / /zhiban/progress,按当前空间与成员复核任教范围或当前选课，非学号租约。按现有可见性，不扩权,重新读取本学号计划、草稿与已交版本,evidence/r1-continuity.md
+学习 / 首页与计划,L3,个性化每周学习计划,限定范围冻结,学生，必要时由任课教师协助,/zhiban / /zhiban/progress / /zhiban/remediation,按当前学号隔离，不向教师公开日程,重新读取本学号计划、草稿与已交版本,evidence/r1-continuity.md
+学习 / 首页与计划,L4,学习计划动态调整,限定范围冻结,学生，必要时由任课教师协助,/zhiban / /zhiban/progress / /zhiban/remediation,按当前学号隔离，不向教师公开日程,重新读取本学号计划、草稿与已交版本,evidence/r1-continuity.md
+学习 / 首页与计划,L5,跨设备断点续学,限定范围冻结,学生，必要时由任课教师协助,/zhiban,按当前空间与成员复核任教范围或当前选课，非学号租约。逐班重验成员、当前角色及选课窗口,重新读取本学号计划、草稿与已交版本,evidence/r1-continuity.md
+学习 / 首页与计划,L6,碎片化学习,限定范围冻结,学生，必要时由任课教师协助,/zhiban,按当前空间与成员复核任教范围或当前选课，非学号租约。按现有可见性，不扩权,重新读取本学号计划、草稿与已交版本,evidence/r1-continuity.md
+学习 / 首页与计划,L8,学习中断恢复,限定范围冻结,学生，必要时由任课教师协助,/zhiban / /zhiban/progress / /zhiban/remediation,按当前空间与成员复核任教范围或当前选课，非学号租约。逐班重验成员、当前角色及选课窗口,重新读取本学号计划、草稿与已交版本,evidence/r1-continuity.md
+学习 / 首页与计划,A1,AI 个人学习管家,限定范围冻结,学生，必要时由任课教师协助,/zhiban / /zhiban/tutor,按当前空间与成员复核任教范围或当前选课，非学号租约。按现有可见性，不扩权,重新读取本学号计划、草稿与已交版本,evidence/r3-tutoring.md
+学习 / 首页与计划,A2,AI 学习规划,限定范围冻结,学生，必要时由任课教师协助,/zhiban / /zhiban/tutor,按当前空间与成员复核任教范围或当前选课，非学号租约。本人授权材料或当前待批作品，教师复核,重新读取本学号计划、草稿与已交版本,evidence/r3-tutoring.md
+学习 / 首页与计划,A12,自我调节学习支持,限定范围冻结,学生，必要时由任课教师协助,/zhiban / /zhiban/remediation / /zhiban/pbl,按现有可见性，不扩权,重新读取本学号计划、草稿与已交版本,evidence/r3-tutoring.md
+学习 / 原章、活动与作答,F14,章节安排与讲义阅读,限定范围冻结,学生,/zhiban,原授权不变,重新读取本学号计划、草稿与已交版本,evidence/r1-continuity.md
+学习 / 原章、活动与作答,F15,草稿、续写与版本回执,限定范围冻结,学生,/zhiban,原授权不变,重新读取本学号计划、草稿与已交版本,evidence/r1-continuity.md
+学习 / 原章、活动与作答,F16,附件扫描与受控下载,限定范围冻结,师生,/zhiban,按现有可见性，不扩权,重新读取本学号计划、草稿与已交版本,evidence/r1-continuity.md
+学习 / 原章、活动与作答,F18,讨论与异步回复,限定范围冻结,师生,/zhiban,按现有可见性，不扩权,按当前成员关系重读小组版本，导师不可用时手工继续,evidence/r4-cooperation.md
+学习 / 原章、活动与作答,F39,测验、练习及复用,限定范围冻结,师生,/zhiban,按现有可见性，不扩权,按提交版本重查成绩状态，冲突禁止覆盖,evidence/r2-teaching.md
+学习 / 原章、活动与作答,F70,微课下载与离线材料,限定范围冻结,学生、教师,/zhiban/content,按现有可见性，不扩权,按当前学号和授权重读，失效分享不恢复,evidence/r6-integration.md
+学习 / 原章、活动与作答,L7,低带宽学习,限定范围冻结,学生，必要时由任课教师协助,/zhiban / /zhiban/content,按现有可见性，不扩权,重新读取本学号计划、草稿与已交版本,evidence/r1-continuity.md
+学习 / 原章、活动与作答,N4,学习笔记与收藏,限定范围冻结,学生,/zhiban,本人及来源权限复核,按当前学号和授权重读，失效分享不恢复,evidence/r6-integration.md
+学习 / 原章、活动与作答,N6,同伴经验分享与互助,限定范围冻结,师生,/zhiban / /zhiban/pbl,分享授权与撤回,按当前成员关系重读小组版本，导师不可用时手工继续,evidence/r4-cooperation.md
+学习 / 辅导与复练,F49,巩固任务与补救效果回看,限定范围冻结,师生,/zhiban/remediation,按现有可见性，不扩权,按当前任教和行政班权限刷新，先查回执再联系,evidence/r5-integration.md
+学习 / 辅导与复练,F51,概念错误与解释修订,限定范围冻结,师生,/zhiban/concepts,按现有可见性，不扩权,重新核对目标、练习轮次或复盘版本,evidence/r5-integration.md
+学习 / 辅导与复练,F54,课程导师与来源工具,限定范围冻结,学生,/zhiban/tutor,本人授权材料或当前待批作品，教师复核,重新核对授权和固定版本，不自动重发模型请求,evidence/r3-tutoring.md
+学习 / 辅导与复练,F55,私人 AI 学习伙伴,限定范围冻结,学生,/zhiban/tutor,本人授权材料或当前待批作品，教师复核,重新核对授权和固定版本，不自动重发模型请求,evidence/r3-tutoring.md
+学习 / 辅导与复练,A3,AI 专业辅导,限定范围冻结,学生，必要时由任课教师协助,/zhiban/course-administration / /zhiban/tutor,本人授权材料或当前待批作品，教师复核,重新核对授权和固定版本，不自动重发模型请求,evidence/r3-tutoring.md
+学习 / 辅导与复练,A4,AI 分层讲解,限定范围冻结,学生，必要时由任课教师协助,/zhiban/tutor,本人授权材料或当前待批作品，教师复核,重新核对授权和固定版本，不自动重发模型请求,evidence/r3-tutoring.md
+学习 / 辅导与复练,A5,AI 苏格拉底式引导,限定范围冻结,学生，必要时由任课教师协助,/zhiban/tutor / /zhiban/native-classroom,本人授权材料或当前待批作品，教师复核,重新核对授权和固定版本，不自动重发模型请求,evidence/r3-tutoring.md
+学习 / 辅导与复练,A6,AI 阶段性提示,限定范围冻结,学生，必要时由任课教师协助,/zhiban/native-classroom / /zhiban/pbl,本人授权材料或当前待批作品，教师复核,重新核对授权和固定版本，不自动重发模型请求,evidence/r3-tutoring.md
+学习 / 辅导与复练,A7,学前知识诊断,限定范围冻结,学生，必要时由任课教师协助,/zhiban / /zhiban/concepts,按现有可见性，不扩权,重新核对目标、练习轮次或复盘版本,evidence/r3-tutoring.md
+学习 / 辅导与复练,A8,个性化学习路径,限定范围冻结,学生，必要时由任课教师协助,/zhiban/progress / /zhiban/remediation / /zhiban/concepts,须另审用途、范围与撤销,重新核对目标、练习轮次或复盘版本,evidence/r3-tutoring.md
+学习 / 辅导与复练,A9,知识薄弱点识别,限定范围冻结,学生，必要时由任课教师协助,/zhiban/analytics / /zhiban/concepts / /zhiban/learning-profile,按现有可见性，不扩权,重新核对目标、练习轮次或复盘版本,evidence/r3-tutoring.md
+学习 / 辅导与复练,A10,智能错题,限定范围冻结,学生，必要时由任课教师协助,/zhiban / /zhiban/concepts,逐班重验成员、当前角色及选课窗口,重新核对目标、练习轮次或复盘版本,evidence/r6-integration.md
+学习 / 辅导与复练,A11,间隔复习,限定范围冻结,学生，必要时由任课教师协助,/zhiban / /zhiban/concepts,按当前学号隔离，不向教师公开日程,重新核对目标、练习轮次或复盘版本,evidence/r6-integration.md
+学习 / 辅导与复练,N2,学位英语学习支持,限定范围冻结,学生,/zhiban / /zhiban/tutor / /zhiban/remediation,专项范围需校方核准,重新核对目标、练习轮次或复盘版本,evidence/r6-integration.md
+学习 / 成果与证明,F45,校内证书与跨班学分,限定范围冻结,学生、机构、教师,/zhiban/attainment,原授权不变,按当前学号和授权重读，失效分享不恢复,evidence/r6-integration.md
+学习 / 成果与证明,G1,个人学习档案,限定范围冻结,学生、获授权的认定人员,/zhiban/attainment / /zhiban/learning-profile,逐班重验成员、当前角色及选课窗口,按当前学号和授权重读，失效分享不恢复,evidence/r6-integration.md
+学习 / 成果与证明,G2,能力证据档案,限定范围冻结,学生、获授权的认定人员,/zhiban/concepts / /zhiban/learning-profile / /zhiban/ema,逐班重验成员、当前角色及选课窗口,按当前学号和授权重读，失效分享不恢复,evidence/r6-integration.md
+学习 / 成果与证明,G3,学习成果作品集,限定范围冻结,学生、获授权的认定人员,/zhiban / /zhiban/attainment / /zhiban/pbl,源目标、收件人和提交时再次核验,按当前学号和授权重读，失效分享不恢复,evidence/r6-integration.md
+学习 / 成果与证明,G4,个人成长记录,限定范围冻结,学生、获授权的认定人员,/zhiban/learning-profile / /zhiban/pbl,逐班重验成员、当前角色及选课窗口,按当前学号和授权重读，失效分享不恢复,evidence/r6-integration.md
+学习 / 成果与证明,G5,岗位能力与课程知识关联,限定范围冻结,学生、获授权的认定人员,/zhiban/analytics / /zhiban/pbl,须另审用途、范围与撤销,按当前学号和授权重读，失效分享不恢复,evidence/r6-integration.md
+学习 / 成果与证明,G6,微证书,限定范围冻结,学生、获授权的认定人员,/zhiban/attainment,须另审用途、范围与撤销,按当前学号和授权重读，失效分享不恢复,evidence/r6-integration.md
+学习 / 成果与证明,G7,先前学习成果认定支持,限定范围冻结,学生、获授权的认定人员,/zhiban/attainment,须另审用途、范围与撤销,按当前学号和授权重读，失效分享不恢复,evidence/r6-integration.md
+学习 / 成果与证明,G8,终身学习成果积累,限定范围冻结,学生、获授权的认定人员,/zhiban / /zhiban/attainment / /zhiban/learning-profile,须另审用途、范围与撤销,按当前学号和授权重读，失效分享不恢复,evidence/r6-integration.md
+课程 / 项目实践,F56,原生自主项目与情境演练,限定范围冻结,学生,/zhiban/native-classroom,按现有可见性，不扩权,按当前成员关系重读小组版本，导师不可用时手工继续,evidence/r4-cooperation.md
+课程 / 项目实践,F57,小组项目、固定版与分组,限定范围冻结,师生,/zhiban/pbl,原授权不变,按当前成员关系重读小组版本，导师不可用时手工继续,evidence/r4-cooperation.md
+课程 / 项目实践,F58,共同编辑、确认及公开评价,限定范围冻结,师生,/zhiban/pbl,按现有可见性，不扩权,按当前成员关系重读小组版本，导师不可用时手工继续,evidence/r4-cooperation.md
+课程 / 项目实践,F59,个人困难自报与教师回应,限定范围冻结,师生,/zhiban/pbl,按现有可见性，不扩权,按当前任教和行政班权限刷新，先查回执再联系,evidence/r5-integration.md
+课程 / 项目实践,F63,PBL v3 导师讲解板与恢复,限定范围冻结,学生、教师,/zhiban/native-classroom,原授权不变,按当前成员关系重读小组版本，导师不可用时手工继续,evidence/r4-cooperation.md
+课程 / 项目实践,P1,工作情境项目,限定范围冻结,学生与任课教师,/zhiban/flow / /zhiban/pbl,按现有可见性，不扩权,按当前成员关系重读小组版本，导师不可用时手工继续,evidence/r4-cooperation.md
+课程 / 项目实践,P2,个性化项目选择,限定范围冻结,学生与任课教师,/zhiban/native-classroom / /zhiban/pbl,按现有可见性，不扩权,按当前成员关系重读小组版本，导师不可用时手工继续,evidence/r4-cooperation.md
+课程 / 项目实践,P3,项目难度分层,限定范围冻结,学生与任课教师,/zhiban/native-classroom / /zhiban/pbl,按现有可见性，不扩权,按当前成员关系重读小组版本，导师不可用时手工继续,evidence/r4-cooperation.md
+课程 / 项目实践,P4,异步小组协作,限定范围冻结,学生与任课教师,/zhiban/pbl,源目标、收件人和提交时再次核验,按当前成员关系重读小组版本，导师不可用时手工继续,evidence/r4-cooperation.md
+课程 / 项目实践,P5,个人贡献证据,限定范围冻结,学生与任课教师,/zhiban/pbl,源目标、收件人和提交时再次核验,按当前成员关系重读小组版本，导师不可用时手工继续,evidence/r4-cooperation.md
+课程 / 项目实践,P6,多智能体协同指导,限定范围冻结,学生与任课教师,/zhiban/native-classroom,角色分上下文，工具逐次鉴权,按当前成员关系重读小组版本，导师不可用时手工继续,evidence/r63-final.md
+课程 / 项目实践,P7,项目困难自主报告,限定范围冻结,学生与任课教师,/zhiban/pbl,按现有可见性，不扩权,按当前成员关系重读小组版本，导师不可用时手工继续,evidence/r4-cooperation.md
+课程 / 项目实践,P8,学习支架动态调整,限定范围冻结,学生与任课教师,/zhiban/remediation / /zhiban/pbl,源目标、收件人和提交时再次核验,按当前成员关系重读小组版本，导师不可用时手工继续,evidence/r4-cooperation.md
+课程 / 项目实践,P9,过程性评价,限定范围冻结,学生与任课教师,/zhiban/grading / /zhiban/analytics / /zhiban/pbl,按现有可见性，不扩权,按当前成员关系重读小组版本，导师不可用时手工继续,evidence/r4-cooperation.md
+课程 / 项目实践,P10,知识迁移与工作应用,限定范围冻结,学生与任课教师,/zhiban/flow / /zhiban/pbl,按现有可见性，不扩权,按当前成员关系重读小组版本，导师不可用时手工继续,evidence/r4-cooperation.md
+课程 / 课堂与实验,F31,课堂排期、派发与跟随,限定范围冻结,师生,/zhiban,原授权不变,重读派发、场景和报告状态，未确认不重交,evidence/r4-cooperation.md
+课程 / 课堂与实验,F32,固定课件播放与交互网页,限定范围冻结,师生,/zhiban/native-published,按现有可见性，不扩权,重读派发、场景和报告状态，未确认不重交,evidence/r4-cooperation.md
+课程 / 课堂与实验,F33,AI 课堂、白板和角色讨论,限定范围冻结,师生,/zhiban/native-classroom,按现有可见性，不扩权,重读派发、场景和报告状态，未确认不重交,evidence/r3-tutoring.md
+课程 / 课堂与实验,F34,课堂语音及视觉,限定范围冻结,师生,/zhiban/native-classroom,原授权不变,重读派发、场景和报告状态，未确认不重交,evidence/r3-tutoring.md
+课程 / 课堂与实验,F35,教师控制共享与视频导出,限定范围冻结,师生,/zhiban/native-classroom,按现有可见性，不扩权,重读派发、场景和报告状态，未确认不重交,evidence/r4-cooperation.md
+课程 / 课堂与实验,F36,教案、实验与报告,限定范围冻结,师生,/zhiban/flow,按现有可见性，不扩权,重读派发、场景和报告状态，未确认不重交,evidence/r4-cooperation.md
+课程 / 课堂与实验,F37,固定模型仿真,限定范围冻结,师生,/zhiban/flow,按现有可见性，不扩权,重读派发、场景和报告状态，未确认不重交,evidence/r4-cooperation.md
+课程 / 课堂与实验,F38,课堂成果、共享小结,限定范围冻结,师生,/zhiban/course-results,原授权不变,重读派发、场景和报告状态，未确认不重交,evidence/r4-cooperation.md
+教学 / 工作台与评价,F40,待批、人工评分和反馈重交,限定范围冻结,辅导、学生,/zhiban/grading,按现有可见性，不扩权,按提交版本重查成绩状态，冲突禁止覆盖,evidence/r2-teaching.md
+教学 / 工作台与评价,F41,成绩簿与明细导出,限定范围冻结,教师,/zhiban/grading,原授权不变,按提交版本重查成绩状态，冲突禁止覆盖,evidence/r2-teaching.md
+教学 / 工作台与评价,F42,总评、申诉与更正,限定范围冻结,师生,/zhiban/grading,原授权不变,按提交版本重查成绩状态，冲突禁止覆盖,evidence/r2-teaching.md
+教学 / 工作台与评价,F43,简答 AI 评分建议,限定范围冻结,教师,/zhiban/grading,本人授权材料或当前待批作品，教师复核,按提交版本重查成绩状态，冲突禁止覆盖,evidence/r2-teaching.md
+教学 / 工作台与评价,F44,受限 AI 正式首评,限定范围冻结,教师、学生,/zhiban/auto-grading,原授权不变,按提交版本重查成绩状态，冲突禁止覆盖,evidence/r2-teaching.md
+教学 / 工作台与评价,T1,跨课程教学待办,限定范围冻结,责任教师、辅导教师,/zhiban/global-support / /zhiban/grading / /zhiban/analytics,按当前空间与成员复核任教范围或当前选课，非学号租约。逐班重验成员、当前角色及选课窗口,按提交版本重查成绩状态，冲突禁止覆盖,evidence/r2-teaching.md
+教学 / 工作台与评价,T6,AI 辅助教学反馈,限定范围冻结,责任教师、辅导教师,/zhiban/grading / /zhiban/auto-grading,本人授权材料或当前待批作品，教师复核,按提交版本重查成绩状态，冲突禁止覆盖,evidence/r2-teaching.md
+教学 / 原章备课与发布,F19,章节草稿、预览与发布,限定范围冻结,责任教师,/zhiban,原授权不变,从原章草稿或生成任务恢复，冲突先重读,evidence/r2-teaching.md
+教学 / 原章备课与发布,F20,替换单元与恢复目录,限定范围冻结,责任教师,/zhiban,原授权不变,从原章草稿或生成任务恢复，冲突先重读,evidence/r2-teaching.md
+教学 / 原章备课与发布,F21,图文、PPTX与单场景采用,限定范围冻结,责任教师,/zhiban/content,按现有可见性，不扩权,从原章草稿或生成任务恢复，冲突先重读,evidence/r2-teaching.md
+教学 / 原章备课与发布,F22,教学资料解析与版本,限定范围冻结,师生,/zhiban/content,按现有可见性，不扩权,从原章草稿或生成任务恢复，冲突先重读,evidence/r2-teaching.md
+教学 / 原章备课与发布,F23,旧 Office、OCR 与音视频解析,限定范围冻结,责任教师,/zhiban/native-services,按现有可见性，不扩权,从原章草稿或生成任务恢复，冲突先重读,evidence/r2-teaching.md
+教学 / 原章备课与发布,F24,章节 AI 起草到采用,限定范围冻结,责任教师,/zhiban/content,按现有可见性，不扩权,从原章草稿或生成任务恢复，冲突先重读,evidence/r2-teaching.md
+教学 / 原章备课与发布,F25,原生备课编辑和资产,限定范围冻结,责任教师,/zhiban/native-workbench,按现有可见性，不扩权,从原章草稿或生成任务恢复，冲突先重读,evidence/r2-teaching.md
+教学 / 原章备课与发布,F26,课件归档与恢复,限定范围冻结,责任教师,/zhiban/native-archive,按现有可见性，不扩权,从原章草稿或生成任务恢复，冲突先重读,evidence/r2-teaching.md
+教学 / 原章备课与发布,F28,图像、视频生成及语音,限定范围冻结,责任教师,/zhiban/native-services,按现有可见性，不扩权,重新核对授权和固定版本，不自动重发模型请求,evidence/r3-tutoring.md
+教学 / 原章备课与发布,F29,课程 AI 策略与教师提示,限定范围冻结,责任教师、学生,/zhiban/course-administration,原授权不变,重新核对授权和固定版本，不自动重发模型请求,evidence/r2-teaching.md
+教学 / 原章备课与发布,F30,跨课工具及选课导航,限定范围冻结,师生,/zhiban/global-support,按现有可见性，不扩权,重新核对授权和固定版本，不自动重发模型请求,evidence/r2-teaching.md
+教学 / 原章备课与发布,T7,跨班资源复用,限定范围冻结,责任教师、辅导教师,/zhiban/content / /zhiban/native-workbench / /zhiban/native-archive / /zhiban,源目标、收件人和提交时再次核验,从原章草稿或生成任务恢复，冲突先重读,evidence/r2-teaching.md
+教学 / 原章备课与发布,N3,课程智能知识库,限定范围冻结,师生,/zhiban/content / /zhiban/tutor / /zhiban/course-administration,本人及来源权限复核,从原章草稿或生成任务恢复，冲突先重读,evidence/r3-tutoring.md
+教学 / 原章备课与发布,N5,AI 微课与异步补学,限定范围冻结,学生,/zhiban/native-classroom / /zhiban/content / /zhiban,本人及来源权限复核,从原章草稿或生成任务恢复，冲突先重读,evidence/r6-integration.md
+教学 / 学习分析与复盘,F46,课程分析与目标复盘,限定范围冻结,教师,/zhiban/analytics,逐班重验成员、当前角色及选课窗口,重新核对目标、练习轮次或复盘版本,evidence/r2-teaching.md
+教学 / 学习分析与复盘,F52,学习观察及本人纠错,限定范围冻结,师生,/zhiban/learning-profile,按现有可见性，不扩权,按当前任教和行政班权限刷新，先查回执再联系,evidence/r5-integration.md
+教学 / 学习分析与复盘,F53,六维描述与 EMA 复核,限定范围冻结,教师、学生,/zhiban/ema,按现有可见性，不扩权,重查同意和退出状态，不恢复已撤销授权,evidence/r5-integration.md
+教学 / 学习分析与复盘,F60,变化时间线及三级支持,限定范围冻结,师生,/zhiban/pbl,按现有可见性，不扩权,按当前任教和行政班权限刷新，先查回执再联系,evidence/r5-integration.md
+教学 / 学习分析与复盘,S1,多来源学习过程证据,限定范围冻结,学生与任课教师,/zhiban / /zhiban/analytics / /zhiban/pbl,逐班重验成员、当前角色及选课窗口,按当前任教和行政班权限刷新，先查回执再联系,evidence/r5-integration.md
+教学 / 学习分析与复盘,S2,学习困难识别,限定范围冻结,学生与任课教师,/zhiban/analytics / /zhiban/risk / /zhiban/pbl,按现有可见性，不扩权,按当前任教和行政班权限刷新，先查回执再联系,evidence/r5-integration.md
+教学 / 学习分析与复盘,S3,学习状态动态表征,限定范围冻结,学生与任课教师,/zhiban/learning-profile / /zhiban/pbl,按现有可见性，不扩权,按当前任教和行政班权限刷新，先查回执再联系,evidence/r5-integration.md
+教学 / 学习分析与复盘,S4,可解释的风险预警,限定范围冻结,学生与任课教师,/zhiban/risk,按现有可见性，不扩权,按当前任教和行政班权限刷新，先查回执再联系,evidence/r5-integration.md
+教学 / 学习分析与复盘,S9,支持效果评估,限定范围冻结,学生与任课教师,/zhiban/remediation / /zhiban/research / /zhiban/pbl,按现有可见性，不扩权,按当前任教和行政班权限刷新，先查回执再联系,evidence/r5-integration.md
+教学 / 学习分析与复盘,S10,学习策略动态优化,限定范围冻结,学生与任课教师,/zhiban/analytics / /zhiban/pbl / /zhiban/research,须另审用途、范围与撤销,按当前任教和行政班权限刷新，先查回执再联系,evidence/r5-integration.md
+教学 / 学习分析与复盘,T8,教学质量分析,限定范围冻结,责任教师、辅导教师,/zhiban/analytics / /zhiban/research,逐班重验成员、当前角色及选课窗口,重新核对目标、练习轮次或复盘版本,evidence/r2-teaching.md
+教学 / 学习分析与复盘,T9,教师工作负担评估,限定范围冻结,责任教师、辅导教师、班主任（范围待审）,/zhiban/grading / /zhiban/analytics,按现有可见性，不扩权,重新核对目标、练习轮次或复盘版本,evidence/r2-teaching.md
+支持 / 求助与跟进,F47,待跟进名单与人工结案,限定范围冻结,辅导教师,/zhiban/analytics,逐班重验成员、当前角色及选课窗口,按当前任教和行政班权限刷新，先查回执再联系,evidence/r2-teaching.md
+支持 / 求助与跟进,F48,站内提醒与确认,限定范围冻结,师生,/zhiban/reminders,按现有可见性，不扩权,按当前任教和行政班权限刷新，先查回执再联系,evidence/r1-continuity.md
+支持 / 求助与跟进,F50,可解释规则与私有审阅,限定范围冻结,教师,/zhiban/risk,原授权不变,按当前任教和行政班权限刷新，先查回执再联系,evidence/r5-integration.md
+支持 / 求助与跟进,L9,个别延期、补学及替代任务,不冻结,学生，必要时由任课教师协助,/zhiban/progress / /zhiban/grading / /zhiban/remediation,须另审用途、范围与撤销,按当前任教和行政班权限刷新，先查回执再联系,evidence/r1-continuity.md
+支持 / 求助与跟进,A13,AI 向教师转介,限定范围冻结,学生，必要时由任课教师协助,/zhiban/tutor / /zhiban/pbl,源目标、收件人和提交时再次核验,按当前任教和行政班权限刷新，先查回执再联系,evidence/r3-tutoring.md
+支持 / 求助与跟进,S5,分级支持策略,限定范围冻结,学生与任课教师,/zhiban/pbl,按现有可见性，不扩权,按当前任教和行政班权限刷新，先查回执再联系,evidence/r5-integration.md
+支持 / 求助与跟进,S6,学生自主求助,限定范围冻结,学生与任课教师,/zhiban / /zhiban/pbl,源目标、收件人和提交时再次核验,按当前任教和行政班权限刷新，先查回执再联系,evidence/r1-continuity.md
+支持 / 求助与跟进,S7,教师跟进,限定范围冻结,学生与任课教师,/zhiban/analytics / /zhiban/reminders / /zhiban/remediation,按当前空间与成员复核任教范围或当前选课，非学号租约。逐班重验成员、当前角色及选课窗口,按当前任教和行政班权限刷新，先查回执再联系,evidence/r2-teaching.md
+支持 / 求助与跟进,S8,学习恢复计划,限定范围冻结,学生与任课教师,/zhiban/remediation / /zhiban/pbl,按当前学号隔离，不向教师公开日程,按当前任教和行政班权限刷新，先查回执再联系,evidence/r5-integration.md
+支持 / 求助与跟进,T4,精准跟进名单,限定范围冻结,责任教师、辅导教师,/zhiban/analytics / /zhiban/risk,按当前空间与成员复核任教范围或当前选课，非学号租约。逐班重验成员、当前角色及选课窗口,按当前任教和行政班权限刷新，先查回执再联系,evidence/r2-teaching.md
+支持 / 求助与跟进,T5,批量提醒与人工审核,限定范围冻结,责任教师、辅导教师,/zhiban/reminders,源目标、收件人和提交时再次核验,按当前任教和行政班权限刷新，先查回执再联系,evidence/r2-teaching.md
+班主任 / 按岗授权,T2,跨课程学生学情汇总,限定范围冻结,责任教师、辅导教师、班主任（范围待审）,/zhiban/analytics,绑定岗位授权 ID、行政班及成员与选课修订和有效期，按字段收窄,按当前任教和行政班权限刷新，先查回执再联系,evidence/r2-teaching.md
+班主任 / 按岗授权,T3,班主任学习支持工作台,限定范围冻结,责任教师、辅导教师、班主任（范围待审）,/zhiban/management / /zhiban/analytics,绑定岗位授权 ID、行政班及成员与选课修订和有效期，按字段收窄,按当前任教和行政班权限刷新，先查回执再联系,evidence/r2-teaching.md
+研究 / 独立授权,F61,自愿研究、前后测及撤回,限定范围冻结,参与者、教师,/zhiban/research,原授权不变,重查同意和退出状态，不恢复已撤销授权,evidence/r5-integration.md
+研究 / 独立授权,F62,真实研究效果与量表适用性,不冻结,研究参与者,/zhiban/pbl,原授权不变,重查同意和退出状态，不恢复已撤销授权,evidence/r5-integration.md
+兼容 / 保留原深链,F66,重复的全局选课中转页,仅登记兼容入口,师生,/zhiban/global-grades,按现有可见性，不扩权,回到课程选择并核对空间,待兼容核对

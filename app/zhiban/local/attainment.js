@@ -10,12 +10,13 @@
     root.textContent = '请从工作台进入。';
     return;
   }
+  const teaching = mode === 'TEACHER';
   const base = '/api/zhiban/attainment/' + tenant;
   let offeringName = '',
     currentOffering = offering,
     member = null,
     rule = null,
-    total = null,
+    previewRequest = 0,
     creditRules = [],
     dirty = false;
   const el = (tag, text) => {
@@ -72,6 +73,7 @@
     b.type = 'button';
     b.onclick = async () => {
       b.disabled = true;
+      if (teaching) alert.textContent = '';
       try {
         await fn();
       } catch (e) {
@@ -105,7 +107,7 @@
   }
   function form(parent, label, fields, make, done = refresh) {
     const f = el('form');
-    if (mode !== 'ADMIN') f.append(el('h3', label));
+    if (mode === 'STUDENT') f.append(el('h3', label));
     const inputs = fields(f);
     let pending = null;
     f.oninput = () => {
@@ -119,7 +121,14 @@
     f.append(b);
     f.onsubmit = async (e) => {
       e.preventDefault();
+      if (
+        teaching &&
+        label === '撤销记录' &&
+        !confirm('撤销后记录将失效，历史仍可查询。确认撤销？')
+      )
+        return;
       b.disabled = true;
+      alert.textContent = '';
       try {
         if (!pending) pending = { c: make(inputs), key: crypto.randomUUID() };
         await req(base, pending.c, pending.key);
@@ -137,10 +146,13 @@
   }
   const alert = el('p');
   alert.setAttribute('role', 'alert');
-  root.append(el('h1', mode === 'ADMIN' ? '校内证书与跨班学分管理' : '校内学习成果'), alert);
+  root.append(
+    el('h1', mode === 'ADMIN' ? '校内证书与跨班学分管理' : teaching ? '校内证书' : '校内学习成果'),
+    alert,
+  );
   const scopeNote =
     '校内学习成果记录，仅供校内教学使用，不代表职业资格。记录固定总评依据；成绩更正后会标记需复核，撤销保留历史。';
-  if (mode !== 'ADMIN') text(root, scopeNote);
+  if (mode === 'STUDENT') text(root, scopeNote);
   const work = el('div'),
     ledger = el('div');
   const creditWork = el('div');
@@ -200,6 +212,14 @@
     button(trial, '查询待审申请', refreshTrial);
     trial.append(queue);
     root.append(trial);
+  } else if (teaching) {
+    root.classList.add('teacher-certificates');
+    const notice = el('span', '仅限校内使用');
+    root.querySelector('h1').append(notice);
+    ledger.className = 'cert-ledger';
+    ledger.setAttribute('aria-live', 'polite');
+    work.className = 'cert-work';
+    root.append(ledger, work);
   } else root.append(work, ledger);
   async function roster(parent, cursor) {
     const api = `/api/zhiban/learner/${tenant}/offerings/${currentOffering}`;
@@ -208,13 +228,19 @@
         '?' +
         new URLSearchParams({ mode: 'TEACHER', view: 'ROSTER', ...(cursor ? { cursor } : {}) }),
     );
+    if (!cursor && !r.rows.length) text(parent, '本班暂无选课学生。');
     for (const row of r.rows) {
       button(parent, row.display_name ?? row.student_name ?? '学生', async () => {
         member = row.membership_id;
         await preview();
       });
     }
-    if (r.next) button(parent, '更多学生', () => roster(parent, r.next));
+    if (r.next) {
+      const more = button(parent, '更多学生', async () => {
+        await roster(parent, r.next);
+        more.remove();
+      });
+    }
   }
   async function adminRoster(parent, cursor, q = '') {
     const r = await req(
@@ -246,10 +272,15 @@
       button(list, '更多学生', () => adminRoster(parent, r.next ?? r.nextCursor, q));
   }
   async function preview() {
-    const r = await get({ view: 'TOTAL', offering: currentOffering, member });
-    total = r.evidence;
-    rule = r.certificateRule;
-    const box = document.getElementById('total-preview') ?? el('section');
+    const sequence = ++previewRequest,
+      selected = member,
+      target = currentOffering;
+    document.getElementById('total-preview')?.remove();
+    const r = await get({ view: 'TOTAL', offering: target, member: selected });
+    if (sequence !== previewRequest || target !== currentOffering || selected !== member) return;
+    const total = r.evidence,
+      selectedRule = r.certificateRule;
+    const box = el('section');
     box.id = 'total-preview';
     box.replaceChildren(el('h3', total.studentName + ' · 总评依据'));
     work.append(box);
@@ -260,20 +291,28 @@
         : '尚无已发布总评',
     );
     if (total.current) {
-      if (rule?.enabled)
+      if (teaching && !selectedRule?.enabled) text(box, '签发规则未启用。');
+      if (
+        teaching &&
+        selectedRule?.enabled &&
+        Number(total.latest.score_points) < Number(selectedRule.threshold)
+      )
+        text(box, '总评低于签发要求。');
+      else if (selectedRule?.enabled)
         button(box, '签发校内证书', async () => {
           await req(
             base,
             {
               type: 'ISSUE_CERT',
               offeringId: currentOffering,
-              memberId: member,
-              ruleRevision: rule.revision,
+              memberId: selected,
+              ruleRevision: selectedRule.revision,
               totalId: total.latest.id,
               sourceDigest: total.sourceDigest,
             },
             crypto.randomUUID(),
           );
+          if (teaching) box.remove();
           await records();
           if (mode === 'ADMIN') selectPanel(2);
         });
@@ -290,7 +329,7 @@
               ruleId: r.id,
               ruleRevision: r.revision,
               offeringId: currentOffering,
-              memberId: member,
+              memberId: selected,
               totalId: total.latest.id,
               sourceDigest: total.sourceDigest,
               reason: n.value,
@@ -306,10 +345,17 @@
     const card = el('section');
     card.className = 'certificate-record';
     card.append(el('h2', r.snapshot.rule.title));
-    text(
-      card,
-      `${r.kind === 'CERTIFICATE' ? '校内证书' : '课程学分'} · ${r.state === 'ACTIVE' ? (r.source.current ? '有效记录' : '未撤销，依据需复核') : '已撤销'} · ${r.source.current ? '总评依据仍有效' : '总评依据已变化，需复核'}`,
-    );
+    if (teaching) {
+      const state = r.state !== 'ACTIVE' ? '已撤销' : r.source.current ? '有效' : '依据需复核';
+      const badge = el('span', state);
+      badge.className = 'cert-state';
+      badge.dataset.state = state;
+      card.querySelector('h2').append(badge);
+    } else
+      text(
+        card,
+        `${r.kind === 'CERTIFICATE' ? '校内证书' : '课程学分'} · ${r.state === 'ACTIVE' ? (r.source.current ? '有效记录' : '未撤销，依据需复核') : '已撤销'} · ${r.source.current ? '总评依据仍有效' : '总评依据已变化，需复核'}`,
+      );
     const dl = el('dl');
     for (const [k, v] of [
       ['姓名', r.snapshot.studentName],
@@ -323,15 +369,21 @@
           ]
         : []),
       ['编号', r.id],
-      ['固定总评', r.total_id],
+      ...(teaching
+        ? [['总评依据', r.source.current ? '仍有效' : '已变化，需复核']]
+        : [['固定总评', r.total_id]]),
       ['签发时间', new Date(Number(r.issued_at)).toLocaleString('zh-CN')],
     ]) {
       dl.append(el('dt', k), el('dd', v));
     }
     card.append(dl);
     for (const e of r.history ?? [])
-      if (e.reason) text(card, `${e.action}：${e.reason}（${e.actor_name}）`);
-    text(card, '仅限校内；如需确认当前有效性，请本人登录查询该编号。');
+      if (e.reason)
+        text(
+          card,
+          `${teaching && r.state !== 'ACTIVE' ? '撤销原因' : e.action}：${e.reason}（${e.actor_name}）`,
+        );
+    if (!teaching) text(card, '仅限校内；如需确认当前有效性，请本人登录查询该编号。');
     button(card, '打印／保存 PDF', () => {
       document.querySelectorAll('.print-record').forEach((x) => x.classList.remove('print-record'));
       card.classList.add('print-record');
@@ -352,9 +404,15 @@
       mode !== 'STUDENT' &&
       r.state === 'ACTIVE' &&
       (mode === 'ADMIN' || r.kind === 'CERTIFICATE')
-    )
+    ) {
+      const revoke = teaching ? el('details') : card;
+      if (teaching) {
+        revoke.className = 'cert-revoke';
+        revoke.append(el('summary', '撤销此证书'));
+        card.append(revoke);
+      }
       form(
-        card,
+        revoke,
         '撤销记录',
         (f) => control(f, '撤销原因', 'textarea'),
         (n) => ({
@@ -365,6 +423,7 @@
         }),
         records,
       );
+    }
     parent.append(card);
   }
   async function records(cursor = null) {
@@ -372,10 +431,17 @@
       ledger.replaceChildren(el('h2', '成果记录'));
       if (mode === 'ADMIN') text(ledger, scopeNote);
     }
+    const heading = ledger.firstElementChild;
     const r = await get({ view: 'RECORDS', ...(cursor ? { cursor } : {}) });
+    if (heading !== ledger.firstElementChild) return;
     for (const row of r.rows) await renderRecord(ledger, row);
-    if (!r.rows.length && !cursor) text(ledger, '暂无记录。');
-    if (r.next) button(ledger, '更多记录', () => records(r.next));
+    if (!r.rows.length && !cursor) text(ledger, teaching ? '本班尚未签发校内证书。' : '暂无记录。');
+    if (r.next) {
+      const more = button(ledger, '更多记录', async () => {
+        await records(r.next);
+        more.remove();
+      });
+    }
   }
   async function picker(parent, label, view, chosen) {
     const f = el('form'),
@@ -400,7 +466,9 @@
     await load();
   }
   async function refresh() {
+    previewRequest++;
     work.replaceChildren();
+    if (teaching) await records();
     creditWork.replaceChildren();
     if (mode !== 'STUDENT') {
       if (mode === 'ADMIN') {
@@ -498,8 +566,17 @@
       if (currentOffering) {
         const r = await get({ view: 'RULES', offering: currentOffering });
         rule = r.certificateRule;
-        const box = el('section');
-        box.append(el('h2', '证书签发规则'));
+        const box = el(teaching ? 'details' : 'section');
+        if (teaching) {
+          const summary = el('summary', '证书签发规则');
+          summary.append(
+            el(
+              'span',
+              rule?.enabled ? '已启用 · 总评 ≥ ' + rule.threshold / 100 + ' 分' : '未启用',
+            ),
+          );
+          box.append(summary);
+        } else box.append(el('h2', '证书签发规则'));
         work.append(box);
         form(
           box,
@@ -533,7 +610,7 @@
         else await adminRoster(choose);
       }
     }
-    await records();
+    if (!teaching) await records();
     if (mode === 'ADMIN') selectPanel(activePanel);
     root.setAttribute('aria-busy', 'false');
   }

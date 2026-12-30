@@ -1,0 +1,210 @@
+<!doctype html>
+<html lang="zh-CN">
+  <meta charset="utf-8" /><meta
+    name="viewport"
+    content="width=device-width, initial-scale=1"
+  /><title>智伴·创学 R7 设计评审</title>
+  <link rel="stylesheet" href="review.css" />
+  <style>
+    body {
+      background: #f5f8f6;
+    }
+    main {
+      max-width: 1240px;
+      margin: auto;
+    }
+    h1 {
+      margin: 20px 0;
+      font-size: clamp(28px, 3vw, 44px);
+    }
+    h2 {
+      margin: 24px 0 10px;
+    }
+    .intro {
+      background: #133f3d;
+      padding: clamp(24px, 4vw, 56px);
+      border-radius: 18px;
+      color: white;
+      position: relative;
+      overflow: hidden;
+      margin-bottom: 26px;
+    }
+    .intro p {
+      max-width: 640px;
+      color: #d2e5df;
+    }
+    .intro small {
+      color: #f6cc90;
+      font-size: 15px;
+      letter-spacing: 2px;
+    }
+    .intro a {
+      background: #e3f3eb;
+      color: #123b39;
+    }
+    .gallery {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 16px;
+    }
+    .gallery a {
+      display: block;
+      border: 1px solid var(--rule);
+      border-radius: 14px;
+      overflow: hidden;
+      background: white;
+      padding: 14px;
+    }
+    .gallery img {
+      display: block;
+      width: 100%;
+      border: 1px solid var(--rule);
+      border-radius: 6px;
+    }
+    .gallery strong {
+      font-size: 19px;
+      display: flex;
+      gap: 6px;
+      align-items: center;
+      padding: 14px 0 4px;
+    }
+    .gallery a:hover {
+      border-color: var(--brand);
+    }
+    i {
+      border-radius: 50%;
+      background: var(--brand);
+      width: 15px;
+      height: 15px;
+      margin-right: 4px;
+    }
+    .section {
+      margin-top: 30px;
+    }
+    .jump {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+      gap: 10px;
+    }
+    .jump a {
+      justify-content: space-between;
+      background: white;
+      padding: 14px;
+      border-radius: 9px;
+      border: 1px solid var(--rule);
+      font-size: 15px;
+    }
+    @media (max-width: 740px) {
+      .gallery {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+  <main>
+    <div class="intro">
+      <small>智伴 · 创学　/　R7 设计评审</small>
+      <h1>从上次停下的地方，继续学习。</h1>
+      <p>
+        以一份设备交接记录为线索，体验学员怎样续写、教师怎样反馈。进入样板后，点右上角「设计评审」切换角色，保留本次操作。全部为合成样例，刷新即重置。
+      </p>
+      <a class="primary" href="index.html">体验推荐方案　→</a>
+    </div>
+    <h2>01　比较三种品牌方向</h2>
+    <p>同一份课程、同一组任务。试试阅读讲义和批改作品时，哪种密度更舒服。</p>
+    <div class="gallery">
+      <a href="index.html"
+        ><img src="shots/student-1440.png" alt="江南青首页" /><strong><i></i>江南青　·　推荐</strong
+        ><small>青绿、暖金与留白。让通勤途中的续学入口醒目，同时保留完整的任务清单。</small></a
+      >
+      <a href="index.html?style=ink"
+        ><img src="shots/student-1440-ink.png" alt="墨蓝首页" /><strong
+          ><i class="ink"></i>墨蓝</strong
+        ><small>冷蓝、直线与紧凑行距。适合频繁核对教学班和批量工作的桌面用户。</small></a
+      >
+      <a href="index.html?style=tea"
+        ><img src="shots/student-1440-tea.png" alt="陶土首页" /><strong
+          ><i class="tea"></i>陶土</strong
+        ><small>暖纸、衬线标题与宽松行距。强调长文阅读，首屏任务密度较低。</small></a
+      >
+    </div>
+    <h2 class="section">02　低保真走查</h2>
+    <p>先检查操作顺序。顶部步骤可跳转，「异常状态」可查看断网、撤权与换版分支。</p>
+    <div class="jump" id="flows"></div>
+    <h2 class="section">03　高保真样板</h2>
+    <p>
+      下列页面可直接预览。推荐先在学生端修改交接记录并重交，再从右上角切换到待批作业，查看版本对照。
+    </p>
+    <div id="pages"></div>
+    <h2 class="section">04　手机浏览器截图 · 375 px</h2>
+    <div class="jump" id="mobile"></div>
+    <footer>
+      <a href="design.md">信息架构与旅程说明</a><a href="navigation.csv">下载功能归属表</a
+      ><a href="qa.md">浏览器走查记录</a>
+    </footer>
+  </main>
+  <script>
+    const flows = ['中断后续学', '跨班反馈', '备课发布', '异步实践', '授权边界'];
+    const groups = [
+      [
+        '学生',
+        'student 学习首页',
+        'courses 我的课程',
+        'chapter 课程章节',
+        'read 讲义阅读',
+        'work 修订作品',
+        'feedback 教师反馈',
+        'ai AI辅导',
+        'project 异步项目',
+        'plan 学习计划',
+        'growth 学习档案',
+      ],
+      [
+        '教学',
+        'teacher 教学工作台',
+        'teachcourses 任教课程',
+        'queue 待批作业',
+        'grade 作品反馈',
+        'prep 章节备课',
+        'live 课堂与互动',
+        'analysis 学习分析',
+        'assistant 辅导工作台',
+        'support 私密求助',
+      ],
+      [
+        '身份、治理与独立研究',
+        'login 登录',
+        'classroom 班主任授权',
+        'admin 教务管理',
+        'platform 系统管理',
+        'research 研究项目',
+      ],
+    ];
+    const l = (t, url) => '<a href="' + url + '">' + t + '<span aria-hidden="true">↗</span></a>';
+    document.querySelector('#flows').innerHTML = flows
+      .map((x, j) =>
+        l(
+          x,
+          'index.html?flow=' +
+            j +
+            '#' +
+            ['student', 'teacher', 'teachcourses', 'project', 'assistant'][j],
+        ),
+      )
+      .join('');
+    document.querySelector('#pages').innerHTML = groups
+      .map(
+        ([g, ...pages]) =>
+          '<h3>' +
+          g +
+          '</h3><div class="jump">' +
+          pages.map((x) => l(x.split(' ')[1], 'index.html#' + x.split(' ')[0])).join('') +
+          '</div>',
+      )
+      .join('');
+    document.querySelector('#mobile').innerHTML = groups
+      .flat()
+      .filter((x) => /^(student|read|work|teacher|grade|prep|project|admin) /.test(x))
+      .map((x) => l(x.split(' ')[1], 'shots/' + x.split(' ')[0] + '-375.png'))
+      .join('');
+  </script>
+</html>

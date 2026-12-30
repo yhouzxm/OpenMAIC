@@ -142,7 +142,7 @@
           await refresh();
           if (!dead) {
             draw();
-            notice.textContent = '已读取最新状态；未发送内容仍保留，请核对后再操作。';
+            notice.textContent = '';
           }
         } catch (e) {
           if (!dead) {

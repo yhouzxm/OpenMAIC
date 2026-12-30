@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>学生端首批页面对照 · 智伴·创学</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;padding:clamp(16px,3vw,44px);background:#f5f8f6;color:#172e2e;font:16px/1.6 system-ui,sans-serif}
+header,main{max-width:1720px;margin:auto}
+h1{font-size:clamp(22px,2.3vw,32px);margin:0}
+p{color:#526b65;margin:.5rem 0 1rem}
+nav{display:flex;flex-wrap:wrap;gap:8px}
+button{border:1px solid #cfddd6;background:white;min-height:44px;color:#09685c;font:inherit;padding:6px 15px;border-radius:8px;cursor:pointer}
+button[aria-pressed=true]{background:#09685c;color:white;border-color:#09685c}
+button:focus-visible,a:focus-visible{outline:3px solid #076b98;outline-offset:2px}
+main{display:grid;grid-template-columns:1fr 1fr;gap:22px}
+main.phone{max-width:800px}
+figure{margin:0;min-width:0}
+figcaption{font-weight:600;margin:18px 0 8px}
+img{width:100%;border:1px solid #d8e7e1;background:white}
+@media(max-width:720px){main{grid-template-columns:1fr;gap:0}}
+</style>
+<header>
+<h1>智伴·创学 · 学生学习路径</h1>
+<p>第一阶段 · PG18 隔离课程 · 浏览器截图。点击图片查看原尺寸。</p>
+<nav aria-label="选择页面"></nav>
+<p id="notice" role="status"></p>
+</header>
+<main><figure><figcaption>调整前</figcaption><a><img alt="调整前"></a></figure>
+<figure><figcaption>调整后</figcaption><a><img alt="调整后"></a></figure></main>
+<script>
+const pages = { home:'学习首页',week:'学习计划',feedback:'教师反馈',catalog:'我的课程',chapters:'课程章节',reader:'讲义阅读',receipt:'作业回执',editor:'修改作品' };
+let screen = 'home', width = 375;
+const nav = document.querySelector('nav');
+function refresh(){
+  for(const b of nav.children)b.setAttribute('aria-pressed',String(b.value===screen||b.value===String(width)));
+  document.querySelector('main').classList.toggle('phone',width===375);
+  document.querySelectorAll('figure').forEach((f,i)=>{
+    const src='screenshots/'+(i?'after':'before')+'-'+screen+'-'+width+'.webp';
+    f.querySelector('a').href=src;
+    f.querySelector('img').src=src;
+    f.querySelector('img').alt=pages[screen]+(i?'调整后':'调整前');
+  });
+  document.querySelector('#notice').textContent=pages[screen]+' · '+width+' × 812'+(screen==='chapters'&&width===1366?' · 旧版截图采集时内容仍在加载，仅供定位，不能据此判断速度差异。':'');
+}
+for(const [value,label] of [...Object.entries(pages),['375','手机'],['1366','桌面']]){
+  const b=document.createElement('button');
+  b.value=value;b.textContent=label;
+  b.onclick=()=>{if(value in pages)screen=value;else width=Number(value);refresh()};
+  nav.append(b)
+}
+refresh();
+</script>
+</html>

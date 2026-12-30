@@ -1,0 +1,14 @@
+﻿相对路径,工作区对比安装根目录,范围说明
+app/zhiban/local/content-client.js,文件内容不同,只比对源文件及页面包，未推断旧数据是否可用
+app/zhiban/local/design-system.css,文件内容不同,只比对源文件及页面包，未推断旧数据是否可用
+app/zhiban/local/learning-center-client.tsx,文件内容不同,只比对源文件及页面包，未推断旧数据是否可用
+app/zhiban/local/learning.js,文件内容不同,只比对源文件及页面包，未推断旧数据是否可用
+app/zhiban/local/native-published.tsx,文件内容不同,只比对源文件及页面包，未推断旧数据是否可用
+app/zhiban/local/published-export.tsx,文件内容不同,只比对源文件及页面包，未推断旧数据是否可用
+app/zhiban/local/tutor.js,文件内容不同,只比对源文件及页面包，未推断旧数据是否可用
+app/zhiban/local/workspace.js,文件内容不同,只比对源文件及页面包，未推断旧数据是否可用
+lib/zhiban/domain/tutor/slide-text.ts,仅工作区有,只比对源文件及页面包，未推断旧数据是否可用
+lib/zhiban/infrastructure/authoring/snapshot.ts,文件内容不同,只比对源文件及页面包，未推断旧数据是否可用
+lib/zhiban/infrastructure/openmaic/content.ts,文件内容不同,只比对源文件及页面包，未推断旧数据是否可用
+lib/zhiban/infrastructure/tutor/content.ts,文件内容不同,只比对源文件及页面包，未推断旧数据是否可用
+lib/zhiban/infrastructure/tutor/native.ts,文件内容不同,只比对源文件及页面包，未推断旧数据是否可用
